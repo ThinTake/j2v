@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::computed::StyleContext;
+use crate::values::MixedLengthCalc;
 
 const MAX_VAR_DEPTH: usize = 16;
 
@@ -177,12 +178,23 @@ enum MathVal {
     Px(f32),
     Percent(f32), // raw percentage 0..100 (e.g. 50% -> 50.0)
     Deg(f32),
+    /// Mixed-unit length: `pct` is raw 0..100 (like `Percent`), `px` is the
+    /// pixel offset, and optional bounds come from `clamp()`/`min()`/`max()`.
+    MixedPctPx {
+        pct: f32,
+        px: f32,
+        min_px: Option<f32>,
+        max_px: Option<f32>,
+    },
 }
 
 impl MathVal {
     fn scalar(self) -> f32 {
         match self {
             MathVal::Number(v) | MathVal::Px(v) | MathVal::Percent(v) | MathVal::Deg(v) => v,
+            // Fallback only: mixed values are handled explicitly by the
+            // arithmetic below and never flow through scalar comparisons.
+            MathVal::MixedPctPx { px, .. } => px,
         }
     }
     fn with_scalar(self, v: f32) -> Self {
@@ -191,20 +203,109 @@ impl MathVal {
             MathVal::Px(_) => MathVal::Px(v),
             MathVal::Percent(_) => MathVal::Percent(v),
             MathVal::Deg(_) => MathVal::Deg(v),
+            MathVal::MixedPctPx { pct, px, min_px, max_px } => {
+                // Proportional fallback (px == 0 keeps pct/bounds): explicit
+                // mixed arithmetic does not rely on this path.
+                if px != 0.0 {
+                    let k = v / px;
+                    MathVal::MixedPctPx {
+                        pct: pct * k,
+                        px: v,
+                        min_px: min_px.map(|m| m * k),
+                        max_px: max_px.map(|m| m * k),
+                    }
+                } else {
+                    MathVal::MixedPctPx { pct, px: v, min_px, max_px }
+                }
+            }
         }
     }
     fn negate(self) -> Self {
-        self.with_scalar(-self.scalar())
-    }
-    fn format(self) -> String {
-        let num = format_number(self.scalar());
         match self {
-            MathVal::Number(_) => num,
-            MathVal::Px(_) => format!("{num}px"),
-            MathVal::Percent(_) => format!("{num}%"),
-            MathVal::Deg(_) => format!("{num}deg"),
+            MathVal::MixedPctPx { pct, px, min_px, max_px } => MathVal::MixedPctPx {
+                pct: -pct,
+                px: -px,
+                min_px: max_px.map(|m| -m),
+                max_px: min_px.map(|m| -m),
+            },
+            other => other.with_scalar(-other.scalar()),
         }
     }
+    fn format(self) -> String {
+        match self {
+            MathVal::MixedPctPx { pct, px, min_px, max_px } => MixedLengthCalc {
+                pct: pct / 100.0,
+                px,
+                min_px,
+                max_px,
+            }
+            .to_css_string(),
+            other => {
+                let num = format_number(other.scalar());
+                match other {
+                    MathVal::Number(_) => num,
+                    MathVal::Px(_) => format!("{num}px"),
+                    MathVal::Percent(_) => format!("{num}%"),
+                    MathVal::Deg(_) => format!("{num}deg"),
+                    MathVal::MixedPctPx { .. } => String::new(),
+                }
+            }
+        }
+    }
+    fn is_finite_val(self) -> bool {
+        match self {
+            MathVal::MixedPctPx { pct, px, min_px, max_px } => {
+                pct.is_finite()
+                    && px.is_finite()
+                    && min_px.map_or(true, |m| m.is_finite())
+                    && max_px.map_or(true, |m| m.is_finite())
+            }
+            other => other.scalar().is_finite(),
+        }
+    }
+    /// `(pct_raw_0_100, px, min_px, max_px)` for length-like values.
+    fn to_mixed_parts(self) -> Option<(f32, f32, Option<f32>, Option<f32>)> {
+        match self {
+            MathVal::Px(x) => Some((0.0, x, None, None)),
+            MathVal::Percent(p) => Some((p, 0.0, None, None)),
+            MathVal::Number(0.0) => Some((0.0, 0.0, None, None)),
+            MathVal::MixedPctPx { pct, px, min_px, max_px } => Some((pct, px, min_px, max_px)),
+            _ => None,
+        }
+    }
+    fn const_px(self) -> Option<f32> {
+        match self {
+            MathVal::Px(x) => Some(x),
+            MathVal::Number(0.0) => Some(0.0),
+            _ => None,
+        }
+    }
+    fn scale_mixed(self, k: f32) -> Self {
+        match self {
+            MathVal::MixedPctPx { pct, px, min_px, max_px } => {
+                let (lo, hi) = if k >= 0.0 {
+                    (min_px.map(|m| m * k), max_px.map(|m| m * k))
+                } else {
+                    (max_px.map(|m| m * k), min_px.map(|m| m * k))
+                };
+                MathVal::MixedPctPx { pct: pct * k, px: px * k, min_px: lo, max_px: hi }
+            }
+            other => other.with_scalar(other.scalar() * k),
+        }
+    }
+}
+
+/// Builds a mixed-aware value, normalizing away trivial `pct == 0` / `px == 0`.
+fn mixed_val(pct: f32, px: f32, min_px: Option<f32>, max_px: Option<f32>) -> MathVal {
+    if min_px.is_none() && max_px.is_none() {
+        if pct == 0.0 {
+            return MathVal::Px(px);
+        }
+        if px == 0.0 {
+            return MathVal::Percent(pct);
+        }
+    }
+    MathVal::MixedPctPx { pct, px, min_px, max_px }
 }
 
 fn format_number(value: f32) -> String {
@@ -219,6 +320,41 @@ fn format_number(value: f32) -> String {
 }
 
 fn add_vals(a: MathVal, b: MathVal, subtract: bool) -> Result<MathVal, ()> {
+    let sign = if subtract { -1.0f32 } else { 1.0f32 };
+    // Mixed-unit combination (`Percent + Px`, `Mixed +/- length`, ...).
+    let involves_mixed = matches!(a, MathVal::MixedPctPx { .. })
+        || matches!(b, MathVal::MixedPctPx { .. })
+        || (matches!(a, MathVal::Percent(_)) && matches!(b, MathVal::Px(_)))
+        || (matches!(a, MathVal::Px(_)) && matches!(b, MathVal::Percent(_)));
+    if involves_mixed {
+        if let (Some((p1, x1, lo1, hi1)), Some((p2, x2, lo2, hi2))) =
+            (a.to_mixed_parts(), b.to_mixed_parts())
+        {
+            let a_clamped = lo1.is_some() || hi1.is_some();
+            let b_clamped = lo2.is_some() || hi2.is_some();
+            if a_clamped && b_clamped {
+                return Err(());
+            }
+            // A clamped side shifted by a percentage term is not affine with
+            // px bounds; only px shifts (and percent shifts of unclamped
+            // values) are representable.
+            if (a_clamped && p2 != 0.0) || (b_clamped && p1 != 0.0) {
+                return Err(());
+            }
+            let (lo, hi) = if a_clamped {
+                (lo1.map(|m| m + sign * x2), hi1.map(|m| m + sign * x2))
+            } else if b_clamped && sign > 0.0 {
+                (lo2.map(|m| x1 + m), hi2.map(|m| x1 + m))
+            } else if b_clamped {
+                // `x1 - clamp(lo2, val, hi2) == clamp(x1-hi2, x1-val, x1-lo2)`
+                (hi2.map(|m| x1 - m), lo2.map(|m| x1 - m))
+            } else {
+                (None, None)
+            };
+            return Ok(mixed_val(p1 + sign * p2, x1 + sign * x2, lo, hi));
+        }
+        return Err(());
+    }
     let bscalar = if subtract { -b.scalar() } else { b.scalar() };
     // Same variant.
     if std::mem::discriminant(&a) == std::mem::discriminant(&b) {
@@ -234,6 +370,8 @@ fn add_vals(a: MathVal, b: MathVal, subtract: bool) -> Result<MathVal, ()> {
 
 fn mul_vals(a: MathVal, b: MathVal) -> Result<MathVal, ()> {
     match (a, b) {
+        (MathVal::Number(n), other @ MathVal::MixedPctPx { .. }) => Ok(other.scale_mixed(n)),
+        (other @ MathVal::MixedPctPx { .. }, MathVal::Number(n)) => Ok(other.scale_mixed(n)),
         (MathVal::Number(n), other) => Ok(other.with_scalar(other.scalar() * n)),
         (other, MathVal::Number(n)) => Ok(other.with_scalar(other.scalar() * n)),
         _ => Err(()),
@@ -242,7 +380,10 @@ fn mul_vals(a: MathVal, b: MathVal) -> Result<MathVal, ()> {
 
 fn div_vals(a: MathVal, b: MathVal) -> Result<MathVal, ()> {
     match b {
-        MathVal::Number(d) if d.abs() > 1e-9 => Ok(a.with_scalar(a.scalar() / d)),
+        MathVal::Number(d) if d.abs() > 1e-9 => match a {
+            MathVal::MixedPctPx { .. } => Ok(a.scale_mixed(1.0 / d)),
+            _ => Ok(a.with_scalar(a.scalar() / d)),
+        },
         _ => Err(()),
     }
 }
@@ -382,6 +523,49 @@ impl<'a> MathParser<'a> {
                 }
             }
             if args.is_empty() {
+                return Err(());
+            }
+            // Mixed-unit clamp: `clamp(<px lo>, <pct/mixed val>, <px hi>)`
+            // becomes an affine value with px bounds (resolved at layout).
+            if name == "clamp" && args.len() == 3 {
+                if let (Some(lo), Some(hi)) = (args[0].const_px(), args[2].const_px()) {
+                    if let Some((pct, px, mid_lo, mid_hi)) = args[1].to_mixed_parts() {
+                        let mid_involves_pct = matches!(args[1], MathVal::MixedPctPx { .. })
+                            || matches!(args[1], MathVal::Percent(_));
+                        if mid_involves_pct && mid_lo.is_none() && mid_hi.is_none() {
+                            let v = mixed_val(pct, px, Some(lo), Some(hi));
+                            if v.is_finite_val() {
+                                return Ok(v);
+                            }
+                            return Err(());
+                        }
+                    }
+                }
+            }
+            // Mixed-unit single-bound min/max: `max(<px>, <pct/mixed>)` is a
+            // lower-clamped affine value; `min(<px>, <pct/mixed>)` upper.
+            if (name == "min" || name == "max") && args.len() == 2 {
+                for (const_idx, val_idx) in [(0usize, 1usize), (1usize, 0usize)] {
+                    if let Some(bound) = args[const_idx].const_px() {
+                        if let Some((pct, px, vlo, vhi)) = args[val_idx].to_mixed_parts() {
+                            let involves_pct = matches!(args[val_idx], MathVal::MixedPctPx { .. })
+                                || matches!(args[val_idx], MathVal::Percent(_));
+                            if involves_pct && vlo.is_none() && vhi.is_none() {
+                                let v = if name == "min" {
+                                    mixed_val(pct, px, None, Some(bound))
+                                } else {
+                                    mixed_val(pct, px, Some(bound), None)
+                                };
+                                if v.is_finite_val() {
+                                    return Ok(v);
+                                }
+                                return Err(());
+                            }
+                        }
+                    }
+                }
+            }
+            if args.iter().any(|a| matches!(a, MathVal::MixedPctPx { .. })) {
                 return Err(());
             }
             let first_variant = std::mem::discriminant(&args[0]);
@@ -558,6 +742,49 @@ pub fn eval_css_math_in_str(input: &str, ctx: &StyleContext, em_base: f32) -> St
     out
 }
 
+/// Evaluates a whole-value math expression (`calc()`/`min()`/`max()`/
+/// `clamp()`, or a bare length/percentage) into an affine
+/// [`MixedLengthCalc`] when it mixes percentages with resolved px lengths.
+/// Returns `None` for non-length, trailing-garbage, or unrepresentable
+/// expressions (e.g. percentages inside `clamp()` bounds).
+pub fn eval_mixed_length_calc(
+    input: &str,
+    ctx: &StyleContext,
+    em_base: f32,
+) -> Option<MixedLengthCalc> {
+    let trimmed = input.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut parser = MathParser::new(trimmed, ctx, em_base);
+    let val = parser.parse_expr().ok()?;
+    parser.skip_ws();
+    if parser.pos < parser.chars.len() {
+        return None;
+    }
+    let calc = match val {
+        MathVal::Number(0.0) => MixedLengthCalc::new(0.0, 0.0),
+        MathVal::Number(_) | MathVal::Deg(_) => return None,
+        MathVal::Px(x) => MixedLengthCalc::new(0.0, x),
+        MathVal::Percent(p) => MixedLengthCalc::new(p / 100.0, 0.0),
+        MathVal::MixedPctPx { pct, px, min_px, max_px } => MixedLengthCalc {
+            pct: pct / 100.0,
+            px,
+            min_px,
+            max_px,
+        },
+    };
+    if calc.pct.is_finite()
+        && calc.px.is_finite()
+        && calc.min_px.map_or(true, |m| m.is_finite())
+        && calc.max_px.map_or(true, |m| m.is_finite())
+    {
+        Some(calc)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -631,5 +858,49 @@ mod tests {
         assert_eq!(resolve_css_vars("var(--a, #ff0000)", &cyc).as_deref(), Some("#ff0000"));
         // No var -> identity.
         assert_eq!(resolve_css_vars("10px", &vars).as_deref(), Some("10px"));
+    }
+
+    #[test]
+    fn mixed_length_calc_evaluates_against_basis() {
+        let c = ctx(1920.0, 1080.0, 16.0);
+        let calc = eval_mixed_length_calc("calc(100% - 48px)", &c, 16.0).unwrap();
+        assert_eq!(calc, MixedLengthCalc::new(1.0, -48.0));
+        assert_eq!(calc.evaluate(1000.0), 952.0);
+
+        let left = eval_mixed_length_calc("calc(50% - 100px)", &c, 16.0).unwrap();
+        assert_eq!(left.evaluate(800.0), 300.0);
+
+        // Division distributes over the affine pair.
+        let third = eval_mixed_length_calc("calc((100% - 32px) / 2)", &c, 16.0).unwrap();
+        assert_eq!(third.evaluate(1000.0), 484.0);
+
+        // Relative units inside a mixed expression resolve to px first.
+        let rel = eval_mixed_length_calc("calc(50% + 2rem)", &c, 20.0).unwrap();
+        assert_eq!(rel.evaluate(1000.0), 532.0);
+    }
+
+    #[test]
+    fn mixed_clamp_carries_px_bounds() {
+        let c = ctx(1920.0, 1080.0, 16.0);
+        let calc = eval_mixed_length_calc("clamp(200px, 50% - 20px, 400px)", &c, 16.0).unwrap();
+        assert_eq!(calc.min_px, Some(200.0));
+        assert_eq!(calc.max_px, Some(400.0));
+        assert_eq!(calc.evaluate(300.0), 200.0);
+        assert_eq!(calc.evaluate(600.0), 280.0);
+        assert_eq!(calc.evaluate(1000.0), 400.0);
+
+        let lo = eval_mixed_length_calc("max(200px, 50% - 20px)", &c, 16.0).unwrap();
+        assert_eq!(lo.evaluate(300.0), 200.0);
+        assert_eq!(lo.evaluate(600.0), 280.0);
+    }
+
+    #[test]
+    fn mixed_length_calc_rejects_unrepresentable() {
+        let c = ctx(1920.0, 1080.0, 16.0);
+        assert_eq!(eval_mixed_length_calc("calc(10px / 0)", &c, 16.0), None);
+        assert_eq!(eval_mixed_length_calc("calc(100% - 48px) junk", &c, 16.0), None);
+        assert_eq!(eval_mixed_length_calc("calc(45deg + 10px)", &c, 16.0), None);
+        assert_eq!(eval_mixed_length_calc("clamp(10%, 50% - 20px, 90%)", &c, 16.0), None);
+        assert_eq!(eval_mixed_length_calc("", &c, 16.0), None);
     }
 }

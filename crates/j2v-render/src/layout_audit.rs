@@ -159,6 +159,7 @@ fn font_size_px(node: &ResolvedNode) -> f32 {
                     p.max(8.0)
                 }
             }
+            j2v_types::values::LengthPercentage::Calc(c) => c.evaluate(default_size),
             j2v_types::values::LengthPercentage::Relative(_) => default_size,
         })
         .unwrap_or(default_size)

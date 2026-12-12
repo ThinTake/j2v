@@ -267,6 +267,7 @@ impl StyleContext {
         let value = match length {
             LengthPercentage::Points(px) => px,
             LengthPercentage::Percent(pct) => parent_font_size * pct,
+            LengthPercentage::Calc(calc) => calc.evaluate(parent_font_size),
             LengthPercentage::Relative(rel) => match rel.unit {
                 RelativeUnit::Em => parent_font_size * rel.value,
                 RelativeUnit::Rem => self.root_font_size * rel.value,
@@ -301,6 +302,14 @@ impl StyleContext {
                 }
             }
             LengthPercentage::Percent(pct) => pct,
+            LengthPercentage::Calc(calc) => {
+                let px = calc.evaluate(own_font_size);
+                if px > 3.0 && own_font_size > 0.0 {
+                    px / own_font_size
+                } else {
+                    px
+                }
+            }
             LengthPercentage::Relative(rel) => match rel.unit {
                 RelativeUnit::Em => rel.value,
                 RelativeUnit::Rem => {
@@ -551,7 +560,15 @@ fn compute_one_node(
                 }
                 if let Some(sub) = crate::css_math::resolve_css_vars(raw_val, &own_vars) {
                     let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
-                    crate::style_string::apply_declaration(style, prop, &evaluated);
+                    // Mixed-unit math (`calc(100% - 48px)`, mixed `clamp(...)`)
+                    // survives `eval_css_math_in_str` verbatim; store it as an
+                    // affine `Calc` on layout length fields for Taffy to
+                    // resolve against the containing block at layout time.
+                    let handled = crate::css_math::contains_deferred_css_fn(&evaluated)
+                        && apply_mixed_length_declaration(style, prop, &sub, ctx, own_font_size);
+                    if !handled {
+                        crate::style_string::apply_declaration(style, prop, &evaluated);
+                    }
                 }
             }
         }
@@ -797,6 +814,9 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
                 LengthPercentage::Relative(rel) => {
                     Some(ctx.resolve_relative(rel, own_font_size))
                 }
+                LengthPercentage::Calc(calc) => {
+                    Some(calc.evaluate(ctx.viewport_width.min(ctx.viewport_height)))
+                }
             };
             if let Some(px) = resolved {
                 style.perspective = Some(Perspective::Number(px));
@@ -999,6 +1019,67 @@ fn animation_property_key(prop: &str) -> String {
     stripped.to_lowercase().replace(['-', '_'], "")
 }
 
+/// Stores a mixed-unit math value as `Calc` on a layout length field.
+/// Only takes over when the expression genuinely mixes percentages (or
+/// carries bounds); pure px/percent results keep the normal typed path.
+fn apply_mixed_length_declaration(
+    style: &mut Style,
+    prop: &str,
+    sub: &str,
+    ctx: &StyleContext,
+    em_base: f32,
+) -> bool {
+    let Some(calc) = crate::css_math::eval_mixed_length_calc(sub, ctx, em_base) else {
+        return false;
+    };
+    if calc.pct == 0.0 && calc.min_px.is_none() && calc.max_px.is_none() {
+        return false;
+    }
+    let auto = LengthPercentageAuto::Calc(calc);
+    let lp = LengthPercentage::Calc(calc);
+    match crate::style_string::norm_key(prop).as_str() {
+        "width" => style.width = Some(auto),
+        "height" => style.height = Some(auto),
+        "minwidth" => style.min_width = Some(auto),
+        "minheight" => style.min_height = Some(auto),
+        "maxwidth" => style.max_width = Some(auto),
+        "maxheight" => style.max_height = Some(auto),
+        "flexbasis" => style.flex_basis = Some(auto),
+        "margin" => style.margin = Some(auto),
+        "margintop" => style.margin_top = Some(auto),
+        "marginright" => style.margin_right = Some(auto),
+        "marginbottom" => style.margin_bottom = Some(auto),
+        "marginleft" => style.margin_left = Some(auto),
+        "top" => style.top = Some(auto),
+        "right" => style.right = Some(auto),
+        "bottom" => style.bottom = Some(auto),
+        "left" => style.left = Some(auto),
+        "x" => style.x = Some(auto),
+        "y" => style.y = Some(auto),
+        "padding" => {
+            style.padding = Some(BoxEdges { top: lp, right: lp, bottom: lp, left: lp });
+        }
+        "paddingtop" => style.padding_top = Some(lp),
+        "paddingright" => style.padding_right = Some(lp),
+        "paddingbottom" => style.padding_bottom = Some(lp),
+        "paddingleft" => style.padding_left = Some(lp),
+        "gap" => style.gap = Some(lp),
+        "rowgap" => style.row_gap = Some(lp),
+        "columngap" => style.column_gap = Some(lp),
+        "gridgap" => style.grid_gap = Some(lp),
+        "gridrowgap" => style.grid_row_gap = Some(lp),
+        "gridcolumngap" => style.grid_column_gap = Some(lp),
+        "borderwidth" => style.border_width = Some(lp),
+        "bordertopwidth" => style.border_top_width = Some(lp),
+        "borderrightwidth" => style.border_right_width = Some(lp),
+        "borderbottomwidth" => style.border_bottom_width = Some(lp),
+        "borderleftwidth" => style.border_left_width = Some(lp),
+        "outlinewidth" => style.outline_width = Some(lp),
+        _ => return false,
+    }
+    true
+}
+
 fn is_typed_length_property(key: &str) -> bool {
     matches!(
         key,
@@ -1149,6 +1230,7 @@ fn normalize_animation_value(
                 pct * 100.0
             ))),
             LengthPercentage::Relative(_) => None,
+            LengthPercentage::Calc(calc) => Some(serde_json::Value::String(calc.to_css_string())),
         };
     }
     if is_string_length_property(key) {
@@ -1356,6 +1438,47 @@ mod tests {
             nodes[0].children[0].style.as_ref().unwrap().padding_top,
             Some(LengthPercentage::Points(16.0)),
             "p inherits the 32px parent, so 0.5em is 16px"
+        );
+    }
+
+    #[test]
+    fn mixed_calc_declarations_become_calc_lengths() {
+        let mut style = Style::default();
+        style
+            .raw_css_decls
+            .insert("width".to_string(), "calc(100% - 48px)".to_string());
+        style
+            .raw_css_decls
+            .insert("left".to_string(), "calc(50% - 100px)".to_string());
+        style
+            .raw_css_decls
+            .insert("max-width".to_string(), "clamp(200px, 50% - 20px, 400px)".to_string());
+        style
+            .raw_css_decls
+            .insert("padding-left".to_string(), "calc(10% + 8px)".to_string());
+        let mut nodes = vec![node(style)];
+        compute_node_styles(&mut nodes, &ctx());
+        let s = nodes[0].style.as_ref().unwrap();
+        assert_eq!(
+            s.width,
+            Some(LengthPercentageAuto::Calc(crate::values::MixedLengthCalc::new(1.0, -48.0)))
+        );
+        match s.width {
+            Some(LengthPercentageAuto::Calc(c)) => assert_eq!(c.evaluate(1000.0), 952.0),
+            other => panic!("expected Calc width, got {other:?}"),
+        }
+        assert_eq!(
+            s.left,
+            Some(LengthPercentageAuto::Calc(crate::values::MixedLengthCalc::new(0.5, -100.0)))
+        );
+        let clamped = match s.max_width {
+            Some(LengthPercentageAuto::Calc(c)) => c,
+            other => panic!("expected Calc max_width, got {other:?}"),
+        };
+        assert_eq!(clamped.evaluate(600.0), 280.0);
+        assert_eq!(
+            s.padding_left,
+            Some(LengthPercentage::Calc(crate::values::MixedLengthCalc::new(0.1, 8.0)))
         );
     }
 

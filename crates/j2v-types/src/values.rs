@@ -88,6 +88,133 @@ impl fmt::Display for RelativeLength {
     }
 }
 
+fn fmt_calc_num(value: f32) -> String {
+    let value = if value.is_finite() { value } else { 0.0 };
+    let rounded = (value * 1000.0).round() / 1000.0;
+    if rounded.fract().abs() < 1e-4 {
+        format!("{}", rounded.round() as i64)
+    } else {
+        let text = format!("{rounded:.3}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
+}
+
+/// A resolved linear combination of containing-block percentage and pixels:
+/// `resolved_px = basis_px * pct + px`, with optional px clamping.
+///
+/// Example: `calc(100% - 48px)` => `MixedLengthCalc { pct: 1.0, px: -48.0, .. }`.
+/// `clamp(200px, 50% - 20px, 400px)` carries `min_px = Some(200.0)`,
+/// `max_px = Some(400.0)`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MixedLengthCalc {
+    /// Fraction of the percentage basis: `100% == 1.0`.
+    pub pct: f32,
+    /// Pixel offset after `em`/`rem`/`vw`/`vh` resolution.
+    pub px: f32,
+    pub min_px: Option<f32>,
+    pub max_px: Option<f32>,
+}
+
+impl MixedLengthCalc {
+    pub fn new(pct: f32, px: f32) -> Self {
+        Self { pct, px, min_px: None, max_px: None }
+    }
+
+    #[inline]
+    pub fn evaluate(self, basis_px: f32) -> f32 {
+        let basis = if basis_px.is_finite() { basis_px } else { 0.0 };
+        let mut v = basis * self.pct + self.px;
+        if let Some(lo) = self.min_px {
+            if lo.is_finite() {
+                v = v.max(lo);
+            }
+        }
+        if let Some(hi) = self.max_px {
+            if hi.is_finite() {
+                v = v.min(hi);
+            }
+        }
+        if v.is_finite() { v } else { 0.0 }
+    }
+
+    /// CSS text form, e.g. `calc(100% - 48px)` or
+    /// `clamp(200px, calc(50% - 20px), 400px)`. Round-trips through
+    /// `parse_length_token`.
+    pub fn to_css_string(self) -> String {
+        let inner = if self.pct == 0.0 {
+            format!("{}px", fmt_calc_num(self.px))
+        } else {
+            let pct_part = format!("{}%", fmt_calc_num(self.pct * 100.0));
+            if self.px == 0.0 {
+                format!("calc({pct_part})")
+            } else if self.px > 0.0 {
+                format!("calc({pct_part} + {}px)", fmt_calc_num(self.px))
+            } else {
+                format!("calc({pct_part} - {}px)", fmt_calc_num(-self.px))
+            }
+        };
+        match (self.min_px, self.max_px) {
+            (Some(lo), Some(hi)) => {
+                format!("clamp({}px, {inner}, {}px)", fmt_calc_num(lo), fmt_calc_num(hi))
+            }
+            (Some(lo), None) => format!("max({}px, {inner})", fmt_calc_num(lo)),
+            (None, Some(hi)) => format!("min({}px, {inner})", fmt_calc_num(hi)),
+            (None, None) => inner,
+        }
+    }
+}
+
+impl fmt::Display for MixedLengthCalc {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.to_css_string())
+    }
+}
+
+/// Splits a CSS value list on top-level whitespace, keeping parenthesized
+/// groups (`calc(100% - 48px)`) intact.
+fn split_value_tokens(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    for ch in s.chars() {
+        if let Some(q) = quote {
+            cur.push(ch);
+            if ch == q {
+                quote = None;
+            }
+        } else if ch == '\'' || ch == '"' {
+            quote = Some(ch);
+            cur.push(ch);
+        } else if ch == '(' {
+            depth += 1;
+            cur.push(ch);
+        } else if ch == ')' && depth > 0 {
+            depth -= 1;
+            cur.push(ch);
+        } else if ch.is_whitespace() && depth == 0 {
+            if !cur.trim().is_empty() {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
+
+fn starts_with_math_fn(token: &str) -> bool {
+    let lower = token.trim().to_ascii_lowercase();
+    lower.starts_with("calc(")
+        || lower.starts_with("min(")
+        || lower.starts_with("max(")
+        || lower.starts_with("clamp(")
+}
+
 /// Parses one CSS length token. Percentages are returned as a fraction
 /// (0.5 for `"50%"`); relative units are retained until the computed-style
 /// pass resolves them.
@@ -98,6 +225,17 @@ pub fn parse_length_token(token: &str) -> Result<LengthPercentage, String> {
     }
     if token.starts_with("${") || (token.starts_with('$') && token.len() > 1) {
         return Ok(LengthPercentage::Points(0.0));
+    }
+    if starts_with_math_fn(token) {
+        // Direct-parse fallback (no computed-style context yet): pure `%`/`px`
+        // expressions are exact; `em`/`rem`/viewport units inside a directly
+        // deserialized calc use the neutral 16px root fallback. The project
+        // load path defers these to `raw_css_decls` and resolves them with the
+        // real context in `computed.rs`.
+        let ctx = crate::computed::StyleContext::new(0.0, 0.0, 16.0);
+        return crate::css_math::eval_mixed_length_calc(token, &ctx, 16.0)
+            .map(LengthPercentage::Calc)
+            .ok_or_else(|| format!("Invalid length: '{}'", token));
     }
     if let Some(number) = token.strip_suffix('%') {
         let pct = number
@@ -153,6 +291,7 @@ pub enum LengthPercentageAuto {
     Points(f32),
     Percent(f32), // 0.0 to 1.0 (e.g. 50% = 0.5)
     Relative(RelativeLength),
+    Calc(MixedLengthCalc),
 }
 
 impl Serialize for LengthPercentageAuto {
@@ -168,6 +307,9 @@ impl Serialize for LengthPercentageAuto {
             }
             LengthPercentageAuto::Relative(rel) => {
                 serializer.serialize_str(&rel.to_string())
+            }
+            LengthPercentageAuto::Calc(calc) => {
+                serializer.serialize_str(&calc.to_css_string())
             }
         }
     }
@@ -186,7 +328,11 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
             }
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
-                let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
+                let token = if starts_with_math_fn(trimmed) {
+                    trimmed
+                } else {
+                    trimmed.split_whitespace().next().unwrap_or(trimmed)
+                };
                 if token.eq_ignore_ascii_case("auto") {
                     return Ok(LengthPercentageAuto::Auto);
                 }
@@ -195,6 +341,7 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
                         LengthPercentage::Points(pts) => LengthPercentageAuto::Points(pts),
                         LengthPercentage::Percent(pct) => LengthPercentageAuto::Percent(pct),
                         LengthPercentage::Relative(rel) => LengthPercentageAuto::Relative(rel),
+                        LengthPercentage::Calc(calc) => LengthPercentageAuto::Calc(calc),
                     })
                     .map_err(D::Error::custom)
             }
@@ -210,6 +357,7 @@ pub enum LengthPercentage {
     Points(f32),
     Percent(f32), // 0.0 to 1.0
     Relative(RelativeLength),
+    Calc(MixedLengthCalc),
 }
 
 impl Serialize for LengthPercentage {
@@ -224,6 +372,9 @@ impl Serialize for LengthPercentage {
             }
             LengthPercentage::Relative(rel) => {
                 serializer.serialize_str(&rel.to_string())
+            }
+            LengthPercentage::Calc(calc) => {
+                serializer.serialize_str(&calc.to_css_string())
             }
         }
     }
@@ -242,7 +393,11 @@ impl<'de> Deserialize<'de> for LengthPercentage {
             }
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
-                let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
+                let token = if starts_with_math_fn(trimmed) {
+                    trimmed
+                } else {
+                    trimmed.split_whitespace().next().unwrap_or(trimmed)
+                };
                 parse_length_token(token).map_err(D::Error::custom)
             }
             _ => Err(D::Error::custom("Expected number or string for length")),
@@ -263,6 +418,7 @@ impl LengthPercentage {
                 debug_assert!(false, "unresolved relative length: {}", rel);
                 0.0
             }
+            LengthPercentage::Calc(calc) => calc.evaluate(0.0),
         }
     }
 
@@ -275,6 +431,7 @@ impl LengthPercentage {
                 debug_assert!(false, "unresolved relative length: {}", rel);
                 0.0
             }
+            LengthPercentage::Calc(calc) => calc.evaluate(percent_base),
         }
     }
 }
@@ -292,6 +449,7 @@ impl fmt::Display for LengthPercentage {
             LengthPercentage::Points(pts) => write!(f, "{}", pts),
             LengthPercentage::Percent(pct) => write!(f, "{}%", pct * 100.0),
             LengthPercentage::Relative(rel) => write!(f, "{}", rel),
+            LengthPercentage::Calc(calc) => write!(f, "{}", calc.to_css_string()),
         }
     }
 }
@@ -330,6 +488,7 @@ impl BoxEdges {
                 debug_assert!(false, "unresolved relative length: {}", rel);
                 0.0
             }
+            LengthPercentage::Calc(calc) => calc.evaluate(percent_base),
         };
         [f(self.top), f(self.right), f(self.bottom), f(self.left)]
     }
@@ -381,8 +540,8 @@ impl<'de> Deserialize<'de> for BoxEdges {
         // A CSS shorthand arrives as one string ("18px 24px"), a number, or a
         // list — normalize to the 1-to-4 token list first.
         let tokens: Vec<serde_json::Value> = match &v {
-            serde_json::Value::String(s) if s.split_whitespace().count() > 1 => {
-                s.split_whitespace().map(|t| serde_json::json!(t)).collect()
+            serde_json::Value::String(s) if split_value_tokens(s).len() > 1 => {
+                split_value_tokens(s).iter().map(|t| serde_json::json!(t)).collect()
             }
             serde_json::Value::Array(items) => items.clone(),
             other => vec![other.clone()],
@@ -744,6 +903,33 @@ mod tests {
             serde_json::from_str::<LengthPercentageAuto>(&json).unwrap(),
             auto
         );
+    }
+
+    #[test]
+    fn mixed_calc_serializes_and_round_trips() {
+        let calc = LengthPercentage::Calc(MixedLengthCalc::new(1.0, -48.0));
+        let json = serde_json::to_string(&calc).unwrap();
+        assert_eq!(json, "\"calc(100% - 48px)\"");
+        assert_eq!(serde_json::from_str::<LengthPercentage>(&json).unwrap(), calc);
+        assert_eq!(parse_length_token("calc(100% - 48px)").unwrap(), calc);
+        assert_eq!(calc.to_points(1000.0), 952.0);
+        assert_eq!(calc.to_px(), -48.0);
+
+        let clamped = LengthPercentageAuto::Calc(MixedLengthCalc {
+            pct: 0.5,
+            px: -20.0,
+            min_px: Some(200.0),
+            max_px: Some(400.0),
+        });
+        let json = serde_json::to_string(&clamped).unwrap();
+        assert_eq!(json, "\"clamp(200px, calc(50% - 20px), 400px)\"");
+        assert_eq!(serde_json::from_str::<LengthPercentageAuto>(&json).unwrap(), clamped);
+
+        // BoxEdges shorthand keeps the parenthesized calc as one token.
+        let edges: BoxEdges = serde_json::from_str("\"calc(10% + 8px) 4px\"").unwrap();
+        assert_eq!(edges.top, edges.bottom);
+        assert_eq!(edges.top.to_points(1000.0), 108.0);
+        assert_eq!(edges.right, LengthPercentage::Points(4.0));
     }
 
     #[test]

@@ -176,7 +176,17 @@ pub(crate) fn norm_key(name: &str) -> String {
 
 fn parse_lp(value: &str) -> Option<LengthPercentage> {
     // Take first token for shorthands like "10px 20px" when a single length expected.
-    let token = value.split_whitespace().next().unwrap_or(value);
+    let trimmed = value.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let token = if lower.starts_with("calc(")
+        || lower.starts_with("min(")
+        || lower.starts_with("max(")
+        || lower.starts_with("clamp(")
+    {
+        trimmed
+    } else {
+        trimmed.split_whitespace().next().unwrap_or(trimmed)
+    };
     parse_length_token(token).ok()
 }
 
@@ -189,6 +199,7 @@ fn parse_lpa(value: &str) -> Option<LengthPercentageAuto> {
         LengthPercentage::Points(p) => LengthPercentageAuto::Points(p),
         LengthPercentage::Percent(p) => LengthPercentageAuto::Percent(p),
         LengthPercentage::Relative(r) => LengthPercentageAuto::Relative(r),
+        LengthPercentage::Calc(c) => LengthPercentageAuto::Calc(c),
     })
 }
 

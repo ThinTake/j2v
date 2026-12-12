@@ -145,6 +145,7 @@ pub mod morph {
         match v {
             j2v_types::values::LengthPercentage::Points(px) => *px,
             j2v_types::values::LengthPercentage::Percent(p) => p * dim,
+            j2v_types::values::LengthPercentage::Calc(c) => c.evaluate(dim),
             j2v_types::values::LengthPercentage::Relative(_) => 0.0,
         }
     }

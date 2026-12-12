@@ -314,6 +314,7 @@ fn tighten_whole_rect(
         .map(|v| match v {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),
+            j2v_types::values::LengthPercentage::Calc(c) => c.evaluate(default_size),
             j2v_types::values::LengthPercentage::Relative(_) => default_size,
         })
         .unwrap_or(default_size);
@@ -585,6 +586,7 @@ fn text_sub_rect(
         .map(|v| match v {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),
+            j2v_types::values::LengthPercentage::Calc(c) => c.evaluate(default_size),
             j2v_types::values::LengthPercentage::Relative(_) => default_size,
         })
         .unwrap_or(default_size);

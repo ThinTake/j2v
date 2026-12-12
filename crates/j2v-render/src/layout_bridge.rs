@@ -3,7 +3,7 @@ use taffy::prelude as tf;
 use kurbo::{Point, Rect, Size, Vec2};
 
 
-use j2v_layout::{convert_style_with_context, ParentLayoutContext};
+use j2v_layout::{convert_style_with_calc, CalcTaffyTree, ParentLayoutContext};
 use j2v_timeline::types::ResolvedNode;
 use crate::fonts::FontRegistry;
 use crate::text::{create_paragraph, TextRenderParams};
@@ -384,44 +384,21 @@ fn compute_scene_layout_impl(
     font_registry: &FontRegistry,
     animated_at: Option<(f64, u32)>,
 ) -> ComputedSceneLayout {
-    let mut tree: tf::TaffyTree<LayoutMeasureContext> = tf::TaffyTree::new();
     let mut node_id_to_key = HashMap::new();
-
-    let mut root_children = Vec::new();
-
-    let root_ctx = ParentLayoutContext {
-        is_flex_column: true,
-        has_definite_height: true,
-    };
-
-    for node in scene_nodes {
-        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key, animated_at, Some(root_ctx));
-        root_children.push(child_tf);
-    }
-
-    let root_style = tf::Style {
-        size: tf::Size {
-            width: tf::Dimension::Length(width),
-            height: tf::Dimension::Length(height),
-        },
-        display: tf::Display::Flex,
-        flex_direction: tf::FlexDirection::Column,
-        justify_content: Some(tf::JustifyContent::Center),
-        align_items: Some(tf::AlignItems::Center),
-        ..Default::default()
-    };
-
-    let root_node = tree.new_with_children(root_style, &root_children).unwrap();
 
     let font_collection = font_registry.collection.clone();
 
-    tree.compute_layout_with_measure(
-        root_node,
-        tf::Size {
-            width: tf::AvailableSpace::Definite(width),
-            height: tf::AvailableSpace::Definite(height),
-        },
-        move |known_dims, available_space, _id, ctx, _style| {
+    // The tree owns its `CalcArena`: converted styles mint calc handles
+    // against it while nodes are built below, and layout resolves them
+    // against containing-block bases. Tree and arena are strictly local to
+    // this function — the cache only stores final `Rect`s.
+    let mut tree = CalcTaffyTree::new(
+        move |known_dims: tf::Size<Option<f32>>,
+              available_space: tf::Size<tf::AvailableSpace>,
+              _id: tf::NodeId,
+              ctx: Option<&mut LayoutMeasureContext>,
+              _style: &tf::Style|
+         -> tf::Size<f32> {
             if let Some(context) = ctx {
                 if let Some(text) = &context.text {
                     let max_w = match known_dims.width {
@@ -610,7 +587,41 @@ fn compute_scene_layout_impl(
 
             tf::Size::ZERO
         },
-    ).unwrap();
+    );
+
+    let mut root_children = Vec::new();
+
+    let root_ctx = ParentLayoutContext {
+        is_flex_column: true,
+        has_definite_height: true,
+    };
+
+    for node in scene_nodes {
+        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key, animated_at, Some(root_ctx));
+        root_children.push(child_tf);
+    }
+
+    let root_style = tf::Style {
+        size: tf::Size {
+            width: tf::Dimension::length(width),
+            height: tf::Dimension::length(height),
+        },
+        display: tf::Display::Flex,
+        flex_direction: tf::FlexDirection::Column,
+        justify_content: tf::JustifyContent::CENTER,
+        align_items: tf::AlignItems::CENTER,
+        ..Default::default()
+    };
+
+    let root_node = tree.new_with_children(root_style, None, &root_children);
+
+    tree.compute_layout(
+        root_node,
+        tf::Size {
+            width: tf::AvailableSpace::Definite(width),
+            height: tf::AvailableSpace::Definite(height),
+        },
+    );
 
     let mut node_bounds = HashMap::new();
     let mut abs_node_bounds = HashMap::new();
@@ -693,18 +704,27 @@ fn effective_child_order(
     base
 }
 
-fn build_taffy_node(
-    tree: &mut tf::TaffyTree<LayoutMeasureContext>,
+fn build_taffy_node<F>(
+    tree: &mut CalcTaffyTree<LayoutMeasureContext, F>,
     resolved: &ResolvedNode,
     id_map: &mut HashMap<tf::NodeId, String>,
     animated_at: Option<(f64, u32)>,
     parent_ctx: Option<ParentLayoutContext>,
-) -> tf::NodeId {
+) -> tf::NodeId
+where
+    F: FnMut(
+        tf::Size<Option<f32>>,
+        tf::Size<tf::AvailableSpace>,
+        tf::NodeId,
+        Option<&mut LayoutMeasureContext>,
+        &tf::Style,
+    ) -> tf::Size<f32>,
+{
     build_taffy_node_inner(tree, resolved, id_map, animated_at, None, parent_ctx, false)
 }
 
-fn build_taffy_node_inner(
-    tree: &mut tf::TaffyTree<LayoutMeasureContext>,
+fn build_taffy_node_inner<F>(
+    tree: &mut CalcTaffyTree<LayoutMeasureContext, F>,
     resolved: &ResolvedNode,
     id_map: &mut HashMap<tf::NodeId, String>,
     animated_at: Option<(f64, u32)>,
@@ -769,7 +789,7 @@ fn build_taffy_node_inner(
         }
     }
 
-    let mut tf_style = convert_style_with_context(&style, parent_ctx);
+    let mut tf_style = convert_style_with_calc(&style, parent_ctx, tree.calc_arena_mut());
 
     if let Some(bounds) = area_override {
         tf_style.grid_column = tf::Line {
@@ -790,10 +810,10 @@ fn build_taffy_node_inner(
         // Pinned to all four edges, they fill the compare box exactly.
         tf_style.position = tf::Position::Absolute;
         tf_style.inset = tf::Rect {
-            left: tf::LengthPercentageAuto::Length(0.0),
-            right: tf::LengthPercentageAuto::Length(0.0),
-            top: tf::LengthPercentageAuto::Length(0.0),
-            bottom: tf::LengthPercentageAuto::Length(0.0),
+            left: tf::LengthPercentageAuto::length(0.0),
+            right: tf::LengthPercentageAuto::length(0.0),
+            top: tf::LengthPercentageAuto::length(0.0),
+            bottom: tf::LengthPercentageAuto::length(0.0),
         };
     }
 
@@ -804,11 +824,11 @@ fn build_taffy_node_inner(
         || node.tag.eq_ignore_ascii_case("compare")
         || node.tag.eq_ignore_ascii_case("shader")
     {
-        if matches!(tf_style.size.width, tf::Dimension::Auto) {
-            tf_style.size.width = tf::Dimension::Percent(1.0);
+        if tf_style.size.width.is_auto() {
+            tf_style.size.width = tf::Dimension::percent(1.0);
         }
-        if matches!(tf_style.size.height, tf::Dimension::Auto) {
-            tf_style.size.height = tf::Dimension::Percent(1.0);
+        if tf_style.size.height.is_auto() {
+            tf_style.size.height = tf::Dimension::percent(1.0);
         }
     }
 
@@ -849,12 +869,10 @@ fn build_taffy_node_inner(
     // `table_node`, never by taffy (which would flatten them into flex items).
     if node.tag.eq_ignore_ascii_case("table") {
         // Leaf: the measure callback above runs the CSS table algorithm.
-        let tf_node = tree
-            .new_leaf_with_context(
-                tf_style,
-                LayoutMeasureContext::leaf(None, Some(Box::new(measured_node.clone()))),
-            )
-            .unwrap();
+        let tf_node = tree.new_leaf_with_context(
+            tf_style,
+            Some(LayoutMeasureContext::leaf(None, Some(Box::new(measured_node.clone())))),
+        );
         id_map.insert(tf_node, get_node_key(resolved));
         return tf_node;
     }
@@ -984,11 +1002,13 @@ fn build_taffy_node_inner(
         if let Some(ref map) = area_map {
             if tf_style.grid_template_columns.is_empty() {
                 let max_col = map.values().map(|b| b.col_end - 1).max().unwrap_or(1);
-                tf_style.grid_template_columns = vec![tf::fr(1.0f32); max_col as usize];
+                tf_style.grid_template_columns =
+                    (0..max_col as usize).map(|_| tf::GridTemplateComponent::Single(tf::fr(1.0f32))).collect();
             }
             if tf_style.grid_template_rows.is_empty() {
                 let max_row = map.values().map(|b| b.row_end - 1).max().unwrap_or(1);
-                tf_style.grid_template_rows = vec![tf::fr(1.0f32); max_row as usize];
+                tf_style.grid_template_rows =
+                    (0..max_row as usize).map(|_| tf::GridTemplateComponent::Single(tf::fr(1.0f32))).collect();
             }
         }
 
@@ -1036,11 +1056,11 @@ fn build_taffy_node_inner(
             let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override, child_parent_ctx, children_overlay);
             child_ids.push(child_id);
         }
-        tree.new_with_children(tf_style, &child_ids).unwrap()
+        tree.new_with_children(tf_style, None, &child_ids)
     } else if let Some(ctx) = context {
-        tree.new_leaf_with_context(tf_style, ctx).unwrap()
+        tree.new_leaf_with_context(tf_style, Some(ctx))
     } else {
-        tree.new_leaf(tf_style).unwrap()
+        tree.new_leaf(tf_style)
     };
 
     let key = get_node_key(resolved);
@@ -1049,21 +1069,21 @@ fn build_taffy_node_inner(
     tf_node
 }
 
-fn flatten_taffy_bounds(
-    tree: &tf::TaffyTree<LayoutMeasureContext>,
+fn flatten_taffy_bounds<F>(
+    tree: &CalcTaffyTree<LayoutMeasureContext, F>,
     node_id: tf::NodeId,
     parent_offset: Vec2,
     id_map: &HashMap<tf::NodeId, String>,
     rel_bounds: &mut HashMap<String, Rect>,
     abs_bounds: &mut HashMap<String, Rect>,
 ) {
-    if let Ok(tf_style) = tree.style(node_id) {
+    if let Some(tf_style) = tree.style(node_id) {
         if tf_style.display == tf::Display::None {
             return;
         }
     }
 
-    if let Ok(layout) = tree.layout(node_id) {
+    if let Some(layout) = tree.layout(node_id) {
         let local_rect = Rect::from_origin_size(
             Point::new(layout.location.x as f64, layout.location.y as f64),
             Size::new(layout.size.width as f64, layout.size.height as f64),
@@ -1080,10 +1100,8 @@ fn flatten_taffy_bounds(
             abs_bounds.insert(key.clone(), abs_rect);
         }
 
-        if let Ok(children) = tree.children(node_id) {
-            for child in children {
-                flatten_taffy_bounds(tree, child, abs_origin, id_map, rel_bounds, abs_bounds);
-            }
+        for &child in tree.children(node_id) {
+            flatten_taffy_bounds(tree, child, abs_origin, id_map, rel_bounds, abs_bounds);
         }
     }
 }
@@ -1092,7 +1110,95 @@ fn flatten_taffy_bounds(
 mod tests {
     use super::*;
     use j2v_types::style::Style;
-    use j2v_types::values::LengthPercentageAuto;
+    use j2v_types::values::{LengthPercentageAuto, MixedLengthCalc};
+
+    fn div_resolved(id: &str, style: Style, children: Vec<ResolvedNode>) -> ResolvedNode {
+        ResolvedNode {
+            id: Some(id.to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "div".to_string(),
+                id: Some(id.to_string()),
+                style: Some(style),
+                ..Default::default()
+            },
+            children,
+            resolved_attr_times: Default::default(),
+        }
+    }
+
+    #[test]
+    fn test_calc_width_inside_1000px_container_is_952() {
+        // Full chain: raw CSS `calc(100% - 48px)` -> computed `Calc` ->
+        // converter `CalcHandle` -> calc-aware layout at basis 1000.
+        let font_reg = FontRegistry::new();
+        let mut style = Style::default();
+        style.raw_css_decls.insert("width".to_string(), "calc(100% - 48px)".to_string());
+        style.height = Some(LengthPercentageAuto::Points(50.0));
+        let mut node = j2v_types::Node {
+            tag: "div".to_string(),
+            id: Some("child".to_string()),
+            style: Some(style),
+            ..Default::default()
+        };
+        let ctx = j2v_types::computed::StyleContext::new(1000.0, 600.0, 16.0);
+        j2v_types::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+        let child = ResolvedNode {
+            id: Some("child".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let layout = compute_scene_layout(&[&child], 1000.0, 600.0, &font_reg);
+        let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
+        assert_eq!(bounds.width(), 952.0);
+    }
+
+    #[test]
+    fn test_calc_clamp_widths_at_three_container_sizes() {
+        let font_reg = FontRegistry::new();
+        for (basis, expected) in [(300.0f32, 200.0f32), (600.0, 280.0), (1000.0, 400.0)] {
+            let mut style = Style::default();
+            style.width = Some(LengthPercentageAuto::Calc(MixedLengthCalc {
+                pct: 0.5,
+                px: -20.0,
+                min_px: Some(200.0),
+                max_px: Some(400.0),
+            }));
+            style.height = Some(LengthPercentageAuto::Points(50.0));
+            let child = div_resolved("child", style, Vec::new());
+            let layout = compute_scene_layout(&[&child], basis, 600.0, &font_reg);
+            let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
+            assert_eq!(bounds.width(), expected as f64, "basis {basis}");
+        }
+    }
+
+    #[test]
+    fn test_calc_absolute_left_in_800px_box_is_300() {
+        let font_reg = FontRegistry::new();
+        let mut child_style = Style::default();
+        child_style.position = Some(j2v_types::style::Position::Absolute);
+        child_style.left = Some(LengthPercentageAuto::Calc(MixedLengthCalc::new(0.5, -100.0)));
+        child_style.top = Some(LengthPercentageAuto::Points(0.0));
+        child_style.width = Some(LengthPercentageAuto::Points(100.0));
+        child_style.height = Some(LengthPercentageAuto::Points(50.0));
+        let child = div_resolved("child", child_style, Vec::new());
+
+        let mut parent_style = Style::default();
+        parent_style.position = Some(j2v_types::style::Position::Relative);
+        parent_style.width = Some(LengthPercentageAuto::Points(800.0));
+        parent_style.height = Some(LengthPercentageAuto::Points(600.0));
+        let parent = div_resolved("parent", parent_style, vec![child]);
+
+        let layout = compute_scene_layout(&[&parent], 800.0, 600.0, &font_reg);
+        let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
+        assert_eq!(bounds.x0, 300.0);
+    }
 
     #[test]
     fn test_flex_cyclic_inflation_avoided() {

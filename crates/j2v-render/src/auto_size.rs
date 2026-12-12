@@ -51,6 +51,9 @@ fn style_font_size(
             j2v_types::values::LengthPercentage::Percent(p) => {
                 known_h.map(|h| (h * p).max(8.0)).unwrap_or(default)
             }
+            j2v_types::values::LengthPercentage::Calc(c) => {
+                known_h.map(|h| c.evaluate(h).max(8.0)).unwrap_or(default)
+            }
             j2v_types::values::LengthPercentage::Relative(_) => 0.0,
         })
         .unwrap_or(default)

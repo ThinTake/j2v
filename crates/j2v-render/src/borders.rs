@@ -150,6 +150,7 @@ pub fn resolve_radius(lp: LengthPercentage, width: f32, height: f32) -> f32 {
     match lp {
         LengthPercentage::Points(p) => p,
         LengthPercentage::Percent(pct) => pct * width.min(height).max(0.0),
+        LengthPercentage::Calc(c) => c.evaluate(width.min(height).max(0.0)),
         LengthPercentage::Relative(_) => 0.0,
     }
 }

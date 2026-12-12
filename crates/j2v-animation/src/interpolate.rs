@@ -106,6 +106,7 @@ pub fn parse_length_percentage_auto(s: &str) -> Option<LengthPercentageAuto> {
             LengthPercentage::Points(p) => LengthPercentageAuto::Points(p),
             LengthPercentage::Percent(p) => LengthPercentageAuto::Percent(p),
             LengthPercentage::Relative(rel) => LengthPercentageAuto::Relative(rel),
+            LengthPercentage::Calc(c) => LengthPercentageAuto::Calc(c),
         })
     }
 }
@@ -115,6 +116,7 @@ pub fn format_length_percentage(lp: LengthPercentage) -> String {
         LengthPercentage::Points(p) => format!("{}px", p),
         LengthPercentage::Percent(p) => format!("{}%", p * 100.0),
         LengthPercentage::Relative(rel) => rel.to_string(),
+        LengthPercentage::Calc(c) => c.to_css_string(),
     }
 }
 
@@ -124,6 +126,7 @@ pub fn format_length_percentage_auto(lpa: LengthPercentageAuto) -> String {
         LengthPercentageAuto::Points(p) => format!("{}px", p),
         LengthPercentageAuto::Percent(p) => format!("{}%", p * 100.0),
         LengthPercentageAuto::Relative(rel) => rel.to_string(),
+        LengthPercentageAuto::Calc(c) => c.to_css_string(),
     }
 }
 

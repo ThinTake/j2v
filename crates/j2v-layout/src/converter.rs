@@ -1,8 +1,49 @@
 use j2v_types::style as j2v_style;
-use j2v_types::values::LengthPercentageAuto;
+use j2v_types::values::{LengthPercentageAuto, MixedLengthCalc};
 use taffy::prelude as tf;
 use taffy::style::Overflow as TaffyOverflow;
 use taffy::geometry::Point as TaffyPoint;
+
+/// Arena of mixed-unit `calc()` expressions referenced by Taffy `CalcHandle`s
+/// baked into converted styles. Taffy 0.16 `CompactLength::calc` asserts the
+/// handle is non-zero with its low 3 bits clear (tag space), so indices are
+/// encoded as `CalcHandle::from_bits((idx + 1) << 3)` and decoded with the
+/// official `CalcHandle::to_bits` — no `unsafe`, no raw pointer tagging.
+///
+/// Keep this strictly local to one layout computation: handles are only
+/// meaningful against the arena that minted them.
+#[derive(Debug, Default)]
+pub struct CalcArena {
+    entries: Vec<MixedLengthCalc>,
+}
+
+impl CalcArena {
+    pub fn push(&mut self, expr: MixedLengthCalc) -> taffy::CalcHandle {
+        let idx = self.entries.len();
+        self.entries.push(expr);
+        taffy::CalcHandle::from_bits(((idx as u64) + 1) << 3)
+    }
+
+    pub fn resolve(&self, handle: taffy::CalcHandle, basis: f32) -> f32 {
+        let bits = handle.to_bits();
+        if bits == 0 || bits & 0b111 != 0 {
+            return 0.0;
+        }
+        let idx = ((bits >> 3).saturating_sub(1)) as usize;
+        self.entries
+            .get(idx)
+            .map(|expr| expr.evaluate(basis))
+            .unwrap_or(0.0)
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
 
 /// Layout context of the parent container used during style conversion
 /// to prevent cyclic flex inflation on indefinite parents.
@@ -19,6 +60,18 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
 pub fn convert_style_with_context(
     style: &j2v_style::Style,
     parent_ctx: Option<ParentLayoutContext>,
+) -> tf::Style {
+    // Throwaway arena: calc handles in the returned style would resolve
+    // against nothing. Real layout paths must use `convert_style_with_calc`
+    // with a caller-owned arena that outlives the layout computation.
+    let mut arena = CalcArena::default();
+    convert_style_with_calc(style, parent_ctx, &mut arena)
+}
+
+pub fn convert_style_with_calc(
+    style: &j2v_style::Style,
+    parent_ctx: Option<ParentLayoutContext>,
+    calc_arena: &mut CalcArena,
 ) -> tf::Style {
     let mut tf_style = tf::Style::default();
 
@@ -53,84 +106,98 @@ pub fn convert_style_with_context(
 
 
     // 2. Alignment & Distribution
-    tf_style.justify_content = style.justify_content.map(|j| match j {
-        j2v_style::JustifyContent::FlexStart => tf::JustifyContent::FlexStart,
-        j2v_style::JustifyContent::FlexEnd => tf::JustifyContent::FlexEnd,
-        j2v_style::JustifyContent::Center => tf::JustifyContent::Center,
-        j2v_style::JustifyContent::SpaceBetween => tf::JustifyContent::SpaceBetween,
-        j2v_style::JustifyContent::SpaceAround => tf::JustifyContent::SpaceAround,
-        j2v_style::JustifyContent::SpaceEvenly => tf::JustifyContent::SpaceEvenly,
-    });
+    // Taffy 0.16 alignment fields are concrete values (keyword structs),
+    // not `Option`s; unset maps to their `NORMAL` default.
+    tf_style.justify_content = style
+        .justify_content
+        .map(|j| match j {
+            j2v_style::JustifyContent::FlexStart => tf::JustifyContent::FLEX_START,
+            j2v_style::JustifyContent::FlexEnd => tf::JustifyContent::FLEX_END,
+            j2v_style::JustifyContent::Center => tf::JustifyContent::CENTER,
+            j2v_style::JustifyContent::SpaceBetween => tf::JustifyContent::SPACE_BETWEEN,
+            j2v_style::JustifyContent::SpaceAround => tf::JustifyContent::SPACE_AROUND,
+            j2v_style::JustifyContent::SpaceEvenly => tf::JustifyContent::SPACE_EVENLY,
+        })
+        .unwrap_or(tf::JustifyContent::NORMAL);
 
-    tf_style.align_items = style.align_items.map(|a| match a {
-        j2v_style::AlignItems::FlexStart => tf::AlignItems::FlexStart,
-        j2v_style::AlignItems::FlexEnd => tf::AlignItems::FlexEnd,
-        j2v_style::AlignItems::Center => tf::AlignItems::Center,
-        j2v_style::AlignItems::Baseline => tf::AlignItems::Baseline,
-        j2v_style::AlignItems::Stretch => tf::AlignItems::Stretch,
-    });
+    tf_style.align_items = style
+        .align_items
+        .map(|a| match a {
+            j2v_style::AlignItems::FlexStart => tf::AlignItems::FLEX_START,
+            j2v_style::AlignItems::FlexEnd => tf::AlignItems::FLEX_END,
+            j2v_style::AlignItems::Center => tf::AlignItems::CENTER,
+            j2v_style::AlignItems::Baseline => tf::AlignItems::BASELINE,
+            j2v_style::AlignItems::Stretch => tf::AlignItems::STRETCH,
+        })
+        .unwrap_or(tf::AlignItems::NORMAL);
 
     tf_style.align_self = style.align_self.and_then(|a| match a {
         j2v_style::AlignSelf::Auto => None,
-        j2v_style::AlignSelf::FlexStart => Some(tf::AlignSelf::FlexStart),
-        j2v_style::AlignSelf::FlexEnd => Some(tf::AlignSelf::FlexEnd),
-        j2v_style::AlignSelf::Center => Some(tf::AlignSelf::Center),
-        j2v_style::AlignSelf::Baseline => Some(tf::AlignSelf::Baseline),
-        j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::Stretch),
+        j2v_style::AlignSelf::FlexStart => Some(tf::AlignSelf::FLEX_START),
+        j2v_style::AlignSelf::FlexEnd => Some(tf::AlignSelf::FLEX_END),
+        j2v_style::AlignSelf::Center => Some(tf::AlignSelf::CENTER),
+        j2v_style::AlignSelf::Baseline => Some(tf::AlignSelf::BASELINE),
+        j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::STRETCH),
     });
 
-    tf_style.justify_items = style.justify_items.map(|a| match a {
-        j2v_style::AlignItems::FlexStart => tf::AlignItems::FlexStart,
-        j2v_style::AlignItems::FlexEnd => tf::AlignItems::FlexEnd,
-        j2v_style::AlignItems::Center => tf::AlignItems::Center,
-        j2v_style::AlignItems::Baseline => tf::AlignItems::Baseline,
-        j2v_style::AlignItems::Stretch => tf::AlignItems::Stretch,
-    });
+    tf_style.justify_items = style
+        .justify_items
+        .map(|a| match a {
+            j2v_style::AlignItems::FlexStart => tf::AlignItems::FLEX_START,
+            j2v_style::AlignItems::FlexEnd => tf::AlignItems::FLEX_END,
+            j2v_style::AlignItems::Center => tf::AlignItems::CENTER,
+            j2v_style::AlignItems::Baseline => tf::AlignItems::BASELINE,
+            j2v_style::AlignItems::Stretch => tf::AlignItems::STRETCH,
+        })
+        .unwrap_or(tf::AlignItems::NORMAL);
 
     tf_style.justify_self = style.justify_self.and_then(|a| match a {
         j2v_style::AlignSelf::Auto => None,
-        j2v_style::AlignSelf::FlexStart => Some(tf::AlignSelf::FlexStart),
-        j2v_style::AlignSelf::FlexEnd => Some(tf::AlignSelf::FlexEnd),
-        j2v_style::AlignSelf::Center => Some(tf::AlignSelf::Center),
-        j2v_style::AlignSelf::Baseline => Some(tf::AlignSelf::Baseline),
-        j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::Stretch),
+        j2v_style::AlignSelf::FlexStart => Some(tf::AlignSelf::FLEX_START),
+        j2v_style::AlignSelf::FlexEnd => Some(tf::AlignSelf::FLEX_END),
+        j2v_style::AlignSelf::Center => Some(tf::AlignSelf::CENTER),
+        j2v_style::AlignSelf::Baseline => Some(tf::AlignSelf::BASELINE),
+        j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::STRETCH),
     });
 
-    tf_style.align_content = style.align_content.map(|a| match a {
-        j2v_style::AlignContent::FlexStart => tf::AlignContent::FlexStart,
-        j2v_style::AlignContent::FlexEnd => tf::AlignContent::FlexEnd,
-        j2v_style::AlignContent::Center => tf::AlignContent::Center,
-        j2v_style::AlignContent::SpaceBetween => tf::AlignContent::SpaceBetween,
-        j2v_style::AlignContent::SpaceAround => tf::AlignContent::SpaceAround,
-        j2v_style::AlignContent::Stretch => tf::AlignContent::Stretch,
-    });
+    tf_style.align_content = style
+        .align_content
+        .map(|a| match a {
+            j2v_style::AlignContent::FlexStart => tf::AlignContent::FLEX_START,
+            j2v_style::AlignContent::FlexEnd => tf::AlignContent::FLEX_END,
+            j2v_style::AlignContent::Center => tf::AlignContent::CENTER,
+            j2v_style::AlignContent::SpaceBetween => tf::AlignContent::SPACE_BETWEEN,
+            j2v_style::AlignContent::SpaceAround => tf::AlignContent::SPACE_AROUND,
+            j2v_style::AlignContent::Stretch => tf::AlignContent::STRETCH,
+        })
+        .unwrap_or(tf::AlignContent::NORMAL);
 
     // 3. Dimensions
     tf_style.size = tf::Size {
-        width: convert_dimension(style.width),
-        height: convert_dimension(style.height),
+        width: convert_dimension(style.width, calc_arena),
+        height: convert_dimension(style.height, calc_arena),
     };
     tf_style.min_size = tf::Size {
-        width: convert_dimension(style.min_width),
-        height: convert_dimension(style.min_height),
+        width: convert_dimension_auto(style.min_width, calc_arena),
+        height: convert_dimension_auto(style.min_height, calc_arena),
     };
     tf_style.max_size = tf::Size {
-        width: convert_dimension(style.max_width),
-        height: convert_dimension(style.max_height),
+        width: convert_dimension_auto(style.max_width, calc_arena),
+        height: convert_dimension_auto(style.max_height, calc_arena),
     };
 
     // 3b. Flex column percentage height resolution:
     // When a child declares percentage height inside a flex column whose parent basis
     // is unconstrained or percentage-based (indefinite height), resolve/clamp the height
-    // to Auto rather than passing an indefinite Dimension::Percent to Taffy, which
+    // to Auto rather than passing an indefinite percentage dimension to Taffy, which
     // triggers cyclic flex inflation in Taffy's measure pass.
     if let Some(ctx) = parent_ctx {
         if ctx.is_flex_column && !ctx.has_definite_height {
-            if matches!(tf_style.size.height, tf::Dimension::Percent(_)) {
-                tf_style.size.height = tf::Dimension::Auto;
+            if tf_style.size.height.into_raw().tag() == tf::CompactLength::PERCENT_TAG {
+                tf_style.size.height = tf::Dimension::auto();
             }
-            if matches!(tf_style.min_size.height, tf::Dimension::Percent(_)) {
-                tf_style.min_size.height = tf::Dimension::Auto;
+            if tf_style.min_size.height.into_raw().tag() == tf::CompactLength::PERCENT_TAG {
+                tf_style.min_size.height = tf::LengthPercentageAuto::auto();
             }
         }
     }
@@ -149,7 +216,7 @@ pub fn convert_style_with_context(
 
     // 4. Flex Factors
     if let Some(ref flex_val) = style.flex {
-        let (grow, shrink, basis) = parse_flex_shorthand(flex_val);
+        let (grow, shrink, basis) = parse_flex_shorthand(flex_val, calc_arena);
         if let Some(g) = grow {
             tf_style.flex_grow = g;
         }
@@ -167,29 +234,25 @@ pub fn convert_style_with_context(
         tf_style.flex_shrink = shrink;
     }
     if style.flex_basis.is_some() {
-        tf_style.flex_basis = convert_dimension(style.flex_basis);
+        tf_style.flex_basis = convert_dimension(style.flex_basis, calc_arena);
     }
 
     // 5. Gap
-    let gap_val = convert_length(style.gap.or(style.grid_gap));
+    let gap_val = convert_length(style.gap.or(style.grid_gap), calc_arena);
     let col_gap = style.column_gap.or(style.grid_column_gap);
     let row_gap = style.row_gap.or(style.grid_row_gap);
     tf_style.gap = tf::Size {
-        width: col_gap.map(|cg| convert_length(Some(cg))).unwrap_or(gap_val),
-        height: row_gap.map(|rg| convert_length(Some(rg))).unwrap_or(gap_val),
+        width: col_gap.map(|cg| convert_length(Some(cg), calc_arena)).unwrap_or(gap_val),
+        height: row_gap.map(|rg| convert_length(Some(rg), calc_arena)).unwrap_or(gap_val),
     };
 
     // 6. Padding
     let p_all = style.padding.unwrap_or_default();
-    let resolve_pad = |side: Option<j2v_types::values::LengthPercentage>,
-                       fallback: j2v_types::values::LengthPercentage| {
-        convert_length(side.or(Some(fallback)))
-    };
     tf_style.padding = tf::Rect {
-        top: resolve_pad(style.padding_top, p_all.top),
-        right: resolve_pad(style.padding_right, p_all.right),
-        bottom: resolve_pad(style.padding_bottom, p_all.bottom),
-        left: resolve_pad(style.padding_left, p_all.left),
+        top: convert_length(style.padding_top.or(Some(p_all.top)), calc_arena),
+        right: convert_length(style.padding_right.or(Some(p_all.right)), calc_arena),
+        bottom: convert_length(style.padding_bottom.or(Some(p_all.bottom)), calc_arena),
+        left: convert_length(style.padding_left.or(Some(p_all.left)), calc_arena),
     };
 
     // 6b. Border widths. Borders paint *inside* the Taffy box, so they must
@@ -247,9 +310,12 @@ pub fn convert_style_with_context(
         })
         .unwrap_or(0.0)
         .max(0.0);
-    let resolve_border = |longhand: Option<j2v_types::values::LengthPercentage>,
-                          side_shorthand: Option<&str>| {
-        tf::LengthPercentage::Length(
+    let mut resolve_border = |longhand: Option<j2v_types::values::LengthPercentage>,
+                              side_shorthand: Option<&str>| {
+        if let Some(j2v_types::values::LengthPercentage::Calc(calc)) = longhand {
+            return tf::LengthPercentage::calc(calc_arena.push(calc));
+        }
+        tf::LengthPercentage::length(
             longhand
                 .map(|w| w.to_px())
                 .or_else(|| side_shorthand.and_then(border_shorthand_width))
@@ -271,12 +337,12 @@ pub fn convert_style_with_context(
     };
 
     // 7. Margin
-    let m_all = convert_margin(style.margin);
+    let m_all = convert_margin(style.margin, calc_arena);
     tf_style.margin = tf::Rect {
-        top: style.margin_top.map(|m| convert_margin(Some(m))).unwrap_or(m_all),
-        right: style.margin_right.map(|m| convert_margin(Some(m))).unwrap_or(m_all),
-        bottom: style.margin_bottom.map(|m| convert_margin(Some(m))).unwrap_or(m_all),
-        left: style.margin_left.map(|m| convert_margin(Some(m))).unwrap_or(m_all),
+        top: style.margin_top.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        right: style.margin_right.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        bottom: style.margin_bottom.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        left: style.margin_left.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
     };
 
     // 8. Positioning
@@ -300,24 +366,24 @@ pub fn convert_style_with_context(
     let left_val = style.left.or(style.x);
 
     tf_style.inset = tf::Rect {
-        top: convert_inset(top_val),
-        right: convert_inset(style.right),
-        bottom: convert_inset(style.bottom),
-        left: convert_inset(left_val),
+        top: convert_inset(top_val, calc_arena),
+        right: convert_inset(style.right, calc_arena),
+        bottom: convert_inset(style.bottom, calc_arena),
+        left: convert_inset(left_val, calc_arena),
     };
 
     // 9. Grid Templates & Item Placements
     if let Some(ref cols) = style.grid_template_columns {
-        tf_style.grid_template_columns = parse_grid_template(cols);
+        tf_style.grid_template_columns = parse_grid_template(cols, calc_arena);
     }
     if let Some(ref rows) = style.grid_template_rows {
-        tf_style.grid_template_rows = parse_grid_template(rows);
+        tf_style.grid_template_rows = parse_grid_template(rows, calc_arena);
     }
     if let Some(ref gac) = style.grid_auto_columns {
-        tf_style.grid_auto_columns = parse_auto_tracks(gac);
+        tf_style.grid_auto_columns = parse_auto_tracks(gac, calc_arena);
     }
     if let Some(ref gar) = style.grid_auto_rows {
-        tf_style.grid_auto_rows = parse_auto_tracks(gar);
+        tf_style.grid_auto_rows = parse_auto_tracks(gar, calc_arena);
     }
     if let Some(flow) = style.grid_auto_flow {
         tf_style.grid_auto_flow = match flow {
@@ -368,8 +434,36 @@ fn convert_overflow(o: j2v_style::Overflow) -> TaffyOverflow {
     }
 }
 
-fn parse_non_repeated_track(token: &str) -> tf::NonRepeatedTrackSizingFunction {
+fn calc_handle_for_token(token: &str, arena: &mut CalcArena) -> Option<taffy::CalcHandle> {
     let t = token.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("calc(")
+        || lower.starts_with("min(")
+        || lower.starts_with("max(")
+        || lower.starts_with("clamp(")
+    {
+        // Grid template strings reach layout with relative units already
+        // normalized to px by the computed-style pass, so a neutral context
+        // is exact for the `%`/`px` forms that can appear here.
+        let ctx = j2v_types::computed::StyleContext::new(0.0, 0.0, 16.0);
+        j2v_types::css_math::eval_mixed_length_calc(t, &ctx, 16.0).map(|c| arena.push(c))
+    } else {
+        None
+    }
+}
+
+fn track_from_calc(handle: taffy::CalcHandle) -> tf::TrackSizingFunction {
+    tf::minmax(
+        taffy::style::MinTrackSizingFunction::calc(handle),
+        taffy::style::MaxTrackSizingFunction::calc(handle),
+    )
+}
+
+fn parse_non_repeated_track(token: &str, arena: &mut CalcArena) -> tf::TrackSizingFunction {
+    let t = token.trim();
+    if let Some(handle) = calc_handle_for_token(t, arena) {
+        return track_from_calc(handle);
+    }
     if t.eq_ignore_ascii_case("auto") {
         tf::auto()
     } else if t.ends_with("fr") {
@@ -388,8 +482,8 @@ fn parse_non_repeated_track(token: &str) -> tf::NonRepeatedTrackSizingFunction {
     }
 }
 
-fn parse_auto_tracks(s: &str) -> Vec<tf::NonRepeatedTrackSizingFunction> {
-    split_track_tokens(s).iter().map(|t| parse_non_repeated_token(t)).collect()
+fn parse_auto_tracks(s: &str, arena: &mut CalcArena) -> Vec<tf::TrackSizingFunction> {
+    split_track_tokens(s).iter().map(|t| parse_non_repeated_token(t, arena)).collect()
 }
 
 fn parse_single_placement_val(val: &j2v_style::GridPlacementValue) -> tf::GridPlacement {
@@ -399,7 +493,7 @@ fn parse_single_placement_val(val: &j2v_style::GridPlacementValue) -> tf::GridPl
     }
 }
 
-fn parse_grid_template(s: &str) -> Vec<tf::TrackSizingFunction> {
+fn parse_grid_template(s: &str, arena: &mut CalcArena) -> Vec<tf::GridTemplateComponent<String>> {
     let trimmed = s.trim();
     // `repeat(<count | auto-fit | auto-fill>, <track-list>)`. The track list
     // itself may contain `minmax()` (commas inside parens), so split only at
@@ -414,11 +508,11 @@ fn parse_grid_template(s: &str) -> Vec<tf::TrackSizingFunction> {
             let tracks_str = tracks_str.trim();
             // `repeat(N, ...)` — integer count; each track in the list repeats.
             if let Ok(count) = rep_str.parse::<usize>() {
-                let tracks = parse_non_repeated_list(tracks_str);
+                let tracks = parse_non_repeated_list(tracks_str, arena);
                 let count = count.clamp(1, 64);
                 let mut out = Vec::with_capacity(tracks.len() * count);
                 for _ in 0..count {
-                    out.extend(tracks.iter().map(|t| tf::TrackSizingFunction::Single(*t)));
+                    out.extend(tracks.iter().map(|t| tf::GridTemplateComponent::Single(*t)));
                 }
                 return out;
             }
@@ -428,21 +522,28 @@ fn parse_grid_template(s: &str) -> Vec<tf::TrackSizingFunction> {
             if rep_str.eq_ignore_ascii_case("auto-fit")
                 || rep_str.eq_ignore_ascii_case("auto-fill")
             {
-                let tracks = parse_non_repeated_list(tracks_str);
+                let tracks = parse_non_repeated_list(tracks_str, arena);
                 if tracks.is_empty() {
-                    return vec![tf::fr(1.0f32)];
+                    return vec![tf::GridTemplateComponent::Single(tf::fr(1.0f32))];
                 }
-                let rep = if rep_str.eq_ignore_ascii_case("auto-fit") {
-                    tf::GridTrackRepetition::AutoFit
+                let count = if rep_str.eq_ignore_ascii_case("auto-fit") {
+                    tf::RepetitionCount::AutoFit
                 } else {
-                    tf::GridTrackRepetition::AutoFill
+                    tf::RepetitionCount::AutoFill
                 };
-                return vec![tf::TrackSizingFunction::Repeat(rep, tracks)];
+                return vec![tf::GridTemplateComponent::Repeat(taffy::style::GridTemplateRepetition {
+                    count,
+                    tracks,
+                    line_names: Vec::new(),
+                })];
             }
         }
     }
 
-    split_track_tokens(trimmed).iter().map(|t| parse_track_token(t)).collect()
+    split_track_tokens(trimmed)
+        .iter()
+        .map(|t| tf::GridTemplateComponent::Single(parse_track_token(t, arena)))
+        .collect()
 }
 
 /// Split a track list into tokens on whitespace/commas, keeping parenthesized
@@ -496,31 +597,31 @@ fn split_first_top_level_comma(s: &str) -> Option<(&str, &str)> {
 /// Parse a whitespace/comma-separated list of non-repeated tracks (for
 /// `repeat()` bodies). Unknown tokens fall back to `fr(1.0)` via
 /// [`parse_non_repeated_track`], exactly like the single-track path.
-fn parse_non_repeated_list(s: &str) -> Vec<tf::NonRepeatedTrackSizingFunction> {
-    split_track_tokens(s).iter().map(|t| parse_non_repeated_token(t)).collect()
+fn parse_non_repeated_list(s: &str, arena: &mut CalcArena) -> Vec<tf::TrackSizingFunction> {
+    split_track_tokens(s).iter().map(|t| parse_non_repeated_token(t, arena)).collect()
 }
 
-fn parse_non_repeated_token(token: &str) -> tf::NonRepeatedTrackSizingFunction {
-    if let Some(mm) = parse_minmax_track(token) {
+fn parse_non_repeated_token(token: &str, arena: &mut CalcArena) -> tf::TrackSizingFunction {
+    if let Some(mm) = parse_minmax_track(token, arena) {
         return mm;
     }
-    parse_non_repeated_track(token)
+    parse_non_repeated_track(token, arena)
 }
 
 /// Parse one track which may be `minmax()`; anything else delegates to the
 /// existing single-track parser (whose unknown-token path yields `fr(1.0)`).
-fn parse_track_token(token: &str) -> tf::TrackSizingFunction {
-    if let Some(mm) = parse_minmax_track(token) {
-        return tf::TrackSizingFunction::Single(mm);
+fn parse_track_token(token: &str, arena: &mut CalcArena) -> tf::TrackSizingFunction {
+    if let Some(mm) = parse_minmax_track(token, arena) {
+        return mm;
     }
-    parse_single_track(token)
+    parse_single_track(token, arena)
 }
 
 /// Parse `minmax(<min>, <max>)` where each side is `px` / `%` / `fr` / `auto`
 /// (plus `min-content` / `max-content`). `fr` is CSS-invalid as a *minimum*,
 /// so it is rejected there; any malformed form returns `None` and the caller
 /// falls back to `fr(1.0)` — no panics, no layout abort.
-fn parse_minmax_track(token: &str) -> Option<tf::NonRepeatedTrackSizingFunction> {
+fn parse_minmax_track(token: &str, arena: &mut CalcArena) -> Option<tf::TrackSizingFunction> {
     let t = token.trim();
     if t.len() > 8 && t[..7].eq_ignore_ascii_case("minmax(") && t.ends_with(')') {
         let inner = &t[7..t.len() - 1];
@@ -529,7 +630,7 @@ fn parse_minmax_track(token: &str) -> Option<tf::NonRepeatedTrackSizingFunction>
             let max_str = max_str.trim();
             if !min_str.is_empty() && !max_str.is_empty() {
                 if let (Some(min), Some(max)) =
-                    (parse_min_track(min_str), parse_max_track(max_str))
+                    (parse_min_track(min_str, arena), parse_max_track(max_str, arena))
                 {
                     return Some(tf::minmax(min, max));
                 }
@@ -539,62 +640,65 @@ fn parse_minmax_track(token: &str) -> Option<tf::NonRepeatedTrackSizingFunction>
     None
 }
 
-fn parse_min_track(token: &str) -> Option<tf::MinTrackSizingFunction> {
+fn parse_min_track(token: &str, arena: &mut CalcArena) -> Option<tf::MinTrackSizingFunction> {
     use taffy::style::MinTrackSizingFunction as Min;
     let t = token.trim();
+    if let Some(handle) = calc_handle_for_token(t, arena) {
+        return Some(Min::calc(handle));
+    }
     if t.eq_ignore_ascii_case("auto") {
-        Some(Min::Auto)
+        Some(Min::auto())
     } else if t.eq_ignore_ascii_case("min-content") {
-        Some(Min::MinContent)
+        Some(Min::min_content())
     } else if t.eq_ignore_ascii_case("max-content") {
-        Some(Min::MaxContent)
+        Some(Min::max_content())
     } else if t.ends_with('%') {
         t.trim_end_matches('%')
             .parse::<f32>()
             .ok()
-            .map(|p| Min::Fixed(tf::LengthPercentage::Percent(p / 100.0)))
+            .map(|p| Min::percent(p / 100.0))
     } else if t.ends_with("px") {
-        t.trim_end_matches("px")
-            .parse::<f32>()
-            .ok()
-            .map(|px| Min::Fixed(tf::LengthPercentage::Length(px)))
+        t.trim_end_matches("px").parse::<f32>().ok().map(Min::length)
     } else if let Ok(num) = t.parse::<f32>() {
-        Some(Min::Fixed(tf::LengthPercentage::Length(num)))
+        Some(Min::length(num))
     } else {
         None
     }
 }
 
-fn parse_max_track(token: &str) -> Option<tf::MaxTrackSizingFunction> {
+fn parse_max_track(token: &str, arena: &mut CalcArena) -> Option<tf::MaxTrackSizingFunction> {
     use taffy::style::MaxTrackSizingFunction as Max;
     let t = token.trim();
+    if let Some(handle) = calc_handle_for_token(t, arena) {
+        return Some(Max::calc(handle));
+    }
     if t.eq_ignore_ascii_case("auto") {
-        Some(Max::Auto)
+        Some(Max::auto())
     } else if t.eq_ignore_ascii_case("min-content") {
-        Some(Max::MinContent)
+        Some(Max::min_content())
     } else if t.eq_ignore_ascii_case("max-content") {
-        Some(Max::MaxContent)
+        Some(Max::max_content())
     } else if t.ends_with("fr") {
-        t.trim_end_matches("fr").parse::<f32>().ok().map(Max::Fraction)
+        t.trim_end_matches("fr").parse::<f32>().ok().map(Max::fr)
     } else if t.ends_with('%') {
         t.trim_end_matches('%')
             .parse::<f32>()
             .ok()
-            .map(|p| Max::Fixed(tf::LengthPercentage::Percent(p / 100.0)))
+            .map(|p| Max::percent(p / 100.0))
     } else if t.ends_with("px") {
-        t.trim_end_matches("px")
-            .parse::<f32>()
-            .ok()
-            .map(|px| Max::Fixed(tf::LengthPercentage::Length(px)))
+        t.trim_end_matches("px").parse::<f32>().ok().map(Max::length)
     } else if let Ok(num) = t.parse::<f32>() {
-        Some(Max::Fixed(tf::LengthPercentage::Length(num)))
+        Some(Max::length(num))
     } else {
         None
     }
 }
 
-fn parse_single_track(token: &str) -> tf::TrackSizingFunction {
+fn parse_single_track(token: &str, arena: &mut CalcArena) -> tf::TrackSizingFunction {
     let t = token.trim();
+    if let Some(handle) = calc_handle_for_token(t, arena) {
+        return track_from_calc(handle);
+    }
     if t.eq_ignore_ascii_case("auto") {
         tf::auto()
     } else if t.ends_with("fr") {
@@ -653,91 +757,130 @@ fn debug_unresolved_relative(rel: j2v_types::values::RelativeLength) {
     debug_assert!(false, "unresolved relative length reached layout: {}", rel);
 }
 
-fn convert_dimension(dim: Option<LengthPercentageAuto>) -> tf::Dimension {
+fn convert_dimension(dim: Option<LengthPercentageAuto>, arena: &mut CalcArena) -> tf::Dimension {
     match dim {
-        Some(LengthPercentageAuto::Points(pts)) => tf::Dimension::Length(pts),
-        Some(LengthPercentageAuto::Percent(pct)) => tf::Dimension::Percent(pct),
-        Some(LengthPercentageAuto::Auto) | None => tf::Dimension::Auto,
+        Some(LengthPercentageAuto::Points(pts)) => tf::Dimension::length(pts),
+        Some(LengthPercentageAuto::Percent(pct)) => tf::Dimension::percent(pct),
+        Some(LengthPercentageAuto::Auto) | None => tf::Dimension::auto(),
+        Some(LengthPercentageAuto::Calc(calc)) => tf::Dimension::calc(arena.push(calc)),
         Some(LengthPercentageAuto::Relative(rel)) => {
             debug_unresolved_relative(rel);
-            tf::Dimension::Length(0.0)
+            tf::Dimension::length(0.0)
         }
     }
 }
 
-fn convert_length(len: Option<j2v_types::values::LengthPercentage>) -> tf::LengthPercentage {
+/// `min_size`/`max_size` are `LengthPercentageAuto` in Taffy 0.16 (not
+/// `Dimension`); `None` means `auto` there.
+fn convert_dimension_auto(
+    dim: Option<LengthPercentageAuto>,
+    arena: &mut CalcArena,
+) -> tf::LengthPercentageAuto {
+    match dim {
+        Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::length(pts),
+        Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::percent(pct),
+        Some(LengthPercentageAuto::Auto) | None => tf::LengthPercentageAuto::auto(),
+        Some(LengthPercentageAuto::Calc(calc)) => tf::LengthPercentageAuto::calc(arena.push(calc)),
+        Some(LengthPercentageAuto::Relative(rel)) => {
+            debug_unresolved_relative(rel);
+            tf::LengthPercentageAuto::length(0.0)
+        }
+    }
+}
+
+fn convert_length(
+    len: Option<j2v_types::values::LengthPercentage>,
+    arena: &mut CalcArena,
+) -> tf::LengthPercentage {
     match len {
-        Some(j2v_types::values::LengthPercentage::Points(pts)) => tf::LengthPercentage::Length(pts),
-        Some(j2v_types::values::LengthPercentage::Percent(pct)) => tf::LengthPercentage::Percent(pct),
+        Some(j2v_types::values::LengthPercentage::Points(pts)) => tf::LengthPercentage::length(pts),
+        Some(j2v_types::values::LengthPercentage::Percent(pct)) => tf::LengthPercentage::percent(pct),
+        Some(j2v_types::values::LengthPercentage::Calc(calc)) => {
+            tf::LengthPercentage::calc(arena.push(calc))
+        }
         Some(j2v_types::values::LengthPercentage::Relative(rel)) => {
             debug_unresolved_relative(rel);
-            tf::LengthPercentage::Length(0.0)
+            tf::LengthPercentage::length(0.0)
         }
-        None => tf::LengthPercentage::Length(0.0),
+        None => tf::LengthPercentage::length(0.0),
     }
 }
 
-fn convert_margin(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto {
+fn convert_margin(
+    len: Option<LengthPercentageAuto>,
+    arena: &mut CalcArena,
+) -> tf::LengthPercentageAuto {
     match len {
-        Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::Length(pts),
-        Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::Percent(pct),
-        Some(LengthPercentageAuto::Auto) => tf::LengthPercentageAuto::Auto,
+        Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::length(pts),
+        Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::percent(pct),
+        Some(LengthPercentageAuto::Auto) => tf::LengthPercentageAuto::auto(),
+        Some(LengthPercentageAuto::Calc(calc)) => tf::LengthPercentageAuto::calc(arena.push(calc)),
         Some(LengthPercentageAuto::Relative(rel)) => {
             debug_unresolved_relative(rel);
-            tf::LengthPercentageAuto::Length(0.0)
+            tf::LengthPercentageAuto::length(0.0)
         }
-        None => tf::LengthPercentageAuto::Length(0.0),
+        None => tf::LengthPercentageAuto::length(0.0),
     }
 }
 
-fn convert_inset(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto {
+fn convert_inset(
+    len: Option<LengthPercentageAuto>,
+    arena: &mut CalcArena,
+) -> tf::LengthPercentageAuto {
     match len {
-        Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::Length(pts),
-        Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::Percent(pct),
-        Some(LengthPercentageAuto::Auto) | None => tf::LengthPercentageAuto::Auto,
+        Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::length(pts),
+        Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::percent(pct),
+        Some(LengthPercentageAuto::Auto) | None => tf::LengthPercentageAuto::auto(),
+        Some(LengthPercentageAuto::Calc(calc)) => tf::LengthPercentageAuto::calc(arena.push(calc)),
         Some(LengthPercentageAuto::Relative(rel)) => {
             debug_unresolved_relative(rel);
-            tf::LengthPercentageAuto::Auto
+            tf::LengthPercentageAuto::auto()
         }
     }
 }
 
-fn parse_dimension_str(token: &str) -> Option<tf::Dimension> {
+fn parse_dimension_str(token: &str, arena: &mut CalcArena) -> Option<tf::Dimension> {
     let token = token.trim();
+    if let Some(handle) = calc_handle_for_token(token, arena) {
+        return Some(tf::Dimension::calc(handle));
+    }
     if token.eq_ignore_ascii_case("auto") {
-        Some(tf::Dimension::Auto)
+        Some(tf::Dimension::auto())
     } else if let Some(stripped) = token.strip_suffix('%') {
-        stripped.trim().parse::<f32>().ok().map(|p| tf::Dimension::Percent(p / 100.0))
+        stripped.trim().parse::<f32>().ok().map(|p| tf::Dimension::percent(p / 100.0))
     } else if let Some(stripped) = token.strip_suffix("px") {
-        stripped.trim().parse::<f32>().ok().map(tf::Dimension::Length)
+        stripped.trim().parse::<f32>().ok().map(tf::Dimension::length)
     } else if let Ok(pts) = token.parse::<f32>() {
-        Some(tf::Dimension::Length(pts))
+        Some(tf::Dimension::length(pts))
     } else {
         None
     }
 }
 
-fn parse_flex_shorthand(val: &serde_json::Value) -> (Option<f32>, Option<f32>, Option<tf::Dimension>) {
+fn parse_flex_shorthand(
+    val: &serde_json::Value,
+    arena: &mut CalcArena,
+) -> (Option<f32>, Option<f32>, Option<tf::Dimension>) {
     match val {
         serde_json::Value::Number(num) => {
             let n = num.as_f64().unwrap_or(0.0) as f32;
-            (Some(n), Some(1.0), Some(tf::Dimension::Length(0.0)))
+            (Some(n), Some(1.0), Some(tf::Dimension::length(0.0)))
         }
         serde_json::Value::String(s) => {
             let trimmed = s.trim();
             if trimmed.eq_ignore_ascii_case("auto") {
-                (Some(1.0), Some(1.0), Some(tf::Dimension::Auto))
+                (Some(1.0), Some(1.0), Some(tf::Dimension::auto()))
             } else if trimmed.eq_ignore_ascii_case("initial") {
-                (Some(0.0), Some(1.0), Some(tf::Dimension::Auto))
+                (Some(0.0), Some(1.0), Some(tf::Dimension::auto()))
             } else if trimmed.eq_ignore_ascii_case("none") {
-                (Some(0.0), Some(0.0), Some(tf::Dimension::Auto))
+                (Some(0.0), Some(0.0), Some(tf::Dimension::auto()))
             } else {
                 let parts: Vec<&str> = trimmed.split_whitespace().collect();
                 match parts.len() {
                     1 => {
                         if let Ok(grow) = parts[0].parse::<f32>() {
-                            (Some(grow), Some(1.0), Some(tf::Dimension::Length(0.0)))
-                        } else if let Some(basis) = parse_dimension_str(parts[0]) {
+                            (Some(grow), Some(1.0), Some(tf::Dimension::length(0.0)))
+                        } else if let Some(basis) = parse_dimension_str(parts[0], arena) {
                             (Some(1.0), Some(1.0), Some(basis))
                         } else {
                             (None, None, None)
@@ -746,8 +889,8 @@ fn parse_flex_shorthand(val: &serde_json::Value) -> (Option<f32>, Option<f32>, O
                     2 => {
                         let grow = parts[0].parse::<f32>().ok();
                         if let Ok(shrink) = parts[1].parse::<f32>() {
-                            (grow, Some(shrink), Some(tf::Dimension::Length(0.0)))
-                        } else if let Some(basis) = parse_dimension_str(parts[1]) {
+                            (grow, Some(shrink), Some(tf::Dimension::length(0.0)))
+                        } else if let Some(basis) = parse_dimension_str(parts[1], arena) {
                             (grow, Some(1.0), Some(basis))
                         } else {
                             (grow, None, None)
@@ -756,7 +899,7 @@ fn parse_flex_shorthand(val: &serde_json::Value) -> (Option<f32>, Option<f32>, O
                     3 => {
                         let grow = parts[0].parse::<f32>().ok();
                         let shrink = parts[1].parse::<f32>().ok();
-                        let basis = parse_dimension_str(parts[2]);
+                        let basis = parse_dimension_str(parts[2], arena);
                         (grow, shrink, basis)
                     }
                     _ => (None, None, None),
@@ -773,41 +916,43 @@ mod tests {
     use j2v_types::style as j2v_style;
     use j2v_types::values::LengthPercentageAuto;
 
+    fn tpl(s: &str) -> Vec<tf::GridTemplateComponent<String>> {
+        let mut arena = CalcArena::default();
+        parse_grid_template(s, &mut arena)
+    }
+
     #[test]
     fn test_repeat_count_still_expands() {
-        let tracks = parse_grid_template("repeat(3, 1fr)");
+        let tracks = tpl("repeat(3, 1fr)");
         assert_eq!(tracks.len(), 3);
         for t in &tracks {
-            assert_eq!(*t, tf::TrackSizingFunction::Single(tf::fr(1.0f32)));
+            assert_eq!(*t, tf::GridTemplateComponent::Single(tf::fr(1.0f32)));
         }
     }
 
     #[test]
     fn test_minmax_sides_parse() {
-        let tracks = parse_grid_template("minmax(100px, 1fr) 1fr 1fr");
+        let tracks = tpl("minmax(100px, 1fr) 1fr 1fr");
         assert_eq!(tracks.len(), 3);
         match &tracks[0] {
-            tf::TrackSizingFunction::Single(mm) => {
-                assert_eq!(
-                    mm.min,
-                    tf::MinTrackSizingFunction::Fixed(tf::LengthPercentage::Length(100.0))
-                );
-                assert_eq!(mm.max, tf::MaxTrackSizingFunction::Fraction(1.0));
+            tf::GridTemplateComponent::Single(mm) => {
+                assert_eq!(mm.min, tf::MinTrackSizingFunction::length(100.0));
+                assert_eq!(mm.max, tf::MaxTrackSizingFunction::fr(1.0));
             }
             other => panic!("expected Single minmax, got {other:?}"),
         }
         // Plain tracks after a minmax still parse.
-        assert_eq!(tracks[1], tf::TrackSizingFunction::Single(tf::fr(1.0f32)));
+        assert_eq!(tracks[1], tf::GridTemplateComponent::Single(tf::fr(1.0f32)));
     }
 
     #[test]
     fn test_repeat_auto_fit_minmax() {
-        let tracks = parse_grid_template("repeat(auto-fit, minmax(280px, 1fr))");
+        let tracks = tpl("repeat(auto-fit, minmax(280px, 1fr))");
         assert_eq!(tracks.len(), 1);
         match &tracks[0] {
-            tf::TrackSizingFunction::Repeat(rep, list) => {
-                assert_eq!(*rep, tf::GridTrackRepetition::AutoFit);
-                assert_eq!(list.len(), 1);
+            tf::GridTemplateComponent::Repeat(rep) => {
+                assert_eq!(rep.count, tf::RepetitionCount::AutoFit);
+                assert_eq!(rep.tracks.len(), 1);
             }
             other => panic!("expected Repeat(auto-fit), got {other:?}"),
         }
@@ -815,11 +960,11 @@ mod tests {
 
     #[test]
     fn test_repeat_auto_fill_case_insensitive() {
-        let tracks = parse_grid_template("repeat(AUTO-FILL, minmax(10%, auto))");
+        let tracks = tpl("repeat(AUTO-FILL, minmax(10%, auto))");
         match &tracks[0] {
-            tf::TrackSizingFunction::Repeat(rep, list) => {
-                assert_eq!(*rep, tf::GridTrackRepetition::AutoFill);
-                assert_eq!(list.len(), 1);
+            tf::GridTemplateComponent::Repeat(rep) => {
+                assert_eq!(rep.count, tf::RepetitionCount::AutoFill);
+                assert_eq!(rep.tracks.len(), 1);
             }
             other => panic!("expected Repeat(auto-fill), got {other:?}"),
         }
@@ -837,11 +982,11 @@ mod tests {
             "minmax(bogus, 1fr)",
             "minmax(280px, bogus)",
         ] {
-            let tracks = parse_grid_template(bad);
+            let tracks = tpl(bad);
             assert_eq!(tracks.len(), 1, "{bad}");
             assert_eq!(
                 tracks[0],
-                tf::TrackSizingFunction::Single(tf::fr(1.0f32)),
+                tf::GridTemplateComponent::Single(tf::fr(1.0f32)),
                 "{bad}"
             );
         }
@@ -859,10 +1004,10 @@ mod tests {
         let root_style = tf::Style {
             display: tf::Display::Grid,
             size: tf::Size {
-                width: tf::Dimension::Length(1200.0),
-                height: tf::Dimension::Auto,
+                width: tf::Dimension::length(1200.0),
+                height: tf::Dimension::auto(),
             },
-            grid_template_columns: parse_grid_template("repeat(auto-fit, minmax(280px, 1fr))"),
+            grid_template_columns: tpl("repeat(auto-fit, minmax(280px, 1fr))"),
             ..Default::default()
         };
         let root = tree.new_with_children(root_style, &kids).unwrap();
@@ -892,10 +1037,10 @@ mod tests {
         let root_style = tf::Style {
             display: tf::Display::Grid,
             size: tf::Size {
-                width: tf::Dimension::Length(900.0),
-                height: tf::Dimension::Auto,
+                width: tf::Dimension::length(900.0),
+                height: tf::Dimension::auto(),
             },
-            grid_template_columns: parse_grid_template("minmax(100px, 1fr) 1fr 1fr"),
+            grid_template_columns: tpl("minmax(100px, 1fr) 1fr 1fr"),
             ..Default::default()
         };
         let root = tree.new_with_children(root_style, &kids).unwrap();
@@ -950,7 +1095,7 @@ mod tests {
         let tf_style = convert_style(&style);
         assert_eq!(tf_style.flex_grow, 1.0);
         assert_eq!(tf_style.flex_shrink, 1.0);
-        assert_eq!(tf_style.flex_basis, tf::Dimension::Length(0.0));
+        assert_eq!(tf_style.flex_basis, tf::Dimension::length(0.0));
     }
 
     #[test]
@@ -962,7 +1107,7 @@ mod tests {
         let tf_style = convert_style(&style);
         assert_eq!(tf_style.flex_grow, 2.0);
         assert_eq!(tf_style.flex_shrink, 1.0);
-        assert_eq!(tf_style.flex_basis, tf::Dimension::Length(100.0));
+        assert_eq!(tf_style.flex_basis, tf::Dimension::length(100.0));
     }
 
     #[test]
@@ -974,7 +1119,7 @@ mod tests {
         let tf_auto = convert_style(&auto_style);
         assert_eq!(tf_auto.flex_grow, 1.0);
         assert_eq!(tf_auto.flex_shrink, 1.0);
-        assert_eq!(tf_auto.flex_basis, tf::Dimension::Auto);
+        assert_eq!(tf_auto.flex_basis, tf::Dimension::auto());
 
         let none_style = j2v_style::Style {
             flex: Some(serde_json::json!("none")),
@@ -983,7 +1128,7 @@ mod tests {
         let tf_none = convert_style(&none_style);
         assert_eq!(tf_none.flex_grow, 0.0);
         assert_eq!(tf_none.flex_shrink, 0.0);
-        assert_eq!(tf_none.flex_basis, tf::Dimension::Auto);
+        assert_eq!(tf_none.flex_basis, tf::Dimension::auto());
     }
 
     #[test]
@@ -996,10 +1141,10 @@ mod tests {
             ..Default::default()
         };
         let tf_style = convert_style(&style);
-        assert_eq!(tf_style.border.top, tf::LengthPercentage::Length(1.0));
-        assert_eq!(tf_style.border.right, tf::LengthPercentage::Length(1.0));
-        assert_eq!(tf_style.border.bottom, tf::LengthPercentage::Length(1.0));
-        assert_eq!(tf_style.border.left, tf::LengthPercentage::Length(1.0));
+        assert_eq!(tf_style.border.top, tf::LengthPercentage::length(1.0));
+        assert_eq!(tf_style.border.right, tf::LengthPercentage::length(1.0));
+        assert_eq!(tf_style.border.bottom, tf::LengthPercentage::length(1.0));
+        assert_eq!(tf_style.border.left, tf::LengthPercentage::length(1.0));
     }
 
     #[test]
@@ -1012,17 +1157,17 @@ mod tests {
             ..Default::default()
         };
         let tf_style = convert_style(&style);
-        assert_eq!(tf_style.border.top, tf::LengthPercentage::Length(8.0));
-        assert_eq!(tf_style.border.right, tf::LengthPercentage::Length(4.0));
-        assert_eq!(tf_style.border.bottom, tf::LengthPercentage::Length(4.0));
-        assert_eq!(tf_style.border.left, tf::LengthPercentage::Length(2.0));
+        assert_eq!(tf_style.border.top, tf::LengthPercentage::length(8.0));
+        assert_eq!(tf_style.border.right, tf::LengthPercentage::length(4.0));
+        assert_eq!(tf_style.border.bottom, tf::LengthPercentage::length(4.0));
+        assert_eq!(tf_style.border.left, tf::LengthPercentage::length(2.0));
     }
 
     #[test]
     fn test_no_border_means_zero_insets() {
         let tf_style = convert_style(&j2v_style::Style::default());
-        assert_eq!(tf_style.border.top, tf::LengthPercentage::Length(0.0));
-        assert_eq!(tf_style.border.left, tf::LengthPercentage::Length(0.0));
+        assert_eq!(tf_style.border.top, tf::LengthPercentage::length(0.0));
+        assert_eq!(tf_style.border.left, tf::LengthPercentage::length(0.0));
     }
 
     #[test]
@@ -1034,8 +1179,8 @@ mod tests {
         };
         let tf_style = convert_style(&style);
         assert_eq!(tf_style.position, tf::Position::Absolute);
-        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(120.0));
-        assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::Length(80.0));
+        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::length(120.0));
+        assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::length(80.0));
     }
 
     #[test]
@@ -1047,8 +1192,8 @@ mod tests {
         };
         let tf_style = convert_style(&style);
         assert_eq!(tf_style.position, tf::Position::Absolute);
-        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(240.0));
-        assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::Length(160.0));
+        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::length(240.0));
+        assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::length(160.0));
     }
 
     #[test]
@@ -1088,10 +1233,10 @@ mod tests {
 
         assert_eq!(tf_style.overflow.x, TaffyOverflow::Hidden);
         assert_eq!(tf_style.overflow.y, TaffyOverflow::Scroll);
-        assert_eq!(tf_style.justify_items, Some(tf::AlignItems::Center));
-        assert_eq!(tf_style.justify_self, Some(tf::AlignSelf::FlexEnd));
-        assert_eq!(tf_style.gap.width, tf::LengthPercentage::Length(15.0));
-        assert_eq!(tf_style.gap.height, tf::LengthPercentage::Length(30.0));
+        assert_eq!(tf_style.justify_items, tf::AlignItems::CENTER);
+        assert_eq!(tf_style.justify_self, Some(tf::AlignSelf::FLEX_END));
+        assert_eq!(tf_style.gap.width, tf::LengthPercentage::length(15.0));
+        assert_eq!(tf_style.gap.height, tf::LengthPercentage::length(30.0));
         assert_eq!(tf_style.grid_auto_flow, tf::GridAutoFlow::RowDense);
         assert_eq!(tf_style.grid_auto_columns.len(), 2);
         assert_eq!(tf_style.grid_auto_rows.len(), 1);
@@ -1116,8 +1261,8 @@ mod tests {
         };
 
         let tf_style = convert_style_with_context(&child_style, Some(parent_ctx));
-        assert_eq!(tf_style.size.height, tf::Dimension::Auto);
-        assert_eq!(tf_style.min_size.height, tf::Dimension::Auto);
+        assert_eq!(tf_style.size.height, tf::Dimension::auto());
+        assert_eq!(tf_style.min_size.height, tf::LengthPercentageAuto::auto());
     }
 
     #[test]
@@ -1134,7 +1279,7 @@ mod tests {
         };
 
         let tf_style = convert_style_with_context(&child_style, Some(parent_ctx));
-        assert_eq!(tf_style.size.height, tf::Dimension::Percent(1.0));
+        assert_eq!(tf_style.size.height, tf::Dimension::percent(1.0));
     }
 
     #[test]
@@ -1151,7 +1296,56 @@ mod tests {
         };
 
         let tf_style = convert_style_with_context(&child_style, Some(parent_ctx));
-        assert_eq!(tf_style.size.height, tf::Dimension::Percent(1.0));
+        assert_eq!(tf_style.size.height, tf::Dimension::percent(1.0));
+    }
+
+    #[test]
+    fn test_calc_arena_push_resolve_round_trip() {
+        let mut arena = CalcArena::default();
+        let h1 = arena.push(MixedLengthCalc::new(1.0, -48.0));
+        let h2 = arena.push(MixedLengthCalc {
+            pct: 0.5,
+            px: -20.0,
+            min_px: Some(200.0),
+            max_px: Some(400.0),
+        });
+        assert_ne!(h1, h2);
+        assert_eq!(arena.resolve(h1, 1000.0), 952.0);
+        assert_eq!(arena.resolve(h2, 300.0), 200.0);
+        assert_eq!(arena.resolve(h2, 600.0), 280.0);
+        assert_eq!(arena.resolve(h2, 1000.0), 400.0);
+        // Unknown handles resolve to 0, never panic.
+        assert_eq!(arena.resolve(taffy::CalcHandle::from_bits(8 << 3), 1000.0), 0.0);
+        assert_eq!(arena.resolve(taffy::CalcHandle::from_bits(1 << 3), 1000.0), 952.0);
+    }
+
+    #[test]
+    fn test_calc_lengths_convert_to_taffy_calc() {
+        use j2v_types::values::LengthPercentage;
+        let style = j2v_style::Style {
+            width: Some(LengthPercentageAuto::Calc(MixedLengthCalc::new(1.0, -48.0))),
+            left: Some(LengthPercentageAuto::Calc(MixedLengthCalc::new(0.5, -100.0))),
+            padding_left: Some(LengthPercentage::Calc(MixedLengthCalc::new(0.1, 8.0))),
+            ..Default::default()
+        };
+        let mut arena = CalcArena::default();
+        let tf_style = convert_style_with_calc(&style, None, &mut arena);
+        assert_eq!(arena.len(), 3);
+        assert!(matches!(
+            tf_style.size.width.expand(),
+            taffy::ExpandedDimension::Calc(_)
+        ));
+        assert_eq!(arena.resolve(tf_style.size.width.calc_value(), 1000.0), 952.0);
+        let left_handle = match tf_style.inset.left.expand() {
+            taffy::ExpandedLengthPercentageAuto::Calc(h) => h,
+            other => panic!("expected Calc inset, got {other:?}"),
+        };
+        assert_eq!(arena.resolve(left_handle, 800.0), 300.0);
+        let pad_handle = match tf_style.padding.left.expand() {
+            taffy::ExpandedLengthPercentage::Calc(h) => h,
+            other => panic!("expected Calc padding, got {other:?}"),
+        };
+        assert_eq!(arena.resolve(pad_handle, 1000.0), 108.0);
     }
 }
 

@@ -52,7 +52,7 @@ pub use validator::{
 };
 pub use style_string::{apply_declaration, apply_declaration_checked, parse_inline_style_str};
 pub use values::{
-    Color, LengthPercentage, LengthPercentageAuto, RelativeLength, RelativeUnit,
+    Color, LengthPercentage, LengthPercentageAuto, MixedLengthCalc, RelativeLength, RelativeUnit,
 };
 pub use variables::substitute_variables;
 
