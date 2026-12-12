@@ -2,6 +2,7 @@ pub mod animation;
 pub mod baked;
 pub mod computed;
 pub mod config;
+pub mod css_math;
 pub mod theme;
 pub mod data_uri;
 pub mod easing;

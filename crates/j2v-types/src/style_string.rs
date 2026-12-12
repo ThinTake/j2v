@@ -10,12 +10,31 @@ where
     match v {
         None | Some(serde_json::Value::Null) => Ok(None),
         Some(serde_json::Value::Object(map)) => {
+            let mut custom_props = std::collections::BTreeMap::new();
+            let mut raw_decls = std::collections::BTreeMap::new();
             let mut clean_map = serde_json::Map::with_capacity(map.len());
             for (k, v) in map {
-                clean_map.insert(k.trim().to_string(), v);
+                let key = k.trim().to_string();
+                if key.starts_with("--") {
+                    if let Some(s) = v.as_str() {
+                        custom_props.insert(key, s.trim().to_string());
+                    } else if v.is_number() || v.is_boolean() {
+                        custom_props.insert(key, v.to_string());
+                    }
+                    continue;
+                }
+                if let Some(s) = v.as_str() {
+                    if crate::css_math::contains_deferred_css_fn(s) {
+                        raw_decls.insert(key, s.trim().to_string());
+                        continue;
+                    }
+                }
+                clean_map.insert(key, v);
             }
-            let style: Style =
+            let mut style: Style =
                 serde_json::from_value(serde_json::Value::Object(clean_map)).map_err(D::Error::custom)?;
+            style.custom_properties.extend(custom_props);
+            style.raw_css_decls.extend(raw_decls);
             if style.is_empty() {
                 Ok(None)
             } else {
@@ -56,7 +75,9 @@ where
 /// - Property names accept kebab-case (`font-size`), camelCase (`fontSize`),
 ///   and snake_case.
 /// - Unknown properties are ignored (stylesheet/validator surfaces them).
-/// - `={{ ... }}`, `${...}`, `var(--...)` values are skipped (hoisted elsewhere).
+/// - `={{ ... }}`, `${...}` values are skipped (hoisted elsewhere);
+///   `var(--...)`/math values are deferred into `raw_css_decls`, `--*` into
+///   `custom_properties`, both resolved in the computed-style pass.
 /// - Spec-compliant shorthand decomposition for `border`/`outline`/`box-shadow`/
 ///   `background` is refined later by `j2v-css`; this parser covers the common
 ///   single-value + `width style color` forms so `j2v-types` stays lean.
@@ -76,8 +97,18 @@ pub fn parse_inline_style_str(s: &str) -> Result<Style, String> {
         if name.is_empty() || value.is_empty() {
             continue;
         }
-        // Skip reactive / template / CSS-var placeholders.
-        if value.contains("={{") || value.contains("${") || value.contains("var(--") {
+        if name.starts_with("--") {
+            if !value.contains("={{") && !value.contains("${") {
+                style.custom_properties.insert(name.to_string(), value.to_string());
+            }
+            continue;
+        }
+        // Skip reactive / template placeholders.
+        if value.contains("={{") || value.contains("${") {
+            continue;
+        }
+        if crate::css_math::contains_deferred_css_fn(value) {
+            style.raw_css_decls.insert(name.to_string(), value.to_string());
             continue;
         }
         apply_declaration(&mut style, name, value);

@@ -516,6 +516,16 @@ pub struct Style {
     pub animation_fill_mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-play-state")]
     pub animation_play_state: Option<String>,
+
+    // --- Phase 3: CSS custom properties & deferred declarations ---
+    /// Cascading CSS custom properties (`--token: value`).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub custom_properties: std::collections::BTreeMap<String, String>,
+
+    /// Deferred CSS declarations containing `var(--...)` or math functions
+    /// (`calc()`, `min()`, `max()`, `clamp()`) resolved during `compute_node_styles`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub raw_css_decls: std::collections::BTreeMap<String, String>,
 }
 
 macro_rules! for_each_style_field {
@@ -859,8 +869,26 @@ fn _assert_all_style_fields_listed(s: &Style) {
         animation_iteration_count: _,
         animation_direction: _,
         animation_fill_mode: _,
-        animation_play_state: _
+        animation_play_state: _,
+        custom_properties: _,
+        raw_css_decls: _
     } = s;
+}
+
+/// Normalized (lowercase, `-`/`_` stripped) serde keys of typed fields set
+/// on `style`, excluding the map fields themselves. Used to arbitrate
+/// typed-vs-deferred (`raw_css_decls`) conflicts in merge/fill.
+fn typed_norm_keys(style: &Style) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    if let Ok(serde_json::Value::Object(map)) = serde_json::to_value(style) {
+        for k in map.keys() {
+            if k == "customProperties" || k == "rawCssDecls" {
+                continue;
+            }
+            out.insert(crate::style_string::norm_key(k));
+        }
+    }
+    out
 }
 
 impl Style {
@@ -878,6 +906,23 @@ impl Style {
             };
         }
         for_each_style_field!(overlay_field);
+        // Map fields are handled manually: `for_each_style_field!` covers the
+        // `Option` fields, these two need per-key semantics (see below).
+        for (k, v) in &other.custom_properties {
+            self.custom_properties.insert(k.clone(), v.clone());
+        }
+        // A higher-priority typed field cleanly overrides a lower-priority
+        // deferred decl for the same property (normalized key match).
+        let other_typed = typed_norm_keys(other);
+        if !other_typed.is_empty() {
+            self.raw_css_decls
+                .retain(|k, _| !other_typed.contains(&crate::style_string::norm_key(k)));
+        }
+        for (k, v) in &other.raw_css_decls {
+            let nk = crate::style_string::norm_key(k);
+            self.raw_css_decls.retain(|ek, _| crate::style_string::norm_key(ek) != nk);
+            self.raw_css_decls.insert(k.clone(), v.clone());
+        }
     }
 
     /// Fills only `None` fields in `self` from `other` (existing values win).
@@ -890,6 +935,22 @@ impl Style {
             };
         }
         for_each_style_field!(fill_field);
+        for (k, v) in &other.custom_properties {
+            self.custom_properties.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+        // Only fill a deferred decl when `self` has neither the same raw decl
+        // nor an already-set typed field for that (normalized) property.
+        let self_typed = typed_norm_keys(self);
+        for (k, v) in &other.raw_css_decls {
+            let nk = crate::style_string::norm_key(k);
+            if self_typed.contains(&nk) {
+                continue;
+            }
+            if self.raw_css_decls.keys().any(|ek| crate::style_string::norm_key(ek) == nk) {
+                continue;
+            }
+            self.raw_css_decls.insert(k.clone(), v.clone());
+        }
     }
 
     #[inline]

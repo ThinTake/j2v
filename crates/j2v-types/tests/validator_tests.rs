@@ -1546,3 +1546,35 @@ fn test_presenter_tool_values_validate() {
     assert!(!report.warnings.iter().any(|w| w.node_id.as_deref() == Some("ok")),
         "valid tools flagged: {:?}", report.warnings);
 }
+
+#[test]
+fn test_custom_properties_and_math_validate_clean_in_both_forms() {
+    let object_project = json!({
+        "meta": { "title": "t", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{ "id": "s1", "duration": "2s", "nodes": [{
+            "tag": "div", "content": "hi",
+            "style": {
+                "--brand": "#2563eb",
+                "color": "var(--brand)",
+                "fontSize": "clamp(20px, 3vw, 48px)",
+                "width": "calc(50vw - 32px)"
+            }
+        }]}]
+    });
+    let report = validate_project_value(&object_project);
+    assert!(report.success, "object form errors: {:?}", report.errors);
+    assert_eq!(report.errors.len(), 0);
+    assert_eq!(report.warnings.len(), 0, "object form warnings: {:?}", report.warnings);
+
+    let string_project = json!({
+        "meta": { "title": "t", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{ "id": "s1", "duration": "2s", "nodes": [{
+            "tag": "div", "content": "hi",
+            "style": "--brand: #2563eb; color: var(--brand); font-size: clamp(20px, 3vw, 48px); width: calc(50vw - 32px)"
+        }]}]
+    });
+    let report = validate_project_value(&string_project);
+    assert!(report.success, "string form errors: {:?}", report.errors);
+    assert_eq!(report.errors.len(), 0);
+    assert_eq!(report.warnings.len(), 0, "string form warnings: {:?}", report.warnings);
+}

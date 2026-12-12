@@ -106,6 +106,9 @@ pub struct CompiledSheet {
     pub rules: Vec<CompiledRule>,
     pub keyframes: std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
     pub diagnostics: Vec<CssDiagnostic>,
+    /// Custom properties declared on `:root`, seeded onto top-level nodes in
+    /// the cascade so every scene tree inherits them.
+    pub root_custom_properties: std::collections::BTreeMap<String, String>,
 }
 
 impl CompiledSheet {
@@ -478,6 +481,11 @@ impl Compiler<'_> {
         }
         let parsed = parse_declaration_block(declarations);
         self.diag_strings(sheet_index, parsed.warnings);
+        if selectors.iter().any(|s| s.raw.trim() == ":root") {
+            for (k, v) in parsed.normal.custom_properties.iter().chain(parsed.important.custom_properties.iter()) {
+                self.sheet.root_custom_properties.insert(k.clone(), v.clone());
+            }
+        }
         if parsed.normal.is_empty() && parsed.important.is_empty() {
             return;
         }

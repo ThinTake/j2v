@@ -66,6 +66,11 @@ pub fn validate_style_object(
             });
         }
 
+        // Custom CSS properties (`--token`) are valid in style objects.
+        if key.trim().starts_with("--") {
+            continue;
+        }
+
         // 1. Check for kebab-case or snake_case
         if key.contains('-') || key.contains('_') {
             let camel = kebab_to_camel(key);
@@ -205,6 +210,9 @@ fn validate_style_string(
             continue;
         }
         let prop_ptr = ptr.join(name);
+        if name.starts_with("--") {
+            continue;
+        }
         // Kebab-case is legal in strings: normalize the same way the loader
         // does, and compare case-insensitively like `find_best_match`.
         let key = norm_key(name);
@@ -276,6 +284,9 @@ fn check_unsupported_units(
     issues: &mut Vec<ValidationError>,
 ) {
     let s_trimmed = s.trim();
+    if crate::css_math::contains_deferred_css_fn(s_trimmed) {
+        return;
+    }
     let node_label = format_node_label(node_tag, node_id);
     for unit in UNSUPPORTED_UNITS {
         if let Some(num_str) = s_trimmed.strip_suffix(unit) {

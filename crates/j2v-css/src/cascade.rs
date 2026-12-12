@@ -18,8 +18,24 @@ use lightningcss::traits::ParseWithOptions;
 use parcel_selectors::context::{MatchingContext, MatchingMode, QuirksMode};
 use parcel_selectors::matching::matches_selector;
 
+fn seed_root_custom_properties(nodes: &mut [Node], sheet: &CompiledSheet) {
+    if sheet.root_custom_properties.is_empty() {
+        return;
+    }
+    for node in nodes.iter_mut() {
+        let style = node.style.get_or_insert_with(Style::default);
+        for (k, v) in &sheet.root_custom_properties {
+            style.custom_properties.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+    }
+}
+
 pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
-    if sheet.rules.is_empty() || nodes.is_empty() {
+    if nodes.is_empty() {
+        return;
+    }
+    if sheet.rules.is_empty() {
+        seed_root_custom_properties(nodes, sheet);
         return;
     }
 
@@ -129,6 +145,8 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     let mut cursor = 0usize;
     apply_resolved(nodes, &resolved, &mut cursor);
     debug_assert_eq!(cursor, arena.nodes.len());
+    // Seed after Pass 2 with fill-missing so inline/rule custom properties win.
+    seed_root_custom_properties(nodes, sheet);
 }
 
 fn apply_resolved(nodes: &mut [Node], resolved: &[Option<(Style, Style)>], cursor: &mut usize) {
@@ -472,6 +490,25 @@ mod tests {
         apply(":root { color: #ff0000; }", &mut nodes);
         assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
         assert!(!is_color(&nodes[0].children[0], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn root_custom_properties_inherit_across_nested_children_and_allow_override() {
+        let css = ":root { --c: #ff0000; } \
+                   .a { --c: #0000ff; color: var(--c); } \
+                   .b { color: var(--c); } \
+                   .plain { color: var(--c); }";
+        let sheet = compile_stylesheets(&[css.to_string()]);
+        assert!(sheet.root_custom_properties.contains_key("--c"), "sheet root vars: {:?}", sheet.root_custom_properties);
+        let mut a = node_with("div", None, Some("a"));
+        a.children = vec![node_with("span", None, Some("b"))];
+        let mut nodes = vec![a, node_with("div", None, Some("plain"))];
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        let ctx = j2v_types::StyleContext::new(800.0, 600.0, 16.0);
+        j2v_types::compute_node_styles(&mut nodes, &ctx);
+        assert!(is_color(&nodes[1], 1.0, 0.0, 0.0), ":root var must seed sibling top-level node");
+        assert!(is_color(&nodes[0], 0.0, 0.0, 1.0), "own --c overrides :root");
+        assert!(is_color(&nodes[0].children[0], 0.0, 0.0, 1.0), "child inherits overridden --c");
     }
 
     #[test]

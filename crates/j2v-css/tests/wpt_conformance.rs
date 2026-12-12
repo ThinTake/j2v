@@ -752,7 +752,6 @@ fn supports_known_unknown_and_not() {
 
 // WPT: css/css-variables/variable-inheritance.html
 #[test]
-#[ignore = "Phase 3"]
 fn variables_inheritance() {
     let tree = with_children(
         el("div", None, Some("a")),
@@ -767,7 +766,6 @@ fn variables_inheritance() {
 
 // WPT: css/css-variables/variable-override.html
 #[test]
-#[ignore = "Phase 3"]
 fn variables_override() {
     let out = run(
         ".a { --c: #ff0000; } .b { --c: #0000ff; color: var(--c); }",
@@ -781,7 +779,6 @@ fn variables_override() {
 
 // WPT: css/css-variables/variable-fallback.html
 #[test]
-#[ignore = "Phase 3"]
 fn variables_nested_fallback() {
     let out = run(
         ".a { color: var(--missing, var(--also-missing, #ff0000)); }",
@@ -795,7 +792,6 @@ fn variables_nested_fallback() {
 
 // WPT: css/css-variables/variable-cycle.html
 #[test]
-#[ignore = "Phase 3"]
 fn variables_cycle_invalidation_and_calc_clamp() {
     let out = run(
         ".a { --x: var(--y); --y: var(--x); color: var(--x, #ff0000); \

@@ -70,11 +70,28 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                 continue;
             }
             Property::Custom(_) => {
-                // Custom properties (`--*`) are valid CSS but not J2V
-                // styles; ignore quietly.
+                // Custom properties (`--*`): capture into `custom_properties`
+                // for load-time inheritance/resolution in `computed.rs`.
+                let text = prop
+                    .to_css_string(false, PrinterOptions::default())
+                    .unwrap_or_default();
+                if let Some((name, value)) = text.split_once(':') {
+                    dst.custom_properties
+                        .insert(name.trim().to_string(), value.trim().to_string());
+                }
                 continue;
             }
             Property::Unparsed(unparsed) => {
+                let text = prop
+                    .to_css_string(false, PrinterOptions::default())
+                    .unwrap_or_default();
+                if let Some((name, value)) = text.split_once(':') {
+                    if j2v_types::css_math::contains_deferred_css_fn(value) {
+                        dst.raw_css_decls
+                            .insert(name.trim().to_string(), value.trim().to_string());
+                        continue;
+                    }
+                }
                 let name = unparsed.property_id.name();
                 warnings.push(format!(
                     "invalid value for CSS property '{}' (ignored)",
@@ -88,12 +105,18 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
             .to_css_string(false, PrinterOptions::default())
             .unwrap_or_else(|_| format!("{prop:?}"));
         if let Some((name, value)) = text.split_once(':') {
-            if !apply_declaration_checked(dst, name.trim(), value.trim()) {
-                warnings.push(format!(
-                    "CSS property '{}' is not supported in style strings; use the object form instead",
-                    name.trim()
-                ));
-                apply_raw_fallback(dst, name.trim(), value.trim());
+            let name = name.trim();
+            let value = value.trim();
+            if !apply_declaration_checked(dst, name, value) {
+                if j2v_types::css_math::contains_deferred_css_fn(value) {
+                    dst.raw_css_decls.insert(name.to_string(), value.to_string());
+                } else {
+                    warnings.push(format!(
+                        "CSS property '{}' is not supported in style strings; use the object form instead",
+                        name
+                    ));
+                    apply_raw_fallback(dst, name, value);
+                }
             }
         } else {
             warnings.push(format!("could not serialize property: {prop:?}"));

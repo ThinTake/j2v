@@ -337,8 +337,9 @@ pub fn compute_node_styles_with_theme(
         apply_theme_to_nodes(nodes, t);
     }
     let root = ComputedTextStyle::root(ctx);
+    let empty_vars = std::collections::BTreeMap::new();
     for node in nodes {
-        compute_one_node(node, ctx, &root, true);
+        compute_one_node(node, ctx, &root, &empty_vars, true);
     }
 }
 
@@ -434,11 +435,44 @@ fn compute_one_node(
     node: &mut Node,
     ctx: &StyleContext,
     parent: &ComputedTextStyle,
+    parent_vars: &std::collections::BTreeMap<String, String>,
     inherit_text: bool,
 ) {
     let tag = node.tag.to_ascii_lowercase();
     let ua = ua_text_defaults(&tag);
     let is_special_node = is_special_node_tag(&tag);
+
+    // Custom properties: own vars overlay inherited; resolve each own value
+    // against the merged map (recursive refs and cycles handled there).
+    let mut own_vars = parent_vars.clone();
+    if let Some(style) = node.style.as_mut() {
+        if !style.custom_properties.is_empty() {
+            let raw_customs = std::mem::take(&mut style.custom_properties);
+            for (k, v) in &raw_customs {
+                own_vars.insert(k.clone(), v.clone());
+            }
+            for (k, raw) in &raw_customs {
+                if let Some(resolved) = crate::css_math::resolve_css_vars(raw, &own_vars) {
+                    own_vars.insert(k.clone(), resolved);
+                }
+            }
+        }
+        // Stage A: font-size first, so `em` units elsewhere on this node use
+        // the resolved size (em base = parent size for font-size itself).
+        let font_key = style
+            .raw_css_decls
+            .keys()
+            .find(|k| crate::style_string::norm_key(k) == "fontsize")
+            .cloned();
+        if let Some(fk) = font_key {
+            if let Some(raw) = style.raw_css_decls.remove(&fk) {
+                if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
+                    let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, parent.font_size);
+                    crate::style_string::apply_declaration(style, "font-size", &evaluated);
+                }
+            }
+        }
+    }
 
     // CSS font-size cascade: own value > UA declaration > inherited > root.
     let own_font_size = match node.style.as_ref().and_then(|s| s.font_size) {
@@ -448,6 +482,45 @@ fn compute_one_node(
     let had_own_font_size = node.style.as_ref().and_then(|s| s.font_size).is_some();
 
     if let Some(style) = node.style.as_mut() {
+        // Stage B: remaining deferred decls against own vars, then free-form
+        // string fields that were typed-parsed with var()/math inside.
+        if !style.raw_css_decls.is_empty() {
+            let raw_decls = std::mem::take(&mut style.raw_css_decls);
+            for (prop, raw_val) in &raw_decls {
+                if crate::style_string::norm_key(prop) == "fontsize" {
+                    continue;
+                }
+                if let Some(sub) = crate::css_math::resolve_css_vars(raw_val, &own_vars) {
+                    let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                    crate::style_string::apply_declaration(style, prop, &evaluated);
+                }
+            }
+        }
+        for slot in [
+            &mut style.background,
+            &mut style.background_image,
+            &mut style.box_shadow,
+            &mut style.text_shadow,
+            &mut style.transform,
+            &mut style.filter,
+            &mut style.backdrop_filter,
+            &mut style.clip_path,
+            &mut style.border,
+            &mut style.outline,
+            &mut style.border_top,
+            &mut style.border_right,
+            &mut style.border_bottom,
+            &mut style.border_left,
+        ] {
+            if let Some(raw) = slot.clone() {
+                if crate::css_math::contains_deferred_css_fn(&raw) {
+                    if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
+                        *slot = Some(crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size));
+                    }
+                }
+            }
+        }
+        expand_style_shorthands(style);
         resolve_style_lengths(style, ctx, own_font_size);
     }
 
@@ -564,7 +637,7 @@ fn compute_one_node(
     // internals keep table_node's own th/caption cascade.
     let child_inherit = inherit_text && tag != "table";
     for child in &mut node.children {
-        compute_one_node(child, ctx, &next, child_inherit);
+        compute_one_node(child, ctx, &next, &own_vars, child_inherit);
     }
 }
 
@@ -1564,6 +1637,54 @@ mod tests {
         let once = nodes[0].style.clone();
         compute_node_styles(&mut nodes, &ctx());
         assert_eq!(nodes[0].style, once);
+    }
+
+    fn node_from_json(value: serde_json::Value) -> Node {
+        serde_json::from_value(value).expect("node json parses")
+    }
+
+    #[test]
+    fn inline_object_custom_properties_and_calc_resolve() {
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": {
+                "--pad": "24px",
+                "padding": "var(--pad)",
+                "width": "calc(12px * 2 + 4px)"
+            }
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.padding.map(|e| e.top), Some(LengthPercentage::Points(24.0)));
+        assert_eq!(style.padding.map(|e| e.left), Some(LengthPercentage::Points(24.0)));
+        assert_eq!(style.width, Some(LengthPercentageAuto::Points(28.0)));
+        assert!(style.custom_properties.is_empty(), "custom props consumed by computed pass");
+        assert!(style.raw_css_decls.is_empty(), "raw decls consumed by computed pass");
+    }
+
+    #[test]
+    fn var_inside_box_shadow_and_transform_resolves() {
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": "--glow: #ff0000; --dx: 10px; box-shadow: 0 0 20px var(--glow); transform: translateX(var(--dx))"
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.box_shadow.as_deref(), Some("0 0 20px #ff0000"));
+        assert_eq!(style.transform.as_deref(), Some("translateX(10px)"));
+    }
+
+    #[test]
+    fn font_size_clamp_updates_em_base_for_same_node_padding() {
+        let ctx1920 = StyleContext::new(1920.0, 1080.0, 16.0);
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": "font-size: clamp(20px, 2vw, 30px); padding-left: 2em"
+        }))];
+        compute_node_styles(&mut nodes, &ctx1920);
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.font_size, Some(LengthPercentage::Points(30.0)));
+        assert_eq!(style.padding_left, Some(LengthPercentage::Points(60.0)));
     }
 
     fn points(value: Option<LengthPercentage>) -> f32 {
