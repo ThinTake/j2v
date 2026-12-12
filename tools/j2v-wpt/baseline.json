@@ -1,0 +1,34 @@
+{
+  "summary": {
+    "total": 6,
+    "pass": 6,
+    "fail": 0,
+    "skip": 0,
+    "passRate": 1.0
+  },
+  "bySuite": {
+    "att": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0
+    },
+    "cra": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0
+    },
+    "ref": {
+      "pass": 2,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "results": {
+    "att/flex-row-layout.html": "PASS",
+    "att/grid-columns-layout.html": "PASS",
+    "cra/deep-nesting-crash.html": "PASS",
+    "cra/malformed-css-crash.html": "PASS",
+    "ref/cascade-layer-test.html": "PASS",
+    "ref/selector-nth-test.html": "PASS"
+  }
+}

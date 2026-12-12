@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>malformed CSS crashtest</title>
+<style>
+  .x { color: ;;; {{{ background: url( ../../ }
+  @media (min-width: ) { {{{ .y { width: } }
+  @keyframes { 0% { transform: } }
+  broken {{{{
+  .x { width: 40px; height: 40px; background-color: rgb(1, 2, 3); }
+</style>
+</head>
+<body><div class="x"><div><div><div>garbage css must not crash the cascade</div></div></div></div></body>
+</html>

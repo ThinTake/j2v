@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>selector nth-child reftest</title>
+<link rel="match" href="selector-nth-ref.html">
+<style>
+  .row { width: 120px; height: 20px; }
+  .row:nth-child(2n+1) { background-color: rgb(0, 200, 0); }
+</style>
+</head>
+<body><div class="wrap"><div class="row"></div><div class="row"></div><div class="row"></div></div></body>
+</html>

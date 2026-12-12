@@ -19,7 +19,7 @@ members = [
     "crates/j2v-agent-script",
     "crates/j2v-live-core",
 ]
-exclude = ["apps/j2v-preview"]
+exclude = ["apps/j2v-preview", "tools/j2v-wpt"]
 
 [workspace.package]
 version = "0.1.20"
