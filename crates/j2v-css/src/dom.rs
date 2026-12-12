@@ -54,9 +54,22 @@ impl DomArena {
     }
 }
 
+/// Whether `node` is a synthesized `::before`/`::after` virtual node
+/// (tagged at synthesis time in `cascade.rs`).
+pub fn is_pseudo_node(node: &Node) -> bool {
+    node.attrs.get("_pseudo").is_some()
+}
+
 fn build_slice(slice: &[Node], parent: Option<usize>, arena: &mut DomArena) {
     let mut prev_idx: Option<usize> = None;
     for node in slice {
+        // Synthesized pseudo-nodes are invisible to selector matching:
+        // skipping them here keeps `:first-child`/`:nth-child`/`:empty`
+        // and sibling combinators seeing only real author nodes, even on
+        // a second cascade pass over a tree that already has them.
+        if is_pseudo_node(node) {
+            continue;
+        }
         let idx = arena.nodes.len();
         if let Some(p) = prev_idx {
             arena.nodes[p].next_sibling = Some(idx);
@@ -104,8 +117,9 @@ fn build_slice(slice: &[Node], parent: Option<usize>, arena: &mut DomArena) {
         if !classes.is_empty() {
             attrs.insert("class".to_string(), classes.join(" "));
         }
-        let is_empty = node.children.is_empty()
-            && node.content.as_deref().map_or(true, |c| c.is_empty());
+        let has_real_child = node.children.iter().any(|c| !is_pseudo_node(c));
+        let is_empty =
+            !has_real_child && node.content.as_deref().map_or(true, |c| c.is_empty());
         arena.nodes.push(DomNodeData {
             tag: node.tag.to_ascii_lowercase(),
             id: node.id.clone(),

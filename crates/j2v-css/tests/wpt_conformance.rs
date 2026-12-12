@@ -811,38 +811,46 @@ fn variables_cycle_invalidation_and_calc_clamp() {
 
 // WPT: css/css-pseudo/before-content.html
 #[test]
-#[ignore = "Phase 6B"]
 fn pseudo_before_after_content() {
+    // `::before`/`::after` materialize as synthesized children (span/div
+    // per non-empty/empty `content`) carrying the pseudo rules' styles;
+    // the originating element keeps neither color.
     let out = run(
-        ".a::before { background-color: #ff0000; } .a::after { background-color: #0000ff; }",
+        ".a::before { content: \"x\"; background-color: #ff0000; } \
+         .a::after { content: \"y\"; background-color: #0000ff; }",
         vec![el("div", None, Some("a"))],
     );
-    assert!(
-        bg_is(&out[0], 1.0, 0.0, 0.0),
-        "::before/::after must materialize (exact form TBD by Phase 6B)"
-    );
+    assert_eq!(out[0].children.len(), 2);
+    assert!(bg_is(&out[0].children[0], 1.0, 0.0, 0.0), "::before child is red");
+    assert!(bg_is(&out[0].children[1], 0.0, 0.0, 1.0), "::after child is blue");
+    assert_eq!(out[0].children[0].content.as_deref(), Some("x"));
+    assert_eq!(out[0].children[1].content.as_deref(), Some("y"));
+    assert!(!bg_is(&out[0], 1.0, 0.0, 0.0), "origin keeps no ::before style");
+    assert!(!bg_is(&out[0], 0.0, 0.0, 1.0), "origin keeps no ::after style");
 }
 
 // WPT: css/css-pseudo/content-attr.html
 #[test]
-#[ignore = "Phase 6B"]
 fn pseudo_attr_content() {
     let out = run(
         ".a::after { content: attr(data-label); background-color: #ff0000; }",
         vec![el_attrs("div", &[("class", "a"), ("data-label", "hi")])],
     );
-    assert!(
-        bg_is(&out[0], 1.0, 0.0, 0.0),
-        "attr() in generated content must resolve"
-    );
+    assert_eq!(out[0].children.len(), 1);
+    let after = &out[0].children[0];
+    assert_eq!(after.attrs.get("_pseudo").and_then(|v| v.as_str()), Some("after"));
+    assert_eq!(after.content.as_deref(), Some("hi"), "attr() must resolve from the origin");
+    assert!(bg_is(after, 1.0, 0.0, 0.0), "attr() in generated content must resolve");
+    assert!(!bg_is(&out[0], 1.0, 0.0, 0.0), "origin keeps no ::after style");
 }
 
 // WPT: css/css-pseudo/first-child.html
 #[test]
-#[ignore = "Phase 6B"]
 fn pseudo_first_child_isolation() {
-    // Generated content is not an element child: the real first child
-    // must still match :first-child.
+    // Generated content is not an element child for matching: the pseudo
+    // node is physically inserted at index 0, but `:first-child` was
+    // matched against the original tree, so the first REAL child (now at
+    // index 1) is the one painted red and the pseudo node is not.
     let tree = with_children(
         el("div", None, Some("a")),
         vec![el("span", None, None), el("span", None, None)],
@@ -851,7 +859,9 @@ fn pseudo_first_child_isolation() {
         ".a::before { content: \"x\"; } .a > :first-child { background-color: #ff0000; }",
         vec![tree],
     );
-    assert_eq!(red_indices(&out[0].children), vec![0]);
+    assert_eq!(out[0].children.len(), 3);
+    assert_eq!(out[0].children[0].content.as_deref(), Some("x"));
+    assert_eq!(red_indices(&out[0].children), vec![1]);
 }
 
 // WPT: css/css-logical/margin-inline.html

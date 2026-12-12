@@ -481,7 +481,10 @@ impl Compiler<'_> {
         }
         let parsed = parse_declaration_block(declarations);
         self.diag_strings(sheet_index, parsed.warnings);
-        if selectors.iter().any(|s| s.raw.trim() == ":root") {
+        if selectors
+            .iter()
+            .any(|s| s.pseudo.is_none() && s.raw.trim() == ":root")
+        {
             for (k, v) in parsed.normal.custom_properties.iter().chain(parsed.important.custom_properties.iter()) {
                 self.sheet.root_custom_properties.insert(k.clone(), v.clone());
             }

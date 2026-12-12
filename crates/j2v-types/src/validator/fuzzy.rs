@@ -143,6 +143,7 @@ pub const KNOWN_CSS_PROPERTIES: &[&str] = &[
     "clipPath",
     "color",
     "columnGap",
+    "content",
     "direction",
     "display",
     "filter",

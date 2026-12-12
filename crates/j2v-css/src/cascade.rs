@@ -5,7 +5,8 @@
 //! rules. Normal rules only fill `None` slots; `!important` overwrites.
 //! Runs once before timeline evaluation; never per-frame.
 
-use crate::dom::{DomArena, DomElement};
+use crate::dom::{is_pseudo_node, DomArena, DomElement, DomNodeData};
+use crate::selector::PseudoTarget;
 use crate::stylesheet::{
     compile_stylesheets_with_context, CompileContext, CompiledSheet, CssDiagnostic,
 };
@@ -30,6 +31,236 @@ fn seed_root_custom_properties(nodes: &mut [Node], sheet: &CompiledSheet) {
     }
 }
 
+type Matched<'a> = (Option<usize>, u32, usize, &'a Style, &'a Style);
+type StylePair = (Style, Style);
+
+#[derive(Debug, Default)]
+struct PseudoResolved {
+    normal: Style,
+    important: Style,
+    text: String,
+}
+
+#[derive(Debug, Default)]
+struct ResolvedEntry {
+    normal: Option<StylePair>,
+    before: Option<PseudoResolved>,
+    after: Option<PseudoResolved>,
+}
+
+/// Tags that cannot host generated-content children.
+const REPLACED_TAGS: &[&str] = &[
+    "img",
+    "image",
+    "video",
+    "svg",
+    "qrcode",
+    "chart",
+    "lottie",
+    "skottie",
+    "3d",
+    "particles",
+    "waveform",
+    "narrator",
+    "camera",
+    "cursor",
+    "presenter",
+];
+
+fn build_overlay_pair(matched: &[Matched<'_>]) -> Option<StylePair> {
+    let mut normal_overlay = Style::default();
+    let mut normal: Vec<&Matched<'_>> = matched.iter().filter(|m| !m.3.is_empty()).collect();
+    normal.sort_by(|a, b| {
+        a.0.is_none()
+            .cmp(&b.0.is_none())
+            .then(a.0.unwrap_or(0).cmp(&b.0.unwrap_or(0)))
+            .then(a.1.cmp(&b.1))
+            .then(a.2.cmp(&b.2))
+    });
+    for m in normal {
+        normal_overlay.merge_overlay(m.3);
+    }
+
+    let mut important_overlay = Style::default();
+    let mut important: Vec<&Matched<'_>> = matched.iter().filter(|m| !m.4.is_empty()).collect();
+    important.sort_by(|a, b| {
+        a.0.is_some()
+            .cmp(&b.0.is_some())
+            .then(
+                std::cmp::Reverse(a.0.unwrap_or(0))
+                    .cmp(&std::cmp::Reverse(b.0.unwrap_or(0))),
+            )
+            .then(a.1.cmp(&b.1))
+            .then(a.2.cmp(&b.2))
+    });
+    for m in important {
+        important_overlay.merge_overlay(m.4);
+    }
+
+    if normal_overlay.is_empty() && important_overlay.is_empty() {
+        None
+    } else {
+        Some((normal_overlay, important_overlay))
+    }
+}
+
+fn norm_decl_key(name: &str) -> String {
+    name.trim().to_ascii_lowercase().replace(['-', '_'], "")
+}
+
+fn content_expr(style: &Style) -> Option<String> {
+    if let Some(c) = &style.content {
+        return Some(c.clone());
+    }
+    style
+        .raw_css_decls
+        .iter()
+        .find(|(k, _)| norm_decl_key(k) == "content")
+        .map(|(_, v)| v.clone())
+}
+
+/// Builds the synthesized-node payload for one `::before`/`::after` bucket,
+/// or `None` when there is nothing to synthesize: no cascaded `content`,
+/// `content: none|normal`, an unresolvable content expression, or a
+/// replaced element origin. The stored styles have `content` cleared —
+/// the resolved text lives on the synthesized `Node.content` instead.
+fn build_pseudo(matched: &[Matched<'_>], data: &DomNodeData) -> Option<PseudoResolved> {
+    if matched.is_empty() || REPLACED_TAGS.contains(&data.tag.as_str()) {
+        return None;
+    }
+    let (mut normal, mut important) = build_overlay_pair(matched)?;
+    let expr = content_expr(&important).or_else(|| content_expr(&normal))?;
+    let trimmed = expr.trim();
+    if trimmed.eq_ignore_ascii_case("none") || trimmed.eq_ignore_ascii_case("normal") {
+        return None;
+    }
+    let text = resolve_content(&expr, &data.attrs)?;
+    normal.content = None;
+    important.content = None;
+    for style in [&mut normal, &mut important] {
+        style
+            .raw_css_decls
+            .retain(|k, _| norm_decl_key(k) != "content");
+    }
+    Some(PseudoResolved {
+        normal,
+        important,
+        text,
+    })
+}
+
+/// Resolves a CSS `content` value against the originating element's
+/// attributes: quoted string literals (with CSS escapes) and `attr(name)`
+/// lookups, space-separated and concatenated. Returns `None` for tokens
+/// outside that subset (`var()`, `counter()`, `url()`, …), which simply do
+/// not synthesize a node.
+// shortcut: string/attr concatenation only; upgrade if counter()/var() content is ever needed.
+fn resolve_content(raw: &str, attrs: &std::collections::HashMap<String, String>) -> Option<String> {
+    let chars: Vec<char> = raw.chars().collect();
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c == '"' || c == '\'' {
+            let quote = c;
+            i += 1;
+            let mut closed = false;
+            while i < chars.len() {
+                let ch = chars[i];
+                if ch == quote {
+                    closed = true;
+                    i += 1;
+                    break;
+                }
+                if ch == '\\' {
+                    i += 1;
+                    if i >= chars.len() {
+                        break;
+                    }
+                    let esc = chars[i];
+                    if esc.is_ascii_hexdigit() {
+                        let mut value: u32 = 0;
+                        let mut digits = 0;
+                        while i < chars.len() && digits < 6 && chars[i].is_ascii_hexdigit() {
+                            value = value * 16 + chars[i].to_digit(16)?;
+                            i += 1;
+                            digits += 1;
+                        }
+                        if i < chars.len() && chars[i].is_whitespace() {
+                            i += 1;
+                        }
+                        out.push(char::from_u32(value).unwrap_or('\u{FFFD}'));
+                    } else if esc == '\n' {
+                        i += 1;
+                    } else if esc == '\r' {
+                        i += 1;
+                        if i < chars.len() && chars[i] == '\n' {
+                            i += 1;
+                        }
+                    } else {
+                        out.push(esc);
+                        i += 1;
+                    }
+                } else {
+                    out.push(ch);
+                    i += 1;
+                }
+            }
+            if !closed {
+                return None;
+            }
+            continue;
+        }
+        // `attr(name)` — the only supported functional token.
+        let rest: String = chars[i..].iter().take(4).collect();
+        if rest.eq_ignore_ascii_case("attr") {
+            let mut j = i + 4;
+            while j < chars.len() && chars[j].is_whitespace() {
+                j += 1;
+            }
+            if j >= chars.len() || chars[j] != '(' {
+                return None;
+            }
+            let mut depth = 0i32;
+            let mut k = j;
+            let mut closed = false;
+            while k < chars.len() {
+                match chars[k] {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            closed = true;
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                k += 1;
+            }
+            if !closed {
+                return None;
+            }
+            let inside: String = chars[j + 1..k].iter().collect();
+            let name = inside
+                .split(|ch: char| ch == ',' || ch.is_whitespace())
+                .map(|t| t.trim())
+                .find(|t| !t.is_empty())?;
+            if let Some(v) = attrs.get(&name.to_ascii_lowercase()).or_else(|| attrs.get(name)) {
+                out.push_str(v);
+            }
+            i = k + 1;
+            continue;
+        }
+        return None;
+    }
+    Some(out)
+}
+
 pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     if nodes.is_empty() {
         return;
@@ -40,9 +271,12 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     }
 
     // Re-parse each stored raw selector once; the parsed selectors borrow
-    // `&'s str` from `sheet` for the duration of this call only.
-    let mut compiled_selectors: Vec<Vec<(lightningcss::selector::Selector<'_>, u32)>> =
-        Vec::with_capacity(sheet.rules.len());
+    // `&'s str` from `sheet` for the duration of this call only. `raw` has
+    // any trailing `::before`/`::after` already stripped at compile time, so
+    // parsing it matches the originating element in the arena below.
+    let mut compiled_selectors: Vec<
+        Vec<(lightningcss::selector::Selector<'_>, u32, Option<PseudoTarget>)>,
+    > = Vec::with_capacity(sheet.rules.len());
     for rule in &sheet.rules {
         let mut parsed = Vec::with_capacity(rule.selectors.len());
         for sel in &rule.selectors {
@@ -51,7 +285,7 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
                 ParserOptions::default(),
             ) {
                 for parsed_sel in list.0 {
-                    parsed.push((parsed_sel, sel.specificity));
+                    parsed.push((parsed_sel, sel.specificity, sel.pseudo));
                 }
             }
             // Parse failures were already diagnosed at compile time; skip.
@@ -59,12 +293,14 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
         compiled_selectors.push(parsed);
     }
 
-    // Pass 1: match every rule against every arena element.
+    // Pass 1: match every rule against every arena element. Normal,
+    // `::before`, and `::after` matches are bucketed separately (best
+    // specificity per rule *per target*, so a mixed selector list like
+    // `.a, .b::before` contributes to both), all against the ORIGINAL
+    // arena — synthetic children are only inserted in Pass 2.
     let arena = DomArena::from_nodes(nodes);
     let mut nth_cache = parcel_selectors::NthIndexCache::default();
-    let mut resolved: Vec<Option<(Style, Style)>> = Vec::with_capacity(arena.nodes.len());
-
-    type Matched<'a> = (Option<usize>, u32, usize, &'a Style, &'a Style);
+    let mut resolved: Vec<ResolvedEntry> = Vec::with_capacity(arena.nodes.len());
 
     for idx in 0..arena.nodes.len() {
         let el = DomElement { arena: &arena, index: idx };
@@ -74,71 +310,46 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
             Some(&mut nth_cache),
             QuirksMode::NoQuirks,
         );
-        let mut matched: Vec<Matched<'_>> = Vec::new();
+        let mut matched_normal: Vec<Matched<'_>> = Vec::new();
+        let mut matched_before: Vec<Matched<'_>> = Vec::new();
+        let mut matched_after: Vec<Matched<'_>> = Vec::new();
         for (rule, parsed_sels) in sheet.rules.iter().zip(&compiled_selectors) {
-            let mut best: Option<u32> = None;
-            for (sel, spec) in parsed_sels {
+            let mut best_normal: Option<u32> = None;
+            let mut best_before: Option<u32> = None;
+            let mut best_after: Option<u32> = None;
+            for (sel, spec, pseudo) in parsed_sels {
                 if matches_selector(sel, 0, None, &el, &mut ctx, &mut |_, _| {}) {
-                    if best.map_or(true, |b| *spec > b) {
-                        best = Some(*spec);
+                    let slot = match pseudo {
+                        None => &mut best_normal,
+                        Some(PseudoTarget::Before) => &mut best_before,
+                        Some(PseudoTarget::After) => &mut best_after,
+                    };
+                    if slot.map_or(true, |b| *spec > b) {
+                        *slot = Some(*spec);
                     }
                 }
             }
-            if let Some(spec) = best {
-                matched.push((
-                    rule.layer_rank,
-                    spec,
-                    rule.order,
-                    &rule.style,
-                    &rule.important_style,
-                ));
+            for (bucket, best) in [
+                (&mut matched_normal, best_normal),
+                (&mut matched_before, best_before),
+                (&mut matched_after, best_after),
+            ] {
+                if let Some(spec) = best {
+                    bucket.push((
+                        rule.layer_rank,
+                        spec,
+                        rule.order,
+                        &rule.style,
+                        &rule.important_style,
+                    ));
+                }
             }
         }
-        if matched.is_empty() {
-            resolved.push(None);
-            continue;
-        }
-
-        let mut normal_overlay = Style::default();
-        let mut normal: Vec<&Matched<'_>> = matched
-            .iter()
-            .filter(|m| !m.3.is_empty())
-            .collect();
-        normal.sort_by(|a, b| {
-            a.0.is_none()
-                .cmp(&b.0.is_none())
-                .then(a.0.unwrap_or(0).cmp(&b.0.unwrap_or(0)))
-                .then(a.1.cmp(&b.1))
-                .then(a.2.cmp(&b.2))
+        resolved.push(ResolvedEntry {
+            normal: build_overlay_pair(&matched_normal),
+            before: build_pseudo(&matched_before, &arena.nodes[idx]),
+            after: build_pseudo(&matched_after, &arena.nodes[idx]),
         });
-        for m in normal {
-            normal_overlay.merge_overlay(m.3);
-        }
-
-        let mut important_overlay = Style::default();
-        let mut important: Vec<&Matched<'_>> = matched
-            .iter()
-            .filter(|m| !m.4.is_empty())
-            .collect();
-        important.sort_by(|a, b| {
-            a.0.is_some()
-                .cmp(&b.0.is_some())
-                .then(
-                    std::cmp::Reverse(a.0.unwrap_or(0))
-                        .cmp(&std::cmp::Reverse(b.0.unwrap_or(0))),
-                )
-                .then(a.1.cmp(&b.1))
-                .then(a.2.cmp(&b.2))
-        });
-        for m in important {
-            important_overlay.merge_overlay(m.4);
-        }
-
-        if normal_overlay.is_empty() && important_overlay.is_empty() {
-            resolved.push(None);
-        } else {
-            resolved.push(Some((normal_overlay, important_overlay)));
-        }
     }
 
     // Pass 2: apply resolved overlays in the same pre-order DFS.
@@ -149,21 +360,97 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     seed_root_custom_properties(nodes, sheet);
 }
 
-fn apply_resolved(nodes: &mut [Node], resolved: &[Option<(Style, Style)>], cursor: &mut usize) {
+fn apply_resolved(nodes: &mut [Node], resolved: &[ResolvedEntry], cursor: &mut usize) {
     for node in nodes {
-        if let Some(Some((normal, important))) = resolved.get(*cursor) {
-            if !normal.is_empty() || !important.is_empty() {
-                let style = node.style.get_or_insert_with(Style::default);
-                if !normal.is_empty() {
-                    style.fill_missing(normal);
-                }
-                if !important.is_empty() {
-                    style.merge_overlay(important);
+        // Synthetic pseudo-nodes were skipped by `DomArena`: they consume
+        // no resolved slot and are never recursed into. Their style/content
+        // refresh happens on the originating element below, which is how the
+        // double-cascade (project_load + resolver) stays idempotent.
+        if is_pseudo_node(node) {
+            continue;
+        }
+        if let Some(entry) = resolved.get(*cursor) {
+            if let Some((normal, important)) = &entry.normal {
+                if !normal.is_empty() || !important.is_empty() {
+                    let style = node.style.get_or_insert_with(Style::default);
+                    if !normal.is_empty() {
+                        style.fill_missing(normal);
+                    }
+                    if !important.is_empty() {
+                        style.merge_overlay(important);
+                    }
                 }
             }
+            apply_pseudo(node, PseudoTarget::Before, entry.before.as_ref());
+            apply_pseudo(node, PseudoTarget::After, entry.after.as_ref());
         }
         *cursor += 1;
         apply_resolved(&mut node.children, resolved, cursor);
+    }
+}
+
+/// Inserts the synthesized `::before`/`::after` child of `parent`, or merges
+/// into the existing `_pseudo` child of the same kind when re-cascading.
+fn apply_pseudo(parent: &mut Node, target: PseudoTarget, pseudo: Option<&PseudoResolved>) {
+    let Some(pseudo) = pseudo else {
+        return;
+    };
+    let kind = target.as_str();
+    let empty = pseudo.text.is_empty();
+    let tag = if empty { "div" } else { "span" };
+    let content = if empty {
+        None
+    } else {
+        Some(pseudo.text.clone())
+    };
+    let id = parent
+        .id
+        .as_deref()
+        .map(|parent_id| format!("{parent_id}::__{kind}"));
+
+    let existing = parent
+        .children
+        .iter_mut()
+        .find(|child| child.attrs.get("_pseudo").and_then(|v| v.as_str()) == Some(kind));
+    if let Some(existing) = existing {
+        existing.tag = tag.to_string();
+        existing.id = id;
+        existing.content = content;
+        let style = existing.style.get_or_insert_with(Style::default);
+        if !pseudo.normal.is_empty() {
+            style.fill_missing(&pseudo.normal);
+        }
+        if !pseudo.important.is_empty() {
+            style.merge_overlay(&pseudo.important);
+        }
+        style.content = None;
+        return;
+    }
+
+    let mut style = Style::default();
+    if !pseudo.normal.is_empty() {
+        style.fill_missing(&pseudo.normal);
+    }
+    if !pseudo.important.is_empty() {
+        style.merge_overlay(&pseudo.important);
+    }
+    style.content = None;
+    let mut attrs = std::collections::HashMap::new();
+    attrs.insert(
+        "_pseudo".to_string(),
+        serde_json::Value::String(kind.to_string()),
+    );
+    let node = Node {
+        tag: tag.to_string(),
+        id,
+        attrs,
+        content,
+        style: Some(style),
+        ..Default::default()
+    };
+    match target {
+        PseudoTarget::Before => parent.children.insert(0, node),
+        PseudoTarget::After => parent.children.push(node),
     }
 }
 
@@ -513,8 +800,12 @@ mod tests {
 
     #[test]
     fn unsupported_pseudo_element_and_hover_emit_diagnostic_and_never_match() {
+        // `::first-line` is still unsupported, `:hover` is interactive, but
+        // `::before` is now a supported rule — it just synthesizes nothing
+        // here because it declares no `content`.
         let sheet = compile_stylesheets(&[(
             ".card:hover { color: #ff0000; } \
+             .card::first-line { color: #00ff00; } \
              .card::before { color: #00ff00; } \
              .card { color: #0000ff; }"
         )
@@ -526,11 +817,181 @@ mod tests {
         assert!(sheet
             .diagnostics
             .iter()
-            .any(|d| d.message.contains("pseudo-element") && d.message.contains(":before")), "{:?}", sheet.diagnostics);
-        assert_eq!(sheet.rules.len(), 1);
+            .any(|d| d.message.contains("pseudo-element") && d.message.contains("first-line")), "{:?}", sheet.diagnostics);
+        assert!(!sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains(":before")), "{:?}", sheet.diagnostics);
+        assert_eq!(sheet.rules.len(), 2);
 
         let mut nodes = vec![node_with("div", None, Some("card"))];
         apply_sheets_to_nodes(&mut nodes, &sheet);
         assert!(is_color(&nodes[0], 0.0, 0.0, 1.0));
+        assert!(nodes[0].children.is_empty(), "no content => no synthesized node");
+    }
+
+    #[test]
+    fn pseudo_child_resolves_var_and_legacy_single_colon() {
+        // Legacy `:before` compiles like `::before`, and the synthesized
+        // child inherits the origin's custom properties, so `var()` in
+        // its other declarations resolves in the computed-style pass.
+        let mut nodes = vec![node_with("div", None, Some("a"))];
+        apply(
+            ".a { --accent: #0000ff; } .a:before { content: \"x\"; color: var(--accent); }",
+            &mut nodes,
+        );
+        let ctx = j2v_types::StyleContext::new(800.0, 600.0, 16.0);
+        j2v_types::compute_node_styles(&mut nodes, &ctx);
+        assert_eq!(nodes[0].children.len(), 1, "{:?}", nodes[0].children);
+        assert_eq!(nodes[0].children[0].content.as_deref(), Some("x"));
+        assert!(is_color(&nodes[0].children[0], 0.0, 0.0, 1.0));
+    }
+
+    fn pseudo_kind(node: &Node) -> Option<&str> {
+        node.attrs.get("_pseudo").and_then(|v| v.as_str())
+    }
+
+    #[test]
+    fn pseudo_before_inserts_text_span_at_index_zero() {
+        let mut nodes = vec![node_with("div", Some("hero"), Some("badge"))];
+        nodes[0].children = vec![kid("span")];
+        apply(".badge::before { content: \"★ \"; color: #f97316; }", &mut nodes);
+        let kids = &nodes[0].children;
+        assert_eq!(kids.len(), 2);
+        assert_eq!(kids[0].tag, "span");
+        assert_eq!(pseudo_kind(&kids[0]), Some("before"));
+        assert_eq!(kids[0].id.as_deref(), Some("hero::__before"));
+        assert_eq!(kids[0].content.as_deref(), Some("★ "));
+        assert!(is_color(&kids[0], 249.0 / 255.0, 115.0 / 255.0, 22.0 / 255.0), "{:?}", kids[0].style);
+        // The originating element itself is untouched by the pseudo rule.
+        assert!(!is_color(&nodes[0], 249.0 / 255.0, 115.0 / 255.0, 22.0 / 255.0));
+    }
+
+    #[test]
+    fn pseudo_after_empty_content_inserts_decorative_div_at_end() {
+        let mut nodes = vec![node_with("div", None, Some("card"))];
+        nodes[0].children = vec![kid("span")];
+        apply(
+            ".card::after { content: \"\"; position: absolute; width: 4px; height: 100%; background-color: #2563eb; }",
+            &mut nodes,
+        );
+        let kids = &nodes[0].children;
+        assert_eq!(kids.len(), 2);
+        let after = &kids[1];
+        assert_eq!(after.tag, "div");
+        assert_eq!(pseudo_kind(after), Some("after"));
+        assert_eq!(after.content, None);
+        let style = after.style.as_ref().expect("pseudo style");
+        assert!(
+            style
+                .background_color
+                .is_some_and(|c| (c.r - 37.0 / 255.0).abs() < 0.01
+                    && (c.g - 99.0 / 255.0).abs() < 0.01
+                    && (c.b - 235.0 / 255.0).abs() < 0.01),
+            "{:?}",
+            style.background_color
+        );
+        assert_eq!(style.width, Some(j2v_types::LengthPercentageAuto::Points(4.0)));
+    }
+
+    #[test]
+    fn pseudo_content_attr_and_concatenation_resolve_from_origin() {
+        let mut tagged = node_with("div", None, Some("tag"));
+        tagged.attrs.insert(
+            "data-prefix".to_string(),
+            serde_json::Value::String("pre-".to_string()),
+        );
+        tagged.attrs.insert(
+            "data-index".to_string(),
+            serde_json::Value::String("7".to_string()),
+        );
+        let mut nodes = vec![tagged];
+        apply(
+            ".tag::before { content: attr(data-prefix); } \
+             .tag::after { content: \"[\" attr(data-index) \"] \"; }",
+            &mut nodes,
+        );
+        assert_eq!(nodes[0].children.len(), 2, "{:?}", nodes[0].children);
+        assert_eq!(nodes[0].children[0].content.as_deref(), Some("pre-"));
+        assert_eq!(nodes[0].children[1].content.as_deref(), Some("[7] "));
+    }
+
+    #[test]
+    fn pseudo_first_child_isolation_survives_second_cascade() {
+        let mut nodes = vec![parent_with(vec![
+            node_with("div", None, Some("item")),
+            node_with("div", None, Some("item")),
+        ])];
+        let sheet = compile_stylesheets(&[(
+            ".item:first-child { color: #ff0000; } \
+             .item::before { content: \"•\"; }"
+        )
+            .to_string()]);
+        // Twice: the second pass re-matches against a tree that already
+        // contains synthesized children.
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        let items = &nodes[0].children;
+        assert_eq!(items.len(), 2, "pseudo nodes attach to items, not the parent");
+        assert!(is_color(&items[0], 1.0, 0.0, 0.0), "first real item keeps :first-child");
+        assert!(!is_color(&items[1], 1.0, 0.0, 0.0));
+        for item in items {
+            assert_eq!(item.children.len(), 1, "exactly one ::before per item");
+            assert_eq!(pseudo_kind(&item.children[0]), Some("before"));
+            assert_eq!(item.children[0].content.as_deref(), Some("•"));
+        }
+    }
+
+    #[test]
+    fn pseudo_synthesis_is_idempotent_across_double_cascade() {
+        let mut nodes = vec![node_with("div", None, Some("a"))];
+        let sheet = compile_stylesheets(&[(
+            ".a::before { content: \"x\"; color: #ff0000; } \
+             .a::after { content: \"\"; background-color: #0000ff; }"
+        )
+            .to_string()]);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        let kids = &nodes[0].children;
+        assert_eq!(kids.len(), 2, "exactly one ::before and one ::after: {kids:?}");
+        assert_eq!(pseudo_kind(&kids[0]), Some("before"));
+        assert_eq!(pseudo_kind(&kids[1]), Some("after"));
+    }
+
+    #[test]
+    fn pseudo_skips_replaced_tags_and_content_none() {
+        let mut nodes = vec![
+            node_with("img", None, Some("a")),
+            node_with("div", None, Some("b")),
+            node_with("div", None, Some("c")),
+        ];
+        apply(
+            ".a::before { content: \"x\"; } \
+             .b::before { content: none; } \
+             .c::before { content: normal; }",
+            &mut nodes,
+        );
+        assert!(nodes.iter().all(|n| n.children.is_empty()), "{nodes:?}");
+    }
+
+    #[test]
+    fn pseudo_empty_matches_only_real_nodes_on_second_pass() {
+        // `:empty` must not be disturbed by a synthesized child: the div
+        // was empty for matching purposes in pass 1 and stays matched in
+        // pass 2 even though it now physically has a ::before child.
+        let mut nodes = vec![node_with("div", None, Some("a"))];
+        let sheet = compile_stylesheets(&[(
+            ".a:empty { background-color: #ff0000; } \
+             .a::before { content: \"x\"; }"
+        )
+            .to_string()]);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        let bg = nodes[0]
+            .style
+            .as_ref()
+            .and_then(|s| s.background_color);
+        assert_eq!(bg, Some(Color::new(1.0, 0.0, 0.0, 1.0)));
+        assert_eq!(nodes[0].children.len(), 1);
     }
 }

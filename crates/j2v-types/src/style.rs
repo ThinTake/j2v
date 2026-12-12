@@ -299,6 +299,11 @@ pub struct Style {
     pub direction: Option<Direction>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_decoration: Option<TextDecoration>,
+    /// Generated content (`content: "★ "`, `attr(data-label)`, …). Only
+    /// consumed for `::before`/`::after` synthesis in `j2v-css`; cleared on
+    /// the synthesized node (its text moves to `Node.content`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
 
     // --- Visual Decoration ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -602,6 +607,7 @@ macro_rules! for_each_style_field {
         $macro!(text_align);
         $macro!(direction);
         $macro!(text_decoration);
+        $macro!(content);
         $macro!(background_color);
         $macro!(background);
         $macro!(border_radius);
@@ -778,6 +784,7 @@ fn _assert_all_style_fields_listed(s: &Style) {
         text_align: _,
         direction: _,
         text_decoration: _,
+        content: _,
         background_color: _,
         background: _,
         border_radius: _,

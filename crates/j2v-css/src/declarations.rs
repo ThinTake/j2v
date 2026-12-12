@@ -62,14 +62,20 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
         // carries unknown (or `--*`) names, `Property::Unparsed` a known
         // property whose value failed typed parsing.
         match prop {
-            Property::Custom(custom) if !custom.name.as_ref().starts_with("--") => {
+            // `lightningcss` surfaces `content` as a Custom property; let it
+            // fall through to the generic arm below, which maps it onto
+            // `Style.content` via `apply_declaration_checked`.
+            Property::Custom(custom)
+                if !custom.name.as_ref().starts_with("--")
+                    && !custom.name.as_ref().eq_ignore_ascii_case("content") =>
+            {
                 warnings.push(format!(
                     "unknown CSS property '{}' (ignored)",
                     custom.name.as_ref()
                 ));
                 continue;
             }
-            Property::Custom(_) => {
+            Property::Custom(custom) if custom.name.as_ref().starts_with("--") => {
                 // Custom properties (`--*`): capture into `custom_properties`
                 // for load-time inheritance/resolution in `computed.rs`.
                 let text = prop

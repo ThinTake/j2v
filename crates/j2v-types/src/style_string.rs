@@ -364,6 +364,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "textdecoration" => {
             style.text_decoration = serde_json::from_value(serde_json::json!(value)).ok();
         }
+        "content" => style.content = Some(value.trim().to_string()),
         "backgroundcolor" => {
             if let Some(c) = Color::parse(value) {
                 style.background_color = Some(c);
