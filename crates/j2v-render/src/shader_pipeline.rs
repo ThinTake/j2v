@@ -98,6 +98,25 @@ pub fn sanitize_glsl_for_sksl(glsl: &str) -> String {
     out
 }
 
+/// True if `src` already declares `uniform <any type> <name>;`.
+/// Token-based, so it covers GLSL (`vec2`) and SkSL (`float2`, `half4`, …)
+/// types and any whitespace between tokens.
+fn source_declares_uniform(src: &str, name: &str) -> bool {
+    let mut prev: Option<&str> = None;
+    let mut prev2: Option<&str> = None;
+    for tok in src
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|s| !s.is_empty())
+    {
+        if prev2 == Some("uniform") && prev.is_some() && tok == name {
+            return true;
+        }
+        prev2 = prev;
+        prev = Some(tok);
+    }
+    false
+}
+
 /// Transpiles a GL-Transition fragment shader to an SkSL shader string.
 pub fn compile_gl_transition_to_sksl(
     glsl: &str,
@@ -110,11 +129,9 @@ pub fn compile_gl_transition_to_sksl(
     if let Some(uniforms) = extra_uniforms {
         for (name, val) in uniforms {
             // Only declare if not already present in the GLSL source
-            if !sanitized.contains(&format!("uniform float {}", name))
-                && !sanitized.contains(&format!("uniform vec2 {}", name))
-                && !sanitized.contains(&format!("uniform vec3 {}", name))
-                && !sanitized.contains(&format!("uniform vec4 {}", name))
-                && !sanitized.contains(&format!("uniform int {}", name))
+            // (generated bridge header also declares these names).
+            if !source_declares_uniform(&sanitized, name)
+                && !matches!(name.as_str(), "iResolution" | "progress" | "ratio" | "from" | "to")
             {
                 if val.is_f64() || val.is_i64() {
                     user_uniform_decls.push_str(&format!("uniform float {};\n", name));
@@ -194,11 +211,12 @@ where
     let mut user_uniform_decls = String::new();
     if let Some(uniforms) = extra_uniforms {
         for (name, val) in uniforms {
-            if !sanitized.contains(&format!("uniform float {}", name))
-                && !sanitized.contains(&format!("uniform vec2 {}", name))
-                && !sanitized.contains(&format!("uniform vec3 {}", name))
-                && !sanitized.contains(&format!("uniform vec4 {}", name))
-                && !sanitized.contains(&format!("uniform int {}", name))
+            if !source_declares_uniform(&sanitized, name)
+                && !matches!(
+                    name,
+                    "iResolution" | "iTime" | "iTimeDelta" | "iFrame" | "iMouse" | "progress"
+                        | "u_resolution" | "u_time"
+                )
             {
                 if val.is_f64() || val.is_i64() {
                     user_uniform_decls.push_str(&format!("uniform float {};\n", name));
@@ -982,5 +1000,27 @@ mod tests {
         let u_flt = effect.find_uniform("fScale").unwrap();
         let flt_val = f32::from_ne_bytes(slice[u_flt.offset()..u_flt.offset() + 4].try_into().unwrap());
         assert_eq!(flt_val, 2.5);
+    }
+
+    #[test]
+    fn test_no_duplicate_uniform_for_sksl_typed_or_spaced_decls() {
+        // SkSL-native type + extra whitespace: must not re-declare `myT`/`myC`.
+        let glsl = "uniform float2 myT;\nuniform   vec3\tmyC ;\nvec4 transition(vec2 uv) { return vec4(myT.x + myC.x, 0.0, 0.0, 1.0); }";
+        let mut uniforms = HashMap::new();
+        uniforms.insert("myT".to_string(), serde_json::json!([1.0, 2.0]));
+        uniforms.insert("myC".to_string(), serde_json::json!([1.0, 0.0, 0.0]));
+        uniforms.insert("fresh".to_string(), serde_json::json!(1.0));
+        let sksl = compile_gl_transition_to_sksl(glsl, Some(&uniforms));
+        assert_eq!(sksl.matches("myT;").count(), 1, "duplicate myT:\n{sksl}");
+        assert_eq!(sksl.matches("myC ;").count(), 1, "duplicate myC:\n{sksl}");
+        assert!(sksl.contains("uniform float fresh;"), "missing fresh:\n{sksl}");
+        assert!(RuntimeEffect::make_for_shader(&sksl, None).is_ok(), "must compile:\n{sksl}");
+
+        let toy = compile_shadertoy_to_sksl(
+            "uniform float2 myT;\nvoid mainImage(out vec4 c, in vec2 p) { c = vec4(myT, 0.0, 1.0); }",
+            false,
+            Some(&uniforms),
+        );
+        assert_eq!(toy.matches("myT;").count(), 1, "duplicate myT (shadertoy):\n{toy}");
     }
 }

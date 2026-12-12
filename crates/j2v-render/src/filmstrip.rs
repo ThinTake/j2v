@@ -75,6 +75,7 @@ fn format_timecode(sec: f64) -> String {
 }
 
 pub fn get_mono_typeface() -> Option<skia_safe::Typeface> {
+    let _guard = crate::fonts::font_lock();
     let font_mgr = skia_safe::FontMgr::default();
 
     // 1. Check bundled fonts dir for Noto Sans Mono

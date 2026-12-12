@@ -242,6 +242,35 @@ fn chunked_parallel_render_120_frames_matches_sequential() {
     }
 }
 
+/// Regression: a worker failing (`read_frame` rejects odd-width YUV)
+/// must abort the reorder window instead of deadlocking the writer and
+/// the workers blocked at `index >= committed_next + max_ahead`.
+#[test]
+fn worker_error_aborts_parallel_render_instead_of_deadlocking() {
+    let f = fixture();
+    let times: Vec<f64> = (0..60).map(|i| i as f64 / 30.0).collect();
+    let ctx = RenderContext::new(160, 90).expect("context");
+    let options = ParallelRenderOptions {
+        threads: 4,
+        pixel_format: FramePixelFormat::Yuv420p,
+        ..Default::default()
+    };
+    let res = resources(&f);
+    let result = render_frames_parallel(
+        &f.resolved,
+        &times,
+        &res,
+        161, // odd width: YUV420p readback fails on workers
+        90,
+        &ctx.layout_cache,
+        &ctx.paragraph_cache,
+        &ctx.background_cache,
+        &options,
+        |_, _| Ok(()),
+    );
+    assert!(result.is_err(), "odd-width YUV render must error, got {result:?}");
+}
+
 #[test]
 fn gpu_flag_renders_expected_frame_count_and_dimensions() {
     let f = fixture();

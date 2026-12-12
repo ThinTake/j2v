@@ -13,7 +13,10 @@ use skia_safe::{
 #[derive(Clone, Default)]
 pub struct LottieCache {
     base_dir: Option<PathBuf>,
-    animations: Arc<Mutex<HashMap<String, Arc<Animation>>>>,
+    // `seek_frame` mutates the Skia scene graph behind `&self`, so each
+    // cached animation carries its own mutex: seek+render are atomic
+    // per animation, never raced across parallel workers.
+    animations: Arc<Mutex<HashMap<String, Arc<Mutex<Animation>>>>>,
 }
 
 impl LottieCache {
@@ -28,29 +31,40 @@ impl LottieCache {
         }
     }
 
-    pub fn get_or_load_animation(&self, src: &str) -> Result<Arc<Animation>, String> {
+    pub fn get_or_load_animation(&self, src: &str) -> Result<Arc<Mutex<Animation>>, String> {
         let src = src.trim();
-        let mut cache = self.animations.lock().unwrap();
-        if let Some(anim) = cache.get(src) {
-            return Ok(Arc::clone(anim));
+        {
+            let cache = self
+                .animations
+                .lock()
+                .map_err(|e| format!("Lottie cache lock poisoned: {e}"))?;
+            if let Some(anim) = cache.get(src) {
+                return Ok(Arc::clone(anim));
+            }
         }
 
+        // Fetch/parse outside the cache lock so a slow disk/HTTP load
+        // does not stall every other worker.
         let inline = src.trim_start_matches('\u{feff}').trim_start();
-        let anim = if data_uri::is_data_uri(src) {
-            let json_str = data_uri::decode_string(src)
-                .map_err(|e| format!("Failed to decode Lottie data URI: {}", e))?;
-            Animation::from_str(&json_str)
-                .ok_or_else(|| "Failed to parse Lottie JSON from data URI".to_string())?
+        let json_str = if data_uri::is_data_uri(src) {
+            data_uri::decode_string(src)
+                .map_err(|e| format!("Failed to decode Lottie data URI: {}", e))?
         } else if inline.starts_with('{') {
-            Animation::from_str(inline)
-                .ok_or_else(|| "Failed to parse inline Lottie JSON".to_string())?
+            inline.to_string()
         } else if src.starts_with("http://") || src.starts_with("https://") {
-            let json_str = reqwest::blocking::get(src)
+            let client = reqwest::blocking::Client::builder()
+                .user_agent("J2V-Engine/1.0 (https://thintake.in)")
+                .timeout(std::time::Duration::from_secs(15))
+                .build()
+                .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+            let resp = client
+                .get(src)
+                .send()
                 .map_err(|e| format!("Failed to fetch Lottie from '{src}': {e}"))?
-                .text()
-                .map_err(|e| format!("Failed to read Lottie response body from '{src}': {e}"))?;
-            Animation::from_str(&json_str)
-                .ok_or_else(|| format!("Failed to parse Lottie JSON from '{src}'"))?
+                .error_for_status()
+                .map_err(|e| format!("HTTP error fetching Lottie from '{src}': {e}"))?;
+            resp.text()
+                .map_err(|e| format!("Failed to read Lottie response body from '{src}': {e}"))?
         } else {
             let resolved_path = if Path::new(src).is_absolute() {
                 PathBuf::from(src)
@@ -59,16 +73,27 @@ impl LottieCache {
             } else {
                 PathBuf::from(src)
             };
-
-            let json_str = fs::read_to_string(&resolved_path)
-                .map_err(|e| format!("Failed to read Lottie file '{}': {e}", resolved_path.display()))?;
-            Animation::from_str(&json_str)
-                .ok_or_else(|| format!("Failed to parse Lottie JSON from '{}'", resolved_path.display()))?
+            fs::read_to_string(&resolved_path).map_err(|e| {
+                format!("Failed to read Lottie file '{}': {e}", resolved_path.display())
+            })?
         };
 
-        let arc_anim = Arc::new(anim);
-        cache.insert(src.to_string(), Arc::clone(&arc_anim));
-        Ok(arc_anim)
+        let parse_err = if data_uri::is_data_uri(src) {
+            "Failed to parse Lottie JSON from data URI".to_string()
+        } else if inline.starts_with('{') {
+            "Failed to parse inline Lottie JSON".to_string()
+        } else {
+            format!("Failed to parse Lottie JSON from '{src}'")
+        };
+        let anim = Animation::from_str(&json_str).ok_or(parse_err)?;
+
+        let arc_anim = Arc::new(Mutex::new(anim));
+        let mut cache = self
+            .animations
+            .lock()
+            .map_err(|e| format!("Lottie cache lock poisoned: {e}"))?;
+        // Another worker may have won the race while we were fetching.
+        Ok(cache.entry(src.to_string()).or_insert(arc_anim).clone())
     }
 }
 
@@ -104,7 +129,12 @@ pub fn render_lottie_node(
 
     if let Some(src_str) = src {
         match lottie_cache.get_or_load_animation(src_str) {
-            Ok(anim) => {
+            Ok(anim_mutex) => {
+                // Hold the per-animation lock across metadata reads,
+                // seek, and render so parallel workers cannot interleave.
+                let anim = anim_mutex
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 let in_point = anim.in_point() as f64;
                 let out_point = anim.out_point() as f64;
                 let fps = (anim.fps() as f64).max(1.0);
@@ -251,13 +281,19 @@ mod tests {
         let anim = cache
             .get_or_load_animation(&format!("data:application/json;base64,{}", b64))
             .expect("base64 Lottie");
-        assert!(anim.out_point() > anim.in_point());
+        {
+            let anim = anim.lock().unwrap();
+            assert!(anim.out_point() > anim.in_point());
+        }
 
         let encoded = percent_encode(json.as_bytes());
         let anim = cache
             .get_or_load_animation(&format!("data:application/lottie+json,{}", encoded))
             .expect("percent-encoded Lottie");
-        assert!(anim.out_point() > anim.in_point());
+        {
+            let anim = anim.lock().unwrap();
+            assert!(anim.out_point() > anim.in_point());
+        }
 
         assert!(cache
             .get_or_load_animation("data:application/json;base64,%%%%")

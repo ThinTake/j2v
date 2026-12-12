@@ -221,8 +221,27 @@ impl RenderContext {
             None => true,
         };
         if needs_realloc {
-            let surf = surfaces::raster_n32_premul((target_w, target_h))
-                .ok_or_else(|| "Failed to allocate scaled raster surface".to_string())?;
+            // A GPU snapshot drawn onto a CPU raster canvas reads back
+            // blank, so the scaled surface must live on the same backend.
+            let surf = {
+                #[cfg(feature = "gpu-vulkan")]
+                {
+                    match &mut self.mode {
+                        RenderSurfaceMode::GpuVulkan(vk) => {
+                            vk.alloc_render_target(target_w, target_h)?
+                        }
+                        RenderSurfaceMode::CpuRaster => surfaces::raster_n32_premul((
+                            target_w, target_h,
+                        ))
+                        .ok_or_else(|| "Failed to allocate scaled raster surface".to_string())?,
+                    }
+                }
+                #[cfg(not(feature = "gpu-vulkan"))]
+                {
+                    surfaces::raster_n32_premul((target_w, target_h))
+                        .ok_or_else(|| "Failed to allocate scaled raster surface".to_string())?
+                }
+            };
             self.scaled_surface = Some((target_w, target_h, surf));
         }
 
@@ -469,5 +488,14 @@ mod tests {
         let r = buf[0];
         let b = buf[2];
         assert!(r > 100 && b > 100, "expected blended R/B, got R={r} B={b}");
+    }
+
+    #[test]
+    fn test_extract_pixels_premul_scaled_downscale() {
+        let mut ctx = RenderContext::new(4, 4).unwrap();
+        ctx.surface.canvas().clear(skia_safe::Color::RED);
+        let mut buf = vec![0u8; 2 * 2 * 4];
+        ctx.extract_pixels_premul_scaled(&mut buf, 2, 2).unwrap();
+        assert_eq!(&buf[..4], &[255, 0, 0, 255]);
     }
 }

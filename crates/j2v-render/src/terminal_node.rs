@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 use skia_safe::{
     Canvas, Color4f, Data, Font, FontMgr, FontStyle, Paint, PaintStyle, Point, Rect, RRect, Typeface,
@@ -13,6 +13,9 @@ use skia_safe::{
 pub struct TerminalFonts {
     pub primary: Option<Typeface>,
     pub fallbacks: Vec<Typeface>,
+    // System (fontconfig) fallback results, incl. misses, so parallel
+    // workers don't re-query fontconfig for every cell/frame.
+    system_fallbacks: RwLock<HashMap<char, Option<Typeface>>>,
 }
 
 impl TerminalFonts {
@@ -28,21 +31,38 @@ impl TerminalFonts {
                 return Some(fb.clone());
             }
         }
-        // System fallback if character not in bundled fonts
-        let font_mgr = FontMgr::default();
-        if let Some(sys_tf) = font_mgr.match_family_style_character("monospace", FontStyle::normal(), &["en"], code) {
-            return Some(sys_tf);
+        if let Ok(cache) = self.system_fallbacks.read() {
+            if let Some(hit) = cache.get(&c) {
+                return hit.clone().or_else(|| self.primary.clone());
+            }
         }
-        if let Some(sys_tf) = font_mgr.match_family_style_character("sans-serif", FontStyle::normal(), &["en"], code) {
-            return Some(sys_tf);
+        // System fallback if character not in bundled fonts. FontMgr
+        // lookups hit Linux fontconfig, which is unsafe unlocked.
+        let sys_tf = {
+            let _guard = crate::fonts::font_lock();
+            let font_mgr = FontMgr::default();
+            font_mgr
+                .match_family_style_character("monospace", FontStyle::normal(), &["en"], code)
+                .or_else(|| {
+                    font_mgr.match_family_style_character(
+                        "sans-serif",
+                        FontStyle::normal(),
+                        &["en"],
+                        code,
+                    )
+                })
+        };
+        if let Ok(mut cache) = self.system_fallbacks.write() {
+            cache.insert(c, sys_tf.clone());
         }
-        self.primary.clone()
+        sys_tf.or_else(|| self.primary.clone())
     }
 }
 
 pub fn get_terminal_fonts() -> &'static TerminalFonts {
     static FONTS: OnceLock<TerminalFonts> = OnceLock::new();
     FONTS.get_or_init(|| {
+        let _guard = crate::fonts::font_lock();
         let font_mgr = FontMgr::default();
         let mut primary = None;
         let mut fallbacks = Vec::new();
@@ -103,7 +123,11 @@ pub fn get_terminal_fonts() -> &'static TerminalFonts {
                 .or_else(|| font_mgr.legacy_make_typeface(None, FontStyle::normal()));
         }
 
-        TerminalFonts { primary, fallbacks }
+        TerminalFonts {
+            primary,
+            fallbacks,
+            system_fallbacks: RwLock::new(HashMap::new()),
+        }
     })
 }
 

@@ -270,6 +270,32 @@ where
         committed_next: usize,
         aborted: bool,
     }
+    // Abort guard shared by writer and workers: if the owner exits
+    // without disarming (error or panic), wake everyone blocked on the
+    // reorder window so they drop their senders and the writer can end.
+    struct AbortOnDrop {
+        window: Arc<(Mutex<ReorderWindow>, Condvar)>,
+        armed: bool,
+    }
+    impl AbortOnDrop {
+        fn new(window: Arc<(Mutex<ReorderWindow>, Condvar)>) -> Self {
+            Self { window, armed: true }
+        }
+        fn disarm(&mut self) {
+            self.armed = false;
+        }
+    }
+    impl Drop for AbortOnDrop {
+        fn drop(&mut self) {
+            if self.armed {
+                let (lock, cvar) = &*self.window;
+                if let Ok(mut guard) = lock.lock() {
+                    guard.aborted = true;
+                    cvar.notify_all();
+                }
+            }
+        }
+    }
     let window = Arc::new((
         Mutex::new(ReorderWindow {
             committed_next: 0,
@@ -303,6 +329,7 @@ where
                 let tx = tx.clone();
 
                 workers.push(scope.spawn(move || -> Result<(), String> {
+                    let mut abort_guard = AbortOnDrop::new(Arc::clone(&window));
                     let mut ctx = if effective_gpu {
                         RenderContext::new_gpu(width, height)?
                     } else {
@@ -365,6 +392,7 @@ where
                         }
                     }
                     recycle_buffer(&pool, pixels, pool_cap);
+                    abort_guard.disarm();
                     Ok(())
                 }));
             }
@@ -376,17 +404,7 @@ where
             let pool = Arc::clone(&pool);
             let window_writer = Arc::clone(&window);
             let writer = scope.spawn(move || -> Result<(), String> {
-                struct AbortOnDrop(Arc<(Mutex<ReorderWindow>, Condvar)>);
-                impl Drop for AbortOnDrop {
-                    fn drop(&mut self) {
-                        let (lock, cvar) = &*self.0;
-                        if let Ok(mut guard) = lock.lock() {
-                            guard.aborted = true;
-                            cvar.notify_all();
-                        }
-                    }
-                }
-                let _abort_guard = AbortOnDrop(Arc::clone(&window_writer));
+                let _abort_guard = AbortOnDrop::new(Arc::clone(&window_writer));
 
                 let mut pending: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
                 let mut next_index = 0usize;

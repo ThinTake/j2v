@@ -35,7 +35,7 @@ libloading.workspace = true
 dirs.workspace = true
 
 [target.'cfg(not(windows))'.dependencies]
-skia-safe = { workspace = true, features = ["egl", "wayland", "x11", "pdf"] }
+skia-safe = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 skia-safe = { workspace = true }
