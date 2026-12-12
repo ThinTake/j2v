@@ -78,14 +78,15 @@ impl LottieCache {
             })?
         };
 
-        let parse_err = if data_uri::is_data_uri(src) {
-            "Failed to parse Lottie JSON from data URI".to_string()
-        } else if inline.starts_with('{') {
-            "Failed to parse inline Lottie JSON".to_string()
-        } else {
-            format!("Failed to parse Lottie JSON from '{src}'")
-        };
-        let anim = Animation::from_str(&json_str).ok_or(parse_err)?;
+        let anim = Animation::from_str(&json_str).ok_or_else(|| {
+            if data_uri::is_data_uri(src) {
+                "Failed to parse Lottie JSON from data URI".to_string()
+            } else if inline.starts_with('{') {
+                "Failed to parse inline Lottie JSON".to_string()
+            } else {
+                format!("Failed to parse Lottie JSON from '{src}'")
+            }
+        })?;
 
         let arc_anim = Arc::new(Mutex::new(anim));
         let mut cache = self

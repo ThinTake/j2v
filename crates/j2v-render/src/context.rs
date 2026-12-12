@@ -498,4 +498,18 @@ mod tests {
         ctx.extract_pixels_premul_scaled(&mut buf, 2, 2).unwrap();
         assert_eq!(&buf[..4], &[255, 0, 0, 255]);
     }
+
+    #[cfg(feature = "gpu-vulkan")]
+    #[test]
+    fn test_extract_pixels_premul_scaled_downscale_gpu_if_available() {
+        if RenderContext::probe_gpu_support().is_err() {
+            return;
+        }
+        let mut ctx = RenderContext::new_gpu(4, 4).unwrap();
+        assert!(matches!(ctx.mode, RenderSurfaceMode::GpuVulkan(_)));
+        ctx.surface.canvas().clear(skia_safe::Color::RED);
+        let mut buf = vec![0u8; 2 * 2 * 4];
+        ctx.extract_pixels_premul_scaled(&mut buf, 2, 2).unwrap();
+        assert_eq!(&buf[..4], &[255, 0, 0, 255]);
+    }
 }

@@ -49,16 +49,11 @@ qrcode-generator = { version = "6", default-features = false, features = ["qr"] 
 indicatif = "0.17"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
-# default-features off only to drop the unused default `pdf` backend;
-# the other defaults (binary-cache, embed-icudtl, jpeg) are kept explicitly.
-# `ganesh` (not `gl`) is the rendering engine `vulkan` requires.
-skia-safe = { version = "0.153.3", default-features = false, features = [
-    "binary-cache",
-    "embed-icudtl",
-    "jpeg",
-    "ganesh",
+skia-safe = { version = "0.153.3", features = [
+    "gl",
     "vulkan",
     "textlayout",
+    "svg",
     "skottie",
     "webp",
 ] }

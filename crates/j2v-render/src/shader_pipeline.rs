@@ -98,21 +98,169 @@ pub fn sanitize_glsl_for_sksl(glsl: &str) -> String {
     out
 }
 
-/// True if `src` already declares `uniform <any type> <name>;`.
-/// Token-based, so it covers GLSL (`vec2`) and SkSL (`float2`, `half4`, …)
-/// types and any whitespace between tokens.
-fn source_declares_uniform(src: &str, name: &str) -> bool {
-    let mut prev: Option<&str> = None;
-    let mut prev2: Option<&str> = None;
-    for tok in src
-        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
-        .filter(|s| !s.is_empty())
-    {
-        if prev2 == Some("uniform") && prev.is_some() && tok == name {
-            return true;
+/// Strips `//` line comments and `/* ... */` block comments from GLSL/SkSL source,
+/// preserving newlines and replacing block comments with spaces so adjacent tokens
+/// never merge.
+fn strip_glsl_comments(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut chars = src.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '/' {
+            match chars.peek() {
+                Some('/') => {
+                    chars.next();
+                    for c in chars.by_ref() {
+                        if c == '\n' {
+                            out.push('\n');
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                Some('*') => {
+                    chars.next();
+                    let mut prev_star = false;
+                    for c in chars.by_ref() {
+                        if prev_star && c == '/' {
+                            break;
+                        }
+                        if c == '\n' {
+                            out.push('\n');
+                        }
+                        prev_star = c == '*';
+                    }
+                    out.push(' ');
+                    continue;
+                }
+                _ => {}
+            }
         }
-        prev2 = prev;
-        prev = Some(tok);
+        out.push(ch);
+    }
+    out
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum GlslTok<'a> {
+    Ident(&'a str),
+    Punct(char),
+}
+
+fn tokenize_glsl(src: &str) -> Vec<GlslTok<'_>> {
+    let bytes = src.as_bytes();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b.is_ascii_alphabetic() || b == b'_' {
+            let start = i;
+            i += 1;
+            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            tokens.push(GlslTok::Ident(&src[start..i]));
+        } else if matches!(b, b';' | b',' | b'(' | b')' | b'[' | b']' | b'{' | b'}' | b'=') {
+            tokens.push(GlslTok::Punct(b as char));
+            i += 1;
+        } else {
+            i += 1;
+        }
+    }
+    tokens
+}
+
+/// True if `src` already declares `uniform [qualifiers] <type> <name>[, ...]`.
+/// Strips `//` and `/* */` comments first so commented declarations or prose
+/// never suppress required uniforms, and handles precision/layout qualifiers
+/// as well as comma-separated declarators.
+fn source_declares_uniform(src: &str, name: &str) -> bool {
+    let cleaned = strip_glsl_comments(src);
+    let tokens = tokenize_glsl(&cleaned);
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i] != GlslTok::Ident("uniform") {
+            i += 1;
+            continue;
+        }
+        i += 1;
+
+        // Skip optional qualifiers (e.g. `lowp`, `mediump`, `highp`, `layout(...)`).
+        while i < tokens.len() {
+            match tokens[i] {
+                GlslTok::Ident(
+                    "lowp" | "mediump" | "highp" | "flat" | "smooth" | "noperspective"
+                    | "readonly" | "writeonly" | "coherent" | "volatile" | "restrict"
+                    | "const" | "in" | "out",
+                ) => {
+                    i += 1;
+                }
+                GlslTok::Ident("layout") => {
+                    i += 1;
+                    if matches!(tokens.get(i), Some(GlslTok::Punct('('))) {
+                        let mut depth = 0usize;
+                        while i < tokens.len() {
+                            match tokens[i] {
+                                GlslTok::Punct('(') => depth += 1,
+                                GlslTok::Punct(')') => {
+                                    depth = depth.saturating_sub(1);
+                                    if depth == 0 {
+                                        i += 1;
+                                        break;
+                                    }
+                                }
+                                _ => {}
+                            }
+                            i += 1;
+                        }
+                    }
+                }
+                _ => break,
+            }
+        }
+
+        // Next token must be the uniform type identifier (e.g. `float`, `vec2`, `float2`, `half4`).
+        let Some(GlslTok::Ident(_ty)) = tokens.get(i) else {
+            continue;
+        };
+        i += 1;
+
+        // Parse one or more comma-separated declarators until `;` (or `{`/`}`).
+        while i < tokens.len() {
+            let GlslTok::Ident(decl_name) = tokens[i] else {
+                break;
+            };
+            if decl_name == name {
+                return true;
+            }
+            i += 1;
+
+            // Skip optional array bounds `[...]` or initializer `= ...` up to `,` or `;`.
+            let mut paren_depth = 0usize;
+            let mut bracket_depth = 0usize;
+            let mut end_decl = false;
+            while i < tokens.len() {
+                match tokens[i] {
+                    GlslTok::Punct('(') => paren_depth += 1,
+                    GlslTok::Punct(')') => paren_depth = paren_depth.saturating_sub(1),
+                    GlslTok::Punct('[') => bracket_depth += 1,
+                    GlslTok::Punct(']') => bracket_depth = bracket_depth.saturating_sub(1),
+                    GlslTok::Punct(',') if paren_depth == 0 && bracket_depth == 0 => {
+                        i += 1;
+                        break;
+                    }
+                    GlslTok::Punct(';' | '{' | '}') if paren_depth == 0 && bracket_depth == 0 => {
+                        i += 1;
+                        end_decl = true;
+                        break;
+                    }
+                    _ => {}
+                }
+                i += 1;
+            }
+            if end_decl {
+                break;
+            }
+        }
     }
     false
 }
@@ -135,8 +283,7 @@ pub fn compile_gl_transition_to_sksl(
             {
                 if val.is_f64() || val.is_i64() {
                     user_uniform_decls.push_str(&format!("uniform float {};\n", name));
-                } else if val.is_array() {
-                    let arr = val.as_array().unwrap();
+                } else if let Some(arr) = val.as_array() {
                     match arr.len() {
                         2 => user_uniform_decls.push_str(&format!("uniform float2 {};\n", name)),
                         3 => user_uniform_decls.push_str(&format!("uniform float3 {};\n", name)),
@@ -208,20 +355,41 @@ where
         return sanitized;
     }
 
+    let is_shadertoy = sanitized.contains("mainImage(");
+
     let mut user_uniform_decls = String::new();
     if let Some(uniforms) = extra_uniforms {
         for (name, val) in uniforms {
-            if !source_declares_uniform(&sanitized, name)
-                && !matches!(
+            let is_builtin = if is_shadertoy {
+                matches!(
                     name,
-                    "iResolution" | "iTime" | "iTimeDelta" | "iFrame" | "iMouse" | "progress"
-                        | "u_resolution" | "u_time"
+                    "iResolution"
+                        | "iTime"
+                        | "iTimeDelta"
+                        | "iFrame"
+                        | "iMouse"
+                        | "progress"
+                        | "iChannel0"
+                        | "iChannel1"
+                        | "iChannel2"
+                        | "iChannel3"
                 )
-            {
+            } else {
+                matches!(
+                    name,
+                    "iResolution"
+                        | "u_resolution"
+                        | "iTime"
+                        | "u_time"
+                        | "progress"
+                        | "iChannel0"
+                        | "iChannel1"
+                )
+            };
+            if !source_declares_uniform(&sanitized, name) && !is_builtin {
                 if val.is_f64() || val.is_i64() {
                     user_uniform_decls.push_str(&format!("uniform float {};\n", name));
-                } else if val.is_array() {
-                    let arr = val.as_array().unwrap();
+                } else if let Some(arr) = val.as_array() {
                     match arr.len() {
                         2 => user_uniform_decls.push_str(&format!("uniform float2 {};\n", name)),
                         3 => user_uniform_decls.push_str(&format!("uniform float3 {};\n", name)),
@@ -242,7 +410,7 @@ where
     };
 
     // If it has `void mainImage(`, wrap with Shadertoy harness
-    if sanitized.contains("mainImage(") {
+    if is_shadertoy {
         let mut channel_decls = String::new();
         let mut texture_adapted = sanitized.clone();
 
@@ -1004,23 +1172,70 @@ mod tests {
 
     #[test]
     fn test_no_duplicate_uniform_for_sksl_typed_or_spaced_decls() {
-        // SkSL-native type + extra whitespace: must not re-declare `myT`/`myC`.
-        let glsl = "uniform float2 myT;\nuniform   vec3\tmyC ;\nvec4 transition(vec2 uv) { return vec4(myT.x + myC.x, 0.0, 0.0, 1.0); }";
+        // SkSL-native type + extra whitespace + comma-separated list:
+        // must not re-declare `myT`, `myC`, `a`, or `b`, and must NOT be fooled by
+        // comments containing `uniform float commentedOut;` or prose `// apply uniform scale factor`.
+        let glsl = r#"
+// uniform float commentedOut;
+/* uniform vec2 blockCommented; */
+// apply uniform scale factor
+uniform float2 myT;
+uniform   vec3	myC ;
+uniform float a, b[2];
+vec4 transition(vec2 uv) {
+    return vec4(myT.x + myC.x + a + b[0] + commentedOut + factor, 0.0, 0.0, 1.0);
+}
+"#;
         let mut uniforms = HashMap::new();
         uniforms.insert("myT".to_string(), serde_json::json!([1.0, 2.0]));
         uniforms.insert("myC".to_string(), serde_json::json!([1.0, 0.0, 0.0]));
+        uniforms.insert("a".to_string(), serde_json::json!(1.0));
+        uniforms.insert("b".to_string(), serde_json::json!([1.0, 2.0]));
+        uniforms.insert("commentedOut".to_string(), serde_json::json!(1.0));
+        uniforms.insert("factor".to_string(), serde_json::json!(2.0));
         uniforms.insert("fresh".to_string(), serde_json::json!(1.0));
         let sksl = compile_gl_transition_to_sksl(glsl, Some(&uniforms));
         assert_eq!(sksl.matches("myT;").count(), 1, "duplicate myT:\n{sksl}");
         assert_eq!(sksl.matches("myC ;").count(), 1, "duplicate myC:\n{sksl}");
+        assert!(!sksl.contains("uniform float a;"), "duplicate a:\n{sksl}");
+        assert!(!sksl.contains("uniform float2 b;"), "duplicate b:\n{sksl}");
+        assert!(sksl.contains("uniform float commentedOut;"), "comment suppressed commentedOut:\n{sksl}");
+        assert!(sksl.contains("uniform float factor;"), "prose comment suppressed factor:\n{sksl}");
         assert!(sksl.contains("uniform float fresh;"), "missing fresh:\n{sksl}");
         assert!(RuntimeEffect::make_for_shader(&sksl, None).is_ok(), "must compile:\n{sksl}");
 
+        // GLSL precision & layout qualifiers (not accepted verbatim by SkSL, so verify detector directly).
+        let qualified = "uniform highp float myH;\nlayout(location = 0) uniform mediump vec4 myL;\nuniform layout(binding = 1) lowp int myI, myJ;";
+        assert!(source_declares_uniform(qualified, "myH"));
+        assert!(source_declares_uniform(qualified, "myL"));
+        assert!(source_declares_uniform(qualified, "myI"));
+        assert!(source_declares_uniform(qualified, "myJ"));
+        assert!(!source_declares_uniform("/* uniform float myK; */ // uniform vec2 myM;", "myK"));
+        assert!(!source_declares_uniform("/* uniform float myK; */ // uniform vec2 myM;", "myM"));
+
+        // Shadertoy bridge: `iChannel0` is built-in (must not be duplicated), while `u_time`
+        // is NOT declared by the Shadertoy bridge and may be supplied as a user uniform.
+        let mut toy_uniforms = HashMap::new();
+        toy_uniforms.insert("myT".to_string(), serde_json::json!([1.0, 2.0]));
+        toy_uniforms.insert("iChannel0".to_string(), serde_json::json!(1.0));
+        toy_uniforms.insert("u_time".to_string(), serde_json::json!(1.0));
         let toy = compile_shadertoy_to_sksl(
-            "uniform float2 myT;\nvoid mainImage(out vec4 c, in vec2 p) { c = vec4(myT, 0.0, 1.0); }",
+            "uniform float2 myT;\nvoid mainImage(out vec4 c, in vec2 p) { c = texture(iChannel0, p / iResolution.xy) + vec4(myT, u_time, 1.0); }",
             false,
-            Some(&uniforms),
+            Some(&toy_uniforms),
         );
         assert_eq!(toy.matches("myT;").count(), 1, "duplicate myT (shadertoy):\n{toy}");
+        assert!(!toy.contains("uniform float iChannel0;"), "duplicate iChannel0:\n{toy}");
+        assert!(toy.contains("uniform float u_time;"), "u_time should be declared in Shadertoy mode:\n{toy}");
+        assert!(RuntimeEffect::make_for_shader(&toy, None).is_ok(), "shadertoy must compile:\n{toy}");
+
+        // WebGL bridge: `u_time` and `iChannel0` are built-in and must not be duplicated.
+        let webgl = compile_shadertoy_to_sksl(
+            "void main() { gl_FragColor = vec4(u_time, 0.0, 0.0, 1.0); }",
+            false,
+            Some(&toy_uniforms),
+        );
+        assert_eq!(webgl.matches("uniform float u_time;").count(), 1, "duplicate u_time (webgl):\n{webgl}");
+        assert!(!webgl.contains("uniform float iChannel0;"), "duplicate iChannel0 (webgl):\n{webgl}");
     }
 }
