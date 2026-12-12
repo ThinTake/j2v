@@ -5,21 +5,147 @@
 //! rules. Normal rules only fill `None` slots; `!important` overwrites.
 //! Runs once before timeline evaluation; never per-frame.
 
-use crate::selector::{matches_with_ancestors, node_classes, MatchNode};
+use crate::dom::{DomArena, DomElement};
 use crate::stylesheet::{
     compile_stylesheets_with_context, CompileContext, CompiledSheet, CssDiagnostic,
 };
 use j2v_types::node::Node;
 use j2v_types::project::Project;
 use j2v_types::style::Style;
+use lightningcss::selector::SelectorList;
+use lightningcss::stylesheet::ParserOptions;
+use lightningcss::traits::ParseWithOptions;
+use parcel_selectors::context::{MatchingContext, MatchingMode, QuirksMode};
+use parcel_selectors::matching::matches_selector;
 
 pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
-    if sheet.is_empty() {
+    if sheet.rules.is_empty() || nodes.is_empty() {
         return;
     }
-    let mut ancestors: Vec<Ancestor> = Vec::new();
+
+    // Re-parse each stored raw selector once; the parsed selectors borrow
+    // `&'s str` from `sheet` for the duration of this call only.
+    let mut compiled_selectors: Vec<Vec<(lightningcss::selector::Selector<'_>, u32)>> =
+        Vec::with_capacity(sheet.rules.len());
+    for rule in &sheet.rules {
+        let mut parsed = Vec::with_capacity(rule.selectors.len());
+        for sel in &rule.selectors {
+            if let Ok(list) = SelectorList::parse_string_with_options(
+                &sel.raw,
+                ParserOptions::default(),
+            ) {
+                for parsed_sel in list.0 {
+                    parsed.push((parsed_sel, sel.specificity));
+                }
+            }
+            // Parse failures were already diagnosed at compile time; skip.
+        }
+        compiled_selectors.push(parsed);
+    }
+
+    // Pass 1: match every rule against every arena element.
+    let arena = DomArena::from_nodes(nodes);
+    let mut nth_cache = parcel_selectors::NthIndexCache::default();
+    let mut resolved: Vec<Option<(Style, Style)>> = Vec::with_capacity(arena.nodes.len());
+
+    type Matched<'a> = (Option<usize>, u32, usize, &'a Style, &'a Style);
+
+    for idx in 0..arena.nodes.len() {
+        let el = DomElement { arena: &arena, index: idx };
+        let mut ctx = MatchingContext::new(
+            MatchingMode::Normal,
+            None,
+            Some(&mut nth_cache),
+            QuirksMode::NoQuirks,
+        );
+        let mut matched: Vec<Matched<'_>> = Vec::new();
+        for (rule, parsed_sels) in sheet.rules.iter().zip(&compiled_selectors) {
+            let mut best: Option<u32> = None;
+            for (sel, spec) in parsed_sels {
+                if matches_selector(sel, 0, None, &el, &mut ctx, &mut |_, _| {}) {
+                    if best.map_or(true, |b| *spec > b) {
+                        best = Some(*spec);
+                    }
+                }
+            }
+            if let Some(spec) = best {
+                matched.push((
+                    rule.layer_rank,
+                    spec,
+                    rule.order,
+                    &rule.style,
+                    &rule.important_style,
+                ));
+            }
+        }
+        if matched.is_empty() {
+            resolved.push(None);
+            continue;
+        }
+
+        let mut normal_overlay = Style::default();
+        let mut normal: Vec<&Matched<'_>> = matched
+            .iter()
+            .filter(|m| !m.3.is_empty())
+            .collect();
+        normal.sort_by(|a, b| {
+            a.0.is_none()
+                .cmp(&b.0.is_none())
+                .then(a.0.unwrap_or(0).cmp(&b.0.unwrap_or(0)))
+                .then(a.1.cmp(&b.1))
+                .then(a.2.cmp(&b.2))
+        });
+        for m in normal {
+            normal_overlay.merge_overlay(m.3);
+        }
+
+        let mut important_overlay = Style::default();
+        let mut important: Vec<&Matched<'_>> = matched
+            .iter()
+            .filter(|m| !m.4.is_empty())
+            .collect();
+        important.sort_by(|a, b| {
+            a.0.is_some()
+                .cmp(&b.0.is_some())
+                .then(
+                    std::cmp::Reverse(a.0.unwrap_or(0))
+                        .cmp(&std::cmp::Reverse(b.0.unwrap_or(0))),
+                )
+                .then(a.1.cmp(&b.1))
+                .then(a.2.cmp(&b.2))
+        });
+        for m in important {
+            important_overlay.merge_overlay(m.4);
+        }
+
+        if normal_overlay.is_empty() && important_overlay.is_empty() {
+            resolved.push(None);
+        } else {
+            resolved.push(Some((normal_overlay, important_overlay)));
+        }
+    }
+
+    // Pass 2: apply resolved overlays in the same pre-order DFS.
+    let mut cursor = 0usize;
+    apply_resolved(nodes, &resolved, &mut cursor);
+    debug_assert_eq!(cursor, arena.nodes.len());
+}
+
+fn apply_resolved(nodes: &mut [Node], resolved: &[Option<(Style, Style)>], cursor: &mut usize) {
     for node in nodes {
-        apply_to_node(node, sheet, &mut ancestors);
+        if let Some(Some((normal, important))) = resolved.get(*cursor) {
+            if !normal.is_empty() || !important.is_empty() {
+                let style = node.style.get_or_insert_with(Style::default);
+                if !normal.is_empty() {
+                    style.fill_missing(normal);
+                }
+                if !important.is_empty() {
+                    style.merge_overlay(important);
+                }
+            }
+        }
+        *cursor += 1;
+        apply_resolved(&mut node.children, resolved, cursor);
     }
 }
 
@@ -56,128 +182,6 @@ pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
     // every project round-trip gains 12 unused keyframe definitions.
 
     diagnostics
-}
-
-struct Ancestor {
-    tag: String,
-    id: Option<String>,
-    classes: Vec<String>,
-}
-
-fn apply_to_node(node: &mut Node, sheet: &CompiledSheet, ancestors: &mut Vec<Ancestor>) {
-    let classes = node_classes(&node.attrs);
-    let match_node = MatchNode {
-        tag: &node.tag,
-        id: node.id.as_deref(),
-        classes: classes.iter().map(|s| s.as_str()).collect(),
-    };
-    let anc_refs: Vec<MatchNode> = ancestors
-        .iter()
-        .map(|a| MatchNode {
-            tag: &a.tag,
-            id: a.id.as_deref(),
-            classes: a.classes.iter().map(|s| s.as_str()).collect(),
-        })
-        .collect();
-
-    // Collect matching rules as (layer_rank, best_specificity, order,
-    // normal, important). When several selectors of one rule match, the rule
-    // applies once with the HIGHEST matching specificity (selector lists max).
-    type Matched<'a> = (
-        Option<usize>,
-        crate::selector::Specificity,
-        usize,
-        &'a Style,
-        &'a Style,
-    );
-    let mut matched: Vec<Matched<'_>> = Vec::new();
-    for rule in &sheet.rules {
-        let mut best: Option<&crate::selector::Specificity> = None;
-        for sel in &rule.selectors {
-            if matches_with_ancestors(sel, &match_node, &anc_refs) {
-                if best.map_or(true, |b| &sel.specificity > b) {
-                    best = Some(&sel.specificity);
-                }
-            }
-        }
-        if let Some(spec) = best {
-            matched.push((
-                rule.layer_rank,
-                spec.clone(),
-                rule.order,
-                &rule.style,
-                &rule.important_style,
-            ));
-        }
-    }
-
-    // Normal pass: layered (earliest first) → unlayered, then specificity,
-    // then source order. Sheet-on-inline only fills missing, so inline wins.
-    let mut normal: Vec<&Matched<'_>> = matched
-        .iter()
-        .filter(|m| !m.3.is_empty())
-        .collect();
-    normal.sort_by(|a, b| {
-        a.0.is_none()
-            .cmp(&b.0.is_none())
-            .then(a.0.unwrap_or(0).cmp(&b.0.unwrap_or(0)))
-            .then(a.1.cmp(&b.1))
-            .then(a.2.cmp(&b.2))
-    });
-    if !normal.is_empty() {
-        let mut overlay = Style::default();
-        for m in normal {
-            overlay.merge_overlay(m.3);
-        }
-        if !overlay.is_empty() {
-            match node.style.as_mut() {
-                Some(existing) => existing.fill_missing(&overlay),
-                None => node.style = Some(overlay),
-            }
-        }
-    }
-
-    // `!important` pass (Cascade 5 layer order reverses): unlayered first,
-    // then layered in reverse rank order, so layered `!important` beats
-    // unlayered and an earlier layer beats a later one. Overwrites inline.
-    // Re-running is idempotent: normal rules above only fill missing, and
-    // this pass re-applies the exact same important values.
-    let mut important: Vec<&Matched<'_>> = matched
-        .iter()
-        .filter(|m| !m.4.is_empty())
-        .collect();
-    important.sort_by(|a, b| {
-        a.0.is_some()
-            .cmp(&b.0.is_some())
-            .then(
-                std::cmp::Reverse(a.0.unwrap_or(0))
-                    .cmp(&std::cmp::Reverse(b.0.unwrap_or(0))),
-            )
-            .then(a.1.cmp(&b.1))
-            .then(a.2.cmp(&b.2))
-    });
-    if !important.is_empty() {
-        let mut overlay = Style::default();
-        for m in important {
-            overlay.merge_overlay(m.4);
-        }
-        if !overlay.is_empty() {
-            match node.style.as_mut() {
-                Some(existing) => existing.merge_overlay(&overlay),
-                None => node.style = Some(overlay),
-            }
-        }
-    }
-
-    ancestors.push(Ancestor {
-        tag: node.tag.clone(),
-        id: node.id.clone(),
-        classes,
-    });
-    for child in &mut node.children {
-        apply_to_node(child, sheet, ancestors);
-    }
-    ancestors.pop();
 }
 
 #[cfg(test)]
@@ -286,5 +290,210 @@ mod tests {
             .and_then(|s| s.animation.as_deref())
             .expect("animation should be populated");
         assert!(anim.contains("spin") && anim.contains("1s") && anim.contains("linear") && anim.contains("infinite"));
+    }
+
+    fn is_color(node: &Node, r: f32, g: f32, b: f32) -> bool {
+        node.style
+            .as_ref()
+            .and_then(|s| s.color)
+            .is_some_and(|c| (c.r - r).abs() < 0.01 && (c.g - g).abs() < 0.01 && (c.b - b).abs() < 0.01)
+    }
+
+    fn parent_with(children: Vec<Node>) -> Node {
+        Node {
+            tag: "div".to_string(),
+            children,
+            ..Default::default()
+        }
+    }
+
+    fn kid(tag: &str) -> Node {
+        node_with(tag, None, None)
+    }
+
+    fn apply(css: &str, nodes: &mut Vec<Node>) {
+        let sheet = compile_stylesheets(&[css.to_string()]);
+        apply_sheets_to_nodes(nodes, &sheet);
+    }
+
+    #[test]
+    fn nth_child_and_first_last_only_child() {
+        let cases: &[(&str, &[usize])] = &[
+            ("div:first-child { color: #ff0000; }", &[0]),
+            ("div:last-child { color: #ff0000; }", &[3]),
+            ("div:nth-child(2n) { color: #ff0000; }", &[1, 3]),
+            ("div:nth-child(odd) { color: #ff0000; }", &[0, 2]),
+            ("div:nth-last-child(2) { color: #ff0000; }", &[2]),
+            ("div:only-child { color: #ff0000; }", &[]),
+        ];
+        for (css, expected) in cases {
+            let mut nodes = vec![parent_with(vec![kid("div"), kid("div"), kid("div"), kid("div")])];
+            apply(css, &mut nodes);
+            for (i, child) in nodes[0].children.iter().enumerate() {
+                assert_eq!(
+                    is_color(child, 1.0, 0.0, 0.0),
+                    expected.contains(&i),
+                    "{css} child {i}"
+                );
+            }
+        }
+        let mut nodes = vec![parent_with(vec![kid("div")])];
+        apply("div:only-child { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0].children[0], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn nth_of_type_distinguishes_tags() {
+        let mut nodes = vec![parent_with(vec![kid("h1"), kid("p"), kid("h1"), kid("p")])];
+        apply("p:nth-of-type(2) { color: #ff0000; }", &mut nodes);
+        assert!(!is_color(&nodes[0].children[1], 1.0, 0.0, 0.0));
+        assert!(is_color(&nodes[0].children[3], 1.0, 0.0, 0.0));
+
+        let mut nodes = vec![parent_with(vec![kid("h1"), kid("p"), kid("h1"), kid("p")])];
+        apply("h1:nth-of-type(2) { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0].children[2], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[0].children[0], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn sibling_combinators_adjacent_and_general() {
+        let mut nodes = vec![parent_with(vec![
+            node_with("div", None, Some("lead")),
+            kid("p"),
+            kid("span"),
+            kid("p"),
+            kid("p"),
+        ])];
+        apply(
+            ".lead + p { color: #ff0000; } .lead ~ p { background-color: #00ff00; }",
+            &mut nodes,
+        );
+        let kids = &nodes[0].children;
+        let bg_green = |n: &Node| {
+            n.style.as_ref().and_then(|s| s.background_color).is_some_and(|c| {
+                (c.r - 0.0).abs() < 0.01 && (c.g - 1.0).abs() < 0.01 && (c.b - 0.0).abs() < 0.01
+            })
+        };
+        assert!(is_color(&kids[1], 1.0, 0.0, 0.0) && bg_green(&kids[1]));
+        assert!(!is_color(&kids[2], 1.0, 0.0, 0.0) && !bg_green(&kids[2]));
+        assert!(!is_color(&kids[3], 1.0, 0.0, 0.0) && bg_green(&kids[3]));
+        assert!(!is_color(&kids[4], 1.0, 0.0, 0.0) && bg_green(&kids[4]));
+    }
+
+    #[test]
+    fn attribute_selectors_all_operators_and_j2v_fields() {
+        fn attr_node(pairs: &[(&str, &str)]) -> Node {
+            let mut attrs = std::collections::HashMap::new();
+            for (k, v) in pairs {
+                attrs.insert(k.to_string(), serde_json::Value::String(v.to_string()));
+            }
+            Node {
+                tag: "div".to_string(),
+                attrs,
+                ..Default::default()
+            }
+        }
+        let selectors = [
+            "[data-tier] { color: #ff0000; }",
+            "[data-tier=\"pro\"] { color: #ff0000; }",
+            "[data-tier^=\"p\"] { color: #ff0000; }",
+            "[data-tier$=\"o\"] { color: #ff0000; }",
+            "[data-tier*=\"r\"] { color: #ff0000; }",
+            "[data-tags~=\"fast\"] { color: #ff0000; }",
+        ];
+        for css in selectors {
+            let mut nodes = vec![
+                attr_node(&[("data-tier", "pro"), ("data-tags", "fast slow")]),
+                attr_node(&[("data-tags", "slow")]),
+            ];
+            apply(css, &mut nodes);
+            assert!(is_color(&nodes[0], 1.0, 0.0, 0.0), "{css} must match pro node");
+            assert!(!is_color(&nodes[1], 1.0, 0.0, 0.0), "{css} must not match free node");
+        }
+
+        let mut themed = attr_node(&[]);
+        themed.role = Some("headline".to_string());
+        themed.surface = Some("dark".to_string());
+        let mut nodes = vec![themed, attr_node(&[])];
+        apply("[role=\"headline\"] { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[1], 1.0, 0.0, 0.0));
+
+        let mut themed = attr_node(&[]);
+        themed.role = Some("headline".to_string());
+        themed.surface = Some("dark".to_string());
+        let mut nodes = vec![themed, attr_node(&[])];
+        apply("[surface=\"dark\"] { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[1], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn functional_pseudo_classes_not_is_where_specificity() {
+        let mut nodes = vec![
+            node_with("div", None, Some("card")),
+            node_with("div", None, Some("card muted")),
+        ];
+        apply(".card:not(.muted) { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[1], 1.0, 0.0, 0.0));
+
+        // `:is(#hero, .card)` takes the (1,0,0) specificity of its strongest
+        // argument even when only `.card` matches, beating a later `.card`.
+        let mut nodes = vec![node_with("div", None, Some("card"))];
+        apply(
+            ":is(#hero, .card) { color: #ff0000; } .card { color: #00ff00; }",
+            &mut nodes,
+        );
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+
+        // `:where(#hero.card)` has zero specificity and loses to plain `div`.
+        let mut nodes = vec![node_with("div", Some("hero"), Some("card"))];
+        apply(
+            "div { color: #0000ff; } :where(#hero.card) { color: #ff0000; }",
+            &mut nodes,
+        );
+        assert!(is_color(&nodes[0], 0.0, 0.0, 1.0));
+    }
+
+    #[test]
+    fn empty_and_root_pseudo_classes() {
+        let mut with_content = kid("div");
+        with_content.content = Some("hi".to_string());
+        let mut with_child = kid("div");
+        with_child.children = vec![kid("span")];
+        let mut nodes = vec![kid("div"), with_content, with_child];
+        apply(":empty { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[1], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[2], 1.0, 0.0, 0.0));
+
+        let mut nodes = vec![parent_with(vec![kid("div")])];
+        apply(":root { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[0].children[0], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn unsupported_pseudo_element_and_hover_emit_diagnostic_and_never_match() {
+        let sheet = compile_stylesheets(&[(
+            ".card:hover { color: #ff0000; } \
+             .card::before { color: #00ff00; } \
+             .card { color: #0000ff; }"
+        )
+            .to_string()]);
+        assert!(sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("interactive/dynamic") && d.message.contains(":hover")), "{:?}", sheet.diagnostics);
+        assert!(sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("pseudo-element") && d.message.contains(":before")), "{:?}", sheet.diagnostics);
+        assert_eq!(sheet.rules.len(), 1);
+
+        let mut nodes = vec![node_with("div", None, Some("card"))];
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        assert!(is_color(&nodes[0], 0.0, 0.0, 1.0));
     }
 }

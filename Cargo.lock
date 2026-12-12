@@ -2489,8 +2489,10 @@ dependencies = [
 name = "j2v-css"
 version = "0.1.20"
 dependencies = [
+ "cssparser",
  "j2v-types",
  "lightningcss",
+ "parcel_selectors",
  "serde_json",
 ]
 

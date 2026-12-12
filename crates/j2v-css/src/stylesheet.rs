@@ -1,7 +1,7 @@
 //! Stylesheet compilation: `project.styles` → ordered rules.
 
 use crate::declarations::parse_declaration_block;
-use crate::selector::{parse_selector_list, ParsedSelector};
+use crate::selector::{compile_selector_list_str, CompiledSelector};
 use j2v_types::animation::{KeyframeStop, KeyframesRule};
 use j2v_types::style::{Style, DEFAULT_TEXT_FONT_SIZE};
 use lightningcss::media_query::{
@@ -92,7 +92,7 @@ impl CompileContext {
 
 #[derive(Debug, Clone)]
 pub struct CompiledRule {
-    pub selectors: Vec<ParsedSelector>,
+    pub selectors: Vec<CompiledSelector>,
     pub style: Style,
     pub important_style: Style,
     /// `None` = unlayered rule (highest normal layer priority).
@@ -471,7 +471,7 @@ impl Compiler<'_> {
         declarations: &lightningcss::declaration::DeclarationBlock<'_>,
         current_layer: Option<usize>,
     ) {
-        let (selectors, warnings) = parse_selector_list(selectors_raw);
+        let (selectors, warnings) = compile_selector_list_str(selectors_raw);
         self.diag_strings(sheet_index, warnings);
         if selectors.is_empty() {
             return;
