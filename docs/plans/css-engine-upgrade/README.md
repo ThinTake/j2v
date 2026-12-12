@@ -1,6 +1,6 @@
 # J2V Native CSS Engine Upgrade — Master Plan
 
-**Goal:** Upgrade J2V's load-time CSS engine (`j2v-css`, `j2v-types`, `j2v-timeline`, `j2v-animation`, `j2v-layout`, `j2v-render`, `j2v-cli`) to support modern CSS authoring — CSS Nesting, `@media`, `@supports`, `@layer`, `!important`, Selectors Level 4 (`:nth-child`, `:not`, `:is`, `:where`, `[attr]`, `+`, `~`, `:root`, `:empty`), cascading custom properties (`--*` / `var()`), CSS math functions (`calc()`, `min()`, `max()`, `clamp()`), expanded `@keyframes` animations, plus Phase 6 mixed-unit layout `calc()` (via Taffy `0.16`), `::before`/`::after` virtual nodes, and CSS logical properties — with **zero overhead on the parallel Skia render loop**.
+**Goal:** Upgrade J2V's load-time CSS engine (`j2v-css`, `j2v-types`, `j2v-timeline`, `j2v-animation`, `j2v-layout`, `j2v-render`, `j2v-cli`) to Kitesurf-class CSS coverage — CSS Nesting, `@media`, `@supports`, `@layer`, `!important`, Selectors Level 4 (`:nth-child`, `:not`, `:is`, `:where`, `:has()`, `[attr]`, `+`, `~`, `:root`, `:empty`), cascading custom properties (`--*` / `var()`, `@property`), `@container`, CSS-wide keywords, full CSS Values 4 math/units, expanded `@keyframes`, mixed-unit layout `calc()` (Taffy `0.16`), `::before`/`::after`, CSS logical properties, Block + Inline Formatting Context, multi-layer backgrounds, and a WPT-derived conformance runner (`tools/j2v-wpt`) — with **zero overhead on the parallel Skia render loop**.
 
 ---
 
@@ -15,16 +15,21 @@
 
 ## 2. How to Execute This Plan (For Coding Agents)
 
-This plan is split into **6 self-contained phases**. Execute **one phase at a time**, in strict numerical order. Do NOT start the next phase until every checkbox and verification command in the current phase passes cleanly.
+This plan is split into **9 self-contained phases**. Execute **one phase at a time**, completing every verification command before advancing.
+
+> **Recommended Execution Order (WPT-Driven):** Run **Phase 7 immediately after Phase 2** (`1 → 2 → 7 → 3 → 4 → 5 → 6A/6B/6C → 8A/8B/8C → 9A/9B/9C`) so every subsequent phase produces a measurable WPT pass-rate delta and automated regression check.
 
 | Phase | Document | Scope | Primary Crates | Status |
 | :--- | :--- | :--- | :--- | :---: |
 | **Phase 1** | [`phase-1.md`](./phase-1.md) | Typed `Style` merge helpers + `lightningcss::StyleSheet` compiler (`@keyframes`, Nesting, `!important`, `@media`, `@supports`, `@layer`) | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-cli` | [ ] |
 | **Phase 2** | [`phase-2.md`](./phase-2.md) | Full Selectors Level 4 matching via already-locked `parcel_selectors 0.28.3` + `DomArena` | `Cargo.toml`, `j2v-css`, `j2v-timeline` | [ ] |
+| **Phase 7** *(run after 2)* | [`phase-7.md`](./phase-7.md) | WPT-derived CSS conformance suite (`crates/j2v-css/tests/wpt_conformance.rs`) + standalone `tools/j2v-wpt/` runner (`REF`, `ATT`, `CRA`, `baseline.json`) | `j2v-css`, `tools/j2v-wpt/` | [ ] |
 | **Phase 3** | [`phase-3.md`](./phase-3.md) | Cascading CSS custom properties (`--*` / `var()`) + `calc()`, `min()`, `max()`, `clamp()` evaluator | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-cli` | [ ] |
 | **Phase 4** | [`phase-4.md`](./phase-4.md) | Expanded `@keyframes` animatable properties, `:root` `var()`/`calc()` in keyframes, `animation-composition` | `j2v-types`, `j2v-timeline`, `j2v-animation`, `j2v-render`, `j2v-cli` | [ ] |
 | **Phase 5** | [`phase-5.md`](./phase-5.md) | Reference & agent docs, skill sync, visual regression smoke test, profiling, full `selfcheck.sh` | `docs/`, `skills/`, `.j2v/` | [ ] |
 | **Phase 6** | [`phase-6.md`](./phase-6.md) | Taffy `0.16` upgrade (mixed-unit `calc()`), `::before`/`::after` virtual nodes, CSS logical properties & RTL support | `Cargo.toml`, `j2v-types`, `j2v-css`, `j2v-layout`, `j2v-render`, `docs/` | [ ] |
+| **Phase 8** | [`phase-8.md`](./phase-8.md) | Kitesurf-level cascade & values: `inherit`/`initial`/`unset`/`revert`/`revert-layer`/`all`, `:has()`, `:nth-child(... of S)`, `@property`, `@container`, CSS Values 4 units/math & general `CalcExpr` | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-layout`, `j2v-cli` | [ ] |
+| **Phase 9** | [`phase-9.md`](./phase-9.md) | Taffy `Display::Block`, `display: contents`, `position: fixed`, cross-node `SkParagraph` Inline Formatting Context (`inline`/`inline-block`), multi-layer backgrounds & repeating gradients | `j2v-types`, `j2v-layout`, `j2v-render`, `docs/` | [ ] |
 
 ---
 
@@ -48,8 +53,8 @@ This plan is split into **6 self-contained phases**. Execute **one phase at a ti
    - `j2v-types` MUST NOT depend on `j2v-css`, `lightningcss`, or `parcel_selectors`.
    - `j2v-css` MAY depend on `j2v-types`, `serde_json`, `lightningcss`, `parcel_selectors`, and `cssparser`.
 3. **Dependency Discipline (`Cargo.lock`):**
-   - **Phases 1–5:** Zero new external crates in `Cargo.lock`. Only promote `parcel_selectors = "0.28.3"` (already present in `Cargo.lock` as a dependency of `lightningcss 1.0.0-alpha.72`) to `[workspace.dependencies]` in Phase 2. Do not enable `lightningcss`'s `into_owned` feature (it pulls in `static-self`).
-   - **Phase 6 only:** Upgrades `taffy` from `"0.7"` to `"0.16"` for native `CalcHandle` layout resolution. No other new external crates.
+   - **Phases 1–5 & 7:** Zero new external crates in root `Cargo.lock`. Only promote `parcel_selectors = "0.28.3"` (already present in `Cargo.lock` as a dependency of `lightningcss 1.0.0-alpha.72`) to `[workspace.dependencies]` in Phase 2. Do not enable `lightningcss`'s `into_owned` feature (it pulls in `static-self`). Phase 7's `tools/j2v-wpt` MUST stay in root `Cargo.toml`'s `exclude` list so `html5ever` stays in its own `tools/j2v-wpt/Cargo.lock`.
+   - **Phase 6A (and Phases 8–9):** Upgrades `taffy` from `"0.7"` to `"0.16"` for native `CalcHandle` and `Display::Block` layout. No other new external crates in root `Cargo.lock`.
 4. **Structured Errors / No Panics in Library Code:**
    - Never introduce `unwrap()`, `expect()`, or `panic!()` in non-test library code. Malformed CSS must record a `CssDiagnostic` and continue gracefully.
 5. **Preserve Serde Contracts:**
