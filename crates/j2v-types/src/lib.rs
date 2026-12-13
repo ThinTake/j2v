@@ -457,7 +457,9 @@ fn value_has_unsupported_unit(value: &str) -> Option<String> {
 
 /// Walks the raw JSON looking for a style value the engine cannot parse,
 /// returning a message with the property path (`scenes[0].nodes[1].style.padding`).
-fn find_unsupported_unit(value: &serde_json::Value, path: &str) -> Option<String> {
+/// Only values inside `"style"` objects are checked: outside them, strings
+/// like `tag: "3d"` or `attrs.value: "132.3k"` are not CSS lengths.
+fn find_unsupported_unit(value: &serde_json::Value, path: &str, in_style: bool) -> Option<String> {
     match value {
         serde_json::Value::Object(map) => {
             for (key, child) in map {
@@ -468,15 +470,21 @@ fn find_unsupported_unit(value: &serde_json::Value, path: &str) -> Option<String
                 } else {
                     format!("{}.{}", path, key)
                 };
-                if let serde_json::Value::String(s) = child {
-                    if let Some(unit) = value_has_unsupported_unit(s) {
-                        return Some(format!(
-                            "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, ch, ex, lh, rlh, in, cm, mm, q, pt, pc, or a plain number",
-                            child_path, s, unit
-                        ));
+                // `customProperties` (`--*` keys) hold arbitrary tokens, not lengths.
+                let child_in_style = (in_style || key == "style")
+                    && key != "customProperties"
+                    && !key.starts_with("--");
+                if child_in_style {
+                    if let serde_json::Value::String(s) = child {
+                        if let Some(unit) = value_has_unsupported_unit(s) {
+                            return Some(format!(
+                                "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, ch, ex, lh, rlh, in, cm, mm, q, pt, pc, or a plain number",
+                                child_path, s, unit
+                            ));
+                        }
                     }
                 }
-                if let Some(msg) = find_unsupported_unit(child, &child_path) {
+                if let Some(msg) = find_unsupported_unit(child, &child_path, child_in_style) {
                     return Some(msg);
                 }
             }
@@ -485,7 +493,7 @@ fn find_unsupported_unit(value: &serde_json::Value, path: &str) -> Option<String
         serde_json::Value::Array(items) => items
             .iter()
             .enumerate()
-            .find_map(|(i, child)| find_unsupported_unit(child, &format!("{}[{}]", path, i))),
+            .find_map(|(i, child)| find_unsupported_unit(child, &format!("{}[{}]", path, i), in_style)),
         _ => None,
     }
 }
@@ -508,7 +516,7 @@ pub fn parse_project_json_with_base_dir(
     // Fail with an actionable message before serde's untagged-enum buffering
     // swallows the real cause (a style value like `"1em"` otherwise surfaces as
     // "data did not match any variant of untagged enum SceneItem").
-    if let Some(msg) = find_unsupported_unit(&val, "project") {
+    if let Some(msg) = find_unsupported_unit(&val, "project", false) {
         return Err(ProjectParseError::Validation(msg));
     }
 

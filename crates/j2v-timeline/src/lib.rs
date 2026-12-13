@@ -364,7 +364,7 @@ mod tests {
             "fontSize: 2rem should use meta.rootFontSize"
         );
         assert_eq!(
-            root_style.padding.unwrap().top,
+            root_style.padding.as_ref().unwrap().top,
             LengthPercentage::Points(40.0),
             "padding: 1em should use the node's computed font size"
         );
@@ -441,12 +441,12 @@ mod tests {
         assert_eq!(wrapper.text_align, Some(TextAlign::Center));
 
         let body = nodes[1].children[0].node.style.as_ref().unwrap();
-        assert_eq!(body.font_size.map(|v| v.to_px()), Some(40.0));
+        assert_eq!(body.font_size.as_ref().map(|v| v.to_px()), Some(40.0));
         assert_eq!(body.color, Some(Color::from_hex("#00ff00").unwrap()));
         assert_eq!(body.text_align, Some(TextAlign::Center));
 
         let heading = nodes[1].children[1].node.style.as_ref().unwrap();
-        assert_eq!(heading.font_size.map(|v| v.to_px()), Some(80.0));
+        assert_eq!(heading.font_size.as_ref().map(|v| v.to_px()), Some(80.0));
         assert_eq!(heading.font_weight, Some(FontWeight::Numeric(700)));
         assert_eq!(heading.color, Some(Color::from_hex("#00ff00").unwrap()));
         assert_eq!(heading.text_align, Some(TextAlign::Center));
