@@ -485,46 +485,59 @@ fn paint_gradient_layer(
     let (pos_x, pos_y) =
         crate::background::parse_background_position(position, rect.width(), rect.height(), tile_w, tile_h);
 
-    let tile_rects: Vec<Rect> = match repeat {
-        BackgroundRepeat::NoRepeat => {
-            vec![Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h)]
-        }
-        BackgroundRepeat::RepeatX | BackgroundRepeat::RepeatY => {
-            let mut rects = Vec::new();
-            let (start_x, start_y) = if matches!(repeat, BackgroundRepeat::RepeatX) {
-                (rect.left() + ((pos_x % tile_w) - tile_w), rect.top() + pos_y)
-            } else {
-                (rect.left() + pos_x, rect.top() + ((pos_y % tile_h) - tile_h))
-            };
-            let mut y = start_y;
-            while y < rect.bottom() {
-                let mut x = start_x;
-                while x < rect.right() {
-                    rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
-                    x += tile_w;
-                    if matches!(repeat, BackgroundRepeat::RepeatY) {
+    let tile_rects: Vec<Rect> = if tile_w >= rect.width()
+        && tile_h >= rect.height()
+        && pos_x == 0.0
+        && pos_y == 0.0
+    {
+        // Default un-sized / un-offset gradient covers the whole box in 1 draw.
+        vec![Rect::from_xywh(rect.left(), rect.top(), tile_w, tile_h)]
+    } else {
+        let axis_start = |base: f32, pos: f32, step: f32| -> f32 {
+            let rem = pos.rem_euclid(step);
+            base + if rem == 0.0 { 0.0 } else { rem - step }
+        };
+        match repeat {
+            BackgroundRepeat::NoRepeat => {
+                vec![Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h)]
+            }
+            BackgroundRepeat::RepeatX | BackgroundRepeat::RepeatY => {
+                let mut rects = Vec::new();
+                let (start_x, start_y) = if matches!(repeat, BackgroundRepeat::RepeatX) {
+                    (axis_start(rect.left(), pos_x, tile_w), rect.top() + pos_y)
+                } else {
+                    (rect.left() + pos_x, axis_start(rect.top(), pos_y, tile_h))
+                };
+                let mut y = start_y;
+                while y < rect.bottom() {
+                    let mut x = start_x;
+                    while x < rect.right() {
+                        rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
+                        x += tile_w;
+                        if matches!(repeat, BackgroundRepeat::RepeatY) {
+                            break;
+                        }
+                    }
+                    y += tile_h;
+                    if matches!(repeat, BackgroundRepeat::RepeatX) {
                         break;
                     }
                 }
-                y += tile_h;
-                if matches!(repeat, BackgroundRepeat::RepeatX) {
-                    break;
-                }
+                rects
             }
-            rects
-        }
-        BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
-            let mut rects = Vec::new();
-            let mut y = rect.top() + ((pos_y % tile_h) - tile_h);
-            while y < rect.bottom() {
-                let mut x = rect.left() + ((pos_x % tile_w) - tile_w);
-                while x < rect.right() {
-                    rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
-                    x += tile_w;
+            BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
+                let mut rects = Vec::new();
+                let mut y = axis_start(rect.top(), pos_y, tile_h);
+                while y < rect.bottom() {
+                    let mut x = axis_start(rect.left(), pos_x, tile_w);
+                    while x < rect.right() {
+                        rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
+                        x += tile_w;
+                    }
+                    y += tile_h;
                 }
-                y += tile_h;
+                rects
             }
-            rects
         }
     };
 

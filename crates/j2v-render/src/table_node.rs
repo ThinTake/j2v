@@ -1601,34 +1601,76 @@ fn natural_table_width(table_style: Option<&Style>, layout: &TableGrid<'_>) -> f
 // ---------------------------------------------------------------------------
 
 fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
+    let from_bg_image = style.and_then(|s| s.background_image.as_deref()).is_some();
     let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
-    let bg_layers: Vec<crate::shapes::BgLayer> = bg_src
+    let layer_strs = bg_src
         .map(crate::background::split_background_layers)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|layer| crate::gradient::parse_gradient(layer).map(|grad| crate::shapes::BgLayer {
-            gradient: Some(grad),
-            ..Default::default()
-        }))
-        .collect();
-    let bg_gradient = bg_layers.first().and_then(|l| l.gradient.clone());
-    BoxStyle {
-        bg_color: if bg_gradient.is_some() {
-            None
+        .unwrap_or_default();
+    let mut bg_layers: Vec<crate::shapes::BgLayer> = Vec::new();
+    for layer in &layer_strs {
+        if layer.eq_ignore_ascii_case("none") {
+            continue;
+        }
+        let repeat = crate::background::resolve_background_repeat(
+            style.and_then(|s| s.background_repeat),
+            Some(layer),
+        );
+        if let Some(grad) = crate::gradient::parse_gradient(layer) {
+            bg_layers.push(crate::shapes::BgLayer {
+                gradient: Some(grad),
+                repeat,
+                ..Default::default()
+            });
         } else {
-            style
-                .and_then(|s| s.background_color)
-                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                .or_else(|| {
-                    style.and_then(|s| s.background.as_ref()).and_then(|b| {
-                        j2v_types::values::Color::from_hex(b)
-                            .or_else(|| j2v_types::values::Color::from_rgb_str(b))
-                            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            let img_src = if from_bg_image {
+                crate::background::extract_image_url(Some(layer), None)
+            } else {
+                crate::background::extract_image_url(None, Some(layer))
+            };
+            if let Some(img) = img_src
+                .or_else(|| crate::background::is_procedural_pattern(layer).then(|| (*layer).to_string()))
+                .and_then(|src| crate::background::create_procedural_texture(&src))
+            {
+                bg_layers.push(crate::shapes::BgLayer {
+                    image: Some(img),
+                    repeat,
+                    ..Default::default()
+                });
+            }
+        }
+    }
+    let bg_gradient = bg_layers.iter().find_map(|l| l.gradient.clone());
+    let bg_image = bg_layers.iter().find_map(|l| l.image.clone());
+    let bg_color = style.and_then(|s| {
+        s.background_color
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or_else(|| {
+                layer_strs
+                    .last()
+                    .and_then(|l| j2v_types::values::Color::parse(l))
+                    .or_else(|| {
+                        s.background
+                            .as_deref()
+                            .and_then(j2v_types::values::Color::parse)
                     })
-                })
-        },
+                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            })
+    });
+    BoxStyle {
+        bg_color,
         bg_gradient,
         bg_layers,
+        bg_image,
+        bg_size: style.and_then(|s| s.background_size.clone()),
+        bg_position: style.and_then(|s| s.background_position.clone()),
+        bg_repeat: style.map(|s| {
+            crate::background::resolve_background_repeat(
+                s.background_repeat,
+                s.background.as_deref(),
+            )
+        }),
+        bg_blend_mode: style.and_then(|s| s.background_blend_mode),
+        bg_clip: style.and_then(|s| s.background_clip),
         border_radius: style
             .and_then(|s| s.border_radius.clone())
             .map(|r| borders::resolve_radius(r, width, height))
@@ -2028,7 +2070,12 @@ fn paint_cell(
     let local = Rect::from_wh(w, h);
     let own = cell.own_style;
     let box_style = box_style_for(own, w, h);
-    if box_style.bg_color.is_some() || box_style.borders.has_border() {
+    if box_style.bg_color.is_some()
+        || box_style.bg_gradient.is_some()
+        || !box_style.bg_layers.is_empty()
+        || box_style.bg_image.is_some()
+        || box_style.borders.has_border()
+    {
         render_box_decoration(canvas, local, &box_style);
     }
     // `overflow: visible` must not clip (only hidden/clip do).
@@ -2288,7 +2335,12 @@ fn paint_caption(
         canvas.save_layer(&rec);
     }
     let box_style = box_style_for(caption.node.node.style.as_ref(), w, h);
-    if box_style.bg_color.is_some() || box_style.borders.has_border() {
+    if box_style.bg_color.is_some()
+        || box_style.bg_gradient.is_some()
+        || !box_style.bg_layers.is_empty()
+        || box_style.bg_image.is_some()
+        || box_style.borders.has_border()
+    {
         render_box_decoration(canvas, Rect::from_wh(w, h), &box_style);
     }
     // Captions are block-level: full width, left aligned unless overridden.
@@ -3576,6 +3628,32 @@ mod tests {
         let box_style = box_style_for(Some(&style), 200.0, 80.0);
         assert_eq!(box_style.border_radius, 40.0);
         assert_eq!(box_style.border_radii, [40.0, 40.0, 40.0, 40.0]);
+    }
+
+    #[test]
+    fn test_table_cell_keeps_bg_color_under_translucent_gradient_layer() {
+        let px = render_table(
+            serde_json::json!({
+                "tag": "table",
+                "style": {"width": "120px", "borderCollapse": "collapse"},
+                "children": [{"tag": "tr", "style": {"height": "60px"}, "children": [{
+                    "tag": "td",
+                    "content": "",
+                    "style": {
+                        "width": "120px",
+                        "backgroundColor": "#0000ff",
+                        "backgroundImage": "linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5))"
+                    }
+                }]}]
+            }),
+            140,
+            80,
+            1.0,
+            true,
+        );
+        let i = ((30 * 140 + 60) * 4) as usize;
+        let (r, b) = (px[i], px[i + 2]);
+        assert!(r > 100 && b > 100, "cell bg_color + translucent red gradient should blend purple, got R={r} B={b}");
     }
 
     #[test]

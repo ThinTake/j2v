@@ -1243,51 +1243,39 @@ pub fn paint_node_with_keyframes(
     }
 
     // Multi-layer backgrounds: split `background-image` (or `background`)
-    // on top-level commas, classify each layer, and cycle the size /
-    // position / repeat lists by layer index (CSS Backgrounds 3).
+    // on top-level commas and classify each layer. `render_box_decoration`
+    // splits and cycles `bg_size` / `bg_position` by layer index.
+    let from_bg_image = style.and_then(|s| s.background_image.as_deref()).is_some();
     let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
     let layer_strs: Vec<&str> = bg_src.map(crate::background::split_background_layers).unwrap_or_default();
-    let (bg_sizes, bg_positions): (Vec<&str>, Vec<&str>) = if layer_strs.is_empty() {
-        (Vec::new(), Vec::new())
-    } else {
-        (
-            style
-                .and_then(|s| s.background_size.as_deref())
-                .map(crate::background::split_background_layers)
-                .unwrap_or_default(),
-            style
-                .and_then(|s| s.background_position.as_deref())
-                .map(crate::background::split_background_layers)
-                .unwrap_or_default(),
-        )
-    };
     let mut bg_layers: Vec<BgLayer> = Vec::new();
-    for (idx, layer) in layer_strs.iter().enumerate() {
+    for layer in &layer_strs {
         if layer.eq_ignore_ascii_case("none") {
             continue;
         }
-        let cycle = |list: &[&str]| -> Option<String> {
-            if list.is_empty() {
-                None
-            } else {
-                Some(list[idx % list.len()].to_string())
-            }
-        };
-        let size = cycle(&bg_sizes);
-        let position = cycle(&bg_positions);
         let repeat = crate::background::resolve_background_repeat(
             style.and_then(|s| s.background_repeat),
             Some(layer),
         );
         if let Some(grad) = crate::gradient::parse_gradient(layer) {
-            bg_layers.push(BgLayer { gradient: Some(grad), image: None, size, position, repeat });
-        } else if let Some(src) = crate::background::extract_image_url(Some(layer), None)
-            .or_else(|| crate::background::is_procedural_pattern(layer).then(|| layer.to_string()))
-        {
-            let img = crate::background::create_procedural_texture(&src)
-                .or_else(|| image_cache.get_or_load(&src).ok());
-            if let Some(img) = img {
-                bg_layers.push(BgLayer { gradient: None, image: Some(img), size, position, repeat });
+            bg_layers.push(BgLayer { gradient: Some(grad), image: None, size: None, position: None, repeat });
+        } else {
+            // Only `background-image` accepts bare file paths; passing a
+            // `background` shorthand color (e.g. `#ff0000`) as `bg_image`
+            // would trigger disk loads on every frame.
+            let img_src = if from_bg_image {
+                crate::background::extract_image_url(Some(layer), None)
+            } else {
+                crate::background::extract_image_url(None, Some(layer))
+            };
+            if let Some(src) = img_src
+                .or_else(|| crate::background::is_procedural_pattern(layer).then(|| (*layer).to_string()))
+            {
+                let img = crate::background::create_procedural_texture(&src)
+                    .or_else(|| image_cache.get_or_load(&src).ok());
+                if let Some(img) = img {
+                    bg_layers.push(BgLayer { gradient: None, image: Some(img), size: None, position: None, repeat });
+                }
             }
         }
     }

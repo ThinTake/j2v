@@ -13,24 +13,30 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum StopPos {
+    Fraction(f32),
+    Px(f32),
+}
+
 #[derive(Debug, Clone)]
 pub enum GradientSpec {
     Linear {
         angle_deg: f32, // CSS degrees: 0 = to top, 90 = to right, 180 = to bottom
-        stops: Vec<(Color4f, Option<f32>)>,
+        stops: Vec<(Color4f, Option<StopPos>)>,
         repeating: bool,
     },
     Radial {
         cx_pct: f32, // 0.0 .. 1.0
         cy_pct: f32, // 0.0 .. 1.0
-        stops: Vec<(Color4f, Option<f32>)>,
+        stops: Vec<(Color4f, Option<StopPos>)>,
         repeating: bool,
     },
     Conic {
         cx_pct: f32, // 0.0 .. 1.0
         cy_pct: f32, // 0.0 .. 1.0
         start_angle_deg: f32, // in degrees, e.g. 0.0 = top (12 o'clock)
-        stops: Vec<(Color4f, Option<f32>)>,
+        stops: Vec<(Color4f, Option<StopPos>)>,
         repeating: bool,
     },
 }
@@ -282,7 +288,7 @@ fn parse_coord_pct(s: &str, is_x: bool) -> Option<f32> {
     }
 }
 
-fn parse_color_stops(parts: &[String]) -> Option<Vec<(Color4f, Option<f32>)>> {
+fn parse_color_stops(parts: &[String]) -> Option<Vec<(Color4f, Option<StopPos>)>> {
     let mut stops = Vec::new();
     for part in parts {
         let part_trimmed = part.trim();
@@ -292,23 +298,23 @@ fn parse_color_stops(parts: &[String]) -> Option<Vec<(Color4f, Option<f32>)>> {
 
         // Split off possible percentage, deg, px length, or float at the end
         // (e.g. "#6366f1 50%", "#f00 90deg", "#000 10px"). `px` values are
-        // stored raw and converted to a fraction of the gradient line in
+        // stored as `StopPos::Px` and converted against the gradient line in
         // `resolve_positions` (the box size is only known at shader time).
         let (color_str, pos) = if let Some(last_space) = part_trimmed.rfind(' ') {
             let possible_pos = part_trimmed[last_space + 1..].trim();
             let head = part_trimmed[..last_space].trim();
             if let Some(pct) = possible_pos.strip_suffix('%') {
-                pct.trim().parse::<f32>().map_or((part_trimmed, None), |pct| (head, Some(pct / 100.0)))
+                pct.trim().parse::<f32>().map_or((part_trimmed, None), |pct| (head, Some(StopPos::Fraction(pct / 100.0))))
             } else if let Some(px) = possible_pos.strip_suffix("px") {
-                px.trim().parse::<f32>().map_or((part_trimmed, None), |px| (head, Some(px)))
+                px.trim().parse::<f32>().map_or((part_trimmed, None), |px| (head, Some(StopPos::Px(px))))
             } else if let Some(deg) = possible_pos.strip_suffix("deg") {
-                deg.trim().parse::<f32>().map_or((part_trimmed, None), |deg| (head, Some((deg / 360.0).clamp(0.0, 1.0))))
+                deg.trim().parse::<f32>().map_or((part_trimmed, None), |deg| (head, Some(StopPos::Fraction((deg / 360.0).clamp(0.0, 1.0)))))
             } else if let Some(turn) = possible_pos.strip_suffix("turn") {
-                turn.trim().parse::<f32>().map_or((part_trimmed, None), |turn| (head, Some(turn.clamp(0.0, 1.0))))
+                turn.trim().parse::<f32>().map_or((part_trimmed, None), |turn| (head, Some(StopPos::Fraction(turn.clamp(0.0, 1.0)))))
             } else if let Some(rad) = possible_pos.strip_suffix("rad") {
-                rad.trim().parse::<f32>().map_or((part_trimmed, None), |rad| (head, Some((rad.to_degrees() / 360.0).clamp(0.0, 1.0))))
+                rad.trim().parse::<f32>().map_or((part_trimmed, None), |rad| (head, Some(StopPos::Fraction((rad.to_degrees() / 360.0).clamp(0.0, 1.0)))))
             } else if let Ok(val) = possible_pos.parse::<f32>() {
-                (head, Some(val))
+                (head, Some(StopPos::Fraction(val)))
             } else {
                 (part_trimmed, None)
             }
@@ -468,7 +474,7 @@ fn linear_shader(
     p0: &Point,
     p1: &Point,
     len: f32,
-    stops: &[(Color4f, Option<f32>)],
+    stops: &[(Color4f, Option<StopPos>)],
     cs: ColorSpace,
     rect: Rect,
 ) -> Option<Shader> {
@@ -501,7 +507,7 @@ fn solid_linear_shader(color: Color4f, rect: Rect, cs: ColorSpace) -> Option<Sha
 
 /// Resolved `[first, last]` span of repeating stops, normalized to `[0, 1]`.
 /// Returns `None` for a zero (or negative) span — callers must not divide by it.
-fn repeating_span(stops: &[(Color4f, Option<f32>)], denom: f32) -> Option<(f32, f32, Vec<f32>)> {
+fn repeating_span(stops: &[(Color4f, Option<StopPos>)], denom: f32) -> Option<(f32, f32, Vec<f32>)> {
     let resolved = resolve_positions(stops, denom);
     let first = *resolved.first()?;
     let last = *resolved.last()?;
@@ -513,16 +519,18 @@ fn repeating_span(stops: &[(Color4f, Option<f32>)], denom: f32) -> Option<(f32, 
     Some((first, last, positions))
 }
 
-/// Stop positions as fractions of the gradient line. Raw `px` lengths
-/// (stored as values with magnitude > 1, see `parse_color_stops`) convert
+/// Stop positions as fractions of the gradient line. `Px` lengths convert
 /// against `denom` (line length / radius / 360deg for conic).
-/// shortcut: fractions > 100% are misread as px; upgrade to an enum stop
-/// type if >100% stops ever matter.
-fn resolve_positions(stops: &[(Color4f, Option<f32>)], denom: f32) -> Vec<f32> {
+fn resolve_positions(stops: &[(Color4f, Option<StopPos>)], denom: f32) -> Vec<f32> {
     let denom = if denom.is_finite() && denom > 0.0 { denom } else { 1.0 };
     let mut positions: Vec<Option<f32>> = stops
         .iter()
-        .map(|(_, p)| p.map(|v| if v.abs() > 1.0 { v / denom } else { v }))
+        .map(|(_, p)| {
+            p.map(|sp| match sp {
+                StopPos::Fraction(f) => f,
+                StopPos::Px(px) => px / denom,
+            })
+        })
         .collect();
     fill_missing_positions(&mut positions);
     positions.into_iter().map(|p| p.unwrap_or(0.0)).collect()
@@ -610,9 +618,9 @@ mod tests {
                 assert!((start_angle_deg - 45.0).abs() < 1e-4);
                 assert!(!repeating, "plain conic-gradient must stay non-repeating");
                 assert_eq!(stops.len(), 3);
-                assert_eq!(stops[0].1, Some(0.0));
-                assert_eq!(stops[1].1, Some(0.5));
-                assert_eq!(stops[2].1, Some(1.0));
+                assert_eq!(stops[0].1, Some(StopPos::Fraction(0.0)));
+                assert_eq!(stops[1].1, Some(StopPos::Fraction(0.5)));
+                assert_eq!(stops[2].1, Some(StopPos::Fraction(1.0)));
             }
             _ => panic!("Expected Conic gradient"),
         }
@@ -711,5 +719,20 @@ mod tests {
             let px = render_shader_pixel(&grad, 100, 100, 50, 50);
             assert!(px[2] > 200 && px[0] < 60, "zero-span falls back to last (blue) stop for {src}, got {px:?}");
         }
+    }
+
+    #[test]
+    fn test_one_pixel_repeating_stop_is_treated_as_px_not_100_percent() {
+        let grad = parse_gradient(
+            "repeating-linear-gradient(90deg, #000 0px, #000 1px, #fff 1px, #fff 4px)",
+        )
+        .expect("1px repeating gradient parses");
+        // x=0 -> black (0..1px), x=2 -> white (1..4px), x=4 -> black (4..5px).
+        let p0 = render_shader_pixel(&grad, 20, 4, 0, 2);
+        let p2 = render_shader_pixel(&grad, 20, 4, 2, 2);
+        let p4 = render_shader_pixel(&grad, 20, 4, 4, 2);
+        assert!(p0[0] < 40, "x=0 should be black, got {p0:?}");
+        assert!(p2[0] > 200, "x=2 should be white, got {p2:?}");
+        assert!(p4[0] < 40, "x=4 should tile back to black, got {p4:?}");
     }
 }

@@ -796,6 +796,29 @@ mod tests {
     }
 
     #[test]
+    fn test_negative_background_position_tiles_gradient_cleanly() {
+        use crate::shapes::{render_box_decoration, BgLayer, BoxStyle};
+        let mut ctx = RenderContext::new(100, 40).unwrap();
+        let canvas = ctx.surface.canvas();
+        canvas.clear(skia_safe::Color4f::new(0.0, 0.0, 0.0, 1.0));
+        let grad = crate::gradient::parse_gradient("linear-gradient(90deg, #ff0000 0%, #ff0000 49%, #0000ff 51%, #0000ff 100%)").unwrap();
+        let box_style = BoxStyle {
+            bg_layers: vec![BgLayer { gradient: Some(grad), ..Default::default() }],
+            bg_size: Some("40px 40px".to_string()),
+            bg_position: Some("-20px 0px".to_string()),
+            ..Default::default()
+        };
+        render_box_decoration(canvas, skia_safe::Rect::from_wh(100.0, 40.0), &box_style);
+        let mut buf = vec![0u8; 100 * 40 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        // Tile starts at x=-20: [-20..20] has blue half at x=10; [20..60] has red half at x=30.
+        let p_x10 = ((20 * 100 + 10) * 4) as usize;
+        let p_x30 = ((20 * 100 + 30) * 4) as usize;
+        assert!(buf[p_x10 + 2] > 200 && buf[p_x10] < 60, "x=10 should be blue, got {:?}", &buf[p_x10..p_x10+4]);
+        assert!(buf[p_x30] > 200 && buf[p_x30 + 2] < 60, "x=30 should be red, got {:?}", &buf[p_x30..p_x30+4]);
+    }
+
+    #[test]
     fn test_svg_vector_rendering_in_node_and_img() {
         use crate::painter::paint_node;
         use kurbo::Rect as KurboRect;
