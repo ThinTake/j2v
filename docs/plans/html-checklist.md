@@ -30,8 +30,8 @@
 ## At a glance
 
 - **104 page-building tag rows** — 31 ✅ supported · 50 ⚠️ generic fallback · 23 ❌ not rendered.
-- J2V validator accepts **59** tags (`KNOWN_TAGS`); 28 of them are J2V-only
-  (no HTML counterpart, listed at the end), plus the `image`→`img` and `skottie`→`lottie` aliases.
+- J2V validator accepts **59** tags (`KNOWN_TAGS`): 31 HTML tags above + 28 J2V-only tags listed at the end. Painter-only aliases `image`→`img` and `skottie`→`lottie` are not in `KNOWN_TAGS` (validator warns).
+- 15 inline HTML tags (`span`, `strong`, `b`, `em`, `i`, `u`, `s`, `code`, `kbd`, `mark`, `small`, `sub`, `sup`, `a`, `label`) are listed in `INLINE_TAGS` (`crates/j2v-render/src/layout_bridge.rs`) and flow inside shared SkParagraph Inline Formatting Context (IFC) runs rather than block boxes.
 
 | § | Section | Rows | ✅ | ⚠️ | ❌ |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -81,45 +81,45 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `<dt>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
 | ☐ | `<figcaption>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
 | ☐ | `<figure>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
-| ☐ | `<hr>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
-| ☐ | `<li>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
+| ☐ | `<hr>` | ✅ | accepted in `KNOWN_TAGS`, but no dedicated rule painting/UA height yet — style with explicit `height`/`border`/`backgroundColor` |
+| ☐ | `<li>` | ✅ | accepted in `KNOWN_TAGS`, but renders as a plain container/text box (no default list marker) |
 | ☐ | `<menu>` | ⚠️ | generic fallback; use `ul` (✅) for lists |
-| ☐ | `<ol>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
+| ☐ | `<ol>` | ✅ | accepted in `KNOWN_TAGS`, but renders as a plain container (no automatic numbering/indentation) |
 | ☐ | `<p>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
 | ☐ | `<pre>` | ⚠️ | generic fallback; set `whiteSpace: pre` for exact whitespace |
-| ☐ | `<ul>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
+| ☐ | `<ul>` | ✅ | accepted in `KNOWN_TAGS`, but renders as a plain container (no automatic bullets/indentation) |
 
 ## 2 · Inline Text Semantics
 
 | ☐ | Tag | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `<a>` | ⚠️ | renders its text only; `href` ignored (no links in rendered video) |
+| ☐ | `<a>` | ⚠️ | in `INLINE_TAGS` (IFC inline flow); renders its text only, `href` ignored (no links in rendered video) |
 | ☐ | `<abbr>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
-| ☐ | `<b>` | ⚠️ | generic fallback, but UA default applies bold (`ua_text_defaults`) |
+| ☐ | `<b>` | ⚠️ | generic fallback (in `INLINE_TAGS`), but UA default applies bold (`ua_text_defaults`) |
 | ☐ | `<bdi>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
 | ☐ | `<bdo>` | ⚠️ | generic fallback; set `direction` style instead |
 | ☐ | `<br>` | ❌ | standalone `<br>` node renders nothing; use `"\n"` in `content`, or `<br>` markup inside rich-text content |
 | ☐ | `<cite>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
-| ☐ | `<code>` | ⚠️ | generic fallback; monospace not automatic — use `fontFamily` mono or the `rich-code` node |
+| ☐ | `<code>` | ⚠️ | generic fallback (in `INLINE_TAGS`); monospace not automatic — use `fontFamily` mono or the `rich-code` node |
 | ☐ | `<data>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
 | ☐ | `<dfn>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
-| ☐ | `<em>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
-| ☐ | `<i>` | ⚠️ | generic fallback, but UA default applies italic (`ua_text_defaults`) |
-| ☐ | `<kbd>` | ⚠️ | generic fallback; monospace not automatic |
-| ☐ | `<mark>` | ⚠️ | generic fallback; highlight background not automatic — set `backgroundColor` on a span |
+| ☐ | `<em>` | ✅ | dedicated J2V node (`KNOWN_TAGS`, in `INLINE_TAGS`, UA italic) |
+| ☐ | `<i>` | ⚠️ | generic fallback (in `INLINE_TAGS`), but UA default applies italic (`ua_text_defaults`) |
+| ☐ | `<kbd>` | ⚠️ | generic fallback (in `INLINE_TAGS`); monospace not automatic |
+| ☐ | `<mark>` | ⚠️ | generic fallback (in `INLINE_TAGS`); highlight background not automatic — set `backgroundColor` on a span |
 | ☐ | `<q>` | ⚠️ | generic fallback; no quotation marks added (CSS `quotes` ❌) |
 | ☐ | `<rp>` | ❌ | no ruby layout; renders as plain separate text |
 | ☐ | `<rt>` | ❌ | no ruby layout; renders as plain separate text |
 | ☐ | `<ruby>` | ❌ | no ruby layout (CSS `ruby-*` ❌); base text renders as plain text |
-| ☐ | `<s>` | ⚠️ | generic fallback; strikethrough not automatic — set `textDecoration: line-through` |
+| ☐ | `<s>` | ⚠️ | generic fallback (in `INLINE_TAGS`); strikethrough not automatic — set `textDecoration: line-through` |
 | ☐ | `<samp>` | ⚠️ | generic fallback; monospace not automatic |
-| ☐ | `<small>` | ⚠️ | generic fallback; smaller size not automatic — set `fontSize` |
-| ☐ | `<span>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
-| ☐ | `<strong>` | ✅ | dedicated J2V node (`KNOWN_TAGS`) |
-| ☐ | `<sub>` | ⚠️ | generic fallback; no baseline shift — use `baselineShift` style |
-| ☐ | `<sup>` | ⚠️ | generic fallback; no baseline shift — use `baselineShift` style |
+| ☐ | `<small>` | ⚠️ | generic fallback (in `INLINE_TAGS`); smaller size not automatic — set `fontSize` |
+| ☐ | `<span>` | ✅ | dedicated J2V node (`KNOWN_TAGS`, in `INLINE_TAGS`) |
+| ☐ | `<strong>` | ✅ | dedicated J2V node (`KNOWN_TAGS`, in `INLINE_TAGS`, UA bold) |
+| ☐ | `<sub>` | ⚠️ | generic fallback (in `INLINE_TAGS`); auto baseline shift (`-0.33 * fontSize`) inside IFC runs (`layout_bridge.rs`), manual `baselineShift` needed when standalone |
+| ☐ | `<sup>` | ⚠️ | generic fallback (in `INLINE_TAGS`); auto baseline shift (`+0.33 * fontSize`) inside IFC runs (`layout_bridge.rs`), manual `baselineShift` needed when standalone |
 | ☐ | `<time>` | ⚠️ | generic fallback: renders `content` as plain text or children as a plain box; tag semantics/attrs ignored, validator warns “unknown tag” |
-| ☐ | `<u>` | ⚠️ | generic fallback; underline not automatic — set `textDecoration: underline` |
+| ☐ | `<u>` | ⚠️ | generic fallback (in `INLINE_TAGS`); underline not automatic — set `textDecoration: underline` |
 | ☐ | `<var>` | ⚠️ | generic fallback; italic not automatic |
 | ☐ | `<wbr>` | ❌ | soft break opportunity not exposed; word breaking via `overflowWrap` style |
 
@@ -183,7 +183,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `<fieldset>` | ⚠️ | generic fallback container |
 | ☐ | `<form>` | ⚠️ | generic fallback container; no submission/interaction |
 | ☐ | `<input>` | ❌ | interactive control; renders nothing — mock form fields with styled `div`/`text` nodes |
-| ☐ | `<label>` | ⚠️ | painter renders `label` content as text; not in `KNOWN_TAGS` (validator warns) |
+| ☐ | `<label>` | ⚠️ | in `INLINE_TAGS` (IFC inline flow) and painter renders `label` content as text; not in `KNOWN_TAGS` (validator warns) |
 | ☐ | `<legend>` | ⚠️ | generic fallback; renders as plain text/box |
 | ☐ | `<meter>` | ❌ | use the J2V `progress` node (✅) for gauges/bars |
 | ☐ | `<optgroup>` | ❌ | child of `select`; not rendered |
@@ -209,9 +209,9 @@ Detail: `docs/reference/nodes/` (one file per category).
 
 | ☐ | Tag | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `<flex>` | ✅ | flex-row and grid container shortcuts |
-| ☐ | `<row>` | ✅ | flex-row and grid container shortcuts |
-| ☐ | `<grid>` | ✅ | flex-row and grid container shortcuts |
+| ☐ | `<flex>` | ✅ | accepted in `KNOWN_TAGS`; matches default flex container layout (no special tag-level overrides) |
+| ☐ | `<row>` | ✅ | accepted in `KNOWN_TAGS`, but no automatic `flexDirection: row` yet — set `style.flexDirection: "row"` explicitly |
+| ☐ | `<grid>` | ✅ | accepted in `KNOWN_TAGS`, but no automatic `display: grid` yet — set `style.display: "grid"` explicitly |
 | ☐ | `<text>` | ✅ | generic text node (HTML has no `<text>` element) |
 | ☐ | `<waveform>` | ✅ | audio waveform, charts, KPI readouts, animated counters, QR codes |
 | ☐ | `<chart>` | ✅ | audio waveform, charts, KPI readouts, animated counters, QR codes |
@@ -237,8 +237,8 @@ Detail: `docs/reference/nodes/` (one file per category).
 | ☐ | `<compare>` | ✅ | camera moves, on-screen cursor, narrator avatar, tickers, callouts, A/B compare, captions, presenter |
 | ☐ | `<captions>` | ✅ | camera moves, on-screen cursor, narrator avatar, tickers, callouts, A/B compare, captions, presenter |
 | ☐ | `<presenter>` | ✅ | camera moves, on-screen cursor, narrator avatar, tickers, callouts, A/B compare, captions, presenter |
-| ☐ | `<image>` | ✅ | alias of `<img>` (supported in media node; note MDN lists `<image>` as obsolete) |
-| ☐ | `<skottie>` | ✅ | alias of `<lottie>` in the painter |
+| ☐ | `<image>` | ⚠️ | painter-only alias of `<img>` (not in `KNOWN_TAGS`, validator warns; MDN lists `<image>` as obsolete) |
+| ☐ | `<skottie>` | ⚠️ | painter-only alias of `<lottie>` (not in `KNOWN_TAGS`, validator warns) |
 
 ## How to use / maintain this checklist
 

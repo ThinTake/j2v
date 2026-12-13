@@ -35,14 +35,14 @@
 
 ## At a glance
 
-- **416 rows total** — 204 ✅ supported · 18 ⚠️ partial · 194 ❌ not implemented.
+- **416 rows total** — 203 ✅ supported · 18 ⚠️ partial · 195 ❌ not implemented.
 - J2V accepts **223** camelCase style names (`KNOWN_CSS_PROPERTIES`), of which
   `maxLines` is J2V-only (alias of `line-clamp`) and `x`/`y` are J2V position aliases (not SVG geometry — see cleanup note above).
 - Logical-property names (`marginInlineStart`, `insetBlock`, `borderStartStartRadius`, …) are expanded
   at load/computed-style time — no duplicate typed fields (see css-styles "CSS Logical Properties & RTL").
 
 | § | Section | Rows | ✅ | ⚠️ | ❌ |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| :--- | :--- | ---: | ---: | ---: | ---: |
 | 0 | Cascade, Custom Properties & Generated Content | 3 | 2 | 1 | 0 |
 | 1 | Dimensions & Box Model | 19 | 14 | 0 | 5 |
 | 2 | Margin, Padding, Gaps & Inset (incl. logical) | 33 | 32 | 0 | 1 |
@@ -55,9 +55,9 @@
 | 9 | Lists, Counters & Markers | 11 | 0 | 0 | 11 |
 | 10 | Backgrounds, Borders, Outlines & Corner Shapes | 94 | 66 | 0 | 28 |
 | 11 | Effects: Opacity, Filters, Blending, Masking, Clipping & Media Fit | 34 | 14 | 1 | 19 |
-| 12 | Transforms, Perspective & Motion Path | 16 | 6 | 0 | 10 |
+| 12 | Transforms, Perspective & Motion Path | 16 | 5 | 1 | 10 |
 | 13 | Animation & Transition Properties | 16 | 8 | 2 | 6 |
-| 14 | Containment, Container Queries & Content Visibility | 5 | 2 | 1 | 2 |
+| 14 | Containment, Container Queries & Content Visibility | 5 | 2 | 0 | 3 |
 | 15 | Tables | 5 | 4 | 0 | 1 |
 | 16 | Vendor-Prefixed, Legacy & W3Schools-Only Names | 17 | 0 | 6 | 11 |
 
@@ -81,12 +81,12 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `min-height` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `max-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `max-height` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inline-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `block-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `min-inline-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `min-block-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `max-inline-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `max-block-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `inline-size` | ✅ | logical property — expanded to physical `width` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `block-size` | ✅ | logical property — expanded to physical `height` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `min-inline-size` | ✅ | logical property — expanded to physical `min-width` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `min-block-size` | ✅ | logical property — expanded to physical `min-height` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `max-inline-size` | ✅ | logical property — expanded to physical `max-width` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `max-block-size` | ✅ | logical property — expanded to physical `max-height` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `aspect-ratio` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `box-sizing` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `contain-intrinsic-width` | ❌ | content-visibility ecosystem; sizes come from layout |
@@ -104,34 +104,34 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `margin-right` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `margin-bottom` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `margin-left` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `margin-block` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `margin-block-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `margin-block-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `margin-inline` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `margin-inline-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `margin-inline-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `margin-block` | ✅ | logical property — expanded to `margin-top`/`margin-bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `margin-block-start` | ✅ | logical property — expanded to `margin-top` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `margin-block-end` | ✅ | logical property — expanded to `margin-bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `margin-inline` | ✅ | logical property — resolved to `margin-left`/`margin-right` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `margin-inline-start` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `margin-inline-end` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `margin-trim` | ❌ | experimental; not exposed |
 | ☐ | `padding` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `padding-top` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `padding-right` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `padding-bottom` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `padding-left` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `padding-block` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `padding-block-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `padding-block-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `padding-inline` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `padding-inline-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `padding-inline-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `padding-block` | ✅ | logical property — expanded to `padding-top`/`padding-bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `padding-block-start` | ✅ | logical property — expanded to `padding-top` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `padding-block-end` | ✅ | logical property — expanded to `padding-bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `padding-inline` | ✅ | logical property — resolved to `padding-left`/`padding-right` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `padding-inline-start` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `padding-inline-end` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `gap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `row-gap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `column-gap` | ✅ | flex/grid gap (multi-column layout itself ❌, see §7) |
-| ☐ | `inset` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inset-block` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inset-block-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inset-block-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inset-inline` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inset-inline-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `inset-inline-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `inset` | ✅ | shorthand — expanded to `top`/`right`/`bottom`/`left` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `inset-block` | ✅ | logical property — expanded to `top`/`bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `inset-block-start` | ✅ | logical property — expanded to `top` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `inset-block-end` | ✅ | logical property — expanded to `bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `inset-inline` | ✅ | logical property — resolved to `left`/`right` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `inset-inline-start` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `inset-inline-end` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 
 ## 3 · Positioning, Stacking & Anchor Positioning
 
@@ -330,14 +330,14 @@ Tick = reviewed against current engine. Untick when you change a status.
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `list-style` | ❌ | no CSS marker styling; `ul`/`ol`/`li` nodes render default markers |
+| ☐ | `list-style` | ❌ | no CSS marker styling; `ul`/`ol`/`li` are plain containers without generated bullets/numbers |
 | ☐ | `list-style-image` | ❌ | no CSS marker styling |
 | ☐ | `list-style-position` | ❌ | no CSS marker styling |
 | ☐ | `list-style-type` | ❌ | no CSS marker styling |
 | ☐ | `counter-increment` | ❌ | no generated counters (`content: counter()` unsupported) |
 | ☐ | `counter-reset` | ❌ | no generated counters |
 | ☐ | `counter-set` | ❌ | no generated counters |
-| ☐ | `marker` | ❌ | CSS `::marker` also never matches — only default node markers |
+| ☐ | `marker` | ❌ | CSS `::marker` also never matches (no list markers rendered) |
 | ☐ | `marker-start` | ❌ | SVG attribute on `<svg>`/`<shape>` only, not `Style` (usvg/SMIL inside `<svg>` documents, not `Style`) |
 | ☐ | `marker-mid` | ❌ | SVG attribute only, not `Style` |
 | ☐ | `marker-end` | ❌ | SVG attribute only, not `Style` |
@@ -379,39 +379,39 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `border-left-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-left-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-left-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-start-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-start-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-start-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-end-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-end-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-block-end-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-start-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-start-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-start-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-end-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-end-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-inline-end-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `border-block` | ✅ | logical property — expanded to `border-top`/`border-bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-color` | ✅ | logical property — expanded to `border-top-color`/`border-bottom-color` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-style` | ✅ | logical property — expanded to `border-top-style`/`border-bottom-style` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-width` | ✅ | logical property — expanded to `border-top-width`/`border-bottom-width` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-start` | ✅ | logical property — expanded to `border-top` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-start-color` | ✅ | logical property — expanded to `border-top-color` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-start-style` | ✅ | logical property — expanded to `border-top-style` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-start-width` | ✅ | logical property — expanded to `border-top-width` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-end` | ✅ | logical property — expanded to `border-bottom` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-end-color` | ✅ | logical property — expanded to `border-bottom-color` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-end-style` | ✅ | logical property — expanded to `border-bottom-style` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-block-end-width` | ✅ | logical property — expanded to `border-bottom-width` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `border-inline` | ✅ | logical property — resolved to `border-left`/`border-right` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-color` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-style` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-width` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-start` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-start-color` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-start-style` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-start-width` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-end` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-end-color` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-end-style` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-inline-end-width` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `border-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-top-left-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-top-right-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-bottom-right-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-bottom-left-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-start-start-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-start-end-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-end-start-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `border-end-end-radius` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `border-start-start-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-start-end-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-end-start-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `border-end-end-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `border-image` | ❌ | nine-patch border images not implemented |
 | ☐ | `border-image-outset` | ❌ | not implemented |
 | ☐ | `border-image-repeat` | ❌ | not implemented |
@@ -487,7 +487,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `transform` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `transform-box` | ❌ | not exposed; `transform-origin` % resolve against the reference box |
 | ☐ | `transform-origin` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `transform-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `transform-style` | ⚠️ | parsed into `Style.transform_style` (`flat`/`preserve-3d`) and accepted by validator, but currently a rendering no-op (not read by painter) |
 | ☐ | `translate` | ❌ | individual transform property unsupported; use `transform: translate(...)` |
 | ☐ | `scale` | ❌ | individual transform property unsupported; use `transform: scale(...)` |
 | ☐ | `rotate` | ❌ | individual transform property unsupported; use `transform: rotate(...)` |
@@ -527,7 +527,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
 | ☐ | `contain` | ❌ | containment shorthand not a `Style` field; `container-type`/`-name` ✅ (see below) |
-| ☐ | `container` | ⚠️ | longhands only: `container-type` + `container-name` (✅); no shorthand |
+| ☐ | `container` | ❌ | no shorthand; use `container-type` + `container-name` (✅) |
 | ☐ | `container-name` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `container-type` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `content-visibility` | ❌ | not exposed; every frame renders its nodes explicitly |
@@ -555,9 +555,9 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `-webkit-mask-repeat-x` | ❌ | use `mask-repeat` (✅) |
 | ☐ | `-webkit-mask-repeat-y` | ❌ | use `mask-repeat` (✅) |
 | ☐ | `-webkit-text-fill-color` | ❌ | not exposed; `background-clip: text` (✅) covers gradient text |
-| ☐ | `-webkit-text-stroke` | ⚠️ 🔀 | accepted as serde alias of `textStroke` (✅); prefer unprefixed name |
-| ☐ | `-webkit-text-stroke-color` | ⚠️ | use unprefixed `text-stroke-color` (✅ `textStrokeColor`) |
-| ☐ | `-webkit-text-stroke-width` | ⚠️ | use unprefixed `text-stroke-width` (✅ `textStrokeWidth`) |
+| ☐ | `-webkit-text-stroke` | ⚠️ 🔀 | accepted alias of `text-stroke` (✅) in CSS stylesheets, declaration strings, and serde JSON (prefer `textStroke` in JSON objects for validator) |
+| ☐ | `-webkit-text-stroke-color` | ⚠️ 🔀 | accepted alias of `text-stroke-color` (✅) in CSS stylesheets, declaration strings, and serde JSON (prefer `textStrokeColor` in JSON objects for validator) |
+| ☐ | `-webkit-text-stroke-width` | ⚠️ 🔀 | accepted alias of `text-stroke-width` (✅) in CSS stylesheets, declaration strings, and serde JSON (prefer `textStrokeWidth` in JSON objects for validator) |
 | ☐ | `word-wrap` | ❌ | legacy name; use `overflow-wrap` (✅) |
 | ☐ | `box-reflect` | ❌ | W3Schools unprefixed spelling of `-webkit-box-reflect`; also ❌ |
 | ☐ | `grid-gap` | ⚠️ 🔀 | legacy alias (accepted): ≡ `gap` |

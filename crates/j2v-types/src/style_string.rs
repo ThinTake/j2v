@@ -202,7 +202,13 @@ pub(crate) fn split_declaration(decl: &str) -> Option<(&str, &str)> {
 }
 
 pub(crate) fn norm_key(name: &str) -> String {
-    name.trim().to_lowercase().replace(['-', '_'], "")
+    let raw = name.trim().to_lowercase().replace(['-', '_'], "");
+    match raw.as_str() {
+        "webkittextstroke" => "textstroke".to_string(),
+        "webkittextstrokewidth" => "textstrokewidth".to_string(),
+        "webkittextstrokecolor" => "textstrokecolor".to_string(),
+        _ => raw,
+    }
 }
 
 /// Splits a CSS value into top-level whitespace-separated tokens, keeping
@@ -920,6 +926,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "perspective" => {
             style.perspective = serde_json::from_value(serde_json::json!(value)).ok();
         }
+        "perspectiveorigin" => style.perspective_origin = Some(value.to_string()),
         "backfacevisibility" => {
             style.backface_visibility = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -1048,5 +1055,39 @@ mod tests {
         let s = parse_inline_style_str("color: ={{ myColor }}; width: 100px").unwrap();
         assert_eq!(s.color, None);
         assert_eq!(s.width, Some(LengthPercentageAuto::Points(100.0)));
+    }
+
+    #[test]
+    fn parses_perspective_origin_and_webkit_text_stroke_aliases() {
+        let s = parse_inline_style_str(
+            "perspective-origin: 25% 75%; -webkit-text-stroke: 2px #ff0000; \
+             -webkit-text-stroke-width: 3px; -webkit-text-stroke-color: #00ff00",
+        )
+        .unwrap();
+        assert_eq!(s.perspective_origin.as_deref(), Some("25% 75%"));
+        assert_eq!(s.text_stroke.as_deref(), Some("2px #ff0000"));
+        assert_eq!(s.text_stroke_width, Some(LengthPercentage::Points(3.0)));
+        assert_eq!(s.text_stroke_color, Color::parse("#00ff00"));
+
+        // JSON object serde aliases for all three -webkit-text-stroke* names.
+        let kebab: Style = serde_json::from_value(serde_json::json!({
+            "-webkit-text-stroke": "1px #112233",
+            "-webkit-text-stroke-width": "4px",
+            "-webkit-text-stroke-color": "#445566"
+        }))
+        .unwrap();
+        assert_eq!(kebab.text_stroke.as_deref(), Some("1px #112233"));
+        assert_eq!(kebab.text_stroke_width, Some(LengthPercentage::Points(4.0)));
+        assert_eq!(kebab.text_stroke_color, Color::parse("#445566"));
+
+        let camel: Style = serde_json::from_value(serde_json::json!({
+            "webkitTextStroke": "2px #aabbcc",
+            "webkitTextStrokeWidth": "5px",
+            "webkitTextStrokeColor": "#ddeeff"
+        }))
+        .unwrap();
+        assert_eq!(camel.text_stroke.as_deref(), Some("2px #aabbcc"));
+        assert_eq!(camel.text_stroke_width, Some(LengthPercentage::Points(5.0)));
+        assert_eq!(camel.text_stroke_color, Color::parse("#ddeeff"));
     }
 }

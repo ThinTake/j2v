@@ -529,9 +529,9 @@ pub struct Style {
     // --- Phase 2: Kinetic Typography & Subtitles ---
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "-webkit-text-stroke", alias = "webkitTextStroke")]
     pub text_stroke: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "-webkit-text-stroke-width", alias = "webkitTextStrokeWidth")]
     pub text_stroke_width: Option<LengthPercentage>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "-webkit-text-stroke-color", alias = "webkitTextStrokeColor")]
     pub text_stroke_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_shadow: Option<String>,

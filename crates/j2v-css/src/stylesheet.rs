@@ -1837,4 +1837,33 @@ mod tests {
         crate::cascade::apply_sheets_to_nodes(&mut cloned, &sheet);
         assert_eq!(cloned[0].style, Some(after_first));
     }
+
+    #[test]
+    fn compiles_perspective_origin_and_webkit_text_stroke_without_warnings() {
+        let css = ".hero { \
+            perspective: 800px; \
+            perspective-origin: 20% 80%; \
+            -webkit-text-stroke: 2px #ff0000; \
+            -webkit-text-stroke-width: 3px; \
+            -webkit-text-stroke-color: #0000ff; \
+        }";
+        let sheet = compile_stylesheets(&[css.to_string()]);
+        assert!(
+            sheet.diagnostics.is_empty(),
+            "unexpected diagnostics: {:?}",
+            sheet.diagnostics
+        );
+        assert_eq!(sheet.rules.len(), 1);
+        let style = &sheet.rules[0].style;
+        assert_eq!(style.perspective_origin.as_deref(), Some("20% 80%"));
+        assert_eq!(style.text_stroke.as_deref(), Some("2px red"));
+        assert_eq!(
+            style.text_stroke_width,
+            Some(j2v_types::values::LengthPercentage::Points(3.0))
+        );
+        assert_eq!(
+            style.text_stroke_color,
+            j2v_types::values::Color::parse("#0000ff")
+        );
+    }
 }
