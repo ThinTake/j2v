@@ -7,8 +7,9 @@
 use crate::animation::PropertyAnimation;
 use crate::node::Node;
 use crate::style::{
-    ua_font_size_for_tag, ua_text_defaults, BorderStyle, Direction, FontStyle, FontVariantNumeric, FontWeight,
-    OverflowWrap, Perspective, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
+    ua_font_size_for_tag, ua_text_defaults, BorderCollapse, BorderStyle, CaptionSide,
+    CssWideKeyword, Direction, FontStyle, FontVariantNumeric, FontWeight, OverflowWrap,
+    Perspective, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
     DEFAULT_TEXT_FONT_SIZE,
 };
 use crate::values::{
@@ -407,7 +408,7 @@ pub fn compute_node_styles_with_theme(
     let root = ComputedTextStyle::root(ctx);
     let empty_vars = std::collections::BTreeMap::new();
     for node in nodes {
-        compute_one_node(node, ctx, &root, &empty_vars, true);
+        compute_one_node(node, ctx, &root, &empty_vars, true, None);
     }
 }
 
@@ -496,6 +497,231 @@ fn is_special_node_tag(tag: &str) -> bool {
     )
 }
 
+/// True for properties that inherit by default (CSS inherited properties,
+/// normalized names). `unset` behaves as `inherit` for these, else `initial`.
+pub fn is_inherited_css_property(norm_key: &str) -> bool {
+    matches!(
+        norm_key,
+        "color"
+            | "fontfamily"
+            | "fontsize"
+            | "fontweight"
+            | "fontstyle"
+            | "lineheight"
+            | "letterspacing"
+            | "wordspacing"
+            | "textalign"
+            | "direction"
+            | "texttransform"
+            | "fontvariantnumeric"
+            | "fontfeaturesettings"
+            | "textshadow"
+            | "whitespace"
+            | "wordbreak"
+            | "overflowwrap"
+            | "visibility"
+            | "bordercollapse"
+            | "borderspacing"
+            | "captionside"
+    )
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WideResolution {
+    Initial,
+    Inherit,
+}
+
+fn resolve_wide_keyword(kw: CssWideKeyword, norm_key: &str) -> WideResolution {
+    match kw {
+        CssWideKeyword::Initial => WideResolution::Initial,
+        CssWideKeyword::Inherit => WideResolution::Inherit,
+        // `revert` in the computed pass (inline origin, or a cascade
+        // outcome that kept the keyword) rolls author values back to
+        // the inherited/initial value — same split as `unset`.
+        CssWideKeyword::Unset
+        | CssWideKeyword::Revert
+        | CssWideKeyword::RevertLayer => {
+            if is_inherited_css_property(norm_key) {
+                WideResolution::Inherit
+            } else {
+                WideResolution::Initial
+            }
+        }
+    }
+}
+
+fn keyword_for(
+    keywords: &std::collections::BTreeMap<String, CssWideKeyword>,
+    norm_key: &str,
+) -> Option<CssWideKeyword> {
+    keywords
+        .iter()
+        .find(|(k, _)| crate::style_string::norm_key(k) == norm_key)
+        .map(|(_, v)| *v)
+}
+
+/// Effective CSS-wide keyword for a property: a specific declaration wins;
+/// `all` applies only when the property has no concrete value (and never
+/// to `direction`, which `all` excludes by specification).
+fn effective_wide_keyword(
+    keywords: &std::collections::BTreeMap<String, CssWideKeyword>,
+    norm_key: &str,
+    typed_present: bool,
+) -> Option<WideResolution> {
+    if let Some(kw) = keyword_for(keywords, norm_key) {
+        return Some(resolve_wide_keyword(kw, norm_key));
+    }
+    if typed_present || norm_key == "direction" {
+        return None;
+    }
+    keyword_for(keywords, "all").map(|kw| resolve_wide_keyword(kw, norm_key))
+}
+
+/// Resolves `style.css_keywords` into concrete typed values and clears the
+/// map. `parent_style` is the parent node's already-resolved style, so
+/// `inherit` works for non-inherited properties too; inherited text
+/// properties take their values from `parent` (`ComputedTextStyle`).
+/// Returns the normalized names a keyword was applied to, so the
+/// inheritance fill below does not overwrite keyword-resolved `None`s
+/// (e.g. `line-height: initial`).
+fn resolve_css_wide_keywords(
+    style: &mut Style,
+    ctx: &StyleContext,
+    parent: &ComputedTextStyle,
+    parent_style: Option<&Style>,
+) -> std::collections::BTreeSet<String> {
+    let mut applied = std::collections::BTreeSet::new();
+    if style.css_keywords.is_empty() {
+        return applied;
+    }
+    let keywords = std::mem::take(&mut style.css_keywords);
+    // Capture effective resolutions for fields needing a concrete
+    // post-pass value before the generic loop mutates them.
+    let eff = |norm_key: &str, present: bool| effective_wide_keyword(&keywords, norm_key, present);
+    let eff_color = eff("color", style.color.is_some());
+    let eff_font_family = eff("fontfamily", style.font_family.is_some());
+    let eff_font_weight = eff("fontweight", style.font_weight.is_some());
+    let eff_font_style = eff("fontstyle", style.font_style.is_some());
+    let eff_font_size = eff("fontsize", style.font_size.is_some());
+    let eff_direction = eff("direction", style.direction.is_some());
+    let eff_text_align = eff("textalign", style.text_align.is_some());
+    let eff_opacity = eff("opacity", style.opacity.is_some());
+    let eff_visibility = eff("visibility", style.visibility.is_some());
+    let eff_border_collapse = eff("bordercollapse", style.border_collapse.is_some());
+    let eff_border_spacing = eff("borderspacing", style.border_spacing.is_some());
+    let eff_caption_side = eff("captionside", style.caption_side.is_some());
+
+    macro_rules! resolve_field {
+        ($field:ident) => {{
+            let nk = stringify!($field).replace('_', "");
+            let present = style.$field.is_some();
+            if let Some(kind) = effective_wide_keyword(&keywords, &nk, present) {
+                applied.insert(nk);
+                match kind {
+                    WideResolution::Inherit => {
+                        style.$field =
+                            parent_style.map(|p| p.$field.clone()).unwrap_or(None);
+                    }
+                    WideResolution::Initial => {
+                        style.$field = None;
+                    }
+                }
+            }
+        }};
+    }
+    crate::for_each_style_field!(resolve_field);
+
+    // Concrete initial/inherited values for inherited text properties
+    // (the generic loop copied from `parent_style`, which may be absent
+    // at the root or unmaterialized on special nodes).
+    match eff_color {
+        Some(WideResolution::Inherit) => style.color = Some(parent.color),
+        Some(WideResolution::Initial) => style.color = Some(ctx.root_color),
+        None => {}
+    }
+    match eff_font_family {
+        Some(WideResolution::Inherit) => {
+            style.font_family = Some(parent.font_family.clone());
+        }
+        Some(WideResolution::Initial) => {
+            style.font_family = Some(ComputedTextStyle::root(ctx).font_family);
+        }
+        None => {}
+    }
+    match eff_font_weight {
+        Some(WideResolution::Inherit) => {
+            style.font_weight = Some(FontWeight::Numeric(parent.font_weight));
+        }
+        Some(WideResolution::Initial) => {
+            style.font_weight = Some(FontWeight::Numeric(400));
+        }
+        None => {}
+    }
+    match eff_font_style {
+        Some(WideResolution::Inherit) => {
+            style.font_style = Some(parent.font_style.unwrap_or(FontStyle::Normal));
+        }
+        Some(WideResolution::Initial) => style.font_style = Some(FontStyle::Normal),
+        None => {}
+    }
+    match eff_font_size {
+        Some(WideResolution::Inherit) => {
+            style.font_size = Some(LengthPercentage::Points(parent.font_size));
+        }
+        Some(WideResolution::Initial) => {
+            style.font_size = Some(LengthPercentage::Points(ctx.root_font_size));
+        }
+        None => {}
+    }
+    match eff_direction {
+        Some(WideResolution::Inherit) => {
+            style.direction = Some(parent.direction.unwrap_or(Direction::Ltr));
+        }
+        Some(WideResolution::Initial) => style.direction = Some(Direction::Ltr),
+        None => {}
+    }
+    let is_rtl = matches!(style.direction.or(parent.direction), Some(Direction::Rtl));
+    match eff_text_align {
+        Some(WideResolution::Inherit) => {
+            style.text_align = Some(
+                parent
+                    .text_align
+                    .unwrap_or(if is_rtl { TextAlign::Right } else { TextAlign::Left }),
+            );
+        }
+        Some(WideResolution::Initial) => {
+            style.text_align = Some(if is_rtl { TextAlign::Right } else { TextAlign::Left });
+        }
+        None => {}
+    }
+    match eff_opacity {
+        Some(WideResolution::Initial) => style.opacity = Some(1.0),
+        Some(WideResolution::Inherit) if style.opacity.is_none() => {
+            style.opacity = Some(1.0);
+        }
+        _ => {}
+    }
+    match eff_visibility {
+        Some(WideResolution::Inherit) => {
+            style.visibility = Some(parent.visibility.unwrap_or(Visibility::Visible));
+        }
+        Some(WideResolution::Initial) => style.visibility = Some(Visibility::Visible),
+        None => {}
+    }
+    if eff_border_collapse == Some(WideResolution::Initial) {
+        style.border_collapse = Some(BorderCollapse::Separate);
+    }
+    if eff_border_spacing == Some(WideResolution::Initial) {
+        style.border_spacing = Some(LengthPercentage::Points(0.0));
+    }
+    if eff_caption_side == Some(WideResolution::Initial) {
+        style.caption_side = Some(CaptionSide::Top);
+    }
+    expand_style_shorthands(style);
+    applied
+}
+
 /// `inherit_text` is false inside `<table>` subtrees: cell-level inheritance is
 /// owned by `table_node` (which keeps the UA `th`/`caption` defaults), so we
 /// resolve units there but do not inject the outer cascade.
@@ -505,6 +731,7 @@ fn compute_one_node(
     parent: &ComputedTextStyle,
     parent_vars: &std::collections::BTreeMap<String, String>,
     inherit_text: bool,
+    parent_style: Option<&Style>,
 ) {
     let tag = node.tag.to_ascii_lowercase();
     let ua = ua_text_defaults(&tag);
@@ -543,11 +770,21 @@ fn compute_one_node(
     }
 
     // CSS font-size cascade: own value > UA declaration > inherited > root.
-    let own_font_size = match node.style.as_ref().and_then(|s| s.font_size) {
-        Some(font_size) => ctx.resolve_font_size(font_size, parent.font_size),
-        None => ua_font_size_for_tag(&tag, parent.font_size).unwrap_or(parent.font_size),
+    // A CSS-wide keyword (`font-size: inherit|initial|unset`, incl. via
+    // `all`) outranks the UA declaration.
+    let font_size_keyword = node.style.as_ref().and_then(|s| {
+        effective_wide_keyword(&s.css_keywords, "fontsize", s.font_size.is_some())
+    });
+    let own_font_size = match font_size_keyword {
+        Some(WideResolution::Inherit) => parent.font_size,
+        Some(WideResolution::Initial) => ctx.root_font_size,
+        None => match node.style.as_ref().and_then(|s| s.font_size) {
+            Some(font_size) => ctx.resolve_font_size(font_size, parent.font_size),
+            None => ua_font_size_for_tag(&tag, parent.font_size).unwrap_or(parent.font_size),
+        },
     };
-    let had_own_font_size = node.style.as_ref().and_then(|s| s.font_size).is_some();
+    let had_own_font_size = font_size_keyword.is_some()
+        || node.style.as_ref().and_then(|s| s.font_size).is_some();
 
     if let Some(style) = node.style.as_mut() {
         // Stage B: remaining deferred decls against own vars, then free-form
@@ -648,6 +885,14 @@ fn compute_one_node(
 
     resolve_animation_lengths(&mut node.animations, ctx, own_font_size, parent.font_size);
 
+    // CSS-wide keywords resolve against concrete typed values (lengths
+    // already resolved above; inherited copies come from the parent's
+    // resolved style, whose lengths are likewise resolved).
+    let mut kw_applied = std::collections::BTreeSet::new();
+    if let Some(style) = node.style.as_mut() {
+        kw_applied = resolve_css_wide_keywords(style, ctx, parent, parent_style);
+    }
+
     let mut next = parent.clone();
     next.font_size = own_font_size;
 
@@ -673,53 +918,53 @@ fn compute_one_node(
         let color = style.color.unwrap_or(parent.color);
         style.color = Some(color);
 
-        if style.font_family.is_none() {
+        if style.font_family.is_none() && !kw_applied.contains("fontfamily") {
             style.font_family = Some(parent.font_family.clone());
         }
         let font_style = style
             .font_style
             .or(ua.font_style)
             .or(parent.font_style);
-        if style.font_style.is_none() {
+        if style.font_style.is_none() && !kw_applied.contains("fontstyle") {
             style.font_style = font_style;
         }
-        if style.line_height.is_none() {
+        if style.line_height.is_none() && !kw_applied.contains("lineheight") {
             style.line_height = parent.line_height;
         }
-        if style.letter_spacing.is_none() {
+        if style.letter_spacing.is_none() && !kw_applied.contains("letterspacing") {
             style.letter_spacing = parent.letter_spacing;
         }
-        if style.word_spacing.is_none() {
+        if style.word_spacing.is_none() && !kw_applied.contains("wordspacing") {
             style.word_spacing = parent.word_spacing;
         }
-        if style.text_align.is_none() {
+        if style.text_align.is_none() && !kw_applied.contains("textalign") {
             style.text_align = ua.text_align.or(parent.text_align);
         }
-        if style.direction.is_none() {
+        if style.direction.is_none() && !kw_applied.contains("direction") {
             style.direction = parent.direction;
         }
-        if style.text_transform.is_none() {
+        if style.text_transform.is_none() && !kw_applied.contains("texttransform") {
             style.text_transform = parent.text_transform;
         }
-        if style.font_variant_numeric.is_none() {
+        if style.font_variant_numeric.is_none() && !kw_applied.contains("fontvariantnumeric") {
             style.font_variant_numeric = parent.font_variant_numeric;
         }
-        if style.font_feature_settings.is_none() {
+        if style.font_feature_settings.is_none() && !kw_applied.contains("fontfeaturesettings") {
             style.font_feature_settings = parent.font_feature_settings.clone();
         }
-        if style.text_shadow.is_none() {
+        if style.text_shadow.is_none() && !kw_applied.contains("textshadow") {
             style.text_shadow = parent.text_shadow.clone();
         }
-        if style.white_space.is_none() {
+        if style.white_space.is_none() && !kw_applied.contains("whitespace") {
             style.white_space = parent.white_space;
         }
-        if style.word_break.is_none() {
+        if style.word_break.is_none() && !kw_applied.contains("wordbreak") {
             style.word_break = parent.word_break;
         }
-        if style.overflow_wrap.is_none() {
+        if style.overflow_wrap.is_none() && !kw_applied.contains("overflowwrap") {
             style.overflow_wrap = parent.overflow_wrap;
         }
-        if style.visibility.is_none() {
+        if style.visibility.is_none() && !kw_applied.contains("visibility") {
             style.visibility = parent.visibility;
         }
 
@@ -758,8 +1003,18 @@ fn compute_one_node(
     // `<table>` is a cascade boundary: the table itself inherits, but its
     // internals keep table_node's own th/caption cascade.
     let child_inherit = inherit_text && tag != "table";
+    // Snapshot the resolved parent style for explicit `inherit` on any
+    // property (load-time clone; never on the render hot path).
+    let parent_style_snapshot = node.style.clone();
     for child in &mut node.children {
-        compute_one_node(child, ctx, &next, &own_vars, child_inherit);
+        compute_one_node(
+            child,
+            ctx,
+            &next,
+            &own_vars,
+            child_inherit,
+            parent_style_snapshot.as_ref(),
+        );
     }
 }
 
@@ -2198,6 +2453,100 @@ mod tests {
             style.box_shadow.as_deref(),
             Some("0 0 40px rgba(0,0,0,0.5)")
         );
+    }
+
+    fn kw_style(decls: &str) -> Style {
+        crate::style_string::parse_inline_style_str(decls).unwrap()
+    }
+
+    #[test]
+    fn inherit_works_on_non_inherited_properties() {
+        let parent = child(
+            "div",
+            Some(kw_style(
+                "background-color: #ff0000; border-radius: 8px; padding-top: 6px; font-size: 32px; opacity: 0.5",
+            )),
+        )
+        .with_child(child(
+            "span",
+            Some(kw_style(
+                "background-color: inherit; border-radius: inherit; padding-top: inherit; font-size: inherit; opacity: inherit",
+            )),
+        ));
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+        let kid = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(kid.background_color, Color::parse("#ff0000"));
+        assert_eq!(kid.border_radius, Some(LengthPercentage::Points(8.0)));
+        assert_eq!(kid.padding_top, Some(LengthPercentage::Points(6.0)));
+        assert_eq!(kid.font_size, Some(LengthPercentage::Points(32.0)));
+        assert_eq!(kid.opacity, Some(0.5));
+        assert!(kid.css_keywords.is_empty(), "keywords cleared after resolution");
+    }
+
+    #[test]
+    fn initial_resets_inherited_color() {
+        let parent = child("div", Some(kw_style("color: #ff0000")))
+            .with_child(child("span", Some(kw_style("color: initial"))))
+            .with_child(child("span", None));
+        // Second grandchild path: child of the `initial` node inherits white.
+        let mut nodes = vec![parent];
+        nodes[0].children[0].children = vec![child("b", None)];
+        compute_node_styles(&mut nodes, &ctx());
+        let kid = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(kid.color, Some(Color::WHITE), "initial = root color, not parent red");
+        let grandkid = nodes[0].children[0].children[0].style.as_ref().unwrap();
+        assert_eq!(grandkid.color, Some(Color::WHITE));
+        let sibling = nodes[0].children[1].style.as_ref().unwrap();
+        assert_eq!(sibling.color, Color::parse("#ff0000"), "plain sibling still inherits red");
+    }
+
+    #[test]
+    fn unset_splits_inherited_and_non_inherited() {
+        let parent = child(
+            "div",
+            Some(kw_style("color: #ff0000; background-color: #0000ff; opacity: 0.5")),
+        )
+        .with_child(child(
+            "span",
+            Some(kw_style("color: unset; background-color: unset; opacity: unset")),
+        ));
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+        let kid = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(kid.color, Color::parse("#ff0000"), "inherited prop: unset = inherit");
+        assert_eq!(kid.background_color, None, "non-inherited prop: unset = initial");
+        assert_eq!(kid.opacity, Some(1.0), "opacity initial is 1.0");
+    }
+
+    #[test]
+    fn all_unset_applies_to_all_except_direction() {
+        let parent = child(
+            "div",
+            Some(kw_style(
+                "color: #ff0000; background-color: #0000ff; direction: rtl; font-weight: 700",
+            )),
+        )
+        .with_child(child("span", Some(kw_style("all: unset"))))
+        .with_child(child("span", Some(kw_style("all: unset; color: #00ff00"))));
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+        let first = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(first.color, Color::parse("#ff0000"), "all: unset on color = inherit");
+        assert_eq!(first.background_color, None, "all: unset on background-color = initial");
+        assert_eq!(
+            first.direction,
+            Some(crate::style::Direction::Rtl),
+            "all must not touch direction"
+        );
+        assert_eq!(
+            first.font_weight,
+            Some(crate::style::FontWeight::Numeric(400)),
+            "all: unset on font-weight resets to initial 400"
+        );
+        let second = nodes[0].children[1].style.as_ref().unwrap();
+        assert_eq!(second.color, Color::parse("#00ff00"), "typed value after all wins");
+        assert_eq!(second.background_color, None);
     }
 
     impl Node {

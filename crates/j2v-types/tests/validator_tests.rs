@@ -413,7 +413,7 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 220);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 221);
 
     // Assert that the remaining non-visual properties are excluded from KNOWN_CSS_PROPERTIES
     let phantoms = ["pointerEvents", "userSelect"];
@@ -472,6 +472,7 @@ fn test_known_css_properties_invariants() {
     assert!(KNOWN_CSS_PROPERTIES.contains(&"inlineSize"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"borderStartStartRadius"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"borderInlineStartWidth"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"all"));
 
     // Assert that Style struct deserializes all 156 known properties without error
     let mut map = serde_json::Map::new();
@@ -515,6 +516,35 @@ fn test_unsupported_css_property_warning() {
         .as_ref()
         .unwrap()
         .contains("Interactive property 'pointerEvents' is ignored"));
+}
+
+#[test]
+fn test_css_wide_keywords_and_all_are_valid_values() {
+    for style in [
+        json!({ "color": "inherit", "backgroundColor": "initial" }),
+        json!({ "opacity": "unset", "borderRadius": "revert" }),
+        json!({ "color": "revert-layer" }),
+        json!({ "all": "unset" }),
+        json!("color: inherit; background-color: initial; all: revert-layer;"),
+    ] {
+        let project = json!({
+            "scenes": [{
+                "id": "s1",
+                "nodes": [{ "tag": "div", "style": style }]
+            }]
+        });
+        let report = validate_project_value(&project);
+        assert!(
+            report.success,
+            "wide keywords must not error for {style:?}: {:?}",
+            report.errors
+        );
+        assert!(
+            report.warnings.iter().all(|w| !w.message.contains("Unrecognized style property")),
+            "wide keywords must not warn for {style:?}: {:?}",
+            report.warnings
+        );
+    }
 }
 
 #[test]

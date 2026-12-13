@@ -68,8 +68,19 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
             Property::Custom(custom)
                 if !custom.name.as_ref().starts_with("--")
                     && !custom.name.as_ref().eq_ignore_ascii_case("content")
+                    && !custom.name.as_ref().eq_ignore_ascii_case("all")
                     && !j2v_types::style_string::is_logical_property_name(custom.name.as_ref()) =>
             {
+                // A J2V-known property `lightningcss` left unparsed with a
+                // CSS-wide keyword value still captures via the typed path.
+                let text = prop
+                    .to_css_string(false, PrinterOptions::default())
+                    .unwrap_or_default();
+                if let Some((name, value)) = text.split_once(':') {
+                    if apply_declaration_checked(dst, name.trim(), value.trim()) {
+                        continue;
+                    }
+                }
                 warnings.push(format!(
                     "unknown CSS property '{}' (ignored)",
                     custom.name.as_ref()
@@ -96,6 +107,13 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                     if j2v_types::css_math::contains_deferred_css_fn(value) {
                         dst.raw_css_decls
                             .insert(name.trim().to_string(), value.trim().to_string());
+                        continue;
+                    }
+                    // `lightningcss` cannot type `inherit`/`initial`/… for
+                    // every property; capture CSS-wide keywords (incl.
+                    // `all`) into `css_keywords` instead of warning.
+                    if j2v_types::parse_css_wide_keyword(value).is_some() {
+                        apply_declaration_checked(dst, name.trim(), value.trim());
                         continue;
                     }
                 }

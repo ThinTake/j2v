@@ -895,7 +895,6 @@ fn logical_text_align_start() {
 
 // WPT: css/css-cascade/css-wide-keywords.html
 #[test]
-#[ignore = "Phase 8"]
 fn cascade_css_wide_keywords() {
     let tree = with_children(
         el("div", None, Some("p")),

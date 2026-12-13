@@ -12,7 +12,7 @@ use crate::stylesheet::{
 };
 use j2v_types::node::Node;
 use j2v_types::project::Project;
-use j2v_types::style::Style;
+use j2v_types::style::{CssWideKeyword, Style};
 use lightningcss::selector::SelectorList;
 use lightningcss::stylesheet::ParserOptions;
 use lightningcss::traits::ParseWithOptions;
@@ -67,6 +67,71 @@ const REPLACED_TAGS: &[&str] = &[
     "presenter",
 ];
 
+/// Rolls one property back to the pre-layer snapshot (typed field, CSS-wide
+/// keyword, and deferred raw decl for that normalized property).
+fn rollback_norm(dst: &mut Style, snapshot: &Style, norm: &str) {
+    dst.copy_typed_for_norm(norm, snapshot);
+    dst.css_keywords.retain(|k, _| norm_decl_key(k) != norm);
+    if let Some((k, v)) = snapshot
+        .css_keywords
+        .iter()
+        .find(|(k, _)| norm_decl_key(k) == norm)
+    {
+        dst.css_keywords.insert(k.clone(), *v);
+    } else if norm != "direction" {
+        if let Some((_, v)) = snapshot
+            .css_keywords
+            .iter()
+            .find(|(k, _)| norm_decl_key(k) == "all")
+        {
+            dst.css_keywords.insert("all".to_string(), *v);
+        }
+    }
+    dst.raw_css_decls.retain(|k, _| norm_decl_key(k) != norm);
+    if let Some((k, v)) = snapshot
+        .raw_css_decls
+        .iter()
+        .find(|(k, _)| norm_decl_key(k) == norm)
+    {
+        dst.raw_css_decls.insert(k.clone(), v.clone());
+    }
+}
+
+/// Rolls every property back to the pre-layer snapshot (`all: revert-layer`;
+/// custom properties are excluded, per the `all` shorthand definition).
+fn rollback_all(dst: &mut Style, snapshot: &Style) {
+    dst.copy_all_typed_from(snapshot);
+    dst.css_keywords = snapshot.css_keywords.clone();
+    dst.raw_css_decls = snapshot.raw_css_decls.clone();
+}
+
+/// Merges one rule, honoring `revert-layer`: affected properties roll back
+/// to the snapshot taken before the rule's layer started (discarding only
+/// same-layer declarations), then the rule merges with its `revert-layer`
+/// keywords stripped. `revert` needs no special case here — merging a
+/// keyword clears accumulated typed values for that property, leaving the
+/// keyword for the computed pass (UA defaults / inheritance).
+fn merge_rule_with_revert_layer(overlay: &mut Style, snapshot: &Style, rule: &Style) {
+    let all_revert_layer = rule
+        .css_keywords
+        .iter()
+        .any(|(k, v)| norm_decl_key(k) == "all" && *v == CssWideKeyword::RevertLayer);
+    if all_revert_layer {
+        rollback_all(overlay, snapshot);
+    } else {
+        for (k, v) in &rule.css_keywords {
+            if *v == CssWideKeyword::RevertLayer {
+                rollback_norm(overlay, snapshot, &norm_decl_key(k));
+            }
+        }
+    }
+    let mut effective = rule.clone();
+    effective
+        .css_keywords
+        .retain(|_, v| *v != CssWideKeyword::RevertLayer);
+    overlay.merge_overlay(&effective);
+}
+
 fn build_overlay_pair(matched: &[Matched<'_>]) -> Option<StylePair> {
     let mut normal_overlay = Style::default();
     let mut normal: Vec<&Matched<'_>> = matched.iter().filter(|m| !m.3.is_empty()).collect();
@@ -77,8 +142,14 @@ fn build_overlay_pair(matched: &[Matched<'_>]) -> Option<StylePair> {
             .then(a.1.cmp(&b.1))
             .then(a.2.cmp(&b.2))
     });
+    let mut current_layer: Option<Option<usize>> = None;
+    let mut layer_snapshot = Style::default();
     for m in normal {
-        normal_overlay.merge_overlay(m.3);
+        if current_layer != Some(m.0) {
+            current_layer = Some(m.0);
+            layer_snapshot = normal_overlay.clone();
+        }
+        merge_rule_with_revert_layer(&mut normal_overlay, &layer_snapshot, m.3);
     }
 
     let mut important_overlay = Style::default();
@@ -93,8 +164,17 @@ fn build_overlay_pair(matched: &[Matched<'_>]) -> Option<StylePair> {
             .then(a.1.cmp(&b.1))
             .then(a.2.cmp(&b.2))
     });
+    // `!important` layers sort in reverse; the snapshot/rollback mirrors
+    // the normal pass in sorted order (same-layer rollback is exact,
+    // cross-layer direction follows the important ordering).
+    let mut current_layer: Option<Option<usize>> = None;
+    let mut layer_snapshot = Style::default();
     for m in important {
-        important_overlay.merge_overlay(m.4);
+        if current_layer != Some(m.0) {
+            current_layer = Some(m.0);
+            layer_snapshot = important_overlay.clone();
+        }
+        merge_rule_with_revert_layer(&mut important_overlay, &layer_snapshot, m.4);
     }
 
     if normal_overlay.is_empty() && important_overlay.is_empty() {
@@ -993,5 +1073,58 @@ mod tests {
             .and_then(|s| s.background_color);
         assert_eq!(bg, Some(Color::new(1.0, 0.0, 0.0, 1.0)));
         assert_eq!(nodes[0].children.len(), 1);
+    }
+
+    fn compute(nodes: &mut Vec<Node>) {
+        let ctx = j2v_types::StyleContext::new(800.0, 600.0, 16.0);
+        j2v_types::compute_node_styles(nodes, &ctx);
+    }
+
+    #[test]
+    fn revert_layer_rolls_back_only_current_layer() {
+        let mut nodes = vec![node_with("div", None, Some("x"))];
+        apply(
+            "@layer a { .x { color: #0000ff; background-color: #0000ff; } } \
+             @layer b { .x { color: #ff0000; } .x { color: revert-layer; } }",
+            &mut nodes,
+        );
+        compute(&mut nodes);
+        assert!(is_color(&nodes[0], 0.0, 0.0, 1.0), "revert-layer keeps layer a color: {:?}", nodes[0].style);
+        let bg = nodes[0].style.as_ref().and_then(|s| s.background_color);
+        assert_eq!(bg, Some(Color::new(0.0, 0.0, 1.0, 1.0)), "other props untouched");
+
+        // With no lower layer, revert-layer falls back to initial.
+        let mut nodes = vec![node_with("div", None, Some("x"))];
+        apply(
+            "@layer b { .x { color: #ff0000; } .x { color: revert-layer; } }",
+            &mut nodes,
+        );
+        compute(&mut nodes);
+        assert!(!is_color(&nodes[0], 1.0, 0.0, 0.0), "no lower layer => initial, not red");
+        assert!(is_color(&nodes[0], 1.0, 1.0, 1.0), "initial color is the root color");
+
+        // `all: revert-layer` rolls back every property to the lower layer.
+        let mut nodes = vec![node_with("div", None, Some("x"))];
+        apply(
+            "@layer a { .x { color: #0000ff; } } \
+             @layer b { .x { color: #ff0000; background-color: #ff0000; } .x { all: revert-layer; } }",
+            &mut nodes,
+        );
+        compute(&mut nodes);
+        assert!(is_color(&nodes[0], 0.0, 0.0, 1.0), "all: revert-layer restores layer a");
+        assert_eq!(
+            nodes[0].style.as_ref().and_then(|s| s.background_color),
+            None,
+            "same-layer background discarded, none in lower layer"
+        );
+    }
+
+    #[test]
+    fn revert_discards_author_declarations() {
+        let mut nodes = vec![node_with("div", None, Some("x"))];
+        apply(".x { color: #ff0000; } .x { color: revert; }", &mut nodes);
+        compute(&mut nodes);
+        assert!(!is_color(&nodes[0], 1.0, 0.0, 0.0), "revert drops author red");
+        assert!(is_color(&nodes[0], 1.0, 1.0, 1.0), "falls back to inherited/root color");
     }
 }

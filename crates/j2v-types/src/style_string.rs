@@ -12,6 +12,7 @@ where
         Some(serde_json::Value::Object(map)) => {
             let mut custom_props = std::collections::BTreeMap::new();
             let mut raw_decls = std::collections::BTreeMap::new();
+            let mut keyword_decls: Vec<(String, crate::style::CssWideKeyword)> = Vec::new();
             let mut logical_decls: Vec<(String, String)> = Vec::new();
             let mut clean_map = serde_json::Map::with_capacity(map.len());
             for (k, v) in map {
@@ -42,6 +43,16 @@ where
                     logical_decls.push((key, v.to_string()));
                     continue;
                 }
+                // CSS-wide keywords (`"color": "inherit"`, `"all": "unset"`)
+                // would fail typed serde parsing; capture them separately.
+                // Logical keys were handled above so their keyword tokens
+                // still expand/defer to physical properties later.
+                if let Some(s) = v.as_str() {
+                    if let Some(kw) = crate::style::parse_css_wide_keyword(s) {
+                        keyword_decls.push((key.clone(), kw));
+                        continue;
+                    }
+                }
                 clean_map.insert(key, v);
             }
             let mut style: Style =
@@ -50,6 +61,9 @@ where
             style.raw_css_decls.extend(raw_decls);
             for (k, val) in logical_decls {
                 apply_declaration(&mut style, &k, &val);
+            }
+            for (k, kw) in keyword_decls {
+                style.css_keywords.insert(norm_key(&k), kw);
             }
             if style.is_empty() {
                 Ok(None)
@@ -124,6 +138,7 @@ pub fn parse_inline_style_str(s: &str) -> Result<Style, String> {
             continue;
         }
         if crate::css_math::contains_deferred_css_fn(value) {
+            style.css_keywords.remove(&norm_key(name));
             style.raw_css_decls.insert(name.to_string(), value.to_string());
             continue;
         }
@@ -524,6 +539,29 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             return;
         }
     }
+    // CSS-wide keywords: after logical handling (dependent logical props
+    // defer to raw decls above, independent ones expand to physical
+    // tokens and recurse here per-side). A keyword supersedes any concrete
+    // value for the property earlier in the same block; `all` supersedes
+    // every typed field and prior keyword.
+    if let Some(kw) = crate::style::parse_css_wide_keyword(value) {
+        if key == "all" {
+            style.clear_all_typed_fields();
+            style.raw_css_decls.clear();
+            style.css_keywords.clear();
+            style.css_keywords.insert("all".to_string(), kw);
+        } else {
+            style.clear_typed_for_norm(&key);
+            style.raw_css_decls.retain(|k, _| norm_key(k) != key);
+            style.css_keywords.retain(|k, _| norm_key(k) != key);
+            style.css_keywords.insert(key, kw);
+        }
+        return;
+    }
+    // A concrete declaration supersedes an earlier keyword for the same
+    // property in the same block (`all` is kept: the computed pass skips
+    // it for fields with a concrete value).
+    style.css_keywords.remove(&key);
     match key.as_str() {
         "display" => {
             style.display = serde_json::from_value(serde_json::json!(value)).ok();
@@ -904,6 +942,36 @@ mod tests {
         let c = s.color.unwrap();
         assert!((c.r - 1.0).abs() < 0.01);
         assert!((c.a - 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn captures_css_wide_keywords_and_all() {
+        use crate::style::CssWideKeyword;
+
+        let s = parse_inline_style_str("color: INHERIT; background-color: revert-layer").unwrap();
+        assert_eq!(s.color, None);
+        assert_eq!(s.background_color, None);
+        assert_eq!(s.css_keywords.get("color"), Some(&CssWideKeyword::Inherit));
+        assert_eq!(
+            s.css_keywords.get("backgroundcolor"),
+            Some(&CssWideKeyword::RevertLayer)
+        );
+
+        // Later concrete declaration in the same block wins over keyword.
+        let s = parse_inline_style_str("color: inherit; color: #ff0000").unwrap();
+        assert_eq!(s.color, Color::parse("#ff0000"));
+        assert!(s.css_keywords.is_empty());
+
+        // Later keyword wins over earlier concrete declaration.
+        let s = parse_inline_style_str("color: #ff0000; color: initial").unwrap();
+        assert_eq!(s.color, None);
+        assert_eq!(s.css_keywords.get("color"), Some(&CssWideKeyword::Initial));
+
+        // `all` supersedes prior declarations in the block.
+        let s = parse_inline_style_str("color: #ff0000; all: unset").unwrap();
+        assert_eq!(s.color, None);
+        assert_eq!(s.css_keywords.get("all"), Some(&CssWideKeyword::Unset));
+        assert_eq!(s.css_keywords.len(), 1);
     }
 
     #[test]

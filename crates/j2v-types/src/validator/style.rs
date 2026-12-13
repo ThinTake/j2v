@@ -284,6 +284,11 @@ fn check_unsupported_units(
     issues: &mut Vec<ValidationError>,
 ) {
     let s_trimmed = s.trim();
+    // CSS-wide keywords (`inherit`, `initial`, … and `all: unset`) are
+    // valid values for any property and carry no unit to check.
+    if crate::style::parse_css_wide_keyword(s_trimmed).is_some() {
+        return;
+    }
     if crate::css_math::contains_deferred_css_fn(s_trimmed) {
         return;
     }

@@ -43,8 +43,9 @@ pub use speech_tags::{
 };
 pub use style::{
     default_font_size_for_tag, default_font_weight_for_tag, normalize_style_patch_key,
-    ua_font_size_for_tag, ua_text_defaults, BackfaceVisibility, BackgroundRepeat, BorderStyle,
-    Perspective, Style, TransformStyle, UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
+    parse_css_wide_keyword, ua_font_size_for_tag, ua_text_defaults, BackfaceVisibility,
+    BackgroundRepeat, BorderStyle, CssWideKeyword, Perspective, Style, TransformStyle,
+    UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
 };
 pub use validator::{
     format_node_label, validate_project_file, validate_project_value, JsonPointer, ValidationError,

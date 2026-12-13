@@ -145,6 +145,53 @@ pub fn default_font_weight_for_tag(tag: &str) -> u16 {
     ua_text_defaults(tag).font_weight.unwrap_or(400)
 }
 
+/// CSS-wide keywords (CSS Cascade 5): valid as the sole value of any
+/// property, including the `all` shorthand. Stored in
+/// [`Style::css_keywords`] keyed by normalized property name (`"all"` for
+/// the shorthand) instead of bloating every typed `Style` field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CssWideKeyword {
+    Initial,
+    Inherit,
+    Unset,
+    Revert,
+    RevertLayer,
+}
+
+impl CssWideKeyword {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CssWideKeyword::Initial => "initial",
+            CssWideKeyword::Inherit => "inherit",
+            CssWideKeyword::Unset => "unset",
+            CssWideKeyword::Revert => "revert",
+            CssWideKeyword::RevertLayer => "revert-layer",
+        }
+    }
+}
+
+/// Parses a sole CSS-wide keyword value (case-insensitive, optional
+/// trailing `!important`). Returns `None` for any other value.
+pub fn parse_css_wide_keyword(value: &str) -> Option<CssWideKeyword> {
+    let trimmed = value.trim();
+    let trimmed = trimmed
+        .strip_suffix("!important")
+        .map(|s| s.trim_end())
+        .unwrap_or(trimmed);
+    // `initial !important`: suffix strip above handled the common form;
+    // also accept whitespace before the bang.
+    let trimmed = trimmed.trim();
+    match trimmed.to_ascii_lowercase().as_str() {
+        "initial" => Some(CssWideKeyword::Initial),
+        "inherit" => Some(CssWideKeyword::Inherit),
+        "unset" => Some(CssWideKeyword::Unset),
+        "revert" => Some(CssWideKeyword::Revert),
+        "revert-layer" => Some(CssWideKeyword::RevertLayer),
+        _ => None,
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Style {
@@ -533,8 +580,16 @@ pub struct Style {
     /// (`calc()`, `min()`, `max()`, `clamp()`) resolved during `compute_node_styles`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub raw_css_decls: std::collections::BTreeMap<String, String>,
+
+    /// CSS-wide keyword declarations (`color: inherit`, `all: unset`, …),
+    /// keyed by normalized property name (`"all"` for the shorthand).
+    /// Resolved (and cleared) in the computed-style pass; `revert` /
+    /// `revert-layer` are additionally handled during stylesheet cascade.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub css_keywords: std::collections::BTreeMap<String, CssWideKeyword>,
 }
 
+#[macro_export]
 macro_rules! for_each_style_field {
     ($macro:ident) => {
         $macro!(display);
@@ -882,7 +937,8 @@ fn _assert_all_style_fields_listed(s: &Style) {
         animation_play_state: _,
         animation_composition: _,
         custom_properties: _,
-        raw_css_decls: _
+        raw_css_decls: _,
+        css_keywords: _
     } = s;
 }
 
@@ -893,7 +949,7 @@ fn typed_norm_keys(style: &Style) -> std::collections::BTreeSet<String> {
     let mut out = std::collections::BTreeSet::new();
     if let Ok(serde_json::Value::Object(map)) = serde_json::to_value(style) {
         for k in map.keys() {
-            if k == "customProperties" || k == "rawCssDecls" {
+            if k == "customProperties" || k == "rawCssDecls" || k == "cssKeywords" {
                 continue;
             }
             out.insert(crate::style_string::norm_key(k));
@@ -905,6 +961,56 @@ fn typed_norm_keys(style: &Style) -> std::collections::BTreeSet<String> {
 impl Style {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
+    }
+
+    /// Clears the typed field whose normalized name matches `norm`
+    /// (lowercase, `-`/`_` stripped), if any. Used when a CSS-wide keyword
+    /// declaration supersedes a concrete value for the same property.
+    pub fn clear_typed_for_norm(&mut self, norm: &str) {
+        macro_rules! clear_if {
+            ($field:ident) => {
+                if norm == stringify!($field).replace('_', "") {
+                    self.$field = None;
+                }
+            };
+        }
+        for_each_style_field!(clear_if);
+    }
+
+    /// Clears every typed `Option` field (custom properties excluded).
+    /// Used by `all: <css-wide-keyword>` capture.
+    pub fn clear_all_typed_fields(&mut self) {
+        macro_rules! clear_all {
+            ($field:ident) => {
+                self.$field = None;
+            };
+        }
+        for_each_style_field!(clear_all);
+    }
+
+    /// Copies every typed `Option` field from `src`.
+    /// Used for `all: revert-layer` rollback to a lower-layer snapshot.
+    pub fn copy_all_typed_from(&mut self, src: &Style) {
+        macro_rules! copy_all {
+            ($field:ident) => {
+                self.$field = src.$field.clone();
+            };
+        }
+        for_each_style_field!(copy_all);
+    }
+
+    /// Copies the typed field whose normalized name matches `norm` from
+    /// `src` (including `None`, which clears the destination field).
+    /// Used for `revert-layer` rollback to a lower-layer snapshot.
+    pub fn copy_typed_for_norm(&mut self, norm: &str, src: &Style) {
+        macro_rules! copy_if {
+            ($field:ident) => {
+                if norm == stringify!($field).replace('_', "") {
+                    self.$field = src.$field.clone();
+                }
+            };
+        }
+        for_each_style_field!(copy_if);
     }
 
     /// Overwrites every field in `self` where `other.<field>` is `Some`.
@@ -928,22 +1034,68 @@ impl Style {
         if !other_typed.is_empty() {
             self.raw_css_decls
                 .retain(|k, _| !other_typed.contains(&crate::style_string::norm_key(k)));
+            // Same arbitration for CSS-wide keywords: a concrete value
+            // from `other` supersedes a keyword held by `self`.
+            self.css_keywords
+                .retain(|k, _| !other_typed.contains(&crate::style_string::norm_key(k)));
+        }
+        // CSS-wide keywords from `other` supersede concrete values in
+        // `self`. `all: <kw>` clears every typed field `other` does not
+        // itself set (a typed field after `all` in the same block wins,
+        // and the computed pass skips `all` for typed-present fields).
+        let other_all = other
+            .css_keywords
+            .iter()
+            .find(|(k, _)| crate::style_string::norm_key(k) == "all")
+            .map(|(_, v)| *v);
+        if let Some(all_kw) = other_all {
+            macro_rules! clear_untyped_from_other {
+                ($field:ident) => {
+                    if other.$field.is_none() {
+                        self.$field = None;
+                    }
+                };
+            }
+            for_each_style_field!(clear_untyped_from_other);
+            self.raw_css_decls.clear();
+            self.css_keywords.clear();
+            self.css_keywords.insert("all".to_string(), all_kw);
+        } else {
+            for (k, v) in &other.css_keywords {
+                let nk = crate::style_string::norm_key(k);
+                self.clear_typed_for_norm(&nk);
+                self.raw_css_decls
+                    .retain(|ek, _| crate::style_string::norm_key(ek) != nk);
+                self.css_keywords.retain(|ek, _| crate::style_string::norm_key(ek) != nk);
+                self.css_keywords.insert(nk, *v);
+            }
         }
         for (k, v) in &other.raw_css_decls {
             let nk = crate::style_string::norm_key(k);
             self.raw_css_decls.retain(|ek, _| crate::style_string::norm_key(ek) != nk);
+            self.css_keywords.retain(|ek, _| crate::style_string::norm_key(ek) != nk);
             self.raw_css_decls.insert(k.clone(), v.clone());
         }
     }
 
     /// Fills only `None` fields in `self` from `other` (existing values win).
     pub fn fill_missing(&mut self, other: &Style) {
+        // An explicit CSS-wide keyword (or `all`, except for `direction`)
+        // in `self` blocks fill-missing for that property: the keyword is
+        // the higher-priority explicit value and resolves later.
+        let self_all = self
+            .css_keywords
+            .keys()
+            .any(|k| crate::style_string::norm_key(k) == "all");
         macro_rules! fill_field {
-            ($field:ident) => {
-                if self.$field.is_none() && other.$field.is_some() {
+            ($field:ident) => {{
+                let nk = stringify!($field).replace('_', "");
+                let blocked = self.css_keywords.contains_key(&nk)
+                    || (self_all && nk != "direction");
+                if !blocked && self.$field.is_none() && other.$field.is_some() {
                     self.$field = other.$field.clone();
                 }
-            };
+            }};
         }
         for_each_style_field!(fill_field);
         for (k, v) in &other.custom_properties {
@@ -957,10 +1109,52 @@ impl Style {
             if self_typed.contains(&nk) {
                 continue;
             }
+            if self.css_keywords.contains_key(&nk) || (self_all && nk != "direction") {
+                continue;
+            }
             if self.raw_css_decls.keys().any(|ek| crate::style_string::norm_key(ek) == nk) {
                 continue;
             }
             self.raw_css_decls.insert(k.clone(), v.clone());
+        }
+        // Fill CSS-wide keywords only where `self` has no explicit value
+        // (typed, raw, or keyword) for the property.
+        let other_all = other
+            .css_keywords
+            .iter()
+            .find(|(k, _)| crate::style_string::norm_key(k) == "all")
+            .map(|(_, v)| *v);
+        if let Some(all_kw) = other_all {
+            macro_rules! fill_all_keyword {
+                ($field:ident) => {{
+                    let nk = stringify!($field).replace('_', "");
+                    if nk != "direction"
+                        && self.$field.is_none()
+                        && !self.css_keywords.contains_key(&nk)
+                        && !self
+                            .raw_css_decls
+                            .keys()
+                            .any(|ek| crate::style_string::norm_key(ek) == nk)
+                    {
+                        self.css_keywords.insert(nk, all_kw);
+                    }
+                }};
+            }
+            for_each_style_field!(fill_all_keyword);
+        } else {
+            for (k, v) in &other.css_keywords {
+                let nk = crate::style_string::norm_key(k);
+                if self_typed.contains(&nk) || self.css_keywords.contains_key(&nk) {
+                    continue;
+                }
+                if self_all && nk != "direction" {
+                    continue;
+                }
+                if self.raw_css_decls.keys().any(|ek| crate::style_string::norm_key(ek) == nk) {
+                    continue;
+                }
+                self.css_keywords.insert(nk, *v);
+            }
         }
     }
 
