@@ -38,7 +38,7 @@ Never allow coding agents to hand-transcribe WPT test cases into Rust. Parity wi
 | **Phase 3** | [`phase-3.md`](./phase-3.md) | Native Rust animation interpolation harness (`wpt_interpolation`), two-tier `wpt_interpolation_xfail.json` ratchet, and 5 canary `#[should_panic]` tests | `crates/j2v-animation/Cargo.toml`, `crates/j2v-animation/tests/wpt_interpolation.rs` | [x] |
 | **Phase 4** | [`phase-4.md`](./phase-4.md) | Run sparse WPT import (all 416 properties), optional Chromium oracle, honest Tier-1 `entries` + Tier-2 `unimplemented_properties` baseline triage, and `COVERAGE_REPORT.md` | `crates/j2v-css/tests/wpt_vectors/`, `crates/j2v-animation/tests/wpt_vectors/`, `docs/plans/wpt-property-port/COVERAGE_REPORT.md` | [x] |
 | **Phase 5** | [`phase-5.md`](./phase-5.md) | Targeted high-ROI CSS bug-fix wave across `j2v-types`, `j2v-css`, and `j2v-animation`, ratcheting Tier-1 `entries` strictly downward (vectors read-only) | `crates/j2v-types/`, `crates/j2v-css/`, `crates/j2v-animation/`, `wpt_xfail.json` | [x] |
-| **Phase 6** | [`phase-6.md`](./phase-6.md) | Final two-tier coverage report refresh (Implemented Conformance + Roadmap Readiness), `css-checklist.md` / docs sync, `scripts/check-docs.py`, full workspace tests & `scripts/selfcheck.sh` | `docs/plans/`, `scripts/` | [ ] |
+| **Phase 6** | [`phase-6.md`](./phase-6.md) | Final two-tier coverage report refresh (Implemented Conformance + Roadmap Readiness), `css-checklist.md` / docs sync, `scripts/check-docs.py`, full workspace tests & `scripts/selfcheck.sh` | `docs/plans/`, `scripts/` | [x] |
 
 ---
 

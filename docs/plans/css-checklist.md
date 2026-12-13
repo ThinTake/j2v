@@ -122,7 +122,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `padding-inline` | ✅ | logical property — resolved to `padding-left`/`padding-right` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `padding-inline-start` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `padding-inline-end` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
-| ☐ | `gap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
+| ☐ | `gap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); declaration strings accept the 2-value `<row-gap> <column-gap>` form |
 | ☐ | `row-gap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `column-gap` | ✅ | flex/grid gap (multi-column layout itself ❌, see §7) |
 | ☐ | `inset` | ✅ | shorthand — expanded to `top`/`right`/`bottom`/`left` at parse time (`crates/j2v-types/src/style_string.rs`) |
@@ -206,7 +206,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `display` | ⚠️ | values subset: `flex` (default), `grid`, `block`, `flow-root`, `contents`, `inline`, `inline-block`, `none`; no `table`/`list-item`/`run-in` values |
+| ☐ | `display` | ⚠️ | values subset: `flex` (default), `inline-flex`, `grid`, `inline-grid`, `block`, `flow-root`, `contents`, `inline`, `inline-block`, `list-item`, `table`/`inline-table`/`table-row`/`table-cell`/`table-caption` family, `run-in`, `ruby` family, `none` (table/ruby layout semantics remain partial) |
 | ☐ | `visibility` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `overflow` | ⚠️ | `visible`/`hidden`/`clip`/`scroll`/`auto` accepted; no scrollbars — `scroll`/`auto` clip like `hidden` |
 | ☐ | `overflow-x` | ⚠️ | same as `overflow` |
@@ -298,9 +298,9 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `text-emphasis-style` | ❌ | not exposed |
 | ☐ | `text-underline-offset` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
 | ☐ | `text-underline-position` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `text-wrap` | ⚠️ | modes `wrap`/`nowrap`/`balance`/`pretty` (✅); sub-properties `text-wrap-mode`/`-style` are separate ❌ rows |
+| ☐ | `text-wrap` | ⚠️ | modes `wrap`/`nowrap`/`balance`/`pretty`/`stable` (✅); sub-properties `text-wrap-mode`/`-style` are separate ❌ rows |
 | ☐ | `text-wrap-mode` | ❌ | use `text-wrap` (⚠️) or `white-space` |
-| ☐ | `text-wrap-style` | ❌ | use `text-wrap: balance|pretty` |
+| ☐ | `text-wrap-style` | ❌ | use `text-wrap: balance|pretty|stable` |
 | ☐ | `text-autospace` | ❌ | not exposed |
 | ☐ | `text-box` | ❌ | not exposed |
 | ☐ | `text-box-edge` | ❌ | not exposed |
@@ -319,7 +319,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `hyphenate-limit-chars` | ❌ | no hyphenation exposed |
 | ☐ | `hyphenate-limit-lines` | ❌ | no hyphenation exposed |
 | ☐ | `hanging-punctuation` | ❌ | not exposed |
-| ☐ | `vertical-align` | ⚠️ | table-cell alignment + inline keywords subset; full inline formatting is partial (see css-styles §11) |
+| ☐ | `vertical-align` | ⚠️ | table-cell alignment + inline keywords subset incl. `central`/`mathematical`; full inline formatting is partial (see css-styles §11) |
 | ☐ | `baseline-shift` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `quotes` | ❌ | not exposed (`content` quote functions unsupported) |
 | ☐ | `tab-size` | ❌ | not exposed on `Style` (terminal nodes handle tabs internally) |

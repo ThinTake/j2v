@@ -287,7 +287,7 @@ Controls width, height, aspect ratio, and sizing calculation models.
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `width` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"` | `"auto"` | Box width constraint. Under the default `content-box` model this is the *content* width — padding and borders add on top (a `width: "500px"` box with `padding: "20px"` and a `2px` border paints `544px` wide). |
+| `width` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"`; declaration strings also accept `"min-content"`, `"max-content"`, `"fit-content(...)"`, `"stretch"` (kept raw; layout reads them as `auto`) | `"auto"` | Box width constraint. Under the default `content-box` model this is the *content* width — padding and borders add on top (a `width: "500px"` box with `padding: "20px"` and a `2px` border paints `544px` wide). |
 | `height` | Length / Auto | `px`, `%`, `em`, `rem`, `vh`, `"auto"` | `"auto"` | Box height constraint (same content-box rule as `width`). |
 | `minWidth` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"` | `"auto"` | Minimum box width boundary. |
 | `minHeight` | Length / Auto | `px`, `%`, `em`, `rem`, `vh`, `"auto"` | `"auto"` | Minimum box height boundary. |
@@ -329,7 +329,7 @@ Controls inner padding, outer margins, and layout gaps.
 | `marginRight` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `0` | Right outer margin. |
 | `marginBottom`| Length / Auto | Pixels, percentage, relative units, `"auto"` | `0` | Bottom outer margin. |
 | `marginLeft` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `0` | Left outer margin. |
-| `gap` | Length / % | Pixels, percentage, relative units | `0` | Shorthand gap between flex items or grid tracks. |
+| `gap` | Length / % | Pixels, percentage, relative units; declaration strings also accept the 2-value form `"10px 20%"` (`<row-gap> <column-gap>`, `normal` per axis) | `0` | Shorthand gap between flex items or grid tracks. |
 | `rowGap` | Length / % | Pixels, percentage, relative units | `0` | Vertical spacing between rows. |
 | `columnGap` | Length / % | Pixels, percentage, relative units | `0` | Horizontal spacing between columns. |
 | `gridGap` | Length / % | Pixels, percentage, relative units | `0` | Alias for `gap`. |
@@ -344,13 +344,13 @@ Declarative container layout powered by Taffy.
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `display` | Enum | `"flex"`, `"grid"`, `"block"`, `"flow-root"`, `"contents"`, `"inline"`, `"inline-block"`, `"none"` | `"flex"` | Formatting context. Containers default to flex (an omitted `display` keeps the historical vertical-flex behaviour). `"block"`/`"flow-root"` use real block layout (auto width fill, vertical margin collapsing, `margin: 0 auto` centering) when no flex properties are set; with flex properties they stay flex for backwards compatibility. `"contents"` generates no box — children participate directly in the parent's formatting context. `"inline"`/`"inline-block"` flow inline inside a text container (sharing one line box with surrounding inline siblings and wrapping together). `"none"` removes from layout. |
+| `display` | Enum | `"flex"`, `"inline-flex"`, `"grid"`, `"inline-grid"`, `"block"`, `"flow-root"`, `"contents"`, `"inline"`, `"inline-block"`, `"list-item"`, `"table"`, `"inline-table"`, `"table-row-group"`, `"table-header-group"`, `"table-footer-group"`, `"table-row"`, `"table-column-group"`, `"table-column"`, `"table-cell"`, `"table-caption"`, `"run-in"`, `"ruby"`, `"ruby-base"`, `"ruby-text"`, `"none"` | `"flex"` | Formatting context. Containers default to flex (an omitted `display` keeps the historical vertical-flex behaviour). `"block"`/`"flow-root"` use real block layout (auto width fill, vertical margin collapsing, `margin: 0 auto` centering) when no flex properties are set; with flex properties they stay flex for backwards compatibility. `"contents"` generates no box — children participate directly in the parent's formatting context. `"inline"`/`"inline-block"` flow inline inside a text container (sharing one line box with surrounding inline siblings and wrapping together). `"none"` removes from layout. |
 | `flexDirection` | Enum | `"row"`, `"column"`, `"rowReverse"`, `"columnReverse"` | `"row"` | Direction of the main axis. |
 | `flexWrap` | Enum | `"nowrap"`, `"wrap"`, `"wrapReverse"` | `"nowrap"` | Multi-line wrapping behavior. |
 | `justifyContent`| Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"spaceBetween"`, `"spaceAround"`, `"spaceEvenly"` | `"flexStart"` | Main-axis alignment of children. |
 | `alignItems` | Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"baseline"`, `"stretch"` | `"stretch"` | Cross-axis alignment for all items in the container. |
 | `alignSelf` | Enum | `"auto"`, `"flexStart"`, `"center"`, `"flexEnd"`, `"baseline"`, `"stretch"` | `"auto"` | Overrides container `alignItems` for an individual child. |
-| `alignContent` | Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"spaceBetween"`, `"spaceAround"`, `"stretch"` | `"stretch"` | Cross-axis alignment of multi-line tracks. |
+| `alignContent` | Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"spaceBetween"`, `"spaceAround"`, `"spaceEvenly"`, `"stretch"` | `"stretch"` | Cross-axis alignment of multi-line tracks. |
 | `flexGrow` | Float | Floating-point number $\ge 0.0$ | `0.0` | Factor distributing excess main-axis space. |
 | `flexShrink` | Float | Floating-point number $\ge 0.0$ | `1.0` | Factor shrinking items when space is insufficient. |
 | `flexBasis` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `"auto"` | Initial main size before growing or shrinking. |
@@ -463,7 +463,7 @@ Text shaping is executed via **HarfBuzz** and **Skia SkParagraph**, supporting m
 | `direction` | Enum | `"ltr"`, `"rtl"` | Inherited / `"ltr"` | Primary script direction (Left-to-Right or Right-to-Left). |
 | `textTransform`| Enum | `"none"`, `"uppercase"`, `"lowercase"`, `"capitalize"` | `"none"` | Dynamic glyph casing transform. |
 | `whiteSpace` | Enum | `"normal"`, `"nowrap"`, `"pre"`, `"pre-wrap"`, `"pre-line"` | `"normal"` | Whitespace collapsing and line wrapping behavior. |
-| `textWrap` | Enum | `"wrap"`, `"nowrap"`, `"balance"`, `"pretty"` | `"wrap"` | Wrapping strategy (`"balance"` equalizes line lengths). |
+| `textWrap` | Enum | `"wrap"`, `"nowrap"`, `"balance"`, `"pretty"`, `"stable"` | `"wrap"` | Wrapping strategy (`"balance"` equalizes line lengths; `"stable"` avoids line-break shifts as content changes). |
 | `textOverflow` | Enum | `"clip"`, `"ellipsis"` | `"clip"` | Truncation visual indicator when text overflows box bounds. |
 | `lineClamp` | Integer | Positive integer (`1`, `2`, `3`) | None | Maximum visible lines before truncating with an ellipsis. |
 | `maxLines` | Integer | Positive integer (`1`, `2`, `3`) | None | Alias for `lineClamp`. |
@@ -523,7 +523,7 @@ Visual surfaces, solid colors, CSS gradients, procedural textures, and corner ra
 | `borderBottomLeftRadius` | Length / % | Pixels, percentage | `0` | Curvature radius for bottom-left corner. |
 | `borderBottomRightRadius`| Length / % | Pixels, percentage | `0` | Curvature radius for bottom-right corner. |
 | `boxShadow` | String | `"0 8px 32px rgba(0,0,0,0.4)"`, inset shadows (`"inset 0 1px 0 rgba(255,255,255,0.2)"`) | None | Drop shadows with x/y offset, blur, spread, and color. |
-| `opacity` | Float | `0.0` (transparent) to `1.0` (opaque) | `1.0` | Node and subtree composite alpha transparency. |
+| `opacity` | Float | `0.0` (transparent) to `1.0` (opaque); declaration strings also accept a percentage (`"50%"` → `0.5`) | `1.0` | Node and subtree composite alpha transparency. Out-of-range values clamp to `[0, 1]` at computed-value time. |
 | `overflow` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | `"visible"` | Shorthand clipping child content outside box bounds. |
 | `overflowX` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | `"visible"` | Horizontal clipping behavior. |
 | `overflowY` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | `"visible"` | Vertical clipping behavior. |
@@ -712,7 +712,7 @@ Properties configuring table structure elements (`table`, `thead`, `tbody`, `tr`
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `verticalAlign` | Enum | `"baseline"`, `"top"`, `"middle"`, `"bottom"`, `"sub"`, `"super"`, `"text-top"`, `"text-bottom"` | `"baseline"` | Vertical alignment of cell content inside `td` / `th`. |
+| `verticalAlign` | Enum | `"baseline"`, `"top"`, `"middle"`, `"bottom"`, `"sub"`, `"super"`, `"text-top"`, `"text-bottom"`, `"central"`, `"mathematical"` | `"baseline"` | Vertical alignment of cell content inside `td` / `th`. |
 | `borderCollapse`| Enum | `"collapse"`, `"separate"` | `"separate"` | Whether adjacent table cell borders merge or remain distinct. |
 | `borderSpacing` | Length | Pixels (`8`, `"8px"`), relative units | `0` | Gap spacing between cells when `borderCollapse: "separate"`. |
 | `tableLayout` | Enum | `"auto"`, `"fixed"` | `"auto"` | Algorithm calculating column widths and table geometry. |
