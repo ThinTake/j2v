@@ -1154,6 +1154,8 @@ pub enum TextAlign {
     Center,
     Right,
     Justify,
+    Start,
+    End,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

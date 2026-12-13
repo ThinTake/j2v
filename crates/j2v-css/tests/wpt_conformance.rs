@@ -866,7 +866,6 @@ fn pseudo_first_child_isolation() {
 
 // WPT: css/css-logical/margin-inline.html
 #[test]
-#[ignore = "Phase 6C"]
 fn logical_margin_and_padding_inline_under_rtl() {
     let out = run(
         ".a { direction: rtl; margin-inline-start: 10px; padding-inline-start: 20px; }",
@@ -882,7 +881,6 @@ fn logical_margin_and_padding_inline_under_rtl() {
 
 // WPT: css/css-logical/text-align-start.html
 #[test]
-#[ignore = "Phase 6C"]
 fn logical_text_align_start() {
     let out = run(
         ".a { direction: rtl; text-align: start; }",

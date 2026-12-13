@@ -1,10 +1,10 @@
 # CSS Styles Reference
 
-> **Agent summary:** 165+ properties, camelCase in style objects (`fontSize`), kebab-case allowed in stylesheet strings. Shared classes via top-level `styles[]` + `attrs.class`. Layout = flexbox/grid + box model. Native CSS `@keyframes` and 12 built-in animation utility classes. Agents: prefer `j2v styles search "<prop>"` / `search_styles` over reading this whole file; `j2v docs show agent/css-styles` for the cheatsheet.
+> **Agent summary:** 220 properties, camelCase in style objects (`fontSize`), kebab-case allowed in stylesheet strings. Shared classes via top-level `styles[]` + `attrs.class`. Layout = flexbox/grid + box model. Native CSS `@keyframes` and 12 built-in animation utility classes. Agents: prefer `j2v styles search "<prop>"` / `search_styles` over reading this whole file; `j2v docs show agent/css-styles` for the cheatsheet.
 
 The J2V rendering engine features a native, high-throughput CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout calculation) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, visual filters, and CSS keyframe animation evaluation).
 
-Styles are declared on any node via `"style"` as either a JSON object or a standard CSS declaration string. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time, including inside declaration strings). The engine supports **165+ CSS properties**, including full CSS animation lifecycle properties and `@keyframes`.
+Styles are declared on any node via `"style"` as either a JSON object or a standard CSS declaration string. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time, including inside declaration strings). The engine supports **220 CSS properties**, including full CSS animation lifecycle properties and `@keyframes`.
 
 ---
 
@@ -34,6 +34,7 @@ Length and angle values (in style objects, declaration strings, stylesheets, and
 
 ```json
 { "style": { "width": "calc(50vw - 32px)", "fontSize": "clamp(20px, 3vw, 48px)", "padding": "calc(2rem + 8px)" } }
+{ "style": { "width": "calc(100% - 48px)", "left": "calc(50% - 200px)", "height": "clamp(200px, 50% - 20px, 400px)" } }
 ```
 
 - **`calc(<expr>)`** — arithmetic with `+`, `-`, `*`, `/`, parentheses, and nested `calc()`/`min()`/`max()`/`clamp()` calls. `*`/`/` bind tighter than `+`/`-`. Supported units inside expressions: `px`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, `%`, and the angle units `deg`/`rad`/`turn` (also `grad`), plus unitless numbers.
@@ -42,8 +43,8 @@ Length and angle values (in style objects, declaration strings, stylesheets, and
 
 Type rules (enforced at evaluation; a mismatched expression is left unresolved rather than guessed):
 
-- Length units are converted to pixels first, so `calc(50vw - 2rem + 1em)` mixes freely. Percentages stay percentages: `calc(50% - 10px)` is **invalid** (a percentage cannot be added to a length; use pixels/viewport units, or nest the math in a context that resolves `%` separately). Angles (`deg`/`rad`/`turn`/`grad`) form their own class and cannot mix with lengths or numbers, except that a bare `0` may combine with a length.
-- `+` and `-` require both operands to be the same class (lengths, percentages, angles, or numbers). `*` requires at least one side to be a unitless number. `/` requires the divisor to be a unitless, **non-zero** number — division by zero (including `calc(10px / (5 - 5))`) leaves the expression unresolved and never panics. `min()`/`max()`/`clamp()` arguments must all share one class.
+- Length units are converted to pixels first, so `calc(50vw - 2rem + 1em)` mixes freely. **Mixed-unit layout lengths are supported**: on layout length properties (`width`, `height`, `min/max*`, `flexBasis`, `top/right/bottom/left`, `margin*`, `padding*`, `gap*`, border widths), `%` may combine with `px`/`em`/`rem`/`vw`/`vh` — e.g. `width: calc(100% - 48px)`, `left: calc(50% - 200px)`, `clamp(200px, 50% - 20px, 400px)`. The expression is kept as a percentage-plus-pixels affine value and resolved by Taffy (`CalcArena`/`CalcHandle`) against the containing block at layout time; inside a `1000px` container, `calc(100% - 48px)` is exactly `952px`. Angles (`deg`/`rad`/`turn`/`grad`) form their own class and cannot mix with lengths or numbers, except that a bare `0` may combine with a length.
+- `+` and `-` require both operands to be the same class (lengths, percentages, angles, or numbers), with the mixed-unit layout-length exception above. `*` requires at least one side to be a unitless number. `/` requires the divisor to be a unitless, **non-zero** number — division by zero (including `calc(10px / (5 - 5))`) leaves the expression unresolved and never panics. `min()`/`max()`/`clamp()` arguments must all share one class (with the same mixed-unit layout exception).
 
 `grid` track `minmax(...)` and viewport units named `vmin(`/`vmax(` are never mistaken for the `min(`/`max(` functions.
 
@@ -121,7 +122,7 @@ Specificity is `(id, class/attribute/pseudo-class, tag)` then source order. `:wh
 Unsupported and never matched statically (each emits a validator diagnostic and that selector is skipped; sibling selectors in the same comma group still apply):
 
 - Interactive/dynamic pseudo-classes: `:hover`, `:focus`, `:active`, `:visited`, `:focus-visible`, checked/disabled states, etc. (J2V has no pointer/focus state at render time).
-- Pseudo-elements: `::before`, `::after`, `::first-line`, `::selection`, etc. (virtual generated boxes are planned in a later phase; today they never match).
+- Pseudo-elements other than `::before`/`::after`: `::first-line`, `::first-letter`, `::marker`, `::selection`, etc. never match. `::before` and `::after` are supported as generated content — see [Generated Content](#generated-content-before--after).
 
 At-rules in stylesheets (all evaluated once at load time against `meta`):
 
@@ -147,6 +148,48 @@ Declare design tokens once and reference them anywhere a value is expected; reso
 - **Fallbacks:** `var(--token, fallback)` uses the fallback when `--token` is undefined or cyclic; fallbacks may nest (`var(--a, var(--b, #000))`) and may contain commas inside functions (`var(--shadow, 0 2px 8px rgba(0,0,0,0.5))`). A `var()` with no usable value drops that declaration.
 - **Where `var()` works:** inline style objects, inline declaration strings, global stylesheets, free-form strings (`boxShadow`, `transform`, `border`, gradients…), and inside `@keyframes` (resolved against each animated node's inherited custom properties, so one keyframe rule can theme per node — `:root` tokens are the common case).
 - Custom properties are consumed by the computed-style pass and never serialized into the typed `Style`. `${var}` template substitution is a separate, earlier mechanism — don't confuse the two.
+
+### Generated Content (`::before` / `::after`)
+
+Stylesheet rules may target `::before` and `::after` (single-colon `:before`/`:after` also work). At load time each matching pseudo-element with a usable `content` declaration is synthesized once as a virtual child node — `::before` at index `0`, `::after` at the end — and carries the pseudo rule's styles. The originating element never receives the pseudo rule's own styles.
+
+```css
+.badge::before { content: "★ "; color: #f97316; }
+.card::after { content: ""; position: absolute; width: 4px; height: 100%; background-color: #2563eb; }
+.tag::before { content: attr(data-prefix); }
+```
+
+- **`content` forms:** quoted strings (`"★ "`, `""` for a decorative box, `'—'`), `attr(name)` resolved from the originating node's `attrs`, and space-separated concatenations of strings and `attr(...)` (e.g. `"[" attr(data-index) "] "`). `content: none` / `content: normal` (or no `content`) synthesizes nothing.
+- **Virtual node shape:** a `span` for non-empty text, a `div` for empty `content: ""` (sized by its own `width`/`height`); tagged `_pseudo: "before"|"after"` in `attrs`. Re-running the stylesheet cascade never duplicates it.
+- **Selector isolation:** matching happens against the original tree, so synthesized nodes never affect `:first-child` / `:nth-child` / `:empty` results for real elements.
+- **Replaced elements:** `::before`/`::after` are not synthesized on void/replaced tags (`img`, `image`, `video`, `svg`, `chart`, `lottie`, `3d`, `particles`, `narrator`, `presenter`, …).
+- Generated nodes inherit like any child (parent `color`, `fontSize`, `--*` tokens) and may themselves use `var()`/`calc()`.
+
+### CSS Logical Properties & RTL
+
+Direction-aware logical properties resolve against the node's inherited `direction` (`"ltr"` default, `"rtl"` flips inline start/end). Direction-independent ones expand at parse time; direction-dependent ones (`*Inline*`, logical border radii, `textAlign: "start"|"end"`) are resolved in the computed-style pass — no duplicate logical fields exist on `Style`, and `var()`/mixed-unit `calc()` work inside them.
+
+| Logical property (kebab / camelCase object) | LTR maps to | RTL maps to |
+| :--- | :--- | :--- |
+| `inline-size` / `inlineSize`, `min-`/`max-inline-size` | `width`, `min/max-width` | same |
+| `block-size` / `blockSize`, `min-`/`max-block-size` | `height`, `min/max-height` | same |
+| `inset` (1–4 values), `inset-block[-start|-end]` | `top/right/bottom/left`, `top/bottom` | same |
+| `inset-inline[-start|-end]` | `left`/`right` | `right`/`left` |
+| `margin-block`, `padding-block` (+`-start`/`-end`) | `margin-top/bottom`, `padding-top/bottom` | same |
+| `margin-inline`, `padding-inline` (+`-start`/`-end`) | `margin-left/right`, `padding-left/right` | swapped |
+| `border-block*`, `border-inline*` (+`-width`/`-style`/`-color`) | `border-top/bottom*`, `border-left/right*` | inline swapped |
+| `border-start-start-radius` etc. (`borderStartStartRadius`, `borderStartEndRadius`, `borderEndStartRadius`, `borderEndEndRadius`) | `border-top-left-radius`, `border-top-right-radius`, `border-bottom-left-radius`, `border-bottom-right-radius` | inline swapped |
+| `text-align: start` / `end` (`textAlign: "start"`) | `left` / `right` | `right` / `left` |
+
+```css
+/* stylesheet form */
+.rtl-box { direction: rtl; }
+.rtl-box .label { padding-inline-start: 24px; border-inline-start: 4px solid #2563eb; text-align: start; }
+```
+
+```json
+{ "style": { "direction": "rtl", "marginInlineStart": "10px", "paddingInline": "8px 16px", "inlineSize": "calc(100% - var(--gutter))" } }
+```
 
 ### Advanced Color (CSS Color 4 via linebender/color)
 
@@ -383,7 +426,7 @@ Text shaping is executed via **HarfBuzz** and **Skia SkParagraph**, supporting m
 | `lineHeight` | Length / Multiplier | Pixels (`"48px"`), multiplier (`1.4`), percentage (`"140%"`) | None | Distance between text baselines. Multipliers scale with font size. |
 | `letterSpacing`| Length | Pixels (`"-0.5px"`, `"2px"`), relative units (`"0.05em"`) | `0` | Kerning adjustment between character glyphs. |
 | `wordSpacing` | Length | Pixels (`"4px"`), relative units (`"0.2em"`) | `0` | Additional horizontal spacing between word boundaries. |
-| `textAlign` | Enum | `"left"`, `"center"`, `"right"`, `"justify"` | Inherited / `"left"` | Horizontal text alignment within the layout bounding box. |
+| `textAlign` | Enum | `"left"`, `"center"`, `"right"`, `"justify"`, `"start"`, `"end"` | Inherited / `"left"` | Horizontal text alignment. `"start"`/`"end"` resolve against inherited `direction` (`start` = left in LTR, right in RTL) — see [CSS Logical Properties](#css-logical-properties--rtl). |
 | `direction` | Enum | `"ltr"`, `"rtl"` | Inherited / `"ltr"` | Primary script direction (Left-to-Right or Right-to-Left). |
 | `textTransform`| Enum | `"none"`, `"uppercase"`, `"lowercase"`, `"capitalize"` | `"none"` | Dynamic glyph casing transform. |
 | `whiteSpace` | Enum | `"normal"`, `"nowrap"`, `"pre"`, `"pre-wrap"`, `"pre-line"` | `"normal"` | Whitespace collapsing and line wrapping behavior. |

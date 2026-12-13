@@ -12,6 +12,7 @@ where
         Some(serde_json::Value::Object(map)) => {
             let mut custom_props = std::collections::BTreeMap::new();
             let mut raw_decls = std::collections::BTreeMap::new();
+            let mut logical_decls: Vec<(String, String)> = Vec::new();
             let mut clean_map = serde_json::Map::with_capacity(map.len());
             for (k, v) in map {
                 let key = k.trim().to_string();
@@ -23,11 +24,23 @@ where
                     }
                     continue;
                 }
+                let nk = norm_key(&key);
+                let logical = is_direction_dependent_logical_key(&nk)
+                    || is_direction_independent_logical_key(&nk);
                 if let Some(s) = v.as_str() {
                     if crate::css_math::contains_deferred_css_fn(s) {
                         raw_decls.insert(key, s.trim().to_string());
                         continue;
                     }
+                    if logical {
+                        // No typed `Style` field exists for logical names;
+                        // expand (independent) or defer (dependent) below.
+                        logical_decls.push((key, s.trim().to_string()));
+                        continue;
+                    }
+                } else if logical && (v.is_number() || v.is_boolean()) {
+                    logical_decls.push((key, v.to_string()));
+                    continue;
                 }
                 clean_map.insert(key, v);
             }
@@ -35,6 +48,9 @@ where
                 serde_json::from_value(serde_json::Value::Object(clean_map)).map_err(D::Error::custom)?;
             style.custom_properties.extend(custom_props);
             style.raw_css_decls.extend(raw_decls);
+            for (k, val) in logical_decls {
+                apply_declaration(&mut style, &k, &val);
+            }
             if style.is_empty() {
                 Ok(None)
             } else {
@@ -174,6 +190,263 @@ pub(crate) fn norm_key(name: &str) -> String {
     name.trim().to_lowercase().replace(['-', '_'], "")
 }
 
+/// Splits a CSS value into top-level whitespace-separated tokens, keeping
+/// parenthesized groups (`calc(100% - 48px)`) and quoted strings intact.
+pub(crate) fn split_css_tokens(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut in_s = false;
+    let mut in_d = false;
+    for ch in s.chars() {
+        if ch == '\'' && !in_d {
+            in_s = !in_s;
+            cur.push(ch);
+        } else if ch == '"' && !in_s {
+            in_d = !in_d;
+            cur.push(ch);
+        } else if !in_s && !in_d {
+            if ch == '(' {
+                depth += 1;
+                cur.push(ch);
+            } else if ch == ')' && depth > 0 {
+                depth -= 1;
+                cur.push(ch);
+            } else if ch.is_whitespace() && depth == 0 {
+                if !cur.trim().is_empty() {
+                    out.push(cur.trim().to_string());
+                    cur.clear();
+                }
+            } else {
+                cur.push(ch);
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
+
+/// Direction-dependent logical properties (normalized keys): their physical
+/// side depends on the inherited `direction`, so they are deferred into
+/// `raw_css_decls` at parse time and rewritten in `computed.rs`.
+pub fn is_direction_dependent_logical_key(norm: &str) -> bool {
+    matches!(
+        norm,
+        "insetinline"
+            | "insetinlinestart"
+            | "insetinlineend"
+            | "margininline"
+            | "margininlinestart"
+            | "margininlineend"
+            | "paddinginline"
+            | "paddinginlinestart"
+            | "paddinginlineend"
+            | "borderinline"
+            | "borderinlinestart"
+            | "borderinlineend"
+            | "borderinlinewidth"
+            | "borderinlinestartwidth"
+            | "borderinlineendwidth"
+            | "borderinlinestyle"
+            | "borderinlinestartstyle"
+            | "borderinlineendstyle"
+            | "borderinlinecolor"
+            | "borderinlinestartcolor"
+            | "borderinlineendcolor"
+            | "borderstartstartradius"
+            | "borderstartendradius"
+            | "borderendstartradius"
+            | "borderendendradius"
+    )
+}
+
+/// Direction-independent logical properties (normalized keys): identical in
+/// LTR and RTL, expanded to physical properties at parse time.
+pub fn is_direction_independent_logical_key(norm: &str) -> bool {
+    matches!(
+        norm,
+        "inlinesize"
+            | "mininlinesize"
+            | "maxinlinesize"
+            | "blocksize"
+            | "minblocksize"
+            | "maxblocksize"
+            | "inset"
+            | "insetblock"
+            | "insetblockstart"
+            | "insetblockend"
+            | "marginblock"
+            | "marginblockstart"
+            | "marginblockend"
+            | "paddingblock"
+            | "paddingblockstart"
+            | "paddingblockend"
+            | "borderblock"
+            | "borderblockstart"
+            | "borderblockend"
+            | "borderblockwidth"
+            | "borderblockstartwidth"
+            | "borderblockendwidth"
+            | "borderblockstyle"
+            | "borderblockstartstyle"
+            | "borderblockendstyle"
+            | "borderblockcolor"
+            | "borderblockstartcolor"
+            | "borderblockendcolor"
+    )
+}
+
+/// True for any CSS logical property name (kebab-case, camelCase, or
+/// snake_case). Used by `j2v-css` to avoid warning diagnostics on them.
+pub fn is_logical_property_name(name: &str) -> bool {
+    let key = norm_key(name);
+    is_direction_dependent_logical_key(&key) || is_direction_independent_logical_key(&key)
+}
+
+/// Expands one logical declaration into physical `(property, value)` pairs.
+/// `norm` is the normalized property name; `is_rtl` selects the inline axis
+/// mapping. Returns `None` for non-logical properties or empty values.
+pub fn expand_logical_declaration(
+    norm: &str,
+    value: &str,
+    is_rtl: bool,
+) -> Option<Vec<(String, String)>> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let tokens = split_css_tokens(trimmed);
+    if tokens.is_empty() {
+        return None;
+    }
+    let tok = |i: usize| tokens.get(i).cloned().unwrap_or_default();
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    // `start`/`end` along the inline axis for the given writing direction.
+    let (istart, iend) = if is_rtl {
+        ("right", "left")
+    } else {
+        ("left", "right")
+    };
+    // 1-or-2 value axis shorthand: one value sets both sides.
+    let axis = |tokens: &[String], start: &str, end: &str| -> Vec<(String, String)> {
+        match tokens.len() {
+            0 => Vec::new(),
+            1 => vec![pair(start, &tokens[0]), pair(end, &tokens[0])],
+            _ => vec![pair(start, &tokens[0]), pair(end, &tokens[1])],
+        }
+    };
+    let one = |prop: &str| vec![pair(prop, &tok(0))];
+    let whole = |prop: &str| vec![pair(prop, trimmed)];
+    let out: Vec<(String, String)> = match norm {
+        "inlinesize" => one("width"),
+        "mininlinesize" => one("min-width"),
+        "maxinlinesize" => one("max-width"),
+        "blocksize" => one("height"),
+        "minblocksize" => one("min-height"),
+        "maxblocksize" => one("max-height"),
+        "inset" => {
+            let (t, r, b, l) = match tokens.len() {
+                1 => (tok(0), tok(0), tok(0), tok(0)),
+                2 => (tok(0), tok(1), tok(0), tok(1)),
+                3 => (tok(0), tok(1), tok(2), tok(1)),
+                _ => (tok(0), tok(1), tok(2), tok(3)),
+            };
+            vec![
+                pair("top", &t),
+                pair("right", &r),
+                pair("bottom", &b),
+                pair("left", &l),
+            ]
+        }
+        "insetblock" => axis(&tokens, "top", "bottom"),
+        "insetblockstart" => one("top"),
+        "insetblockend" => one("bottom"),
+        "insetinline" => axis(&tokens, istart, iend),
+        "insetinlinestart" => one(istart),
+        "insetinlineend" => one(iend),
+        "marginblock" => axis(&tokens, "margin-top", "margin-bottom"),
+        "marginblockstart" => one("margin-top"),
+        "marginblockend" => one("margin-bottom"),
+        "margininline" => {
+            let (a, b) = if is_rtl {
+                ("margin-right", "margin-left")
+            } else {
+                ("margin-left", "margin-right")
+            };
+            axis(&tokens, a, b)
+        }
+        "margininlinestart" => one(if is_rtl { "margin-right" } else { "margin-left" }),
+        "margininlineend" => one(if is_rtl { "margin-left" } else { "margin-right" }),
+        "paddingblock" => axis(&tokens, "padding-top", "padding-bottom"),
+        "paddingblockstart" => one("padding-top"),
+        "paddingblockend" => one("padding-bottom"),
+        "paddinginline" => {
+            let (a, b) = if is_rtl {
+                ("padding-right", "padding-left")
+            } else {
+                ("padding-left", "padding-right")
+            };
+            axis(&tokens, a, b)
+        }
+        "paddinginlinestart" => one(if is_rtl { "padding-right" } else { "padding-left" }),
+        "paddinginlineend" => one(if is_rtl { "padding-left" } else { "padding-right" }),
+        "borderblock" => {
+            let mut v = whole("border-top");
+            v.push(pair("border-bottom", trimmed));
+            v
+        }
+        "borderblockstart" => whole("border-top"),
+        "borderblockend" => whole("border-bottom"),
+        "borderinline" => {
+            let mut v = whole(&format!("border-{istart}"));
+            v.push(pair(&format!("border-{iend}"), trimmed));
+            v
+        }
+        "borderinlinestart" => whole(&format!("border-{istart}")),
+        "borderinlineend" => whole(&format!("border-{iend}")),
+        "borderblockwidth" => axis(&tokens, "border-top-width", "border-bottom-width"),
+        "borderblockstartwidth" => one("border-top-width"),
+        "borderblockendwidth" => one("border-bottom-width"),
+        "borderinlinewidth" => axis(
+            &tokens,
+            &format!("border-{istart}-width"),
+            &format!("border-{iend}-width"),
+        ),
+        "borderinlinestartwidth" => one(&format!("border-{istart}-width")),
+        "borderinlineendwidth" => one(&format!("border-{iend}-width")),
+        "borderblockstyle" => axis(&tokens, "border-top-style", "border-bottom-style"),
+        "borderblockstartstyle" => one("border-top-style"),
+        "borderblockendstyle" => one("border-bottom-style"),
+        "borderinlinestyle" => axis(
+            &tokens,
+            &format!("border-{istart}-style"),
+            &format!("border-{iend}-style"),
+        ),
+        "borderinlinestartstyle" => one(&format!("border-{istart}-style")),
+        "borderinlineendstyle" => one(&format!("border-{iend}-style")),
+        "borderblockcolor" => axis(&tokens, "border-top-color", "border-bottom-color"),
+        "borderblockstartcolor" => one("border-top-color"),
+        "borderblockendcolor" => one("border-bottom-color"),
+        "borderinlinecolor" => axis(
+            &tokens,
+            &format!("border-{istart}-color"),
+            &format!("border-{iend}-color"),
+        ),
+        "borderinlinestartcolor" => one(&format!("border-{istart}-color")),
+        "borderinlineendcolor" => one(&format!("border-{iend}-color")),
+        "borderstartstartradius" => one(&format!("border-top-{istart}-radius")),
+        "borderstartendradius" => one(&format!("border-top-{iend}-radius")),
+        "borderendstartradius" => one(&format!("border-bottom-{istart}-radius")),
+        "borderendendradius" => one(&format!("border-bottom-{iend}-radius")),
+        _ => return None,
+    };
+    Some(out)
+}
+
 fn parse_lp(value: &str) -> Option<LengthPercentage> {
     // Take first token for shorthands like "10px 20px" when a single length expected.
     let trimmed = value.trim();
@@ -233,6 +506,24 @@ fn parse_grid_placement(value: &str) -> GridPlacementValue {
 
 fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
     let key = norm_key(name);
+    if is_direction_dependent_logical_key(&key) {
+        // Physical side depends on inherited `direction`; defer to the
+        // computed pass, which rewrites it against the effective direction.
+        // shortcut: a later physical longhand in the same block does not
+        // suppress this raw decl; upgrade if same-block conflicts ever matter.
+        style
+            .raw_css_decls
+            .insert(name.trim().to_string(), value.trim().to_string());
+        return;
+    }
+    if is_direction_independent_logical_key(&key) {
+        if let Some(expanded) = expand_logical_declaration(&key, value, false) {
+            for (prop, token) in expanded {
+                apply_declaration_inner(style, &prop, &token);
+            }
+            return;
+        }
+    }
     match key.as_str() {
         "display" => {
             style.display = serde_json::from_value(serde_json::json!(value)).ok();

@@ -300,6 +300,10 @@ fn skia_align(align: TextAlign) -> skia_safe::textlayout::TextAlign {
         TextAlign::Right => skia_safe::textlayout::TextAlign::Right,
         TextAlign::Justify => skia_safe::textlayout::TextAlign::Justify,
         TextAlign::Left => skia_safe::textlayout::TextAlign::Left,
+        // `start`/`end` are resolved against `direction` in the computed
+        // pass; LTR fallback here if a style bypassed it.
+        TextAlign::Start => skia_safe::textlayout::TextAlign::Left,
+        TextAlign::End => skia_safe::textlayout::TextAlign::Right,
     }
 }
 

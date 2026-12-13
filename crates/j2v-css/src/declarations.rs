@@ -67,7 +67,8 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
             // `Style.content` via `apply_declaration_checked`.
             Property::Custom(custom)
                 if !custom.name.as_ref().starts_with("--")
-                    && !custom.name.as_ref().eq_ignore_ascii_case("content") =>
+                    && !custom.name.as_ref().eq_ignore_ascii_case("content")
+                    && !j2v_types::style_string::is_logical_property_name(custom.name.as_ref()) =>
             {
                 warnings.push(format!(
                     "unknown CSS property '{}' (ignored)",

@@ -354,6 +354,8 @@ fn tighten_whole_rect(
             (cx - w / 2.0, cx + w / 2.0)
         }
         j2v_types::style::TextAlign::Right => (rect.x1 - w, rect.x1),
+        j2v_types::style::TextAlign::Start => (rect.x0, rect.x0 + w),
+        j2v_types::style::TextAlign::End => (rect.x1 - w, rect.x1),
     };
     x0 = x0.max(rect.x0);
     x1 = x1.min(rect.x1);

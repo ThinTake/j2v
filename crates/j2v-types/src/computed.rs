@@ -552,6 +552,22 @@ fn compute_one_node(
     if let Some(style) = node.style.as_mut() {
         // Stage B: remaining deferred decls against own vars, then free-form
         // string fields that were typed-parsed with var()/math inside.
+        // `direction` first (it may itself be deferred via var()): logical
+        // properties and `text-align: start|end` resolve against it.
+        let dir_key = style
+            .raw_css_decls
+            .keys()
+            .find(|k| crate::style_string::norm_key(k) == "direction")
+            .cloned();
+        if let Some(dk) = dir_key {
+            if let Some(raw) = style.raw_css_decls.remove(&dk) {
+                if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
+                    let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                    crate::style_string::apply_declaration(style, "direction", &evaluated);
+                }
+            }
+        }
+        let is_rtl = matches!(style.direction.or(parent.direction), Some(Direction::Rtl));
         if !style.raw_css_decls.is_empty() {
             let raw_decls = std::mem::take(&mut style.raw_css_decls);
             for (prop, raw_val) in &raw_decls {
@@ -560,6 +576,25 @@ fn compute_one_node(
                 }
                 if let Some(sub) = crate::css_math::resolve_css_vars(raw_val, &own_vars) {
                     let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                    // Logical properties deferred at parse time: rewrite to
+                    // physical sides against the effective direction. Tokens
+                    // come from `sub` (post-var) so mixed-unit calc() still
+                    // reaches `apply_mixed_length_declaration` per physical side.
+                    if let Some(expanded) = crate::style_string::expand_logical_declaration(
+                        &crate::style_string::norm_key(prop),
+                        &sub,
+                        is_rtl,
+                    ) {
+                        for (phys, token) in expanded {
+                            let ev = crate::css_math::eval_css_math_in_str(&token, ctx, own_font_size);
+                            let handled = crate::css_math::contains_deferred_css_fn(&ev)
+                                && apply_mixed_length_declaration(style, &phys, &token, ctx, own_font_size);
+                            if !handled {
+                                crate::style_string::apply_declaration(style, &phys, &ev);
+                            }
+                        }
+                        continue;
+                    }
                     // Mixed-unit math (`calc(100% - 48px)`, mixed `clamp(...)`)
                     // survives `eval_css_math_in_str` verbatim; store it as an
                     // affine `Calc` on layout length fields for Taffy to
@@ -571,6 +606,17 @@ fn compute_one_node(
                     }
                 }
             }
+        }
+        // `text-align: start|end` resolves against the effective direction
+        // here so renderers only ever see left/right/center/justify.
+        match style.text_align {
+            Some(TextAlign::Start) => {
+                style.text_align = Some(if is_rtl { TextAlign::Right } else { TextAlign::Left });
+            }
+            Some(TextAlign::End) => {
+                style.text_align = Some(if is_rtl { TextAlign::Left } else { TextAlign::Right });
+            }
+            _ => {}
         }
         for slot in [
             &mut style.background,
@@ -1842,6 +1888,41 @@ mod tests {
         assert_eq!(style.width, Some(LengthPercentageAuto::Points(28.0)));
         assert!(style.custom_properties.is_empty(), "custom props consumed by computed pass");
         assert!(style.raw_css_decls.is_empty(), "raw decls consumed by computed pass");
+    }
+
+    #[test]
+    fn logical_box_properties_resolve_under_ltr() {
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": "margin-inline: 10px 30px; padding-block: 8px 16px; inset: 4px"
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.margin_left, Some(LengthPercentageAuto::Points(10.0)));
+        assert_eq!(style.margin_right, Some(LengthPercentageAuto::Points(30.0)));
+        assert_eq!(style.padding_top, Some(LengthPercentage::Points(8.0)));
+        assert_eq!(style.padding_bottom, Some(LengthPercentage::Points(16.0)));
+        for inset in [style.top, style.right, style.bottom, style.left] {
+            assert_eq!(inset, Some(LengthPercentageAuto::Points(4.0)));
+        }
+    }
+
+    #[test]
+    fn logical_properties_resolve_against_inherited_rtl_direction() {
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": { "direction": "rtl" },
+            "children": [{
+                "tag": "div",
+                "style": "padding-inline-start: 24px; border-inline-start: 4px solid #2563eb; border-start-start-radius: 12px; text-align: start"
+            }]
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(style.padding_right, Some(LengthPercentage::Points(24.0)));
+        assert_eq!(style.border_right_width, Some(LengthPercentage::Points(4.0)));
+        assert_eq!(style.border_top_right_radius, Some(LengthPercentage::Points(12.0)));
+        assert_eq!(style.text_align, Some(TextAlign::Right));
     }
 
     #[test]

@@ -1160,6 +1160,37 @@ mod tests {
     }
 
     #[test]
+    fn test_logical_inline_size_var_mixed_calc_resolves_through_calc_arena() {
+        // `inline-size: calc(100% - var(--gutter))` -> physical `width` Calc
+        // -> Taffy CalcHandle via CalcArena -> 952px at basis 1000.
+        let font_reg = FontRegistry::new();
+        let style = j2v_types::parse_inline_style_str(
+            "--gutter: 48px; inline-size: calc(100% - var(--gutter)); height: 50px",
+        )
+        .expect("inline style parses");
+        let mut node = j2v_types::Node {
+            tag: "div".to_string(),
+            id: Some("child".to_string()),
+            style: Some(style),
+            ..Default::default()
+        };
+        let ctx = j2v_types::computed::StyleContext::new(1000.0, 600.0, 16.0);
+        j2v_types::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+        let child = ResolvedNode {
+            id: Some("child".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let layout = compute_scene_layout(&[&child], 1000.0, 600.0, &font_reg);
+        let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
+        assert_eq!(bounds.width(), 952.0);
+    }
+
+    #[test]
     fn test_calc_clamp_widths_at_three_container_sizes() {
         let font_reg = FontRegistry::new();
         for (basis, expected) in [(300.0f32, 200.0f32), (600.0, 280.0), (1000.0, 400.0)] {

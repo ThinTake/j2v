@@ -413,7 +413,7 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 167);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 220);
 
     // Assert that the remaining non-visual properties are excluded from KNOWN_CSS_PROPERTIES
     let phantoms = ["pointerEvents", "userSelect"];
@@ -466,6 +466,12 @@ fn test_known_css_properties_invariants() {
     assert!(KNOWN_CSS_PROPERTIES.contains(&"gridTemplateAreas"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"gridArea"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"content"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"marginInlineStart"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"paddingBlock"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"insetInlineStart"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"inlineSize"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"borderStartStartRadius"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"borderInlineStartWidth"));
 
     // Assert that Style struct deserializes all 156 known properties without error
     let mut map = serde_json::Map::new();
