@@ -174,16 +174,16 @@ pub fn convert_style_with_calc(
 
     // 3. Dimensions
     tf_style.size = tf::Size {
-        width: convert_dimension(style.width, calc_arena),
-        height: convert_dimension(style.height, calc_arena),
+        width: convert_dimension(style.width.clone(), calc_arena),
+        height: convert_dimension(style.height.clone(), calc_arena),
     };
     tf_style.min_size = tf::Size {
-        width: convert_dimension_auto(style.min_width, calc_arena),
-        height: convert_dimension_auto(style.min_height, calc_arena),
+        width: convert_dimension_auto(style.min_width.clone(), calc_arena),
+        height: convert_dimension_auto(style.min_height.clone(), calc_arena),
     };
     tf_style.max_size = tf::Size {
-        width: convert_dimension_auto(style.max_width, calc_arena),
-        height: convert_dimension_auto(style.max_height, calc_arena),
+        width: convert_dimension_auto(style.max_width.clone(), calc_arena),
+        height: convert_dimension_auto(style.max_height.clone(), calc_arena),
     };
 
     // 3b. Flex column percentage height resolution:
@@ -234,25 +234,25 @@ pub fn convert_style_with_calc(
         tf_style.flex_shrink = shrink;
     }
     if style.flex_basis.is_some() {
-        tf_style.flex_basis = convert_dimension(style.flex_basis, calc_arena);
+        tf_style.flex_basis = convert_dimension(style.flex_basis.clone(), calc_arena);
     }
 
     // 5. Gap
-    let gap_val = convert_length(style.gap.or(style.grid_gap), calc_arena);
-    let col_gap = style.column_gap.or(style.grid_column_gap);
-    let row_gap = style.row_gap.or(style.grid_row_gap);
+    let gap_val = convert_length(style.gap.clone().or(style.grid_gap.clone()), calc_arena);
+    let col_gap = style.column_gap.clone().or(style.grid_column_gap.clone());
+    let row_gap = style.row_gap.clone().or(style.grid_row_gap.clone());
     tf_style.gap = tf::Size {
         width: col_gap.map(|cg| convert_length(Some(cg), calc_arena)).unwrap_or(gap_val),
         height: row_gap.map(|rg| convert_length(Some(rg), calc_arena)).unwrap_or(gap_val),
     };
 
     // 6. Padding
-    let p_all = style.padding.unwrap_or_default();
+    let p_all = style.padding.clone().unwrap_or_default();
     tf_style.padding = tf::Rect {
-        top: convert_length(style.padding_top.or(Some(p_all.top)), calc_arena),
-        right: convert_length(style.padding_right.or(Some(p_all.right)), calc_arena),
-        bottom: convert_length(style.padding_bottom.or(Some(p_all.bottom)), calc_arena),
-        left: convert_length(style.padding_left.or(Some(p_all.left)), calc_arena),
+        top: convert_length(style.padding_top.clone().or(Some(p_all.top.clone())), calc_arena),
+        right: convert_length(style.padding_right.clone().or(Some(p_all.right.clone())), calc_arena),
+        bottom: convert_length(style.padding_bottom.clone().or(Some(p_all.bottom.clone())), calc_arena),
+        left: convert_length(style.padding_left.clone().or(Some(p_all.left.clone())), calc_arena),
     };
 
     // 6b. Border widths. Borders paint *inside* the Taffy box, so they must
@@ -324,25 +324,25 @@ pub fn convert_style_with_calc(
         )
     };
     tf_style.border = tf::Rect {
-        top: resolve_border(style.border_top_width, style.border_top.as_deref()),
+        top: resolve_border(style.border_top_width.clone(), style.border_top.as_deref()),
         right: resolve_border(
-            style.border_right_width,
+            style.border_right_width.clone(),
             style.border_right.as_deref(),
         ),
         bottom: resolve_border(
-            style.border_bottom_width,
+            style.border_bottom_width.clone(),
             style.border_bottom.as_deref(),
         ),
-        left: resolve_border(style.border_left_width, style.border_left.as_deref()),
+        left: resolve_border(style.border_left_width.clone(), style.border_left.as_deref()),
     };
 
     // 7. Margin
-    let m_all = convert_margin(style.margin, calc_arena);
+    let m_all = convert_margin(style.margin.clone(), calc_arena);
     tf_style.margin = tf::Rect {
-        top: style.margin_top.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
-        right: style.margin_right.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
-        bottom: style.margin_bottom.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
-        left: style.margin_left.map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        top: style.margin_top.clone().map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        right: style.margin_right.clone().map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        bottom: style.margin_bottom.clone().map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
+        left: style.margin_left.clone().map(|m| convert_margin(Some(m), calc_arena)).unwrap_or(m_all),
     };
 
     // 8. Positioning
@@ -362,13 +362,13 @@ pub fn convert_style_with_calc(
         }
     };
 
-    let top_val = style.top.or(style.y);
-    let left_val = style.left.or(style.x);
+    let top_val = style.top.clone().or(style.y.clone());
+    let left_val = style.left.clone().or(style.x.clone());
 
     tf_style.inset = tf::Rect {
         top: convert_inset(top_val, calc_arena),
-        right: convert_inset(style.right, calc_arena),
-        bottom: convert_inset(style.bottom, calc_arena),
+        right: convert_inset(style.right.clone(), calc_arena),
+        bottom: convert_inset(style.bottom.clone(), calc_arena),
         left: convert_inset(left_val, calc_arena),
     };
 
@@ -1303,12 +1303,7 @@ mod tests {
     fn test_calc_arena_push_resolve_round_trip() {
         let mut arena = CalcArena::default();
         let h1 = arena.push(MixedLengthCalc::new(1.0, -48.0));
-        let h2 = arena.push(MixedLengthCalc {
-            pct: 0.5,
-            px: -20.0,
-            min_px: Some(200.0),
-            max_px: Some(400.0),
-        });
+        let h2 = arena.push(MixedLengthCalc::clamped(0.5, -20.0, Some(200.0), Some(400.0)));
         assert_ne!(h1, h2);
         assert_eq!(arena.resolve(h1, 1000.0), 952.0);
         assert_eq!(arena.resolve(h2, 300.0), 200.0);
@@ -1346,6 +1341,26 @@ mod tests {
             other => panic!("expected Calc padding, got {other:?}"),
         };
         assert_eq!(arena.resolve(pad_handle, 1000.0), 108.0);
+    }
+
+    #[test]
+    fn test_nested_general_calc_resolves_through_arena() {
+        use j2v_types::values::CalcExpr;
+        let expr = CalcExpr::Min(vec![
+            CalcExpr::Add(Box::new(CalcExpr::Pct(0.5)), Box::new(CalcExpr::Px(10.0))),
+            CalcExpr::Sub(Box::new(CalcExpr::Pct(1.0)), Box::new(CalcExpr::Px(40.0))),
+        ]);
+        let style = j2v_style::Style {
+            width: Some(LengthPercentageAuto::Calc(MixedLengthCalc::from_expr(expr))),
+            height: Some(LengthPercentageAuto::Points(50.0)),
+            ..Default::default()
+        };
+        let mut arena = CalcArena::default();
+        let tf_style = convert_style_with_calc(&style, None, &mut arena);
+        let handle = tf_style.size.width.calc_value();
+        assert_eq!(arena.resolve(handle, 1000.0), 510.0);
+        assert_eq!(arena.resolve(handle, 100.0), 60.0);
+        assert_eq!(arena.resolve(handle, 2000.0), 1010.0);
     }
 }
 

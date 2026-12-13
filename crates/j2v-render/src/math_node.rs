@@ -956,7 +956,7 @@ fn formulas_for<'a>(
 
 pub fn extract_font_size(style: Option<&Style>) -> f32 {
     style
-        .and_then(|style| style.font_size)
+        .and_then(|style| style.font_size.clone())
         .map(|size| match size {
             j2v_types::values::LengthPercentage::Points(points) => points,
             _ => 32.0,

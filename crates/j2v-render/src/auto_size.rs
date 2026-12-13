@@ -45,7 +45,7 @@ fn style_font_size(
     default: f32,
 ) -> f32 {
     style
-        .and_then(|s| s.font_size)
+        .and_then(|s| s.font_size.clone())
         .map(|s| match s {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => {

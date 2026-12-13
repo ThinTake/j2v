@@ -148,7 +148,7 @@ fn font_size_px(node: &ResolvedNode) -> f32 {
     node.node
         .style
         .as_ref()
-        .and_then(|s| s.font_size)
+        .and_then(|s| s.font_size.clone())
         .map(|v| match v {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => {

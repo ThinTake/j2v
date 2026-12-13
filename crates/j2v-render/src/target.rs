@@ -310,7 +310,7 @@ fn tighten_whole_rect(
         .unwrap_or("Google Sans");
     let default_size = j2v_types::style::default_font_size_for_tag(&node.tag);
     let font_size = style
-        .and_then(|s| s.font_size)
+        .and_then(|s| s.font_size.clone())
         .map(|v| match v {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),
@@ -584,7 +584,7 @@ fn text_sub_rect(
         .unwrap_or("Google Sans");
     let default_size = j2v_types::style::default_font_size_for_tag(&node.tag);
     let font_size = style
-        .and_then(|s| s.font_size)
+        .and_then(|s| s.font_size.clone())
         .map(|v| match v {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),

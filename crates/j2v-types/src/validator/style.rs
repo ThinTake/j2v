@@ -4,9 +4,33 @@ use super::fuzzy::{find_best_match, kebab_to_camel, KNOWN_CSS_PROPERTIES};
 use super::issue::{format_node_label, ValidationError, ValidationSeverity};
 use super::pointer::JsonPointer;
 
-const UNSUPPORTED_UNITS: &[&str] = &[
-    "ch", "ex", "pt", "pc", "cm", "mm", "in",
+/// Units with a defined resolution in the engine (length, angle, time,
+/// frequency, and flex units). A bare `<number><unit>` value whose unit is
+/// not in this list (e.g. `12foo`) is a validation error.
+const SUPPORTED_UNITS: &[&str] = &[
+    "px", "%", "em", "rem", "vh", "vw", "vmin", "vmax", "ch", "ex", "lh", "rlh", "in", "cm",
+    "mm", "q", "pt", "pc", "deg", "rad", "grad", "turn", "s", "ms", "hz", "khz", "fr", "dpi",
+    "dpcm", "dppx", "x",
 ];
+
+fn trailing_unit(s: &str) -> Option<(&str, &str)> {
+    let trimmed = s.trim();
+    let suffix_start = trimmed
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_alphabetic() || *c == '%')
+        .last()
+        .map(|(i, _)| i)?;
+    if suffix_start == 0 {
+        return None;
+    }
+    let (number, unit) = trimmed.split_at(suffix_start);
+    if number.trim().parse::<f64>().is_ok() {
+        Some((number, unit))
+    } else {
+        None
+    }
+}
 
 pub fn validate_style_object(
     style_val: &Value,
@@ -293,28 +317,27 @@ fn check_unsupported_units(
         return;
     }
     let node_label = format_node_label(node_tag, node_id);
-    for unit in UNSUPPORTED_UNITS {
-        if let Some(num_str) = s_trimmed.strip_suffix(unit) {
-            if num_str.trim().parse::<f64>().is_ok() {
-                let message = if node_tag.is_some() || node_id.is_some() {
-                    format!("Unsupported CSS unit '{}' in value \"{}\" on {}", unit, s, node_label)
-                } else {
-                    format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s)
-                };
-                issues.push(ValidationError {
-                    path: prop_path.to_string(),
-                    message,
-                    severity: ValidationSeverity::Error,
-                    suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32), percentage (e.g. \"50%\"), or a supported relative unit (em, rem, vh, vw, vmin, vmax).", unit)),
-                    scene: scene.map(|s| s.to_string()),
-                    scene_index,
-                    node_id: node_id.map(|s| s.to_string()),
-                    node_tag: node_tag.map(|s| s.to_string()),
-                    file: None,
-                });
-                break;
-            }
+    if let Some((_, unit)) = trailing_unit(s_trimmed) {
+        let unit_lc = unit.to_ascii_lowercase();
+        if SUPPORTED_UNITS.contains(&unit_lc.as_str()) {
+            return;
         }
+        let message = if node_tag.is_some() || node_id.is_some() {
+            format!("Unsupported CSS unit '{}' in value \"{}\" on {}", unit, s, node_label)
+        } else {
+            format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s)
+        };
+        issues.push(ValidationError {
+            path: prop_path.to_string(),
+            message,
+            severity: ValidationSeverity::Error,
+            suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32), percentage (e.g. \"50%\"), or a supported relative unit (em, rem, vh, vw, vmin, vmax, ch, ex, lh, rlh) or absolute unit (in, cm, mm, q, pt, pc).", unit)),
+            scene: scene.map(|s| s.to_string()),
+            scene_index,
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: node_tag.map(|s| s.to_string()),
+            file: None,
+        });
     }
 }
 

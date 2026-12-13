@@ -217,12 +217,12 @@ pub fn resolve_padding(style: Option<&Style>, default_px: f32, base_w: f32) -> [
             })
             .unwrap_or(fallback)
     };
-    let p = style.and_then(|s| s.padding);
+    let p = style.and_then(|s| s.padding.clone());
     [
-        side(style.and_then(|s| s.padding_top), p.map(|e| e.top), default_px),
-        side(style.and_then(|s| s.padding_right), p.map(|e| e.right), default_px),
-        side(style.and_then(|s| s.padding_bottom), p.map(|e| e.bottom), default_px),
-        side(style.and_then(|s| s.padding_left), p.map(|e| e.left), default_px),
+        side(style.and_then(|s| s.padding_top.clone()), p.clone().map(|e| e.top), default_px),
+        side(style.and_then(|s| s.padding_right.clone()), p.clone().map(|e| e.right), default_px),
+        side(style.and_then(|s| s.padding_bottom.clone()), p.clone().map(|e| e.bottom), default_px),
+        side(style.and_then(|s| s.padding_left.clone()), p.clone().map(|e| e.left), default_px),
     ]
 }
 
@@ -622,7 +622,7 @@ pub fn layout_block_children(
     for (index, child) in node.children.iter().enumerate() {
         let own = child.node.style.as_ref();
         let effective = inherit_style(inherited, own);
-        let width = len_auto_px(own.and_then(|s| s.width), avail_w).unwrap_or(avail_w).max(0.0);
+        let width = len_auto_px(own.and_then(|s| s.width.clone()), avail_w).unwrap_or(avail_w).max(0.0);
         let pad = resolve_padding(own, 0.0, avail_w);
         let cell_borders = borders::resolve_borders(own);
         let content_w = (width
@@ -632,7 +632,7 @@ pub fn layout_block_children(
             - cell_borders.right.width)
         .max(1.0);
 
-        let inner_h = if let Some(h) = own.and_then(|s| s.height).and_then(|h| len_auto_px(Some(h), avail_w)) {
+        let inner_h = if let Some(h) = own.and_then(|s| s.height.clone()).and_then(|h| len_auto_px(Some(h), avail_w)) {
             h
         } else if child.tag.eq_ignore_ascii_case("table") {
             // Nested table: run the same grid algorithm inside the cell.
@@ -801,7 +801,7 @@ fn border_spacing_of(style: Option<&Style>, base_w: f32, collapsed: bool) -> f32
     if collapsed {
         return 0.0;
     }
-    len_px(style.and_then(|s| s.border_spacing), base_w).unwrap_or(UA_BORDER_SPACING)
+    len_px(style.and_then(|s| s.border_spacing.clone()), base_w).unwrap_or(UA_BORDER_SPACING)
 }
 
 /// Lays out a whole `<table>` subtree inside a `width × height` border box.
@@ -1064,7 +1064,7 @@ pub fn layout_table<'a>(
     // block); only absolute lengths apply.
     let cell_pct_base = if intrinsic { 0.0 } else { inner_w };
     for cell in cells.iter_mut() {
-        let from_style = len_auto_px(cell.own_style.and_then(|s| s.width), cell_pct_base);
+        let from_style = len_auto_px(cell.own_style.and_then(|s| s.width.clone()), cell_pct_base);
         // Legacy `width` attribute: pixels, or a percentage when written as one.
         let from_attr = attr_value(cell.attrs, "width").and_then(|v| legacy_width(v, cell_pct_base));
         if let Some(w) = from_style.or(from_attr) {
@@ -1113,7 +1113,7 @@ pub fn layout_table<'a>(
     // `auto` widths both fall back to content sizing.
     let definite_table_width = if intrinsic {
         None
-    } else if table_style.and_then(|s| s.width).is_some() {
+    } else if table_style.and_then(|s| s.width.clone()).is_some() {
         Some(width)
     } else {
         attr_value(&table.node.attrs, "width")
@@ -1199,7 +1199,7 @@ pub fn layout_table<'a>(
     }
     // Row heights from `height` (style or legacy attr) win as a floor.
     for (ri, (_, _, style, _)) in row_refs.iter().enumerate() {
-        let node_style_height = len_auto_px(style.and_then(|s| s.height), inner_w).unwrap_or(0.0);
+        let node_style_height = len_auto_px(style.and_then(|s| s.height.clone()), inner_w).unwrap_or(0.0);
         let row_node = row_refs[ri].0;
         let attr_height = attr_number(&row_node.node.attrs, "height").unwrap_or(0.0);
         row_h[ri] = row_h[ri].max(node_style_height).max(attr_height);
@@ -1428,7 +1428,7 @@ fn legacy_width(v: &serde_json::Value, base: f32) -> Option<f32> {
 }
 
 fn width_of(node: &ResolvedNode, base: f32) -> Option<f32> {
-    let from_style = len_auto_px(node.node.style.as_ref().and_then(|s| s.width), base);
+    let from_style = len_auto_px(node.node.style.as_ref().and_then(|s| s.width.clone()), base);
     let from_attr = attr_value(&node.node.attrs, "width").and_then(|v| legacy_width(v, base));
     from_style.or(from_attr).filter(|w| *w > 0.0)
 }
@@ -1511,7 +1511,7 @@ fn fixed_columns(
     // First-row cell widths (percentages resolve against the table width).
     let first_row_cells: Vec<&TableCell<'_>> = cells.iter().filter(|c| c.row == 0).collect();
     for cell in first_row_cells {
-        let w = cell.own_style.and_then(|s| s.width).and_then(|lp| match lp {
+        let w = cell.own_style.and_then(|s| s.width.clone()).and_then(|lp| match lp {
             LengthPercentageAuto::Points(p) => Some(p),
             LengthPercentageAuto::Percent(p) => Some(p * content_avail),
             LengthPercentageAuto::Auto => None,
@@ -1556,7 +1556,7 @@ pub fn measure_table(
     if !avail_w.is_finite() {
         // Intrinsic max-content pass. Only an absolute (`px`) table width is
         // definite without a containing block.
-        let explicit_px = match table_style.and_then(|s| s.width) {
+        let explicit_px = match table_style.and_then(|s| s.width.clone()) {
             Some(LengthPercentageAuto::Points(p)) => Some(p),
             _ => None,
         };
@@ -1568,7 +1568,7 @@ pub fn measure_table(
         let w = natural_table_width(table_style, &grid);
         return (w, grid.content_height);
     }
-    let explicit = len_auto_px(table_style.and_then(|s| s.width), avail_w);
+    let explicit = len_auto_px(table_style.and_then(|s| s.width.clone()), avail_w);
     if let Some(w) = explicit.filter(|w| w.is_finite() && *w > 0.0) {
         let layout = layout_table(table, table_style, w, 0.0, fonts, None);
         return (w, layout.content_height);
@@ -1621,7 +1621,7 @@ fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
         },
         bg_gradient,
         border_radius: style
-            .and_then(|s| s.border_radius)
+            .and_then(|s| s.border_radius.clone())
             .map(|r| borders::resolve_radius(r, width, height))
             .unwrap_or(0.0),
         border_radii: borders::resolve_corner_radii_for_size(style, width, height),
@@ -1746,7 +1746,7 @@ pub fn render_table_node(
     // An explicit table `height` (style or legacy attr) is what makes the grid
     // stretch; otherwise the box height taffy measured is just the "all rows
     // active" maximum and the grid must hug the rows that exist right now.
-    let definite_h = if style.and_then(|s| s.height).is_some()
+    let definite_h = if style.and_then(|s| s.height.clone()).is_some()
         || attr_value(table_attrs, "height").is_some()
     {
         h

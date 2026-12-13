@@ -1,5 +1,6 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
+use std::sync::Arc;
 
 fn split_top_level_commas(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -54,6 +55,10 @@ pub enum RelativeUnit {
     Vw,
     Vmin,
     Vmax,
+    Ch,
+    Ex,
+    Lh,
+    Rlh,
 }
 
 impl RelativeUnit {
@@ -65,6 +70,10 @@ impl RelativeUnit {
             RelativeUnit::Vw => "vw",
             RelativeUnit::Vmin => "vmin",
             RelativeUnit::Vmax => "vmax",
+            RelativeUnit::Ch => "ch",
+            RelativeUnit::Ex => "ex",
+            RelativeUnit::Lh => "lh",
+            RelativeUnit::Rlh => "rlh",
         }
     }
 }
@@ -99,13 +108,164 @@ fn fmt_calc_num(value: f32) -> String {
     }
 }
 
+/// CSS px per absolute physical unit (CSS Values 4: 1in == 96px).
+pub fn absolute_unit_factor(unit: &str) -> Option<f32> {
+    match unit.to_ascii_lowercase().as_str() {
+        "in" => Some(96.0),
+        "cm" => Some(96.0 / 2.54),
+        "mm" => Some(96.0 / 25.4),
+        "q" => Some(96.0 / 101.6),
+        "pt" => Some(96.0 / 72.0),
+        "pc" => Some(16.0),
+        _ => None,
+    }
+}
+
+/// General nested mixed-unit `calc()` expression tree (CSS Values 4).
+///
+/// `Pct` stores a fraction (`0.5` for `50%`). Affine expressions are kept in
+/// [`MixedLengthCalc`]'s `pct`/`px`/bounds fast path instead; this tree is
+/// only built when an expression (e.g. `min(50% + 10px, 100% - 40px)`)
+/// cannot be represented affinely.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CalcExpr {
+    Px(f32),
+    Pct(f32),
+    Add(Box<CalcExpr>, Box<CalcExpr>),
+    Sub(Box<CalcExpr>, Box<CalcExpr>),
+    Mul(Box<CalcExpr>, f32),
+    Min(Vec<CalcExpr>),
+    Max(Vec<CalcExpr>),
+    Clamp(Box<CalcExpr>, Box<CalcExpr>, Box<CalcExpr>),
+    Abs(Box<CalcExpr>),
+    Sign(Box<CalcExpr>),
+}
+
+impl CalcExpr {
+    #[inline]
+    pub fn evaluate(&self, basis_px: f32) -> f32 {
+        let basis = if basis_px.is_finite() { basis_px } else { 0.0 };
+        let v = self.evaluate_raw(basis);
+        if v.is_finite() { v } else { 0.0 }
+    }
+
+    fn evaluate_raw(&self, basis: f32) -> f32 {
+        match self {
+            CalcExpr::Px(v) => *v,
+            CalcExpr::Pct(p) => basis * p,
+            CalcExpr::Add(a, b) => a.evaluate_raw(basis) + b.evaluate_raw(basis),
+            CalcExpr::Sub(a, b) => a.evaluate_raw(basis) - b.evaluate_raw(basis),
+            CalcExpr::Mul(a, k) => a.evaluate_raw(basis) * k,
+            CalcExpr::Min(args) => args
+                .iter()
+                .map(|a| a.evaluate_raw(basis))
+                .fold(f32::INFINITY, f32::min),
+            CalcExpr::Max(args) => args
+                .iter()
+                .map(|a| a.evaluate_raw(basis))
+                .fold(f32::NEG_INFINITY, f32::max),
+            CalcExpr::Clamp(lo, mid, hi) => {
+                mid.evaluate_raw(basis)
+                    .min(hi.evaluate_raw(basis))
+                    .max(lo.evaluate_raw(basis))
+            }
+            CalcExpr::Abs(a) => a.evaluate_raw(basis).abs(),
+            CalcExpr::Sign(a) => {
+                let v = a.evaluate_raw(basis);
+                if v > 0.0 {
+                    1.0
+                } else if v < 0.0 {
+                    -1.0
+                } else {
+                    0.0
+                }
+            }
+        }
+    }
+
+    pub fn is_finite(&self) -> bool {
+        match self {
+            CalcExpr::Px(v) | CalcExpr::Pct(v) => v.is_finite(),
+            CalcExpr::Add(a, b) | CalcExpr::Sub(a, b) => a.is_finite() && b.is_finite(),
+            CalcExpr::Mul(a, k) => a.is_finite() && k.is_finite(),
+            CalcExpr::Min(args) | CalcExpr::Max(args) => args.iter().all(|a| a.is_finite()),
+            CalcExpr::Clamp(lo, mid, hi) => lo.is_finite() && mid.is_finite() && hi.is_finite(),
+            CalcExpr::Abs(a) | CalcExpr::Sign(a) => a.is_finite(),
+        }
+    }
+
+    pub fn contains_percent(&self) -> bool {
+        match self {
+            CalcExpr::Pct(p) => *p != 0.0,
+            CalcExpr::Px(_) => false,
+            CalcExpr::Add(a, b) | CalcExpr::Sub(a, b) => {
+                a.contains_percent() || b.contains_percent()
+            }
+            CalcExpr::Mul(a, _) => a.contains_percent(),
+            CalcExpr::Min(args) | CalcExpr::Max(args) => {
+                args.iter().any(|a| a.contains_percent())
+            }
+            CalcExpr::Clamp(lo, mid, hi) => {
+                lo.contains_percent() || mid.contains_percent() || hi.contains_percent()
+            }
+            CalcExpr::Abs(a) | CalcExpr::Sign(a) => a.contains_percent(),
+        }
+    }
+
+    fn bare(&self) -> String {
+        match self {
+            CalcExpr::Px(v) => format!("{}px", fmt_calc_num(*v)),
+            CalcExpr::Pct(p) => format!("{}%", fmt_calc_num(p * 100.0)),
+            CalcExpr::Add(a, b) => format!("{} + {}", a.operand(), b.operand()),
+            CalcExpr::Sub(a, b) => format!("{} - {}", a.operand(), b.operand()),
+            CalcExpr::Mul(a, k) => format!("{} * {}", a.operand(), fmt_calc_num(*k)),
+            CalcExpr::Min(args) => format!(
+                "min({})",
+                args.iter().map(|a| a.bare()).collect::<Vec<_>>().join(", ")
+            ),
+            CalcExpr::Max(args) => format!(
+                "max({})",
+                args.iter().map(|a| a.bare()).collect::<Vec<_>>().join(", ")
+            ),
+            CalcExpr::Clamp(lo, mid, hi) => {
+                format!("clamp({}, {}, {})", lo.bare(), mid.bare(), hi.bare())
+            }
+            CalcExpr::Abs(a) => format!("abs({})", a.bare()),
+            CalcExpr::Sign(a) => format!("sign({})", a.bare()),
+        }
+    }
+
+    fn operand(&self) -> String {
+        match self {
+            CalcExpr::Add(..) | CalcExpr::Sub(..) => format!("({})", self.bare()),
+            _ => self.bare(),
+        }
+    }
+
+    pub fn to_css_string(&self) -> String {
+        match self {
+            CalcExpr::Add(..) | CalcExpr::Sub(..) | CalcExpr::Mul(..) => {
+                format!("calc({})", self.bare())
+            }
+            _ => self.bare(),
+        }
+    }
+}
+
+impl fmt::Display for CalcExpr {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.to_css_string())
+    }
+}
+
 /// A resolved linear combination of containing-block percentage and pixels:
 /// `resolved_px = basis_px * pct + px`, with optional px clamping.
 ///
 /// Example: `calc(100% - 48px)` => `MixedLengthCalc { pct: 1.0, px: -48.0, .. }`.
 /// `clamp(200px, 50% - 20px, 400px)` carries `min_px = Some(200.0)`,
-/// `max_px = Some(400.0)`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// `max_px = Some(400.0)`. Non-affine nested expressions live in `expr`
+/// (affine fields are then zero/`None`); `evaluate` dispatches on it.
+#[derive(Debug, Clone, PartialEq)]
 pub struct MixedLengthCalc {
     /// Fraction of the percentage basis: `100% == 1.0`.
     pub pct: f32,
@@ -113,15 +273,59 @@ pub struct MixedLengthCalc {
     pub px: f32,
     pub min_px: Option<f32>,
     pub max_px: Option<f32>,
+    /// General nested expression tree, when not affine-representable.
+    pub expr: Option<Arc<CalcExpr>>,
+}
+
+impl Default for MixedLengthCalc {
+    fn default() -> Self {
+        Self::new(0.0, 0.0)
+    }
 }
 
 impl MixedLengthCalc {
     pub fn new(pct: f32, px: f32) -> Self {
-        Self { pct, px, min_px: None, max_px: None }
+        Self { pct, px, min_px: None, max_px: None, expr: None }
+    }
+
+    pub fn clamped(pct: f32, px: f32, min_px: Option<f32>, max_px: Option<f32>) -> Self {
+        Self { pct, px, min_px, max_px, expr: None }
+    }
+
+    pub fn from_expr(expr: CalcExpr) -> Self {
+        Self {
+            pct: 0.0,
+            px: 0.0,
+            min_px: None,
+            max_px: None,
+            expr: Some(Arc::new(expr)),
+        }
+    }
+
+    pub(crate) fn from_arc_expr(expr: Arc<CalcExpr>) -> Self {
+        Self { pct: 0.0, px: 0.0, min_px: None, max_px: None, expr: Some(expr) }
     }
 
     #[inline]
-    pub fn evaluate(self, basis_px: f32) -> f32 {
+    pub fn is_general(&self) -> bool {
+        self.expr.is_some()
+    }
+
+    pub fn is_finite(&self) -> bool {
+        if let Some(expr) = &self.expr {
+            return expr.is_finite();
+        }
+        self.pct.is_finite()
+            && self.px.is_finite()
+            && self.min_px.map_or(true, |m| m.is_finite())
+            && self.max_px.map_or(true, |m| m.is_finite())
+    }
+
+    #[inline]
+    pub fn evaluate(&self, basis_px: f32) -> f32 {
+        if let Some(expr) = &self.expr {
+            return expr.evaluate(basis_px);
+        }
         let basis = if basis_px.is_finite() { basis_px } else { 0.0 };
         let mut v = basis * self.pct + self.px;
         if let Some(lo) = self.min_px {
@@ -140,7 +344,10 @@ impl MixedLengthCalc {
     /// CSS text form, e.g. `calc(100% - 48px)` or
     /// `clamp(200px, calc(50% - 20px), 400px)`. Round-trips through
     /// `parse_length_token`.
-    pub fn to_css_string(self) -> String {
+    pub fn to_css_string(&self) -> String {
+        if let Some(expr) = &self.expr {
+            return expr.to_css_string();
+        }
         let inner = if self.pct == 0.0 {
             format!("{}px", fmt_calc_num(self.px))
         } else {
@@ -207,12 +414,33 @@ fn split_value_tokens(s: &str) -> Vec<String> {
     out
 }
 
+pub(crate) const MATH_FN_PREFIXES: [&str; 21] = [
+    "calc(",
+    "min(",
+    "max(",
+    "clamp(",
+    "abs(",
+    "sign(",
+    "round(",
+    "mod(",
+    "rem(",
+    "pow(",
+    "sqrt(",
+    "hypot(",
+    "log(",
+    "exp(",
+    "sin(",
+    "cos(",
+    "tan(",
+    "asin(",
+    "acos(",
+    "atan2(",
+    "atan(",
+];
+
 fn starts_with_math_fn(token: &str) -> bool {
     let lower = token.trim().to_ascii_lowercase();
-    lower.starts_with("calc(")
-        || lower.starts_with("min(")
-        || lower.starts_with("max(")
-        || lower.starts_with("clamp(")
+    MATH_FN_PREFIXES.iter().any(|f| lower.starts_with(f))
 }
 
 /// Parses one CSS length token. Percentages are returned as a fraction
@@ -247,14 +475,19 @@ pub fn parse_length_token(token: &str) -> Result<LengthPercentage, String> {
     }
 
     let lower = token.to_ascii_lowercase();
-    // Check longer/more specific suffixes first: `rem` ends with `em`.
-    const RELATIVE_UNITS: [(RelativeUnit, &str); 6] = [
+    // Check longer/more specific suffixes first: `rem` ends with `em`,
+    // `rlh` ends with `lh`, `vmin` ends with `in`.
+    const RELATIVE_UNITS: [(RelativeUnit, &str); 10] = [
         (RelativeUnit::Rem, "rem"),
         (RelativeUnit::Vmin, "vmin"),
         (RelativeUnit::Vmax, "vmax"),
+        (RelativeUnit::Rlh, "rlh"),
         (RelativeUnit::Em, "em"),
         (RelativeUnit::Vh, "vh"),
         (RelativeUnit::Vw, "vw"),
+        (RelativeUnit::Ch, "ch"),
+        (RelativeUnit::Ex, "ex"),
+        (RelativeUnit::Lh, "lh"),
     ];
     for (unit, suffix) in RELATIVE_UNITS {
         if let Some(number) = lower.strip_suffix(suffix) {
@@ -263,6 +496,23 @@ pub fn parse_length_token(token: &str) -> Result<LengthPercentage, String> {
                 .parse::<f32>()
                 .map_err(|_| format!("Invalid length: '{}'", token))?;
             return Ok(LengthPercentage::Relative(RelativeLength::new(value, unit)));
+        }
+    }
+
+    // Absolute physical units resolve immediately to px (96px per inch).
+    const ABSOLUTE_UNITS: [&str; 6] = ["in", "cm", "mm", "q", "pt", "pc"];
+    for suffix in ABSOLUTE_UNITS {
+        if let Some(number) = lower.strip_suffix(suffix) {
+            let value: f32 = token[..number.len()]
+                .trim()
+                .parse()
+                .map_err(|_| format!("Invalid length: '{}'", token))?;
+            let factor = absolute_unit_factor(suffix).unwrap_or(0.0);
+            let pts = value * factor;
+            if !pts.is_finite() {
+                return Err(format!("Invalid length: '{}'", token));
+            }
+            return Ok(LengthPercentage::Points(pts));
         }
     }
 
@@ -278,14 +528,14 @@ pub fn parse_length_token(token: &str) -> Result<LengthPercentage, String> {
     }
 
     Err(format!(
-        "Invalid length: '{}' — use px, %, em, rem, vh, vw, vmin, vmax, or a plain number (ch/ex/pt/pc/cm/mm/in are not supported)",
+        "Invalid length: '{}' — use px, %, em, rem, vh, vw, vmin, vmax, ch, ex, lh, rlh, in, cm, mm, q, pt, pc, or a plain number",
         token
     ))
 }
 
 /// CSS Length that can be points (px), percentage, an unresolved relative
 /// unit, or auto.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum LengthPercentageAuto {
     Auto,
     Points(f32),
@@ -352,7 +602,7 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
 
 /// CSS Length that can be points (px), percentage, or an unresolved relative
 /// unit.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum LengthPercentage {
     Points(f32),
     Percent(f32), // 0.0 to 1.0
@@ -462,7 +712,7 @@ impl fmt::Display for LengthPercentage {
 /// `th`/`td`). Parsing the shorthand keeps the four resolved sides so the
 /// layout converter and the table renderer read the same numbers the browser
 /// would compute.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BoxEdges {
     pub top: LengthPercentage,
     pub right: LengthPercentage,
@@ -472,8 +722,8 @@ pub struct BoxEdges {
 
 impl Default for BoxEdges {
     fn default() -> Self {
-        let zero = LengthPercentage::Points(0.0);
-        Self { top: zero, right: zero, bottom: zero, left: zero }
+        let zero = || LengthPercentage::Points(0.0);
+        Self { top: zero(), right: zero(), bottom: zero(), left: zero() }
     }
 }
 
@@ -490,7 +740,7 @@ impl BoxEdges {
             }
             LengthPercentage::Calc(calc) => calc.evaluate(percent_base),
         };
-        [f(self.top), f(self.right), f(self.bottom), f(self.left)]
+        [f(self.top.clone()), f(self.right.clone()), f(self.bottom.clone()), f(self.left.clone())]
     }
 
     pub fn horizontal(&self, percent_base: f32) -> f32 {
@@ -518,7 +768,7 @@ impl Serialize for BoxEdges {
             return self.top.serialize(serializer);
         }
         let mut seq = serializer.serialize_seq(Some(4))?;
-        for side in [self.top, self.right, self.bottom, self.left] {
+        for side in [self.top.clone(), self.right.clone(), self.bottom.clone(), self.left.clone()] {
             seq.serialize_element(&side)?;
         }
         seq.end()
@@ -556,10 +806,10 @@ impl<'de> Deserialize<'de> for BoxEdges {
         }
         // CSS 1-to-4 value rules: 1 → all, 2 → v/h, 3 → t(h/v)b, 4 → trbl.
         let (top, right, bottom, left) = match parts.len() {
-            1 => (parts[0], parts[0], parts[0], parts[0]),
-            2 => (parts[0], parts[1], parts[0], parts[1]),
-            3 => (parts[0], parts[1], parts[2], parts[1]),
-            _ => (parts[0], parts[1], parts[2], parts[3]),
+            1 => (parts[0].clone(), parts[0].clone(), parts[0].clone(), parts[0].clone()),
+            2 => (parts[0].clone(), parts[1].clone(), parts[0].clone(), parts[1].clone()),
+            3 => (parts[0].clone(), parts[1].clone(), parts[2].clone(), parts[1].clone()),
+            _ => (parts[0].clone(), parts[1].clone(), parts[2].clone(), parts[3].clone()),
         };
         Ok(Self { top, right, bottom, left })
     }
@@ -872,6 +1122,29 @@ mod tests {
                 "1REM",
                 LengthPercentage::Relative(RelativeLength::new(1.0, RelativeUnit::Rem)),
             ),
+            ("1in", LengthPercentage::Points(96.0)),
+            ("1cm", LengthPercentage::Points(96.0 / 2.54)),
+            ("1mm", LengthPercentage::Points(96.0 / 25.4)),
+            ("1q", LengthPercentage::Points(96.0 / 101.6)),
+            ("1pt", LengthPercentage::Points(96.0 / 72.0)),
+            ("1pc", LengthPercentage::Points(16.0)),
+            ("2.5in", LengthPercentage::Points(240.0)),
+            (
+                "10ch",
+                LengthPercentage::Relative(RelativeLength::new(10.0, RelativeUnit::Ch)),
+            ),
+            (
+                "10ex",
+                LengthPercentage::Relative(RelativeLength::new(10.0, RelativeUnit::Ex)),
+            ),
+            (
+                "2lh",
+                LengthPercentage::Relative(RelativeLength::new(2.0, RelativeUnit::Lh)),
+            ),
+            (
+                "3rlh",
+                LengthPercentage::Relative(RelativeLength::new(3.0, RelativeUnit::Rlh)),
+            ),
         ];
         for (token, expected) in cases {
             assert_eq!(parse_length_token(token).unwrap(), expected, "{token}");
@@ -915,12 +1188,12 @@ mod tests {
         assert_eq!(calc.to_points(1000.0), 952.0);
         assert_eq!(calc.to_px(), -48.0);
 
-        let clamped = LengthPercentageAuto::Calc(MixedLengthCalc {
-            pct: 0.5,
-            px: -20.0,
-            min_px: Some(200.0),
-            max_px: Some(400.0),
-        });
+        let clamped = LengthPercentageAuto::Calc(MixedLengthCalc::clamped(
+            0.5,
+            -20.0,
+            Some(200.0),
+            Some(400.0),
+        ));
         let json = serde_json::to_string(&clamped).unwrap();
         assert_eq!(json, "\"clamp(200px, calc(50% - 20px), 400px)\"");
         assert_eq!(serde_json::from_str::<LengthPercentageAuto>(&json).unwrap(), clamped);
@@ -933,14 +1206,57 @@ mod tests {
     }
 
     #[test]
-    fn rejects_unsupported_units() {
-        for unit in ["ch", "ex", "pt", "pc", "cm", "mm", "in"] {
-            let token = format!("1{unit}");
+    fn rejects_bogus_units_only() {
+        for token in ["12foo", "1zz", "3bogus"] {
             assert!(
-                parse_length_token(&token).is_err(),
+                parse_length_token(token).is_err(),
                 "{token} should be rejected"
             );
         }
+        // Values-4 units that used to be rejected now parse.
+        for token in ["1ch", "1ex", "1pt", "1pc", "1cm", "1mm", "1in", "1q", "1lh", "1rlh"] {
+            assert!(parse_length_token(token).is_ok(), "{token} should parse");
+        }
+    }
+
+    #[test]
+    fn nested_mixed_calc_expr_evaluates_and_round_trips() {
+        let nested =
+            parse_length_token("min(50% + 10px, calc(100% - 40px))").unwrap();
+        match &nested {
+            LengthPercentage::Calc(c) => {
+                assert!(c.is_general(), "nested min must use the general tree: {c:?}");
+                assert_eq!(c.evaluate(1000.0), 510.0);
+                assert_eq!(c.evaluate(100.0), 60.0);
+                let json = serde_json::to_string(&nested).unwrap();
+                assert_eq!(serde_json::from_str::<LengthPercentage>(&json).unwrap(), nested);
+            }
+            other => panic!("expected Calc, got {other:?}"),
+        }
+        let m = parse_length_token("max(20%, 100px)").unwrap();
+        assert_eq!(m.to_points(1000.0), 200.0);
+        assert_eq!(m.to_points(300.0), 100.0);
+
+        // Direct tree construction/evaluation.
+        let expr = CalcExpr::Min(vec![
+            CalcExpr::Add(Box::new(CalcExpr::Pct(0.5)), Box::new(CalcExpr::Px(10.0))),
+            CalcExpr::Sub(Box::new(CalcExpr::Pct(1.0)), Box::new(CalcExpr::Px(40.0))),
+        ]);
+        assert_eq!(expr.evaluate(1000.0), 510.0);
+        assert!(expr.contains_percent());
+        assert!(expr.is_finite());
+        let clamped = CalcExpr::Clamp(
+            Box::new(CalcExpr::Px(200.0)),
+            Box::new(CalcExpr::Pct(0.5)),
+            Box::new(CalcExpr::Px(400.0)),
+        );
+        assert_eq!(clamped.evaluate(1000.0), 400.0);
+        assert_eq!(clamped.evaluate(300.0), 200.0);
+        let abs = CalcExpr::Abs(Box::new(CalcExpr::Sub(
+            Box::new(CalcExpr::Px(10.0)),
+            Box::new(CalcExpr::Pct(1.0)),
+        )));
+        assert_eq!(abs.evaluate(100.0), 90.0);
     }
 
     #[test]
@@ -955,6 +1271,16 @@ mod tests {
                 left: LengthPercentage::Relative(RelativeLength::new(4.0, RelativeUnit::Vw)),
             }
         );
+    }
+
+    #[test]
+    fn length_types_stay_send_sync_clone_partial_eq() {
+        fn assert_traits<T: Clone + PartialEq + Send + Sync>() {}
+        assert_traits::<LengthPercentage>();
+        assert_traits::<LengthPercentageAuto>();
+        assert_traits::<MixedLengthCalc>();
+        assert_traits::<CalcExpr>();
+        assert_traits::<crate::style::Style>();
     }
 
     #[test]

@@ -49,14 +49,14 @@ fn attr_f64(attrs: &HashMap<String, serde_json::Value>, key: &str) -> Option<f64
 }
 
 fn style_width(style: Option<&Style>) -> Option<f32> {
-    style.and_then(|s| s.width).and_then(|w| match w {
+    style.and_then(|s| s.width.clone()).and_then(|w| match w {
         j2v_types::values::LengthPercentageAuto::Points(p) => Some(p),
         _ => None,
     })
 }
 
 fn style_height(style: Option<&Style>) -> Option<f32> {
-    style.and_then(|s| s.height).and_then(|w| match w {
+    style.and_then(|s| s.height.clone()).and_then(|w| match w {
         j2v_types::values::LengthPercentageAuto::Points(p) => Some(p),
         _ => None,
     })

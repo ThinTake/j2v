@@ -898,7 +898,7 @@ fn build_taffy_node_inner<F>(
         let default_size = j2v_types::style::default_font_size_for_tag(&tag_lower);
 
         let font_size = style
-            .font_size
+            .font_size.clone()
             .map(|s| match s {
                 j2v_types::values::LengthPercentage::Points(p) => p,
                 _ => default_size,
@@ -1195,14 +1195,42 @@ mod tests {
         let font_reg = FontRegistry::new();
         for (basis, expected) in [(300.0f32, 200.0f32), (600.0, 280.0), (1000.0, 400.0)] {
             let mut style = Style::default();
-            style.width = Some(LengthPercentageAuto::Calc(MixedLengthCalc {
-                pct: 0.5,
-                px: -20.0,
-                min_px: Some(200.0),
-                max_px: Some(400.0),
-            }));
+            style.width = Some(LengthPercentageAuto::Calc(MixedLengthCalc::clamped(
+                0.5,
+                -20.0,
+                Some(200.0),
+                Some(400.0),
+            )));
             style.height = Some(LengthPercentageAuto::Points(50.0));
             let child = div_resolved("child", style, Vec::new());
+            let layout = compute_scene_layout(&[&child], basis, 600.0, &font_reg);
+            let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
+            assert_eq!(bounds.width(), expected as f64, "basis {basis}");
+        }
+    }
+
+    #[test]
+    fn test_nested_general_calc_widths_at_container_sizes() {
+        // Full chain: raw nested `min()` -> computed general `CalcExpr` ->
+        // converter `CalcHandle` -> calc-aware layout at each basis.
+        let font_reg = FontRegistry::new();
+        for (basis, expected) in [(1000.0f32, 510.0f32), (100.0, 60.0), (2000.0, 1010.0)] {
+            let mut style = Style::default();
+            style.raw_css_decls.insert(
+                "width".to_string(),
+                "min(50% + 10px, calc(100% - 40px))".to_string(),
+            );
+            style.height = Some(LengthPercentageAuto::Points(50.0));
+            let mut node = j2v_types::Node {
+                tag: "div".to_string(),
+                id: Some("child".to_string()),
+                style: Some(style),
+                ..Default::default()
+            };
+            let ctx = j2v_types::computed::StyleContext::new(basis, 600.0, 16.0);
+            j2v_types::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+            let computed_style = node.style.take().expect("style survives compute");
+            let child = div_resolved("child", computed_style, Vec::new());
             let layout = compute_scene_layout(&[&child], basis, 600.0, &font_reg);
             let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
             assert_eq!(bounds.width(), expected as f64, "basis {basis}");

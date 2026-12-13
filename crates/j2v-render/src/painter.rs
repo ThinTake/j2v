@@ -430,7 +430,7 @@ fn has_css_animation_style(style: Option<&j2v_types::style::Style>) -> bool {
 
 pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, height: f32) -> [f32; 4] {
     let Some(s) = style else { return [0.0; 4]; };
-    let p_all = s.padding.unwrap_or_default();
+    let p_all = s.padding.clone().unwrap_or_default();
     let resolve_side = |lp_opt: Option<j2v_types::values::LengthPercentage>, fallback: j2v_types::values::LengthPercentage, basis: f32| -> f32 {
         let lp = lp_opt.unwrap_or(fallback);
         match lp {
@@ -440,10 +440,10 @@ pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, h
             j2v_types::values::LengthPercentage::Relative(_) => 0.0,
         }
     };
-    let top = resolve_side(s.padding_top, p_all.top, height);
-    let right = resolve_side(s.padding_right, p_all.right, width);
-    let bottom = resolve_side(s.padding_bottom, p_all.bottom, height);
-    let left = resolve_side(s.padding_left, p_all.left, width);
+    let top = resolve_side(s.padding_top.clone(), p_all.top, height);
+    let right = resolve_side(s.padding_right.clone(), p_all.right, width);
+    let bottom = resolve_side(s.padding_bottom.clone(), p_all.bottom, height);
+    let left = resolve_side(s.padding_left.clone(), p_all.left, width);
     [top, right, bottom, left]
 }
 
@@ -1131,7 +1131,7 @@ pub fn paint_node_with_keyframes(
 
     // 4. Box styling (background, border, shadow, radius, backdrop-filter)
     let border_radius = style
-        .and_then(|s| s.border_radius)
+        .and_then(|s| s.border_radius.clone())
         .map(|r| crate::borders::resolve_radius(r, w, h))
         .unwrap_or(0.0);
 
@@ -1350,7 +1350,7 @@ pub fn paint_node_with_keyframes(
                 let default_size = j2v_types::style::default_font_size_for_tag(t);
 
                 let font_size = style
-                    .and_then(|s| s.font_size)
+                    .and_then(|s| s.font_size.clone())
                     .map(|s| match s {
                         j2v_types::values::LengthPercentage::Points(p) => p,
                         _ => default_size,

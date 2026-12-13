@@ -116,7 +116,7 @@ fn test_unsupported_css_unit() {
                     {
                         "tag": "p",
                         "style": {
-                            "fontSize": "2ch"
+                            "fontSize": "12foo"
                         }
                     }
                 ]
@@ -134,7 +134,7 @@ fn test_unsupported_css_unit() {
     assert!(unit_err
         .unwrap()
         .message
-        .contains("Unsupported CSS unit 'ch'"));
+        .contains("Unsupported CSS unit 'foo'"));
 }
 
 #[test]
@@ -149,8 +149,15 @@ fn test_supported_relative_css_units() {
                         "style": {
                             "fontSize": "2rem",
                             "padding": "1em 2vh 3vw 4vmin",
+                            "paddingTop": "10ch",
                             "width": "50%",
-                            "height": "10vmax"
+                            "height": "10vmax",
+                            "minWidth": "1in",
+                            "maxWidth": "25.4mm",
+                            "marginTop": "2lh",
+                            "marginLeft": "1rlh",
+                            "borderWidth": "12pt",
+                            "letterSpacing": "1q"
                         }
                     }
                 ]
@@ -835,7 +842,7 @@ fn test_style_error_reports_node_id_and_label() {
                         "id": "headline",
                         "style": {
                             "font-size": "32px",
-                            "lineHeight": "10ch"
+                            "lineHeight": "10foo"
                         }
                     }
                 ]

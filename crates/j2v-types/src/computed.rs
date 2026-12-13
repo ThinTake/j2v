@@ -28,6 +28,12 @@ pub struct StyleContext {
     pub root_font_size: f32,
     /// Computed `color` of the root element. `meta.rootColor`, else white.
     pub root_color: Color,
+    /// Root element's computed line-height in px (`rlh` basis); `None`
+    /// defaults to `1.2 * root_font_size`.
+    pub root_line_height_px: Option<f32>,
+    /// Current node's computed line-height in px (`lh` basis); `None`
+    /// defaults to `1.2 * em_base` at the resolution site.
+    pub line_height_px: Option<f32>,
 }
 
 impl StyleContext {
@@ -42,6 +48,8 @@ impl StyleContext {
             viewport_height,
             root_font_size,
             root_color: Color::WHITE,
+            root_line_height_px: None,
+            line_height_px: None,
         }
     }
 
@@ -51,19 +59,60 @@ impl StyleContext {
         self
     }
 
+    pub fn with_root_line_height_px(mut self, value: Option<f32>) -> Self {
+        self.root_line_height_px = value.filter(|v| v.is_finite() && *v >= 0.0);
+        self
+    }
+
+    pub fn with_line_height_px(mut self, value: Option<f32>) -> Self {
+        self.line_height_px = value.filter(|v| v.is_finite() && *v >= 0.0);
+        self
+    }
+
+    pub(crate) fn with_line_heights(
+        self,
+        line_height_px: Option<f32>,
+        root_line_height_px: Option<f32>,
+    ) -> Self {
+        self.with_line_height_px(line_height_px)
+            .with_root_line_height_px(root_line_height_px)
+    }
+
     fn viewport_base(&self, unit: RelativeUnit) -> f32 {
         match unit {
             RelativeUnit::Vh => self.viewport_height,
             RelativeUnit::Vw => self.viewport_width,
             RelativeUnit::Vmin => self.viewport_width.min(self.viewport_height),
             RelativeUnit::Vmax => self.viewport_width.max(self.viewport_height),
-            RelativeUnit::Em | RelativeUnit::Rem => 0.0,
+            RelativeUnit::Em
+            | RelativeUnit::Rem
+            | RelativeUnit::Ch
+            | RelativeUnit::Ex
+            | RelativeUnit::Lh
+            | RelativeUnit::Rlh => 0.0,
         }
     }
 
     /// Resolves a relative length against an `em` base. `rem` also ignores the
-    /// `em` base and uses the root font size.
+    /// `em` base and uses the root font size. `lh`/`rlh` fall back to this
+    /// context's line-height fields, then to `1.2 * em_base` /
+    /// `1.2 * root_font_size`.
     pub(crate) fn resolve_relative(&self, rel: RelativeLength, em_base: f32) -> f32 {
+        self.resolve_relative_with_line_height(
+            rel,
+            em_base,
+            self.line_height_px,
+            self.root_line_height_px,
+        )
+    }
+
+    pub(crate) fn resolve_relative_with_line_height(
+        &self,
+        rel: RelativeLength,
+        em_base: f32,
+        own_line_height_px: Option<f32>,
+        root_line_height_px: Option<f32>,
+    ) -> f32 {
         let value = match rel.unit {
             RelativeUnit::Em => em_base * rel.value,
             RelativeUnit::Rem => self.root_font_size * rel.value,
@@ -71,6 +120,13 @@ impl StyleContext {
             | RelativeUnit::Vw
             | RelativeUnit::Vmin
             | RelativeUnit::Vmax => self.viewport_base(rel.unit) * rel.value / 100.0,
+            RelativeUnit::Ch | RelativeUnit::Ex => 0.5 * em_base * rel.value,
+            RelativeUnit::Lh => {
+                own_line_height_px.unwrap_or(1.2 * em_base) * rel.value
+            }
+            RelativeUnit::Rlh => {
+                root_line_height_px.unwrap_or(1.2 * self.root_font_size) * rel.value
+            }
         };
         if value.is_finite() {
             value
@@ -148,19 +204,36 @@ impl StyleContext {
                 i += 1;
             }
             let unit: String = chars[number_end..i].iter().collect();
-            let unit = match unit.to_ascii_lowercase().as_str() {
-                "em" => Some(RelativeUnit::Em),
-                "rem" => Some(RelativeUnit::Rem),
-                "vw" => Some(RelativeUnit::Vw),
-                "vh" => Some(RelativeUnit::Vh),
-                "vmin" => Some(RelativeUnit::Vmin),
-                "vmax" => Some(RelativeUnit::Vmax),
-                _ => None,
-            };
+            let unit_lc = unit.to_ascii_lowercase();
             let number: String = chars[start..number_end].iter().collect();
-            match (unit, number.parse::<f32>()) {
-                (Some(unit), Ok(value)) => {
-                    let px = self.resolve_relative(RelativeLength { value, unit }, em_base);
+            let px: Option<f32> = match number.parse::<f32>() {
+                Ok(value) => {
+                    if let Some(factor) = crate::values::absolute_unit_factor(&unit_lc) {
+                        let v = value * factor;
+                        if v.is_finite() { Some(v) } else { None }
+                    } else {
+                        let rel_unit = match unit_lc.as_str() {
+                            "em" => Some(RelativeUnit::Em),
+                            "rem" => Some(RelativeUnit::Rem),
+                            "vw" => Some(RelativeUnit::Vw),
+                            "vh" => Some(RelativeUnit::Vh),
+                            "vmin" => Some(RelativeUnit::Vmin),
+                            "vmax" => Some(RelativeUnit::Vmax),
+                            "ch" => Some(RelativeUnit::Ch),
+                            "ex" => Some(RelativeUnit::Ex),
+                            "lh" => Some(RelativeUnit::Lh),
+                            "rlh" => Some(RelativeUnit::Rlh),
+                            _ => None,
+                        };
+                        rel_unit.map(|u| {
+                            self.resolve_relative(RelativeLength { value, unit: u }, em_base)
+                        })
+                    }
+                }
+                Err(_) => None,
+            };
+            match px {
+                Some(px) => {
                     let formatted = format!("{px:.4}");
                     out.push_str(formatted.trim_end_matches('0').trim_end_matches('.'));
                     out.push_str("px");
@@ -221,13 +294,13 @@ impl StyleContext {
 
         // Also resolve relative units on newly animatable length fields:
         let resolve_lp = |v: Option<LengthPercentage>| v.map(|l| self.resolve_length(l, em_base));
-        style.border_top_width = resolve_lp(style.border_top_width);
-        style.border_right_width = resolve_lp(style.border_right_width);
-        style.border_bottom_width = resolve_lp(style.border_bottom_width);
-        style.border_left_width = resolve_lp(style.border_left_width);
-        style.word_spacing = resolve_lp(style.word_spacing);
-        style.text_stroke_width = resolve_lp(style.text_stroke_width);
-        style.text_decoration_thickness = resolve_lp(style.text_decoration_thickness);
+        style.border_top_width = resolve_lp(style.border_top_width.clone());
+        style.border_right_width = resolve_lp(style.border_right_width.clone());
+        style.border_bottom_width = resolve_lp(style.border_bottom_width.clone());
+        style.border_left_width = resolve_lp(style.border_left_width.clone());
+        style.word_spacing = resolve_lp(style.word_spacing.clone());
+        style.text_stroke_width = resolve_lp(style.text_stroke_width.clone());
+        style.text_decoration_thickness = resolve_lp(style.text_decoration_thickness.clone());
 
         // Run existing relative-unit pass on original fields.
         self.resolve_keyframe_style_units(style);
@@ -239,15 +312,15 @@ impl StyleContext {
             value.map(|length| self.resolve_length(length, em_base))
         };
 
-        style.border_radius = resolve_length(style.border_radius);
-        style.border_top_left_radius = resolve_length(style.border_top_left_radius);
-        style.border_top_right_radius = resolve_length(style.border_top_right_radius);
-        style.border_bottom_left_radius = resolve_length(style.border_bottom_left_radius);
-        style.border_bottom_right_radius = resolve_length(style.border_bottom_right_radius);
-        style.border_width = resolve_length(style.border_width);
-        style.letter_spacing = resolve_length(style.letter_spacing);
-        style.outline_width = resolve_length(style.outline_width);
-        style.outline_offset = resolve_length(style.outline_offset);
+        style.border_radius = resolve_length(style.border_radius.clone());
+        style.border_top_left_radius = resolve_length(style.border_top_left_radius.clone());
+        style.border_top_right_radius = resolve_length(style.border_top_right_radius.clone());
+        style.border_bottom_left_radius = resolve_length(style.border_bottom_left_radius.clone());
+        style.border_bottom_right_radius = resolve_length(style.border_bottom_right_radius.clone());
+        style.border_width = resolve_length(style.border_width.clone());
+        style.letter_spacing = resolve_length(style.letter_spacing.clone());
+        style.outline_width = resolve_length(style.outline_width.clone());
+        style.outline_offset = resolve_length(style.outline_offset.clone());
 
         for value in [
             &mut style.transform,
@@ -265,6 +338,16 @@ impl StyleContext {
     }
 
     fn resolve_font_size(&self, length: LengthPercentage, parent_font_size: f32) -> f32 {
+        self.resolve_font_size_with_line_height(length, parent_font_size, None, None)
+    }
+
+    fn resolve_font_size_with_line_height(
+        &self,
+        length: LengthPercentage,
+        parent_font_size: f32,
+        parent_line_height_px: Option<f32>,
+        root_line_height_px: Option<f32>,
+    ) -> f32 {
         let value = match length {
             LengthPercentage::Points(px) => px,
             LengthPercentage::Percent(pct) => parent_font_size * pct,
@@ -277,6 +360,13 @@ impl StyleContext {
                 | RelativeUnit::Vmin
                 | RelativeUnit::Vmax => {
                     self.viewport_base(rel.unit) * rel.value / 100.0
+                }
+                RelativeUnit::Ch | RelativeUnit::Ex => 0.5 * parent_font_size * rel.value,
+                RelativeUnit::Lh => {
+                    parent_line_height_px.unwrap_or(1.2 * parent_font_size) * rel.value
+                }
+                RelativeUnit::Rlh => {
+                    root_line_height_px.unwrap_or(1.2 * self.root_font_size) * rel.value
                 }
             },
         };
@@ -330,6 +420,19 @@ impl StyleContext {
                         0.0
                     }
                 }
+                RelativeUnit::Ch | RelativeUnit::Ex => 0.5 * rel.value,
+                // `lh` in line-height itself resolves against the default
+                // (`1.2 * own`), avoiding the circular own-value reference.
+                RelativeUnit::Lh => 1.2 * rel.value,
+                RelativeUnit::Rlh => {
+                    if own_font_size > 0.0 {
+                        self.root_line_height_px.unwrap_or(1.2 * self.root_font_size)
+                            * rel.value
+                            / own_font_size
+                    } else {
+                        0.0
+                    }
+                }
             },
         };
         LengthPercentage::Points(multiplier)
@@ -357,6 +460,9 @@ pub struct ComputedTextStyle {
     pub word_break: Option<WordBreak>,
     pub overflow_wrap: Option<OverflowWrap>,
     pub visibility: Option<Visibility>,
+    /// Root element's computed line-height in px, for `rlh` resolution in
+    /// descendants; `None` until a root node actually sets a line-height.
+    pub root_line_height_px: Option<f32>,
 }
 
 impl ComputedTextStyle {
@@ -380,6 +486,7 @@ impl ComputedTextStyle {
             word_break: None,
             overflow_wrap: None,
             visibility: None,
+            root_line_height_px: None,
         }
     }
 }
@@ -422,7 +529,7 @@ pub fn compute_node_styles_with_theme_and_props(
     let root = ComputedTextStyle::root(ctx);
     let empty_vars = std::collections::BTreeMap::new();
     for node in nodes {
-        compute_one_node(node, ctx, &root, &empty_vars, true, None, registered_props);
+        compute_one_node(node, ctx, &root, &empty_vars, true, None, registered_props, true);
     }
 }
 
@@ -747,6 +854,7 @@ fn compute_one_node(
     inherit_text: bool,
     parent_style: Option<&Style>,
     registered_props: &std::collections::BTreeMap<String, RegisteredCustomProperty>,
+    is_root: bool,
 ) {
     let tag = node.tag.to_ascii_lowercase();
     let ua = ua_text_defaults(&tag);
@@ -822,18 +930,53 @@ fn compute_one_node(
     let font_size_keyword = node.style.as_ref().and_then(|s| {
         effective_wide_keyword(&s.css_keywords, "fontsize", s.font_size.is_some())
     });
+    let parent_line_height_px = match parent.line_height {
+        Some(LengthPercentage::Points(m)) if m.is_finite() => Some(m * parent.font_size),
+        _ => None,
+    };
     let own_font_size = match font_size_keyword {
         Some(WideResolution::Inherit) => parent.font_size,
         Some(WideResolution::Initial) => ctx.root_font_size,
-        None => match node.style.as_ref().and_then(|s| s.font_size) {
-            Some(font_size) => ctx.resolve_font_size(font_size, parent.font_size),
+        None => match node.style.as_ref().and_then(|s| s.font_size.clone()) {
+            Some(font_size) => ctx.resolve_font_size_with_line_height(
+                font_size,
+                parent.font_size,
+                parent_line_height_px,
+                if is_root {
+                    parent_line_height_px
+                } else {
+                    parent.root_line_height_px
+                },
+            ),
             None => ua_font_size_for_tag(&tag, parent.font_size).unwrap_or(parent.font_size),
         },
     };
     let had_own_font_size = font_size_keyword.is_some()
-        || node.style.as_ref().and_then(|s| s.font_size).is_some();
+        || node.style.as_ref().is_some_and(|s| s.font_size.is_some());
+
+    // `lh`/`rlh` bases for this node: own computed line-height (explicit,
+    // else inherited multiplier), and the root's (this node's own at the
+    // root, the propagated value below it).
+    let own_line_height_px = node
+        .style
+        .as_ref()
+        .and_then(|s| s.line_height.clone())
+        .and_then(|lh| match ctx.resolve_line_height(lh, own_font_size) {
+            LengthPercentage::Points(m) if m.is_finite() => Some(m * own_font_size),
+            _ => None,
+        })
+        .or(parent_line_height_px);
+    let root_line_height_px = if is_root {
+        own_line_height_px
+    } else {
+        parent.root_line_height_px
+    };
+    let node_ctx = ctx.with_line_heights(own_line_height_px, root_line_height_px);
 
     if let Some(style) = node.style.as_mut() {
+        // Resolve `lh`/`rlh`/`ch`/`ex` inside calc()/free-form strings
+        // against this node's derived line-height context.
+        let ctx = &node_ctx;
         // Stage B: remaining deferred decls against own vars, then free-form
         // string fields that were typed-parsed with var()/math inside.
         // `direction` first (it may itself be deferred via var()): logical
@@ -930,7 +1073,7 @@ fn compute_one_node(
         resolve_style_lengths(style, ctx, own_font_size);
     }
 
-    resolve_animation_lengths(&mut node.animations, ctx, own_font_size, parent.font_size);
+    resolve_animation_lengths(&mut node.animations, &node_ctx, own_font_size, parent.font_size);
 
     // CSS-wide keywords resolve against concrete typed values (lengths
     // already resolved above; inherited copies come from the parent's
@@ -942,6 +1085,7 @@ fn compute_one_node(
 
     let mut next = parent.clone();
     next.font_size = own_font_size;
+    next.root_line_height_px = root_line_height_px;
 
     if inherit_text {
         let style = node.style.get_or_insert_with(Style::default);
@@ -976,13 +1120,13 @@ fn compute_one_node(
             style.font_style = font_style;
         }
         if style.line_height.is_none() && !kw_applied.contains("lineheight") {
-            style.line_height = parent.line_height;
+            style.line_height = parent.line_height.clone();
         }
         if style.letter_spacing.is_none() && !kw_applied.contains("letterspacing") {
-            style.letter_spacing = parent.letter_spacing;
+            style.letter_spacing = parent.letter_spacing.clone();
         }
         if style.word_spacing.is_none() && !kw_applied.contains("wordspacing") {
-            style.word_spacing = parent.word_spacing;
+            style.word_spacing = parent.word_spacing.clone();
         }
         if style.text_align.is_none() && !kw_applied.contains("textalign") {
             style.text_align = ua.text_align.or(parent.text_align);
@@ -1026,9 +1170,9 @@ fn compute_one_node(
         };
         next.font_style = style.font_style;
         next.color = color;
-        next.line_height = style.line_height;
-        next.letter_spacing = style.letter_spacing;
-        next.word_spacing = style.word_spacing;
+        next.line_height = style.line_height.clone();
+        next.letter_spacing = style.letter_spacing.clone();
+        next.word_spacing = style.word_spacing.clone();
         next.text_align = style.text_align;
         next.direction = style.direction;
         next.text_transform = style.text_transform;
@@ -1062,6 +1206,7 @@ fn compute_one_node(
             child_inherit,
             parent_style_snapshot.as_ref(),
             registered_props,
+            false,
         );
     }
 }
@@ -1071,7 +1216,7 @@ where
     F: Fn(LengthPercentage) -> LengthPercentage,
 {
     if let Some(value) = slot.as_ref() {
-        *slot = Some(f(*value));
+        *slot = Some(f(value.clone()));
     }
 }
 
@@ -1080,15 +1225,15 @@ where
     F: Fn(LengthPercentageAuto) -> LengthPercentageAuto,
 {
     if let Some(value) = slot.as_ref() {
-        *slot = Some(f(*value));
+        *slot = Some(f(value.clone()));
     }
 }
 
 fn resolve_edges(edges: &mut BoxEdges, ctx: &StyleContext, em_base: f32) {
-    edges.top = ctx.resolve_length(edges.top, em_base);
-    edges.right = ctx.resolve_length(edges.right, em_base);
-    edges.bottom = ctx.resolve_length(edges.bottom, em_base);
-    edges.left = ctx.resolve_length(edges.left, em_base);
+    edges.top = ctx.resolve_length(edges.top.clone(), em_base);
+    edges.right = ctx.resolve_length(edges.right.clone(), em_base);
+    edges.bottom = ctx.resolve_length(edges.bottom.clone(), em_base);
+    edges.left = ctx.resolve_length(edges.left.clone(), em_base);
 }
 
 fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f32) {
@@ -1149,7 +1294,7 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
     }
 
     // `fontSize` was handled before this function ran.
-    if let Some(line_height) = style.line_height {
+    if let Some(line_height) = style.line_height.clone() {
         style.line_height = Some(ctx.resolve_line_height(line_height, own_font_size));
     }
 
@@ -1381,11 +1526,11 @@ fn apply_mixed_length_declaration(
     let Some(calc) = crate::css_math::eval_mixed_length_calc(sub, ctx, em_base) else {
         return false;
     };
-    if calc.pct == 0.0 && calc.min_px.is_none() && calc.max_px.is_none() {
+    if calc.pct == 0.0 && calc.min_px.is_none() && calc.max_px.is_none() && !calc.is_general() {
         return false;
     }
+    let lp = LengthPercentage::Calc(calc.clone());
     let auto = LengthPercentageAuto::Calc(calc);
-    let lp = LengthPercentage::Calc(calc);
     match crate::style_string::norm_key(prop).as_str() {
         "width" => style.width = Some(auto),
         "height" => style.height = Some(auto),
@@ -1406,7 +1551,12 @@ fn apply_mixed_length_declaration(
         "x" => style.x = Some(auto),
         "y" => style.y = Some(auto),
         "padding" => {
-            style.padding = Some(BoxEdges { top: lp, right: lp, bottom: lp, left: lp });
+            style.padding = Some(BoxEdges {
+                top: lp.clone(),
+                right: lp.clone(),
+                bottom: lp.clone(),
+                left: lp,
+            });
         }
         "paddingtop" => style.padding_top = Some(lp),
         "paddingright" => style.padding_right = Some(lp),
@@ -1602,7 +1752,7 @@ fn normalize_relative_units(raw: &str, ctx: &StyleContext, em_base: f32) -> Stri
         return raw.to_string();
     }
     let lower = raw.to_ascii_lowercase();
-    if !["em", "rem", "vh", "vw", "vmin", "vmax"]
+    if !RESOLVABLE_FREE_FORM_UNITS
         .iter()
         .any(|m| lower.contains(m))
     {
@@ -1696,7 +1846,7 @@ fn parse_number_unit(chars: &[char], start: usize) -> Option<(usize, f32, String
     }
     let unit: String = chars[u_start..i].iter().collect();
     let lower = unit.to_ascii_lowercase();
-    if !["em", "rem", "vh", "vw", "vmin", "vmax"].contains(&lower.as_str()) {
+    if !RESOLVABLE_FREE_FORM_UNITS.contains(&lower.as_str()) {
         return None;
     }
     if i < chars.len() && chars[i].is_ascii_alphabetic() {
@@ -1705,8 +1855,20 @@ fn parse_number_unit(chars: &[char], start: usize) -> Option<(usize, f32, String
     Some((i, value, lower))
 }
 
+const RESOLVABLE_FREE_FORM_UNITS: [&str; 19] = [
+    "em", "rem", "vh", "vw", "vmin", "vmax", "ch", "ex", "lh", "rlh", "in", "cm", "mm", "q",
+    "pt", "pc", "px", "%", "deg",
+];
+
 fn resolve_unit_token(value: f32, unit: &str, ctx: &StyleContext, em_base: f32) -> Option<f32> {
     use crate::values::{RelativeLength, RelativeUnit};
+    if let Some(factor) = crate::values::absolute_unit_factor(unit) {
+        let v = value * factor;
+        return if v.is_finite() { Some(v) } else { None };
+    }
+    if unit == "px" || unit == "%" || unit == "deg" {
+        return None;
+    }
     let rel_unit = match unit {
         "em" => RelativeUnit::Em,
         "rem" => RelativeUnit::Rem,
@@ -1714,6 +1876,10 @@ fn resolve_unit_token(value: f32, unit: &str, ctx: &StyleContext, em_base: f32) 
         "vw" => RelativeUnit::Vw,
         "vmin" => RelativeUnit::Vmin,
         "vmax" => RelativeUnit::Vmax,
+        "ch" => RelativeUnit::Ch,
+        "ex" => RelativeUnit::Ex,
+        "lh" => RelativeUnit::Lh,
+        "rlh" => RelativeUnit::Rlh,
         _ => return None,
     };
     Some(ctx.resolve_relative(RelativeLength::new(value, rel_unit), em_base))
@@ -1780,7 +1946,7 @@ mod tests {
         let root = &nodes[0];
         assert_eq!(root.style.as_ref().unwrap().font_size, Some(LengthPercentage::Points(32.0)));
         assert_eq!(
-            root.style.as_ref().unwrap().padding.unwrap().top,
+            root.style.as_ref().unwrap().padding.clone().unwrap().top,
             LengthPercentage::Points(32.0)
         );
         assert_eq!(
@@ -1812,7 +1978,7 @@ mod tests {
             s.width,
             Some(LengthPercentageAuto::Calc(crate::values::MixedLengthCalc::new(1.0, -48.0)))
         );
-        match s.width {
+        match &s.width {
             Some(LengthPercentageAuto::Calc(c)) => assert_eq!(c.evaluate(1000.0), 952.0),
             other => panic!("expected Calc width, got {other:?}"),
         }
@@ -1820,7 +1986,7 @@ mod tests {
             s.left,
             Some(LengthPercentageAuto::Calc(crate::values::MixedLengthCalc::new(0.5, -100.0)))
         );
-        let clamped = match s.max_width {
+        let clamped = match &s.max_width {
             Some(LengthPercentageAuto::Calc(c)) => c,
             other => panic!("expected Calc max_width, got {other:?}"),
         };
@@ -1829,6 +1995,53 @@ mod tests {
             s.padding_left,
             Some(LengthPercentage::Calc(crate::values::MixedLengthCalc::new(0.1, 8.0)))
         );
+    }
+
+    #[test]
+    fn resolves_values4_font_relative_units() {
+        // Root: 20px font, 30px line-height => lh basis 30, rlh basis 30.
+        // ch/ex = 0.5 * em_base (own font size).
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": {
+                "fontSize": "20px",
+                "lineHeight": "30px",
+                "paddingTop": "2lh",
+                "paddingLeft": "10ch",
+                "marginTop": "4ex",
+                "width": "1in"
+            },
+            "children": [
+                {
+                    "tag": "p",
+                    "style": {
+                        "fontSize": "10px",
+                        "lineHeight": "40px",
+                        "paddingTop": "1lh",
+                        "paddingLeft": "1rlh",
+                        "paddingRight": "2ch"
+                    }
+                },
+                {
+                    "tag": "span",
+                    "style": { "paddingTop": "1rlh" }
+                }
+            ]
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let root = nodes[0].style.as_ref().unwrap();
+        assert_eq!(root.padding_top, Some(LengthPercentage::Points(60.0)), "2lh of 30px");
+        assert_eq!(root.padding_left, Some(LengthPercentage::Points(100.0)), "10ch of 20px em");
+        assert_eq!(root.margin_top, Some(LengthPercentageAuto::Points(40.0)), "4ex of 20px em");
+        assert_eq!(root.width, Some(LengthPercentageAuto::Points(96.0)), "1in = 96px");
+
+        let kid = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(kid.padding_top, Some(LengthPercentage::Points(40.0)), "1lh of own 40px");
+        assert_eq!(kid.padding_left, Some(LengthPercentage::Points(30.0)), "1rlh of root 30px");
+        assert_eq!(kid.padding_right, Some(LengthPercentage::Points(10.0)), "2ch of 10px em");
+
+        let span = nodes[0].children[1].style.as_ref().unwrap();
+        assert_eq!(span.padding_top, Some(LengthPercentage::Points(30.0)), "inherited rlh basis");
     }
 
     #[test]
@@ -1998,7 +2211,7 @@ mod tests {
             ..Default::default()
         })];
         compute_node_styles(&mut nodes, &ctx());
-        let lh = nodes[0].style.as_ref().unwrap().line_height.unwrap();
+        let lh = nodes[0].style.as_ref().unwrap().line_height.clone().unwrap();
         match lh {
             LengthPercentage::Points(mult) => {
                 assert!((mult - (28.0 / 18.0)).abs() < 1e-4, "expected 28/18 multiplier, got {mult}");
@@ -2186,8 +2399,8 @@ mod tests {
         }))];
         compute_node_styles(&mut nodes, &ctx());
         let style = nodes[0].style.as_ref().unwrap();
-        assert_eq!(style.padding.map(|e| e.top), Some(LengthPercentage::Points(24.0)));
-        assert_eq!(style.padding.map(|e| e.left), Some(LengthPercentage::Points(24.0)));
+        assert_eq!(style.padding.clone().map(|e| e.top), Some(LengthPercentage::Points(24.0)));
+        assert_eq!(style.padding.clone().map(|e| e.left), Some(LengthPercentage::Points(24.0)));
         assert_eq!(style.width, Some(LengthPercentageAuto::Points(28.0)));
         assert!(style.custom_properties.is_empty(), "custom props consumed by computed pass");
         assert!(style.raw_css_decls.is_empty(), "raw decls consumed by computed pass");
@@ -2205,7 +2418,7 @@ mod tests {
         assert_eq!(style.margin_right, Some(LengthPercentageAuto::Points(30.0)));
         assert_eq!(style.padding_top, Some(LengthPercentage::Points(8.0)));
         assert_eq!(style.padding_bottom, Some(LengthPercentage::Points(16.0)));
-        for inset in [style.top, style.right, style.bottom, style.left] {
+        for inset in [style.top.clone(), style.right.clone(), style.bottom.clone(), style.left.clone()] {
             assert_eq!(inset, Some(LengthPercentageAuto::Points(4.0)));
         }
     }
@@ -2288,7 +2501,7 @@ mod tests {
         for (node, size) in nodes[0].children.iter().zip(expected) {
             let style = node.style.as_ref().unwrap();
             assert!(
-                (points(style.font_size) - size).abs() < 0.01,
+                (points(style.font_size.clone()) - size).abs() < 0.01,
                 "{} should be {size}px, got {:?}",
                 node.tag,
                 style.font_size
@@ -2329,14 +2542,14 @@ mod tests {
         compute_node_styles(&mut nodes, &ctx());
 
         let inherited = nodes[0].children[0].style.as_ref().unwrap();
-        assert_eq!(points(inherited.font_size), 40.0);
+        assert_eq!(points(inherited.font_size.clone()), 40.0);
         assert_eq!(
             inherited.font_weight,
             Some(crate::style::FontWeight::Numeric(300))
         );
 
         let explicit = nodes[0].children[1].style.as_ref().unwrap();
-        assert_eq!(points(explicit.font_size), 60.0);
+        assert_eq!(points(explicit.font_size.clone()), 60.0);
         assert_eq!(
             explicit.font_weight,
             Some(crate::style::FontWeight::Numeric(700))
@@ -2386,7 +2599,7 @@ mod tests {
         compute_node_styles(&mut nodes, &ctx());
 
         let style = nodes[0].children[0].style.as_ref().unwrap();
-        assert_eq!(points(style.font_size), 40.0);
+        assert_eq!(points(style.font_size.clone()), 40.0);
         assert_eq!(
             style.font_weight,
             Some(crate::style::FontWeight::Numeric(300))
@@ -2421,7 +2634,7 @@ mod tests {
         );
 
         let style = nodes[0].style.as_ref().unwrap();
-        assert_eq!(points(style.font_size), 16.0);
+        assert_eq!(points(style.font_size.clone()), 16.0);
         assert_eq!(
             style.font_weight,
             Some(crate::style::FontWeight::Numeric(400))
@@ -2459,7 +2672,7 @@ mod tests {
         compute_node_styles(&mut nodes, &ctx());
 
         let table_style = nodes[0].children[0].style.as_ref().unwrap();
-        assert_eq!(points(table_style.font_size), 40.0);
+        assert_eq!(points(table_style.font_size.clone()), 40.0);
         assert_eq!(table_style.color, Some(Color::from_hex("#ff0000").unwrap()));
         assert_eq!(table_style.text_align, Some(TextAlign::Right));
 

@@ -213,7 +213,7 @@ pub fn render_callout_node(
     // leaves a 30%-of-height gap), the bubble edge runs exactly through
     // the anchor point so the anchor dot sits ON the border.
     let font_size = style
-        .and_then(|s| s.font_size)
+        .and_then(|s| s.font_size.clone())
         .map(|s| match s {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),

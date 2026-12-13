@@ -169,7 +169,7 @@ pub fn resolve_corner_radii_for_size(
     height: f32,
 ) -> [f32; 4] {
     let base_r = style
-        .and_then(|s| s.border_radius)
+        .and_then(|s| s.border_radius.clone())
         .map(|r| resolve_radius(r, width, height))
         .unwrap_or(0.0);
 
@@ -178,16 +178,16 @@ pub fn resolve_corner_radii_for_size(
     };
 
     let tl = style
-        .and_then(|s| extract_radius(s.border_top_left_radius))
+        .and_then(|s| extract_radius(s.border_top_left_radius.clone()))
         .unwrap_or(base_r);
     let tr = style
-        .and_then(|s| extract_radius(s.border_top_right_radius))
+        .and_then(|s| extract_radius(s.border_top_right_radius.clone()))
         .unwrap_or(base_r);
     let br = style
-        .and_then(|s| extract_radius(s.border_bottom_right_radius))
+        .and_then(|s| extract_radius(s.border_bottom_right_radius.clone()))
         .unwrap_or(base_r);
     let bl = style
-        .and_then(|s| extract_radius(s.border_bottom_left_radius))
+        .and_then(|s| extract_radius(s.border_bottom_left_radius.clone()))
         .unwrap_or(base_r);
 
     [tl, tr, br, bl]

@@ -53,7 +53,8 @@ pub use validator::{
 };
 pub use style_string::{apply_declaration, apply_declaration_checked, parse_inline_style_str};
 pub use values::{
-    Color, LengthPercentage, LengthPercentageAuto, MixedLengthCalc, RelativeLength, RelativeUnit,
+    absolute_unit_factor, CalcExpr, Color, LengthPercentage, LengthPercentageAuto,
+    MixedLengthCalc, RelativeLength, RelativeUnit,
 };
 pub use variables::substitute_variables;
 
@@ -423,24 +424,35 @@ pub fn bundle_project_file(
 }
 
 
-/// CSS units the engine cannot resolve. Values are only flagged when they are
-/// *purely* a number plus one of these units, so free-form strings
-/// (`transform`, `background`, `boxShadow`, `fontFamily`, …) are untouched.
-const UNSUPPORTED_UNITS: [&str; 7] = [
-    "ch", "ex", "pt", "pc", "cm", "mm", "in",
+/// Units with a defined resolution in the engine. Values are only flagged
+/// when they are *purely* a number plus a unit outside this list (e.g.
+/// `12foo`), so free-form strings (`transform`, `background`, `boxShadow`,
+/// `fontFamily`, …) are untouched.
+const SUPPORTED_UNITS: [&str; 31] = [
+    "px", "%", "em", "rem", "vh", "vw", "vmin", "vmax", "ch", "ex", "lh", "rlh", "in", "cm",
+    "mm", "q", "pt", "pc", "deg", "rad", "grad", "turn", "fr", "s", "ms", "hz", "khz", "dpi",
+    "dpcm", "dppx", "x",
 ];
 
-fn value_has_unsupported_unit(value: &str) -> Option<&'static str> {
+fn value_has_unsupported_unit(value: &str) -> Option<String> {
     let trimmed = value.trim();
-    for unit in UNSUPPORTED_UNITS {
-        if let Some(number) = trimmed.strip_suffix(unit) {
-            let number = number.trim();
-            if number.parse::<f32>().is_ok() {
-                return Some(unit);
-            }
-        }
+    let suffix_start = trimmed
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_alphabetic() || *c == '%')
+        .last()
+        .map(|(i, _)| i)?;
+    if suffix_start == 0 {
+        return None;
     }
-    None
+    let (number, unit) = trimmed.split_at(suffix_start);
+    if number.trim().parse::<f32>().is_err() {
+        return None;
+    }
+    if SUPPORTED_UNITS.contains(&unit.to_ascii_lowercase().as_str()) {
+        return None;
+    }
+    Some(unit.to_string())
 }
 
 /// Walks the raw JSON looking for a style value the engine cannot parse,
@@ -459,7 +471,7 @@ fn find_unsupported_unit(value: &serde_json::Value, path: &str) -> Option<String
                 if let serde_json::Value::String(s) = child {
                     if let Some(unit) = value_has_unsupported_unit(s) {
                         return Some(format!(
-                            "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, or a plain number",
+                            "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, ch, ex, lh, rlh, in, cm, mm, q, pt, pc, or a plain number",
                             child_path, s, unit
                         ));
                     }
@@ -883,13 +895,23 @@ mod style_unit_tests {
     }
 
     #[test]
-    fn rejects_unsupported_units_with_a_path() {
-        let err = parse_project_json(&project_with_style(serde_json::json!({ "padding": "1ch" })).to_string())
-            .expect_err("ch must be rejected");
+    fn rejects_bogus_units_with_a_path() {
+        let err = parse_project_json(&project_with_style(serde_json::json!({ "padding": "12foo" })).to_string())
+            .expect_err("bogus unit foo must be rejected");
         let msg = err.to_string();
         assert!(msg.contains("scenes[0].nodes[0].style.padding"), "{msg}");
         assert!(msg.contains("px, %"), "{msg}");
-        assert!(msg.contains("ch"), "{msg}");
+        assert!(msg.contains("foo"), "{msg}");
+        // Values-4 units that used to be rejected now parse.
+        for style in [
+            serde_json::json!({ "padding": "1ch" }),
+            serde_json::json!({ "padding": "1in" }),
+            serde_json::json!({ "fontSize": "12pt" }),
+            serde_json::json!({ "width": "2lh" }),
+        ] {
+            let raw = project_with_style(style.clone()).to_string();
+            parse_project_json(&raw).unwrap_or_else(|e| panic!("{style} should parse: {e}"));
+        }
     }
 
     #[test]

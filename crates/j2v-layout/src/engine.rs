@@ -685,12 +685,12 @@ mod tests {
     fn test_calc_clamp_at_three_container_widths() {
         for (basis, expected) in [(300.0f32, 200.0f32), (600.0, 280.0), (1000.0, 400.0)] {
             let mut tree = CalcTaffyTree::<(), _>::new(zero_measure);
-            let handle = tree.push_calc(MixedLengthCalc {
-                pct: 0.5,
-                px: -20.0,
-                min_px: Some(200.0),
-                max_px: Some(400.0),
-            });
+            let handle = tree.push_calc(MixedLengthCalc::clamped(
+                0.5,
+                -20.0,
+                Some(200.0),
+                Some(400.0),
+            ));
             let child = tree.new_leaf_with_context(
                 tf::Style {
                     size: tf::Size {

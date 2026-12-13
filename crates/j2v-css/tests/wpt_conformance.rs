@@ -813,7 +813,7 @@ fn variables_cycle_invalidation_and_calc_clamp() {
         "cyclic var() is invalid at computed-value time"
     );
     assert_eq!(
-        out[0].style.as_ref().and_then(|s| s.width),
+        out[0].style.as_ref().and_then(|s| s.width.clone()),
         Some(LengthPercentageAuto::Points(50.0)),
         "clamp() must evaluate"
     );
