@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-align",
+  "files": [
+    {
+      "wpt_path": "css/css-align/animation/column-gap-interpolation.html",
+      "source_sha256": "75f239f3e544370e23c4d75b20cfaceff312246dbad5c04b3d55a7711b2a5ce3",
+      "setup_css": ".parent {\n  column-gap: 90px;\n}\n.target {\n  column-count: 2;\n  column-gap: 10px;\n}\n.expected div {\n  opacity: 0.7;\n}\n.target > div {\n  height: 20px;\n  background-color: black;\n}\n.target.expected > div {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-align/animation/column-gap-interpolation.html#0",
+          "property": "column-gap",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "111px"
+            },
+            {
+              "at": 0.0,
+              "expect": "90px"
+            },
+            {
+              "at": 0.3,
+              "expect": "69px"
+            },
+            {
+              "at": 0.6,
+              "expect": "48px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-align/animation/column-gap-interpolation.html#1",
+          "property": "column-gap",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-align/animation/row-gap-interpolation.html",
+      "source_sha256": "bed666a44e79f71c81532380dcb67ce5e27a3a56b0e814af12cdac9ad0f6bd14",
+      "setup_css": ".parent {\n  row-gap: 90px;\n}\n.target {\n  row-gap: 10px;\n}\n.expected div {\n  opacity: 0.7;\n}\n.target > div {\n  height: 20px;\n  background-color: black;\n}\n.target.expected > div {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-align/animation/row-gap-interpolation.html#0",
+          "property": "row-gap",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "111px"
+            },
+            {
+              "at": 0.0,
+              "expect": "90px"
+            },
+            {
+              "at": 0.3,
+              "expect": "69px"
+            },
+            {
+              "at": 0.6,
+              "expect": "48px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-align/animation/row-gap-interpolation.html#1",
+          "property": "row-gap",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

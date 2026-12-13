@@ -1,0 +1,1947 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-animations",
+  "files": [
+    {
+      "wpt_path": "css/css-animations/inheritance.html",
+      "source_sha256": "2e4c9ebec151741323d61f0d0f8986516ddc10c3745c5b03d66ce7c8beeff059",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "initial": "0s",
+          "value": "2s"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "reverse"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "initial": "0s",
+          "value": "3s"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "forwards"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "initial": "1",
+          "value": "4"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#5",
+          "kind": "not_inherited",
+          "property": "animation-name",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "spinner"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#6",
+          "kind": "not_inherited",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "initial": "running",
+          "value": "paused"
+        },
+        {
+          "id": "css/css-animations/inheritance.html#7",
+          "kind": "not_inherited",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "initial": "ease",
+          "value": "linear"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-composition-computed.tentative.html",
+      "source_sha256": "6b2e12f5e75decdbfade72029cbb66e1be9037bbdb7cbc771afdcb035dc89a17",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-composition-computed.tentative.html#0",
+          "kind": "computed",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "replace, add, accumulate",
+          "expected": [
+            "replace, add, accumulate"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-composition-invalid.tentative.html",
+      "source_sha256": "8555a84c31f08cdcf1bb3b2e1559d2234e23ef2836d81aef8a07af773537da5a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-composition-invalid.tentative.html#0",
+          "kind": "invalid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-composition-invalid.tentative.html#1",
+          "kind": "invalid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "add replace"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-composition-invalid.tentative.html#2",
+          "kind": "invalid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "add, initial"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-composition-invalid.tentative.html#3",
+          "kind": "invalid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "initial, add"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-composition-valid.tentative.html",
+      "source_sha256": "1d688817675c290affcabe62c21bd6b4587175709ae3539cb61f26b044d95758",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-composition-valid.tentative.html#0",
+          "kind": "valid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "replace",
+          "expected": [
+            "replace"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-composition-valid.tentative.html#1",
+          "kind": "valid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "add",
+          "expected": [
+            "add"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-composition-valid.tentative.html#2",
+          "kind": "valid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "accumulate",
+          "expected": [
+            "accumulate"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-composition-valid.tentative.html#3",
+          "kind": "valid",
+          "property": "animation-composition",
+          "tier": "implemented",
+          "value": "replace, add, accumulate",
+          "expected": [
+            "replace, add, accumulate"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-computed.html",
+      "source_sha256": "ed5b3b627089e7b152d3db64fdbb831dd358d3264fb9b00fb9c031278d2be091",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#0",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "1s",
+          "expected": [
+            "1s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#1",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#2",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "ease-in-out",
+          "expected": [
+            "ease-in-out"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#3",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "1s -3s",
+          "expected": [
+            "1s -3s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#4",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "4",
+          "expected": [
+            "4"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#5",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "reverse",
+          "expected": [
+            "reverse"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#6",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "both",
+          "expected": [
+            "both"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#7",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "paused",
+          "expected": [
+            "paused"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#8",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#9",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim",
+          "expected": [
+            "anim"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#10",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim paused both reverse 4 1s -3s cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "1s cubic-bezier(0, -2, 1, 3) -3s 4 reverse both paused anim"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#11",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim paused both reverse, 4 1s -3s cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "reverse both paused anim, 1s cubic-bezier(0, -2, 1, 3) -3s 4"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-computed.html#12",
+          "kind": "computed",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "none, none",
+          "expected": [
+            "none, none"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-delay-computed.html",
+      "source_sha256": "943e0de37f2326f4140e6868ef46dc90f0f83b65355709611bdf13d6faac9983",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-delay-computed.html#0",
+          "kind": "computed",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "-500ms",
+          "expected": [
+            "-0.5s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-computed.html#1",
+          "kind": "computed",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "calc(2 * 3s)",
+          "expected": [
+            "6s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-computed.html#2",
+          "kind": "computed",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "20s, 10s",
+          "expected": [
+            "20s, 10s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-computed.html#3",
+          "kind": "computed",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "calc(10s + (sign(2cqw - 10px) * 5s))",
+          "expected": [
+            "5s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-delay-invalid.html",
+      "source_sha256": "48e415c24e46d4fae998fdaf7750fe43b941c65962d63ac8e2b7ce44dcc749b4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-delay-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "infinite"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "0"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "1s 2s 3s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "initial, -3s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-invalid.html#4",
+          "kind": "invalid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "-3s, initial"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-delay-valid.html",
+      "source_sha256": "744860f74d23e4d44e69a3eea33ccefe71aa08184525316e82cd2545152417eb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-delay-valid.html#0",
+          "kind": "valid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "-5ms",
+          "expected": [
+            "-5ms"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-valid.html#1",
+          "kind": "valid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "0s",
+          "expected": [
+            "0s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-valid.html#2",
+          "kind": "valid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "10s",
+          "expected": [
+            "10s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-delay-valid.html#3",
+          "kind": "valid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "20s, 10s",
+          "expected": [
+            "20s, 10s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-direction-computed.html",
+      "source_sha256": "9ea68be49f76c226768f91768f14a4d8d9aff4dcbbb44e3089f38bf6a28c8180",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-direction-computed.html#0",
+          "kind": "computed",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "normal, reverse, alternate, alternate-reverse",
+          "expected": [
+            "normal, reverse, alternate, alternate-reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-direction-invalid.html",
+      "source_sha256": "997e4e0a7c11cc6c646ed7961a1c2c321a2aa0895a6db0ecea75e15caffa2625",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-direction-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "normal reverse"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "reverse, initial"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "initial, reverse"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-direction-valid.html",
+      "source_sha256": "6cc8e93ca25461ba82c66fdab3000220554cb238ba81cb6641ad79bc01f81a17",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-direction-valid.html#0",
+          "kind": "valid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-valid.html#1",
+          "kind": "valid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "reverse",
+          "expected": [
+            "reverse"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-valid.html#2",
+          "kind": "valid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "alternate",
+          "expected": [
+            "alternate"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-valid.html#3",
+          "kind": "valid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "alternate-reverse",
+          "expected": [
+            "alternate-reverse"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-direction-valid.html#4",
+          "kind": "valid",
+          "property": "animation-direction",
+          "tier": "implemented",
+          "value": "normal, reverse, alternate, alternate-reverse",
+          "expected": [
+            "normal, reverse, alternate, alternate-reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-duration-computed.html",
+      "source_sha256": "f11aeb940e00a6a37b8a8fe0b76ca538319bc34c4bbfb347f0da7c2fe3fa39e7",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-duration-computed.html#0",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "500ms",
+          "expected": [
+            "0.5s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-computed.html#1",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(2 * 3s)",
+          "expected": [
+            "6s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-computed.html#2",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(10s + (sign(2cqw - 10px) * 5s))",
+          "expected": [
+            "5s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-computed.html#3",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "20s, 10s",
+          "expected": [
+            "20s, 10s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-computed.html#4",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "0s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-computed.html#5",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "auto, auto",
+          "expected": [
+            "0s, 0s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-duration-invalid.html",
+      "source_sha256": "addafeb04f66b88d6e39fea6a155932c0cd2e1d131c4e83284c0ff075e7a7079",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-duration-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "-3s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "0"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "infinite"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "1s 2s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-invalid.html#4",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "initial, 1s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-invalid.html#5",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "1s, initial"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-duration-valid.html",
+      "source_sha256": "91dc405d3d71cf036a407cf3fb8256eb10588a51a6b84547604b574404951e20",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-duration-valid.html#0",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "3s",
+          "expected": [
+            "3s"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-valid.html#1",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "500ms",
+          "expected": [
+            "500ms"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-duration-valid.html#2",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "1s, 2s, 3s",
+          "expected": [
+            "1s, 2s, 3s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-fill-mode-computed.html",
+      "source_sha256": "b14179bfb1fc7479d920e9dc430c10de3af66ac6d43a80fc92d74f8fa2331447",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-computed.html#0",
+          "kind": "computed",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "none, forwards, backwards, both",
+          "expected": [
+            "none, forwards, backwards, both"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-fill-mode-invalid.html",
+      "source_sha256": "77e48e6188d48d80c2978279936f9fdeb076c91a0af786381b2d1d9d1a2f6b39",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "forwards backwards"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "both, initial"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "initial, both"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-fill-mode-valid.html",
+      "source_sha256": "993c0233998f18a51f7c9908c8f9e0156775a47975c25c426b1bae3f8268b4c3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-valid.html#0",
+          "kind": "valid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-valid.html#1",
+          "kind": "valid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "forwards",
+          "expected": [
+            "forwards"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-valid.html#2",
+          "kind": "valid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "backwards",
+          "expected": [
+            "backwards"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-valid.html#3",
+          "kind": "valid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "both",
+          "expected": [
+            "both"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-fill-mode-valid.html#4",
+          "kind": "valid",
+          "property": "animation-fill-mode",
+          "tier": "implemented",
+          "value": "none, forwards, backwards, both",
+          "expected": [
+            "none, forwards, backwards, both"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-invalid.html",
+      "source_sha256": "548b76548a3b1de37001165f9092c4af00e0777781385b0901a38e9d5fb1078b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "1s 2s 3s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "-1s -2s"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "steps(1) steps(2)"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "1 2"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#4",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "reverse alternate alternate-reverse anim"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#5",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "both backwards forwards anim"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#6",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "paused running paused anim"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-invalid.html#7",
+          "kind": "invalid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim1 timeline1 anim2"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-iteration-count-computed.html",
+      "source_sha256": "39a3397c825d107393b44db4411eb383ebdf39532d4ed6705e577a1bed435862",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-computed.html#0",
+          "kind": "computed",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "0, infinite, 3",
+          "expected": [
+            "0, infinite, 3"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-computed.html#1",
+          "kind": "computed",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-iteration-count-invalid.html",
+      "source_sha256": "38732acdc20a4268f5a3165a965e220d3c6c5d86344d9a12661eef915b1e088b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "-2"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "3 4"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "initial, 4"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-invalid.html#4",
+          "kind": "invalid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "4, initial"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-iteration-count-valid.html",
+      "source_sha256": "e39ef059d9449b0b42c8e37abc6a4d27adb980275540d6ec15bb2ecdf3953a31",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-valid.html#0",
+          "kind": "valid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-valid.html#1",
+          "kind": "valid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "3",
+          "expected": [
+            "3"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-valid.html#2",
+          "kind": "valid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "4.5",
+          "expected": [
+            "4.5"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-valid.html#3",
+          "kind": "valid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "infinite",
+          "expected": [
+            "infinite"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-iteration-count-valid.html#4",
+          "kind": "valid",
+          "property": "animation-iteration-count",
+          "tier": "implemented",
+          "value": "0, infinite, 3",
+          "expected": [
+            "0, infinite, 3"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-name-computed.html",
+      "source_sha256": "45a03fca6dfdc0d336062c83afa2c6976a0a40655c323b8eead67e16c0f2db69",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#0",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#1",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "NONE",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#2",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "foo",
+          "expected": [
+            "foo"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#3",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "Both",
+          "expected": [
+            "Both"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#4",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "ease-in",
+          "expected": [
+            "ease-in"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#5",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "infinite",
+          "expected": [
+            "infinite"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#6",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "paused",
+          "expected": [
+            "paused"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#7",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "first, second, third",
+          "expected": [
+            "first, second, third"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#8",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"something\"",
+          "expected": [
+            "something"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#9",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"---\\22---\"",
+          "expected": [
+            "---\\\"---"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#10",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"multi word string\"",
+          "expected": [
+            "multi\\ word\\ string"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#11",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"none\"",
+          "expected": [
+            "\"none\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#12",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"none\", \"INITIAL\", \"inherit\"",
+          "expected": [
+            "\"none\", \"INITIAL\", \"inherit\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#13",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"none\", both, ease-in",
+          "expected": [
+            "\"none\", both, ease-in"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#14",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"NoNe\"",
+          "expected": [
+            "\"NoNe\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#15",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"initial\"",
+          "expected": [
+            "\"initial\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#16",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"INITIAL\"",
+          "expected": [
+            "\"INITIAL\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#17",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"inherit\"",
+          "expected": [
+            "\"inherit\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#18",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"INHERIT\"",
+          "expected": [
+            "\"INHERIT\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#19",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"revert\"",
+          "expected": [
+            "\"revert\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#20",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"REVERT\"",
+          "expected": [
+            "\"REVERT\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#21",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"revert-layer\"",
+          "expected": [
+            "\"revert-layer\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#22",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"REVERT-LAYER\"",
+          "expected": [
+            "\"REVERT-LAYER\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#23",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"unset\"",
+          "expected": [
+            "\"unset\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#24",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"UNSET\"",
+          "expected": [
+            "\"UNSET\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#25",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"default\"",
+          "expected": [
+            "\"default\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-computed.html#26",
+          "kind": "computed",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"DEFAULT\"",
+          "expected": [
+            "\"DEFAULT\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-name-invalid.html",
+      "source_sha256": "4c808d5205b61db670d7ee4416a12b3f31c46898aace2be6f4d9f32e6cd3e5fa",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "12"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "one two"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "one, initial"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "one, inherit"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#4",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "one, unset"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#5",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "default, two"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#6",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "revert, three"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#7",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "revert-layer, four"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-invalid.html#8",
+          "kind": "invalid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"\""
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-name-valid.html",
+      "source_sha256": "a08a24677dc30f3d180d0ffce8e85bba470911beb1f3f8346afe7d0ffe924227",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#0",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#1",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "NONE",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#2",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "foo",
+          "expected": [
+            "foo"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#3",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "Both",
+          "expected": [
+            "Both"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#4",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "ease-in",
+          "expected": [
+            "ease-in"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#5",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "infinite",
+          "expected": [
+            "infinite"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#6",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "paused",
+          "expected": [
+            "paused"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#7",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "first, second, third",
+          "expected": [
+            "first, second, third"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#8",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"something\"",
+          "expected": [
+            "something"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#9",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"---\\22---\"",
+          "expected": [
+            "---\\\"---"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#10",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"multi word string\"",
+          "expected": [
+            "multi\\ word\\ string"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#11",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"none\"",
+          "expected": [
+            "\"none\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#12",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"none\", \"INITIAL\", \"inherit\"",
+          "expected": [
+            "\"none\", \"INITIAL\", \"inherit\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#13",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"none\", both, ease-in",
+          "expected": [
+            "\"none\", both, ease-in"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#14",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"NoNe\"",
+          "expected": [
+            "\"NoNe\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#15",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"initial\"",
+          "expected": [
+            "\"initial\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#16",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"INITIAL\"",
+          "expected": [
+            "\"INITIAL\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#17",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"inherit\"",
+          "expected": [
+            "\"inherit\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#18",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"INHERIT\"",
+          "expected": [
+            "\"INHERIT\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#19",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"revert\"",
+          "expected": [
+            "\"revert\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#20",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"REVERT\"",
+          "expected": [
+            "\"REVERT\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#21",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"revert-layer\"",
+          "expected": [
+            "\"revert-layer\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#22",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"REVERT-LAYER\"",
+          "expected": [
+            "\"REVERT-LAYER\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#23",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"unset\"",
+          "expected": [
+            "\"unset\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#24",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"UNSET\"",
+          "expected": [
+            "\"UNSET\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#25",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"default\"",
+          "expected": [
+            "\"default\""
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-name-valid.html#26",
+          "kind": "valid",
+          "property": "animation-name",
+          "tier": "implemented",
+          "value": "\"DEFAULT\"",
+          "expected": [
+            "\"DEFAULT\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-play-state-computed.html",
+      "source_sha256": "b86042fafc3910e02dcf356c31565b90fb184db03c13537b94e485a84d4124eb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-play-state-computed.html#0",
+          "kind": "computed",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "running, paused",
+          "expected": [
+            "running, paused"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-play-state-invalid.html",
+      "source_sha256": "0a7e37a473a0c193cc535e210d87f618ba73cbf2109ca51c9d5c336ec1245309",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-play-state-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-play-state-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "paused running"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-play-state-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "paused, initial"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-play-state-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "initial, paused"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-play-state-valid.html",
+      "source_sha256": "57054c6e6a3b9fd5f035faf9e25f9426ad6de1041a545a43fee6feb622fb719d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-play-state-valid.html#0",
+          "kind": "valid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "running",
+          "expected": [
+            "running"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-play-state-valid.html#1",
+          "kind": "valid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "paused",
+          "expected": [
+            "paused"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-play-state-valid.html#2",
+          "kind": "valid",
+          "property": "animation-play-state",
+          "tier": "implemented",
+          "value": "running, paused",
+          "expected": [
+            "running, paused"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-timing-function-invalid.html",
+      "source_sha256": "6202ae1178474973fbdbd791ddcea692ba5d596892bfc8143c93ab978f6b354f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2,()start)"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2,() start)"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2, ()start)"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2())"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2 ())"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2,())"
+        },
+        {
+          "id": "css/css-animations/parsing/animation-timing-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "animation-timing-function",
+          "tier": "implemented",
+          "value": "steps(2, ())"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-animations/parsing/animation-valid.html",
+      "source_sha256": "c72ef0065c324352816fb9ec76bdded0267452fac236e4f1348e55cc89526e25",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#0",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "1s",
+          "expected": [
+            "1s",
+            "1s ease 0s 1 normal none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#1",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)",
+            "auto cubic-bezier(0, -2, 1, 3) 0s 1 normal none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#2",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "cubic-bezier( 0, -2, 1, 3 )",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)",
+            "auto cubic-bezier(0, -2, 1, 3) 0s 1 normal none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#3",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "1s -3s",
+          "expected": [
+            "1s -3s",
+            "1s ease -3s 1 normal none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#4",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "4",
+          "expected": [
+            "4",
+            "auto ease 0s 4 normal none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#5",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "reverse",
+          "expected": [
+            "reverse",
+            "auto ease 0s 1 reverse none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#6",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "both",
+          "expected": [
+            "both",
+            "auto ease 0s 1 normal both running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#7",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "paused",
+          "expected": [
+            "paused",
+            "auto ease 0s 1 normal none paused none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#8",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "auto",
+            "none",
+            "auto ease 0s 1 normal none running none"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#9",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim",
+          "expected": [
+            "anim",
+            "auto ease 0s 1 normal none running anim"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#10",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim paused both reverse 4 1s -3s cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "1s cubic-bezier(0, -2, 1, 3) -3s 4 reverse both paused anim"
+          ]
+        },
+        {
+          "id": "css/css-animations/parsing/animation-valid.html#11",
+          "kind": "valid",
+          "property": "animation",
+          "tier": "implemented",
+          "value": "anim paused both reverse, 4 1s -3s cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "reverse both paused anim, 1s cubic-bezier(0, -2, 1, 3) -3s 4",
+            "auto ease 0s 1 reverse both paused anim, 1s cubic-bezier(0, -2, 1, 3) -3s 4 normal none running none"
+          ]
+        }
+      ]
+    }
+  ]
+}

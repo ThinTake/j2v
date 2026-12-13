@@ -1,0 +1,1680 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-transitions",
+  "files": [
+    {
+      "wpt_path": "css/css-transitions/inheritance.html",
+      "source_sha256": "193964bd889ee0c26fe508d0437c3657adcd11dba961f7ce7e8e30fb341f21de",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "initial": "0s",
+          "value": "2s"
+        },
+        {
+          "id": "css/css-transitions/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "initial": "0s",
+          "value": "3s"
+        },
+        {
+          "id": "css/css-transitions/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "initial": "all",
+          "value": "opacity"
+        },
+        {
+          "id": "css/css-transitions/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "initial": "ease",
+          "value": "linear"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-behavior.html",
+      "source_sha256": "93db1582828b27d023284cd63927e6d2cc1ab50c57cb0dd29c7ef8b333c44f04",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#0",
+          "kind": "valid",
+          "property": "transition-behavior",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#1",
+          "kind": "computed",
+          "property": "transition-behavior",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#2",
+          "kind": "valid",
+          "property": "transition-behavior",
+          "tier": "roadmap",
+          "value": "allow-discrete",
+          "expected": [
+            "allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#3",
+          "kind": "computed",
+          "property": "transition-behavior",
+          "tier": "roadmap",
+          "value": "allow-discrete",
+          "expected": [
+            "allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#4",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display",
+          "expected": [
+            "display allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#5",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display",
+          "expected": [
+            "display allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#6",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s",
+          "expected": [
+            "display 3s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#7",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s",
+          "expected": [
+            "display 3s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#8",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s 1s",
+          "expected": [
+            "display 3s 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#9",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s 1s",
+          "expected": [
+            "display 3s 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#10",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s ease-in-out",
+          "expected": [
+            "display 3s ease-in-out allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#11",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s ease-in-out",
+          "expected": [
+            "display 3s ease-in-out allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#12",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s ease-in-out 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#13",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display 3s ease-in-out 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#14",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "asdf display"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#15",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display asdf"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#16",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display allow-discrete 3s ease-in-out 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#17",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display 3s allow-discrete ease-in-out 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#18",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display 3s ease-in-out allow-discrete 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#19",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display 3s ease-in-out 1s allow-discrete",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#20",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display allow-discrete 3s ease-in-out 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#21",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display 3s allow-discrete ease-in-out 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#22",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display 3s ease-in-out allow-discrete 1s",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#23",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "display 3s ease-in-out 1s allow-discrete",
+          "expected": [
+            "display 3s ease-in-out 1s allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#24",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display, normal opacity, color",
+          "expected": [
+            "display allow-discrete, opacity, color"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#25",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "allow-discrete display, normal opacity, color",
+          "expected": [
+            "display allow-discrete, opacity, color"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#26",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "normal opacity, color, allow-discrete display",
+          "expected": [
+            "opacity, color, display allow-discrete"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-behavior.html#27",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "normal opacity, color, allow-discrete display",
+          "expected": [
+            "opacity, color, display allow-discrete"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-computed.html",
+      "source_sha256": "c958f3f413633de9d19310b14f426931b17f5be837f9835fb02d36509af34654",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#0",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s",
+          "expected": [
+            "1s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#1",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#2",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s -3s",
+          "expected": [
+            "1s -3s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#3",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#4",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#5",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s -3s cubic-bezier(0, -2, 1, 3) top",
+          "expected": [
+            "top 1s cubic-bezier(0, -2, 1, 3) -3s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#6",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s -3s, cubic-bezier(0, -2, 1, 3) top",
+          "expected": [
+            "1s -3s, top cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-computed.html#7",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "all, all",
+          "expected": [
+            "all, all"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-delay-computed.html",
+      "source_sha256": "976dd3c029fcffcf9974e21f154c2406e1e4c2293a7acc7d075fb672bbbfad52",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-delay-computed.html#0",
+          "kind": "computed",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "-500ms, calc(2 * 3s)",
+          "expected": [
+            "-0.5s, 6s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-delay-invalid.html",
+      "source_sha256": "1fe290829dba77c3a7e82719660373d028d0f87245c8828a1c3364bf4ff24e79",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-delay-invalid.html#0",
+          "kind": "invalid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "infinite"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-invalid.html#1",
+          "kind": "invalid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "0"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-invalid.html#2",
+          "kind": "invalid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "500ms 0.5s"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-invalid.html#3",
+          "kind": "invalid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "-3s, initial"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-invalid.html#4",
+          "kind": "invalid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "initial, -3s"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-delay-valid.html",
+      "source_sha256": "20c4fb570042b88aaab22b87401801630e61f29af9e5c9fc337b483cc045eb99",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-delay-valid.html#0",
+          "kind": "valid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "0s",
+          "expected": [
+            "0s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-valid.html#1",
+          "kind": "valid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "500ms",
+          "expected": [
+            "500ms"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-valid.html#2",
+          "kind": "valid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "1s, 2s",
+          "expected": [
+            "1s, 2s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-delay-valid.html#3",
+          "kind": "valid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "-1s, -2s",
+          "expected": [
+            "-1s, -2s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-duration-computed.html",
+      "source_sha256": "fc4c1deab5d3f6bd398f8d2a7d75e6af53e9220671c64d0d5a3dff9f1b295c76",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-duration-computed.html#0",
+          "kind": "computed",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "500ms",
+          "expected": [
+            "0.5s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-computed.html#1",
+          "kind": "computed",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "calc(2 * 3s)",
+          "expected": [
+            "6s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-computed.html#2",
+          "kind": "computed",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "20s, 10s",
+          "expected": [
+            "20s, 10s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-duration-invalid.html",
+      "source_sha256": "dbc18b1ff908fd5e3e2865d9ec087d223e36f190fe280e7c3924a66052f89470",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-duration-invalid.html#0",
+          "kind": "invalid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "infinite"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-invalid.html#1",
+          "kind": "invalid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "-500ms"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-invalid.html#2",
+          "kind": "invalid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "1s 2s"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-invalid.html#3",
+          "kind": "invalid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "1s, initial"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-invalid.html#4",
+          "kind": "invalid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "initial, 1s"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-duration-valid.html",
+      "source_sha256": "4fbcbcc743d4376453456d7fb02ec6d3800575db570f2eb97a2a206aa8d5c7df",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-duration-valid.html#0",
+          "kind": "valid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "0s",
+          "expected": [
+            "0s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-valid.html#1",
+          "kind": "valid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "500ms",
+          "expected": [
+            "500ms"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-duration-valid.html#2",
+          "kind": "valid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "1s, 2s",
+          "expected": [
+            "1s, 2s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-invalid.html",
+      "source_sha256": "52f4015b2601089c5a0b64ea3e2854e8fa0a2862af071f85c2ac4e182f629805",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-invalid.html#0",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s 2s 3s"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-invalid.html#1",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "-1s -2s"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-invalid.html#2",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "steps(1) steps(2)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-invalid.html#3",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "none top"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-invalid.html#4",
+          "kind": "invalid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "initial 1s"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-property-computed.html",
+      "source_sha256": "b6dcd4b9b66df3f7832ec16b0abc0c4303a6b962a3a4057ca2b6aa78bea2a6fe",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#0",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#1",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#2",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one",
+          "expected": [
+            "one"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#3",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one-two-three",
+          "expected": [
+            "one-two-three"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#4",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one, two, three",
+          "expected": [
+            "one, two, three"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#5",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "width, all",
+          "expected": [
+            "width, all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#6",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "width, top, width",
+          "expected": [
+            "width, top, width"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#7",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "all, top, all",
+          "expected": [
+            "all, top, all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#8",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "ALL, INVALID, SYNTAX, SRC",
+          "expected": [
+            "all, INVALID, SYNTAX, SRC"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-computed.html#9",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "left, top, right, bottom",
+          "expected": [
+            "left, top, right, bottom"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-property-invalid.html",
+      "source_sha256": "b0a3c9a7a5d3085c4a689200cfedfccbd97d5183dff57edac1e8e0c2b4451260",
+      "setup_css": null,
+      "skipped_dynamic_calls": 3,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-property-invalid.html#0",
+          "kind": "invalid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one two three"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-invalid.html#1",
+          "kind": "invalid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "1, 2, 3"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-invalid.html#2",
+          "kind": "invalid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "none, one"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-property-valid.html",
+      "source_sha256": "8cb76f1ce6b6ecab1e51b3dfd1956582fbd505543a7d8d8d5ab71b21ead9c93a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#0",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#1",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#2",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one",
+          "expected": [
+            "one"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#3",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one-two-three",
+          "expected": [
+            "one-two-three"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#4",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "one, two, three",
+          "expected": [
+            "one, two, three"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#5",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "width, all",
+          "expected": [
+            "width, all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#6",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "width, top, width",
+          "expected": [
+            "width, top, width"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#7",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "all, top, all",
+          "expected": [
+            "all, top, all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#8",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "ALL, INVALID, SYNTAX, SRC",
+          "expected": [
+            "all, INVALID, SYNTAX, SRC"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-property-valid.html#9",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "left, top, right, bottom",
+          "expected": [
+            "left, top, right, bottom"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-timing-function-computed.html",
+      "source_sha256": "7d25c6f24be3cf4615f0a4b85da623ae75c3b30f79dda6275049592f6fb39efe",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#0",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear",
+          "expected": [
+            "linear"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#1",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease",
+          "expected": [
+            "ease"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#2",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-in",
+          "expected": [
+            "ease-in"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#3",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-out",
+          "expected": [
+            "ease-out"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#4",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-in-out",
+          "expected": [
+            "ease-in-out"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#5",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0.1, 0.2, 0.8, 0.9)",
+          "expected": [
+            "cubic-bezier(0.1, 0.2, 0.8, 0.9)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#6",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#7",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, 0.7, 1, 1.3)",
+          "expected": [
+            "cubic-bezier(0, 0.7, 1, 1.3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#8",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "step-start",
+          "expected": [
+            "steps(1, start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#9",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "step-end",
+          "expected": [
+            "steps(1)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#10",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(4)",
+          "expected": [
+            "steps(4)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#11",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(4, start)",
+          "expected": [
+            "steps(4, start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#12",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, end)",
+          "expected": [
+            "steps(2)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#13",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-start)",
+          "expected": [
+            "steps(2, jump-start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#14",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-end)",
+          "expected": [
+            "steps(2)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#15",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-both)",
+          "expected": [
+            "steps(2, jump-both)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#16",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-none)",
+          "expected": [
+            "steps(2, jump-none)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#17",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(calc(2 * sibling-index()), jump-none)",
+          "expected": [
+            "steps(2, jump-none)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#18",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(sibling-index(), jump-none)",
+          "expected": [
+            "steps(2, jump-none)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#19",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(calc(2 * sign(1em - 1000px)), jump-none)",
+          "expected": [
+            "steps(2, jump-none)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#20",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(calc(2 * sign(1em - 1000px)), start)",
+          "expected": [
+            "steps(1, start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-computed.html#21",
+          "kind": "computed",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear, ease, linear",
+          "expected": [
+            "linear, ease, linear"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-timing-function-invalid.html",
+      "source_sha256": "b425427a056706994d5cca1a3cfb83b1d8451aa470dd993748ed236d59728f10",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-in ease-out"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(foobar)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(1, 2, 3)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(1, 2, 3, infinite)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(1, 2, 3, 4, 5)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(-0.1, 0.1, 0.5, 0.9)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#7",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0.5, 0.1, 1.1, 0.9)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#8",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(foobar)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#9",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(3.3, end)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#10",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(3, top)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#11",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(-3, top)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#12",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(0, jump-start)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#13",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(0, jump-end)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#14",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(0, jump-both)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#15",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(1, jump-none)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#16",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2,()start)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#17",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2,() start)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#18",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, ()start)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#19",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2())"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#20",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2 ())"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#21",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2,())"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#22",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, ())"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#23",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "initial, cubic-bezier(0, -2, 1, 3)"
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-invalid.html#24",
+          "kind": "invalid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, -2, 1, 3), initial"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-timing-function-valid.html",
+      "source_sha256": "88c3d58dc0aefd0372ad771e248a4b6e2e0c1ced07a8f63e3365afaef5faf5f7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#0",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear",
+          "expected": [
+            "linear"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#1",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear(0 0%, 0.5 50%, 1 100%)",
+          "expected": [
+            "linear(0 0%, 0.5 50%, 1 100%)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#2",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear(0 0%, 10 10%, 10 50%, 25.4 75%, 100 100%)",
+          "expected": [
+            "linear(0 0%, 10 10%, 10 50%, 25.4 75%, 100 100%)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#3",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear(0 0%, 1 100%)",
+          "expected": [
+            "linear(0 0%, 1 100%)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#4",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease",
+          "expected": [
+            "ease"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#5",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-in",
+          "expected": [
+            "ease-in"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#6",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-out",
+          "expected": [
+            "ease-out"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#7",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "ease-in-out",
+          "expected": [
+            "ease-in-out"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#8",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0.1, 0.2, 0.8, 0.9)",
+          "expected": [
+            "cubic-bezier(0.1, 0.2, 0.8, 0.9)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#9",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#10",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, 0.7, 1, 1.3)",
+          "expected": [
+            "cubic-bezier(0, 0.7, 1, 1.3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#11",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "step-start",
+          "expected": [
+            "steps(1, start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#12",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "step-end",
+          "expected": [
+            "steps(1)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#13",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(4)",
+          "expected": [
+            "steps(4)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#14",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(4, start)",
+          "expected": [
+            "steps(4, start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#15",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, end)",
+          "expected": [
+            "steps(2)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#16",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-start)",
+          "expected": [
+            "steps(2, jump-start)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#17",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-end)",
+          "expected": [
+            "steps(2)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#18",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-both)",
+          "expected": [
+            "steps(2, jump-both)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#19",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(2, jump-none)",
+          "expected": [
+            "steps(2, jump-none)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#20",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "steps(sibling-index(), jump-none)",
+          "expected": [
+            "steps(sibling-index(), jump-none)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-timing-function-valid.html#21",
+          "kind": "valid",
+          "property": "transition-timing-function",
+          "tier": "roadmap",
+          "value": "linear, ease, linear",
+          "expected": [
+            "linear, ease, linear"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/parsing/transition-valid.html",
+      "source_sha256": "a9c7752fa5edafd44c0d7a8a92efef1e73d293a2a5e3d4475c3912c34e1444db",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#0",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s",
+          "expected": [
+            "1s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#1",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "cubic-bezier(0, -2, 1, 3)",
+          "expected": [
+            "cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#2",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s -3s",
+          "expected": [
+            "1s -3s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#3",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#4",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#5",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s -3s cubic-bezier(0, -2, 1, 3) top",
+          "expected": [
+            "top 1s cubic-bezier(0, -2, 1, 3) -3s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#6",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "1s -3s, cubic-bezier(0, -2, 1, 3) top",
+          "expected": [
+            "1s -3s, top cubic-bezier(0, -2, 1, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#7",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#8",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "all 1s",
+          "expected": [
+            "1s"
+          ]
+        },
+        {
+          "id": "css/css-transitions/parsing/transition-valid.html#9",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        }
+      ]
+    }
+  ]
+}

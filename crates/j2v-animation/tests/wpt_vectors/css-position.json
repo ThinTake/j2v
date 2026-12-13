@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-position",
+  "files": [
+    {
+      "wpt_path": "css/css-position/animations/bottom-interpolation.html",
+      "source_sha256": "75170511a51eda0ee616089d6b3c41eae8efa8af534ca67a62da7998d49eb814",
+      "setup_css": ".parent {\n  bottom: 30px;\n}\n.target {\n  position: relative;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  margin: 20px 5px 20px 0px;\n  bottom: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-position/animations/bottom-interpolation.html#0",
+          "property": "bottom",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.5,
+              "expect": "25px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-position/animations/bottom-interpolation.html#1",
+          "property": "bottom",
+          "tier": "implemented",
+          "from": "-10px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-16px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10px"
+            },
+            {
+              "at": 0.5,
+              "expect": "0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/animations/left-interpolation.html",
+      "source_sha256": "59b5686ace2e1e4bc91ca1d075173060f55e96705f6e6ed0c1971dd87a0cf173",
+      "setup_css": ".parent {\n  position: relative;\n  left: 30px;\n}\n.target {\n  position: relative;\n  width: 10px;\n  height: 10px;\n  background-color: black;\n  left: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-position/animations/left-interpolation.html#0",
+          "property": "left",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.5,
+              "expect": "25px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-position/animations/left-interpolation.html#1",
+          "property": "left",
+          "tier": "implemented",
+          "from": "-10px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-16px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10px"
+            },
+            {
+              "at": 0.5,
+              "expect": "0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/animations/position-interpolation.html",
+      "source_sha256": "089b4862c0a15fff3753cd8650e1d06f290b2167a29eaecd593f58885ef70765",
+      "setup_css": ".parent {\n  position: relative;\n  display: inline-block;\n  height: 10px;\n  margin: 0px;\n}\n.target {\n  width: 10px;\n  height: 10px;\n  background-color: black;\n  left: 10px;\n  position: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-position/animations/position-interpolation.html#0",
+          "property": "position",
+          "tier": "implemented",
+          "from": "relative",
+          "to": "static",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "relative"
+            },
+            {
+              "at": 0.0,
+              "expect": "relative"
+            },
+            {
+              "at": 0.4,
+              "expect": "relative"
+            },
+            {
+              "at": 0.5,
+              "expect": "static"
+            },
+            {
+              "at": 1.0,
+              "expect": "static"
+            },
+            {
+              "at": 1.5,
+              "expect": "static"
+            }
+          ]
+        },
+        {
+          "id": "css/css-position/animations/position-interpolation.html#1",
+          "property": "position",
+          "tier": "implemented",
+          "from": "sticky",
+          "to": "fixed",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sticky"
+            },
+            {
+              "at": 0.0,
+              "expect": "sticky"
+            },
+            {
+              "at": 0.4,
+              "expect": "sticky"
+            },
+            {
+              "at": 0.5,
+              "expect": "fixed"
+            },
+            {
+              "at": 1.0,
+              "expect": "fixed"
+            },
+            {
+              "at": 1.5,
+              "expect": "fixed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/animations/right-interpolation.html",
+      "source_sha256": "34a35bda7b6063753753f1e1361ddab37a1e6da8c9b17ab7218a4fc2ab9f01df",
+      "setup_css": ".parent {\n  margin-left: 40px;\n  right: 30px;\n}\n.target {\n  position: relative;\n  width: 10px;\n  height: 10px;\n  background-color: black;\n  right: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-position/animations/right-interpolation.html#0",
+          "property": "right",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.5,
+              "expect": "25px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-position/animations/right-interpolation.html#1",
+          "property": "right",
+          "tier": "implemented",
+          "from": "-10px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-16px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10px"
+            },
+            {
+              "at": 0.5,
+              "expect": "0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/animations/top-interpolation.html",
+      "source_sha256": "1e71efc05fd4dd6268981f7c50e76351234704e4387ade6a58cac6afbb2ab116",
+      "setup_css": ".parent {\n  top: 30px;\n  margin-bottom: 40px;\n}\n.target {\n  position: relative;\n  width: 10px;\n  height: 10px;\n  background-color: black;\n  display: inline-block;\n  top: 10px;\n}\n.expected {\n  background-color: green;\n  margin-right: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-position/animations/top-interpolation.html#0",
+          "property": "top",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.5,
+              "expect": "25px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-position/animations/top-interpolation.html#1",
+          "property": "top",
+          "tier": "implemented",
+          "from": "-10px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-16px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10px"
+            },
+            {
+              "at": 0.5,
+              "expect": "0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/overlay/animation/overlay-interpolation.html",
+      "source_sha256": "a92f96a3b6d9f3e7467cb8fa66fc8ab575e23bb48e50793b7ff21a690c3cbb4a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    }
+  ]
+}

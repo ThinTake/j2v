@@ -1,0 +1,1011 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-text-decor",
+  "files": [
+    {
+      "wpt_path": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html",
+      "source_sha256": "20d4ede960583e072d55cfb1f21c7514fbe64205a064bd8d35b4746f46f9579e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#0",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "16px",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#1",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "16px",
+          "to": "32px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#2",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "1em",
+          "to": "0em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#3",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "1em",
+          "to": "2em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#4",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "100%",
+          "to": "0%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "70%"
+            },
+            {
+              "at": 0.6,
+              "expect": "40%"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#5",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "100%",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "130%"
+            },
+            {
+              "at": 0.6,
+              "expect": "160%"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#6",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "16px",
+          "to": "0em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#7",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "16px",
+          "to": "2em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#8",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "16px",
+          "to": "0%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(0% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(0% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#9",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "16px",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(60% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(120% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#10",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "1em",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#11",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "1em",
+          "to": "32px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#12",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "1em",
+          "to": "0%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(0% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(0% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#13",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "1em",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(60% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(120% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#14",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "100%",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "70%"
+            },
+            {
+              "at": 0.6,
+              "expect": "40%"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#15",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "100%",
+          "to": "32px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(70% + 9.6px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(40% + 19.2px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 32px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#16",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "100%",
+          "to": "0em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "70%"
+            },
+            {
+              "at": 0.6,
+              "expect": "40%"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#17",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "from": "100%",
+          "to": "2em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(70% + 9.6px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(40% + 19.2px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 32px)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/animations/text-underline-offset-interpolation.html",
+      "source_sha256": "0c46cbe7ba36d46ac043c7a687393e29cc72b607fcc77df2025e3af9e659d9d3",
+      "setup_css": ".target {\n  font: 16px sans-serif;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#0",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "15px",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "15px"
+            },
+            {
+              "at": 0.3,
+              "expect": "10.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#1",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "16px",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#2",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "16px",
+          "to": "32px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#3",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "1em",
+          "to": "0em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#4",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "1em",
+          "to": "2em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#5",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "0%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "70%"
+            },
+            {
+              "at": 0.6,
+              "expect": "40%"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#6",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "130%"
+            },
+            {
+              "at": 0.6,
+              "expect": "160%"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#7",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "16px",
+          "to": "0em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#8",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "16px",
+          "to": "2em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#9",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "16px",
+          "to": "0%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(0% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(0% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#10",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "16px",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(60% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(120% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#11",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "1em",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "11.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#12",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "1em",
+          "to": "32px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "20.8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "25.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "32px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#13",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "1em",
+          "to": "0%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(0% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(0% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#14",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "1em",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 16px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(60% + 11.2px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(120% + 6.4px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#15",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "70%"
+            },
+            {
+              "at": 0.6,
+              "expect": "40%"
+            },
+            {
+              "at": 1.0,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#16",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "32px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(100% + 0px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(70% + 9.6px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(40% + 19.2px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 32px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#17",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "0em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "calc(100% + 0em)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(70% + 0em)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(40% + 0em)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 0em)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#18",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "2em",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(70% + 9.6px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(40% + 19.2px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 32px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text-decor/animations/text-underline-offset-interpolation.html#19",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "from": "0%",
+          "to": "100%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "0%"
+            },
+            {
+              "at": 0.3,
+              "expect": "30%"
+            },
+            {
+              "at": 0.6,
+              "expect": "60%"
+            },
+            {
+              "at": 1.0,
+              "expect": "100%"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

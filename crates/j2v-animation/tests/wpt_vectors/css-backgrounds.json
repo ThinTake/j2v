@@ -1,0 +1,1821 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-backgrounds",
+  "files": [
+    {
+      "wpt_path": "css/css-backgrounds/animations/background-color-interpolation.html",
+      "source_sha256": "742c106dc1b019241ef538e93de5e17d67a0d257f7d61740a4cb10759475e96f",
+      "setup_css": ".parent {\n  background-color: #eee;\n}\n.target {\n  width: 60px;\n  height: 60px;\n  display: inline-block;\n  border: 2px solid black;\n  margin-right: 2px;\n  color: rgba(0, 0, 255, 0.5);\n  background-color: black;\n}\n.expected {\n  margin-right: 15px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/background-color-interpolation.html#0",
+          "property": "background-color",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(0, 128, 0, 0.3)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(0, 128, 0, 0.6)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-color-interpolation.html#1",
+          "property": "background-color",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(255, 255, 255)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(238, 238, 238)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(167, 205, 167)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(95, 172, 95)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 73, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-color-interpolation.html#2",
+          "property": "background-color",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(0, 128, 0, 0.3)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(0, 128, 0, 0.6)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-color-interpolation.html#3",
+          "property": "background-color",
+          "tier": "implemented",
+          "from": "white",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "white"
+            },
+            {
+              "at": 0.0,
+              "expect": "white"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(255, 228, 179)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(255, 201, 102)"
+            },
+            {
+              "at": 1.0,
+              "expect": "orange"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 120, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-color-interpolation.html#4",
+          "property": "background-color",
+          "tier": "implemented",
+          "from": "transparent",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(0, 128, 0, 0.3)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(0, 128, 0, 0.6)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-color-interpolation.html#5",
+          "property": "background-color",
+          "tier": "implemented",
+          "from": "currentcolor",
+          "to": "rgba(0, 255, 0, 0.75)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "rgba(0, 0, 255, 0.38)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 255, 0.5)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rgba(0, 85, 170, 0.56)"
+            },
+            {
+              "at": 0.5,
+              "expect": "rgba(0, 153, 102, 0.63)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rgba(0, 208, 47, 0.69)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgba(0, 255, 0, 0.75)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgba(0, 255, 0, 0.88)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/animations/background-position-interpolation.html",
+      "source_sha256": "f78bf7244091939e6a53ce50eed959df74141fa6ea51da9e608fca240a559f1a",
+      "setup_css": ".parent {\n  background-position: 60px 60px;\n}\n.target {\n  width: 120px;\n  height: 120px;\n  display: inline-block;\n  border: 2px solid black;\n  background-repeat: no-repeat;\n  background-image: radial-gradient(20px circle at 20px 20px, red 18px, transparent),\n                    radial-gradient(20px circle at 20px 20px, yellow 18px, transparent),\n                    radial-gradient(20px circle at 20px 20px, lime 18px, transparent),\n                    radial-gradient(20px circle at 20px 20px, blue 18px, transparent);\n  background-position: 40px 40px;\n}\n.expected {\n  margin-right: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/background-position-interpolation.html#0",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "80px 80px, 80px 80px, 80px 80px, 80px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "calc(0% - 20px)  calc(0% - 20px),  calc(0% - 20px)  calc(0% - 20px),  calc(0% - 20px)  calc(0% - 20px),  calc(0% - 20px)  calc(0% - 20px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "0% 0%, 0% 0%, 0% 0%, 0% 0%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(0% + 20px)  calc(0% + 20px),  calc(0% + 20px)  calc(0% + 20px),  calc(0% + 20px)  calc(0% + 20px),  calc(0% + 20px)  calc(0% + 20px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(0% + 40px)  calc(0% + 40px),  calc(0% + 40px)  calc(0% + 40px),  calc(0% + 40px)  calc(0% + 40px),  calc(0% + 40px)  calc(0% + 40px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(0% + 60px)  calc(0% + 60px),  calc(0% + 60px)  calc(0% + 60px),  calc(0% + 60px)  calc(0% + 60px),  calc(0% + 60px)  calc(0% + 60px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 80px)  calc(0% + 80px),  calc(0% + 80px)  calc(0% + 80px),  calc(0% + 80px)  calc(0% + 80px),  calc(0% + 80px)  calc(0% + 80px)"
+            },
+            {
+              "at": 1.25,
+              "expect": "calc(0% + 100px) calc(0% + 100px), calc(0% + 100px) calc(0% + 100px), calc(0% + 100px) calc(0% + 100px), calc(0% + 100px) calc(0% + 100px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-interpolation.html#1",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "80px 80px, 80px 80px, 80px 80px, 80px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "55px 55px, 55px 55px, 55px 55px, 55px 55px"
+            },
+            {
+              "at": 0.0,
+              "expect": "60px 60px, 60px 60px, 60px 60px, 60px 60px"
+            },
+            {
+              "at": 0.25,
+              "expect": "65px 65px, 65px 65px, 65px 65px, 65px 65px"
+            },
+            {
+              "at": 0.5,
+              "expect": "70px 70px, 70px 70px, 70px 70px, 70px 70px"
+            },
+            {
+              "at": 0.75,
+              "expect": "75px 75px, 75px 75px, 75px 75px, 75px 75px"
+            },
+            {
+              "at": 1.0,
+              "expect": "80px 80px, 80px 80px, 80px 80px, 80px 80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "85px 85px, 85px 85px, 85px 85px, 85px 85px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-interpolation.html#2",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "80px 80px, 80px 80px, 80px 80px, 80px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "calc(0% - 20px)  calc(0% - 20px),  calc(0% - 20px)  calc(0% - 20px),  calc(0% - 20px)  calc(0% - 20px),  calc(0% - 20px)  calc(0% - 20px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "0% 0%, 0% 0%, 0% 0%, 0% 0%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(0% + 20px)  calc(0% + 20px),  calc(0% + 20px)  calc(0% + 20px),  calc(0% + 20px)  calc(0% + 20px),  calc(0% + 20px)  calc(0% + 20px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(0% + 40px)  calc(0% + 40px),  calc(0% + 40px)  calc(0% + 40px),  calc(0% + 40px)  calc(0% + 40px),  calc(0% + 40px)  calc(0% + 40px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(0% + 60px)  calc(0% + 60px),  calc(0% + 60px)  calc(0% + 60px),  calc(0% + 60px)  calc(0% + 60px),  calc(0% + 60px)  calc(0% + 60px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 80px)  calc(0% + 80px),  calc(0% + 80px)  calc(0% + 80px),  calc(0% + 80px)  calc(0% + 80px),  calc(0% + 80px)  calc(0% + 80px)"
+            },
+            {
+              "at": 1.25,
+              "expect": "calc(0% + 100px) calc(0% + 100px), calc(0% + 100px) calc(0% + 100px), calc(0% + 100px) calc(0% + 100px), calc(0% + 100px) calc(0% + 100px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-interpolation.html#3",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "0px 0px, 0px 0px, 0px 0px, 0px 0px",
+          "to": "80px 80px, 80px 80px, 80px 80px, 80px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "-20px -20px, -20px -20px, -20px -20px, -20px -20px"
+            },
+            {
+              "at": 0.0,
+              "expect": "  0px   0px,   0px   0px,   0px   0px,   0px   0px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 20px  20px,  20px  20px,  20px  20px,  20px  20px"
+            },
+            {
+              "at": 0.5,
+              "expect": " 40px  40px,  40px  40px,  40px  40px,  40px  40px"
+            },
+            {
+              "at": 0.75,
+              "expect": " 60px  60px,  60px  60px,  60px  60px,  60px  60px"
+            },
+            {
+              "at": 1.0,
+              "expect": " 80px  80px,  80px  80px,  80px  80px,  80px  80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "100px 100px, 100px 100px, 100px 100px, 100px 100px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-interpolation.html#4",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "top 0px left 0px",
+          "to": "left 80px top 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "-20px -20px"
+            },
+            {
+              "at": 0.0,
+              "expect": "  0px   0px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 20px  20px"
+            },
+            {
+              "at": 0.5,
+              "expect": " 40px  40px"
+            },
+            {
+              "at": 0.75,
+              "expect": " 60px  60px"
+            },
+            {
+              "at": 1.0,
+              "expect": " 80px  80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "100px 100px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-interpolation.html#5",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "0px 0px, 80px 0px",
+          "to": "40px 40px, 80px 80px, 0px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "-10px -10px, 80px -20px,  0px -20px, 90px -10px, -20px -20px, 100px -20px"
+            },
+            {
+              "at": 0.0,
+              "expect": "  0px   0px, 80px   0px,  0px   0px, 80px   0px,   0px   0px,  80px   0px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 10px  10px, 80px  20px,  0px  20px, 70px  10px,  20px  20px,  60px  20px"
+            },
+            {
+              "at": 0.5,
+              "expect": " 20px  20px, 80px  40px,  0px  40px, 60px  20px,  40px  40px,  40px  40px"
+            },
+            {
+              "at": 0.75,
+              "expect": " 30px  30px, 80px  60px,  0px  60px, 50px  30px,  60px  60px,  20px  60px"
+            },
+            {
+              "at": 1.0,
+              "expect": " 40px  40px, 80px  80px,  0px  80px, 40px  40px,  80px  80px,   0px  80px"
+            },
+            {
+              "at": 1.25,
+              "expect": " 50px  50px, 80px  100px, 0px 100px, 30px  50px, 100px 100px, -20px 100px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/animations/background-position-origin-interpolation.html",
+      "source_sha256": "3aa78370ce31b0c08d1f7d2ffae1f01af3fe77fc4629be27dc499845ccd3763a",
+      "setup_css": ".parent {\n  background-position: 80px 80px;\n}\n.target {\n  border: 3px solid skyblue;\n  width: 100px;\n  height: 100px;\n  background-image: linear-gradient(to right, green, green);\n  background-size: 20px 20px;\n  background-repeat: no-repeat;\n  background-position: 10px 10px;\n  display: inline-block;\n}\n\n.actual {\n  background-image: linear-gradient(to right, red, red);\n}\n.expected {\n  margin-left: -106px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#0",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "left 20px top 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "0% 0%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(0% + 5px) calc(0% + 5px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(0% + 10px) calc(0% + 10px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(0% + 15px) calc(0% + 15px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 20px) calc(0% + 20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#1",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "left 20px top 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "80px 80px"
+            },
+            {
+              "at": 0.25,
+              "expect": "65px 65px"
+            },
+            {
+              "at": 0.5,
+              "expect": "50px 50px"
+            },
+            {
+              "at": 0.75,
+              "expect": "35px 35px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#2",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "left 20px top 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "0% 0%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(0% + 5px) calc(0% + 5px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(0% + 10px) calc(0% + 10px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(0% + 15px) calc(0% + 15px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 20px) calc(0% + 20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#3",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "left 20px top 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(5px + 37.5%) calc(5px + 37.5%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(10px + 25%) calc(10px + 25%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(15px + 12.5%) calc(15px + 12.5%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 20px) calc(0% + 20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#4",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "center top 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "50% calc(5px + 37.5%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "50% calc(10px + 25%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "50% calc(15px + 12.5%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "50% calc(0% + 20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#5",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "right 20px top 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(-5px + 62.5%) calc(5px + 37.5%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(-10px + 75%) calc(10px + 25%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(-15px + 87.5%) calc(15px + 12.5%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(-20px + 100%) calc(0% + 20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#6",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "left 20px center",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(5px + 37.5%) 50%"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(10px + 25%) 50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(15px + 12.5%) 50%"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 20px) 50%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#7",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "center center",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.5,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 1.0,
+              "expect": "50% 50%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#8",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "right 20px center",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(-5px + 62.5%) 50%"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(-10px + 75%) 50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(-15px + 87.5%) 50%"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(-20px + 100%) 50%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#9",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "left 20px bottom 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(5px + 37.5%) calc(-5px + 62.5%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(10px + 25%) calc(-10px + 75%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(15px + 12.5%) calc(-15px + 87.5%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 20px) calc(-20px + 100%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#10",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "center bottom 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "50% calc(-5px + 62.5%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "50% calc(-10px + 75%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "50% calc(-15px + 87.5%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "50% calc(-20px + 100%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#11",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "right 20px bottom 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "calc(-5px + 62.5%) calc(-5px + 62.5%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "calc(-10px + 75%) calc(-10px + 75%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "calc(-15px + 87.5%) calc(-15px + 87.5%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(-20px + 100%) calc(-20px + 100%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-origin-interpolation.html#12",
+          "property": "background-position",
+          "tier": "implemented",
+          "from": "center",
+          "to": "bottom",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "50% 62.5%"
+            },
+            {
+              "at": 0.5,
+              "expect": "50% 75%"
+            },
+            {
+              "at": 0.75,
+              "expect": "50% 87.5%"
+            },
+            {
+              "at": 1.0,
+              "expect": "50% 100%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/animations/background-position-x-interpolation.html",
+      "source_sha256": "6768039e2c869fd71a85a79cd6623359ab85da746c271d8b570eb719d56564b6",
+      "setup_css": ".parent {\n  background-position-x: 60px;\n}\n\n.target {\n  background-position-x: 40px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/background-position-x-interpolation.html#0",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "right",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "-25%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0%"
+            },
+            {
+              "at": 0.25,
+              "expect": "25%"
+            },
+            {
+              "at": 0.5,
+              "expect": "50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "75%"
+            },
+            {
+              "at": 1.0,
+              "expect": "100%"
+            },
+            {
+              "at": 1.25,
+              "expect": "125%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-x-interpolation.html#1",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "55px"
+            },
+            {
+              "at": 0.0,
+              "expect": "60px"
+            },
+            {
+              "at": 0.25,
+              "expect": "65px"
+            },
+            {
+              "at": 0.5,
+              "expect": "70px"
+            },
+            {
+              "at": 0.75,
+              "expect": "75px"
+            },
+            {
+              "at": 1.0,
+              "expect": "80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "85px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-x-interpolation.html#2",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "from": "300px, 400px",
+          "to": "500px, 600px, 700px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "250px, 350px, 200px, 375px, 225px, 325px"
+            },
+            {
+              "at": 0.0,
+              "expect": "300px, 400px, 300px, 400px, 300px, 400px"
+            },
+            {
+              "at": 0.25,
+              "expect": "350px, 450px, 400px, 425px, 375px, 475px"
+            },
+            {
+              "at": 0.5,
+              "expect": "400px, 500px, 500px, 450px, 450px, 550px"
+            },
+            {
+              "at": 0.75,
+              "expect": "450px, 550px, 600px, 475px, 525px, 625px"
+            },
+            {
+              "at": 1.0,
+              "expect": "500px, 600px, 700px, 500px, 600px, 700px"
+            },
+            {
+              "at": 1.25,
+              "expect": "550px, 650px, 800px, 525px, 675px, 775px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/animations/background-position-y-interpolation.html",
+      "source_sha256": "b4cbf7af013374d99c8295eab49152348821c422cc540ed8946f031401805891",
+      "setup_css": ".parent {\n  background-position-y: 60px;\n}\n\n.target {\n  background-position-y: 40px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/background-position-y-interpolation.html#0",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "bottom",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "-25%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0%"
+            },
+            {
+              "at": 0.25,
+              "expect": "25%"
+            },
+            {
+              "at": 0.5,
+              "expect": "50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "75%"
+            },
+            {
+              "at": 1.0,
+              "expect": "100%"
+            },
+            {
+              "at": 1.25,
+              "expect": "125%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-y-interpolation.html#1",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "55px"
+            },
+            {
+              "at": 0.0,
+              "expect": "60px"
+            },
+            {
+              "at": 0.25,
+              "expect": "65px"
+            },
+            {
+              "at": 0.5,
+              "expect": "70px"
+            },
+            {
+              "at": 0.75,
+              "expect": "75px"
+            },
+            {
+              "at": 1.0,
+              "expect": "80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "85px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-position-y-interpolation.html#2",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "from": "300px, 400px",
+          "to": "500px, 600px, 700px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "250px, 350px, 200px, 375px, 225px, 325px"
+            },
+            {
+              "at": 0.0,
+              "expect": "300px, 400px, 300px, 400px, 300px, 400px"
+            },
+            {
+              "at": 0.25,
+              "expect": "350px, 450px, 400px, 425px, 375px, 475px"
+            },
+            {
+              "at": 0.5,
+              "expect": "400px, 500px, 500px, 450px, 450px, 550px"
+            },
+            {
+              "at": 0.75,
+              "expect": "450px, 550px, 600px, 475px, 525px, 625px"
+            },
+            {
+              "at": 1.0,
+              "expect": "500px, 600px, 700px, 500px, 600px, 700px"
+            },
+            {
+              "at": 1.25,
+              "expect": "550px, 650px, 800px, 525px, 675px, 775px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/animations/background-size-interpolation.html",
+      "source_sha256": "f3b820cec6defc280dd7a3997be0c6fd78c7be1fe3f818ccc2b4a54399d66e31",
+      "setup_css": ".parent {\n  background-size: 100px 100px;\n}\n.target {\n  width: 80px;\n  height: 100px;\n  display: inline-block;\n  border: 10px solid black;\n  background-repeat: no-repeat;\n  background-image: url(../resources/stripes-100.png),\n                    url(../resources/stripes-100.png),\n                    url(../resources/blue-100.png),\n                    url(../resources/green-100.png);\n  background-position: left top, right top, left bottom, right bottom;\n  background-size: 10px 10px;\n}\n.expected {\n  margin-right: 10px;\n  border-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/background-size-interpolation.html#0",
+          "property": "background-size",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px 20px, 0px 0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "120px 120px, 125px 125px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px 100px, 100px 100px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 80px  80px,  75px  75px"
+            },
+            {
+              "at": 0.5,
+              "expect": " 60px  60px,  50px  50px"
+            },
+            {
+              "at": 0.75,
+              "expect": " 40px  40px,  25px  25px"
+            },
+            {
+              "at": 1.0,
+              "expect": " 20px  20px,   0px   0px"
+            },
+            {
+              "at": 1.25,
+              "expect": "  0px   0px,   0px   0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-size-interpolation.html#1",
+          "property": "background-size",
+          "tier": "implemented",
+          "from": "0px auto, 0px 0px, contain, cover",
+          "to": "40px auto, 40px 40px, contain, cover",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": " 0px auto,  0px  0px, contain, cover"
+            },
+            {
+              "at": 0.0,
+              "expect": " 0px auto,  0px  0px, contain, cover"
+            },
+            {
+              "at": 0.25,
+              "expect": "10px auto, 10px 10px, contain, cover"
+            },
+            {
+              "at": 0.5,
+              "expect": "20px auto, 20px 20px, contain, cover"
+            },
+            {
+              "at": 0.75,
+              "expect": "30px auto, 30px 30px, contain, cover"
+            },
+            {
+              "at": 1.0,
+              "expect": "40px auto, 40px 40px, contain, cover"
+            },
+            {
+              "at": 1.25,
+              "expect": "50px auto, 50px 50px, contain, cover"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-size-interpolation.html#2",
+          "property": "background-size",
+          "tier": "implemented",
+          "from": "0px 0px, 0px 0px, 0px 0px, 0px 0px",
+          "to": "20px 20px, 40px 40px, 60px 60px, 100px 100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": " 0px  0px,  0px  0px,  0px  0px,   0px   0px"
+            },
+            {
+              "at": 0.0,
+              "expect": " 0px  0px,  0px  0px,  0px  0px,   0px   0px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 5px  5px, 10px 10px, 15px 15px,  25px  25px"
+            },
+            {
+              "at": 0.5,
+              "expect": "10px 10px, 20px 20px, 30px 30px,  50px  50px"
+            },
+            {
+              "at": 0.75,
+              "expect": "15px 15px, 30px 30px, 45px 45px,  75px  75px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px, 40px 40px, 60px 60px, 100px 100px"
+            },
+            {
+              "at": 1.25,
+              "expect": "25px 25px, 50px 50px, 75px 75px, 125px 125px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-size-interpolation.html#3",
+          "property": "background-size",
+          "tier": "implemented",
+          "from": "0px 0px",
+          "to": "80px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "  0px   0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "  0px   0px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 20px  20px"
+            },
+            {
+              "at": 0.5,
+              "expect": " 40px  40px"
+            },
+            {
+              "at": 0.75,
+              "expect": " 60px  60px"
+            },
+            {
+              "at": 1.0,
+              "expect": " 80px  80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "100px 100px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-size-interpolation.html#4",
+          "property": "background-size",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "  0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "  0px"
+            },
+            {
+              "at": 0.25,
+              "expect": " 20px"
+            },
+            {
+              "at": 0.5,
+              "expect": " 40px"
+            },
+            {
+              "at": 0.75,
+              "expect": " 60px"
+            },
+            {
+              "at": 1.0,
+              "expect": " 80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "100px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/background-size-interpolation.html#5",
+          "property": "background-size",
+          "tier": "implemented",
+          "from": "0px 0px, 80px 0px",
+          "to": "40px 40px, 80px 80px, 0px 80px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": " 0px  0px, 80px   0px, 0px   0px, 90px  0px,   0px   0px, 100px   0px"
+            },
+            {
+              "at": 0.0,
+              "expect": " 0px  0px, 80px   0px, 0px   0px, 80px  0px,   0px   0px,  80px   0px"
+            },
+            {
+              "at": 0.25,
+              "expect": "10px 10px, 80px  20px, 0px  20px, 70px 10px,  20px  20px,  60px  20px"
+            },
+            {
+              "at": 0.5,
+              "expect": "20px 20px, 80px  40px, 0px  40px, 60px 20px,  40px  40px,  40px  40px"
+            },
+            {
+              "at": 0.75,
+              "expect": "30px 30px, 80px  60px, 0px  60px, 50px 30px,  60px  60px,  20px  60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "40px 40px, 80px  80px, 0px  80px, 40px 40px,  80px  80px,   0px  80px"
+            },
+            {
+              "at": 1.25,
+              "expect": "50px 50px, 80px 100px, 0px 100px, 30px 50px, 100px 100px,   0px 100px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/animations/box-shadow-interpolation.html",
+      "source_sha256": "c5082c0d7222453adc8de9e12f44e8e1c716f907060fb12e1c91bd9465728cd5",
+      "setup_css": ".parent {\n  box-shadow: 30px 10px 30px 10px black;\n}\n.target {\n  display: inline-block;\n  width: 60px;\n  height: 60px;\n  font-size: 3px;\n  border: 2px solid;\n  margin-right: 20px;\n  margin-bottom: 30px;\n  color: green;\n  box-shadow: 10px 30px 10px 30px black;\n}\n.expected {\n  margin-right: 40px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#0",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px 20px 20px 20px black",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(0, 0, 0, 0) -6px -6px 0px -6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(0, 0, 0, 0.3) 6px 6px 6px 6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(0, 0, 0, 0.6) 12px 12px 12px 12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 0, 0) 20px 20px 20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 0, 0) 30px 30px 30px 30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#1",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px 20px 20px 20px black",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 33px 7px 33px 7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 30px 10px 30px 10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 0, 0) 27px 13px 27px 13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 0, 0) 24px 16px 24px 16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 0, 0) 20px 20px 20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 0, 0) 15px 25px 15px 25px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#2",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px 20px 20px 20px black",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(0, 0, 0, 0) -6px -6px 0px -6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(0, 0, 0, 0.3) 6px 6px 6px 6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(0, 0, 0, 0.6) 12px 12px 12px 12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 0, 0) 20px 20px 20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 0, 0) 30px 30px 30px 30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#3",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "15px 10px 5px 6px black",
+          "to": "-15px -10px 25px -4px orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 24px 16px 0px 9px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 15px 10px 5px 6px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0) 6px 4px 11px 3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0) -3px -2px 17px 0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0) -15px -10px 25px -4px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0) -30px -20px 35px -9px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#4",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "0px 0px 0px 0px black",
+          "to": "1px 1px 1px 1px black",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) -0.3px -0.3px 0px -0.3px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 0, 0) 0.3px 0.3px 0.3px 0.3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 0, 0) 0.6px 0.6px 0.6px 0.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 0, 0) 1px 1px 1px 1px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 0, 0) 1.5px 1.5px 1.5px 1.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#5",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "black 15px 10px 5px 6px",
+          "to": "orange -15px -10px 25px -4px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 24px 16px 0px 9px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 15px 10px 5px 6px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0) 6px 4px 11px 3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0) -3px -2px 17px 0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0) -15px -10px 25px -4px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0) -30px -20px 35px -9px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#6",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "15px 10px 5px 6px black inset",
+          "to": "-15px -10px 25px -4px orange inset",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 24px 16px 0px 9px inset"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 15px 10px 5px 6px inset"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0) 6px 4px 11px 3px inset"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0) -3px -2px 17px 0px inset"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0) -15px -10px 25px -4px inset"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0) -30px -20px 35px -9px inset"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#7",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "15px 10px 5px 6px black",
+          "to": "-15px -10px 25px -4px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 24px 16px 0px 9px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 15px 10px 5px 6px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 0) 6px 4px 11px 3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 0) -3px -2px 17px 0px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0) -15px -10px 25px -4px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0) -30px -20px 35px -9px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#8",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "10px 10px 10px 10px black",
+          "to": "10px 10px 10px 10px currentColor",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 10px 10px 10px 10px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 10px 10px 10px 10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 0) 10px 10px 10px 10px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 0) 10px 10px 10px 10px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0) 10px 10px 10px 10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0) 10px 10px 10px 10px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#9",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "10px 20px rgba(255, 255, 0, 0.5), inset 5px 10em #008000",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(255, 255, 0, 0.65) 13px 26px 0px 0px, rgb(0, 166, 0) 6.5px 39px 0px 0px inset"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(255, 255, 0, 0.5) 10px 20px 0px 0px, rgb(0, 128, 0) 5px 30px 0px 0px inset"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(255, 255, 0, 0.353) 7px 14px 0px 0px, rgba(0, 128, 0, 0.7) 3.5px 21px 0px 0px inset"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(255, 255, 0, 0.2) 4px 8px 0px 0px, rgba(0, 128, 0, 0.4) 2px 12px 0px 0px inset"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px inset"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgba(0, 0, 0, 0) -5px -10px 0px 0px, rgba(0, 0, 0, 0) -2.5px -15px 0px 0px inset"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#10",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "inset 0 0 0 0 black",
+          "to": "inset 0 0 0 calc(max(10em, 20px) / 2) black",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px -4.5px inset"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px 0px inset"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px 4.5px inset"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px 9px inset"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px 15px inset"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px 22.5px inset"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#11",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "10px 10px 10px 10px rgb(0 0 0)",
+          "to": "10px 10px 10px 10px color(srgb 1 1 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "10px 10px 10px 10px oklab(0 0 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px 10px 10px 10px oklab(0 0 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "10px 10px 10px 10px oklab(0.3 0 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "10px 10px 10px 10px oklab(0.6 0 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px 10px 10px 10px oklab(1 0 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "10px 10px 10px 10px oklab(1 0 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#12",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "10px 10px 10px 10px color(srgb 0 0 0)",
+          "to": "10px 10px 10px 10px rgb(255 255 255)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "10px 10px 10px 10px oklab(0 0 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px 10px 10px 10px oklab(0 0 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "10px 10px 10px 10px oklab(0.3 0 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "10px 10px 10px 10px oklab(0.6 0 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px 10px 10px 10px oklab(1 0 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "10px 10px 10px 10px oklab(1 0 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/animations/box-shadow-interpolation.html#13",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "from": "10px 10px 10px 10px color(srgb 0 0 0)",
+          "to": "10px 10px 10px 10px color(srgb 1 1 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "10px 10px 10px 10px oklab(0 0 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px 10px 10px 10px oklab(0 0 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "10px 10px 10px 10px oklab(0.3 0 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "10px 10px 10px 10px oklab(0.6 0 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px 10px 10px 10px oklab(1 0 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "10px 10px 10px 10px oklab(1 0 0)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

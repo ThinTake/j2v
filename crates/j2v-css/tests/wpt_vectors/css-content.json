@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-content",
+  "files": [
+    {
+      "wpt_path": "css/css-content/inheritance.html",
+      "source_sha256": "6342213376b755c19d711da31701d23f5c07bf315cce15738fc60c5d12f9c666",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-content/inheritance.html#0",
+          "kind": "inherited",
+          "property": "quotes",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-content/parsing/content-computed.html",
+      "source_sha256": "495b8d57c9cf3586714068805091806e76a4710e9347e750d451957c60f62c91",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-content/parsing/content-computed.html#0",
+          "kind": "computed",
+          "property": "content",
+          "tier": "implemented",
+          "value": "linear-gradient(to top right, red calc(10% + 2em), blue",
+          "expected": [
+            "linear-gradient(to right top, rgb(255, 0, 0) calc(10% + 32px), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/content-computed.html#1",
+          "kind": "computed",
+          "property": "content",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse 50% 40% at calc(2em + 10px) 30%, red, blue)",
+          "expected": [
+            "radial-gradient(50% 40% at 42px 30%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/content-computed.html#2",
+          "kind": "computed",
+          "property": "content",
+          "tier": "implemented",
+          "value": "conic-gradient(from 1.5708rad, red 0deg, blue calc(180deg - 10deg))",
+          "expected": [
+            "conic-gradient(from 90.0002deg, rgb(255, 0, 0) 0deg, rgb(0, 0, 255) 170deg)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-content/parsing/content-counter-valid.html",
+      "source_sha256": "50179398c4c763c740006c0c0e5ddb04bef17b64b57e4e633620bf4eb1974a9b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-content/parsing/content-counter-valid.html#0",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"\" / counter(cnt)",
+          "expected": [
+            "\"\" / counter(cnt)"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/content-counter-valid.html#1",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"regular text\" / \"alt text 1\" counter(cnt) \"alt text 2\"",
+          "expected": [
+            "\"regular text\" / \"alt text 1\" counter(cnt) \"alt text 2\""
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/content-counter-valid.html#2",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"regular text\" / counter(cnt) \"alt text\"",
+          "expected": [
+            "\"regular text\" / counter(cnt) \"alt text\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-content/parsing/content-invalid.html",
+      "source_sha256": "2f026313373b5ba3995a4a31f125f7756f4ec9bd8921eb76e181e6cddb28e639",
+      "setup_css": null,
+      "skipped_dynamic_calls": 6,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-content/parsing/content-valid.html",
+      "source_sha256": "1829a44ba0e8814a95235158240aa8f6190352614f4585e3d7489fc2a999ea49",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-content/parsing/content-valid.html#0",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/content-valid.html#1",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-content/parsing/quotes-computed.html",
+      "source_sha256": "6c024e03be09e25f5b3e703edb37738549e77c16f7c5f721730022a609311143",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#0",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#1",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#2",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#3",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "NONE",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#4",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "Auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#5",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "Match-Parent",
+          "expected": [
+            "match-parent"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#6",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"“\" \"”\" \"‘\" \"’\"",
+          "expected": [
+            "\"“\" \"”\" \"‘\" \"’\""
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#7",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"« \" \" »\" \"‹ \" \" ›\"",
+          "expected": [
+            "\"« \" \" »\" \"‹ \" \" ›\""
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-computed.html#8",
+          "kind": "computed",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"»\" \"\"",
+          "expected": [
+            "\"»\" \"\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-content/parsing/quotes-invalid.html",
+      "source_sha256": "0048fb0db4f30ccfae6e7452c46dd3fabc06917e155a487066f78d958fb1dc91",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-content/parsing/quotes-invalid.html#0",
+          "kind": "invalid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-content/parsing/quotes-invalid.html#1",
+          "kind": "invalid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "auto auto"
+        },
+        {
+          "id": "css/css-content/parsing/quotes-invalid.html#2",
+          "kind": "invalid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "auto match-parent"
+        },
+        {
+          "id": "css/css-content/parsing/quotes-invalid.html#3",
+          "kind": "invalid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": ">"
+        },
+        {
+          "id": "css/css-content/parsing/quotes-invalid.html#4",
+          "kind": "invalid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"“\" \"”\" \"‘\""
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-content/parsing/quotes-valid.html",
+      "source_sha256": "b2b460de5c4e5364032a5dfaae7a89db569992b17b4d2d16e7362b5202d2666d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#0",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#1",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#2",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#3",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "NONE",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#4",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "Auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#5",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "Match-Parent",
+          "expected": [
+            "match-parent"
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#6",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"“\" \"”\" \"‘\" \"’\"",
+          "expected": [
+            "\"“\" \"”\" \"‘\" \"’\""
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#7",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"« \" \" »\" \"‹ \" \" ›\"",
+          "expected": [
+            "\"« \" \" »\" \"‹ \" \" ›\""
+          ]
+        },
+        {
+          "id": "css/css-content/parsing/quotes-valid.html#8",
+          "kind": "valid",
+          "property": "quotes",
+          "tier": "roadmap",
+          "value": "\"»\" \"\"",
+          "expected": [
+            "\"»\" \"\""
+          ]
+        }
+      ]
+    }
+  ]
+}

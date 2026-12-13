@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-tables",
+  "files": [
+    {
+      "wpt_path": "css/css-tables/animations/border-spacing-interpolation.html",
+      "source_sha256": "7672f8de1878c91a71f84a5578629610f892736f6ef3236edde3db5e11f1f3a5",
+      "setup_css": ".parent {\n  border-spacing: 30px;\n}\n\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  margin: 18px;\n  border-collapse: separate;\n  border-spacing: 10px;\n}\n\n.target td {\n  background-color: white;\n  border: 1px solid orange;\n  width: 10px;\n  height: 10px;\n}\n\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-tables/animations/border-spacing-interpolation.html#0",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px 6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px 12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px 30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-tables/animations/border-spacing-interpolation.html#1",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px 33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px 30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px 27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px 24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px 15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-tables/animations/border-spacing-interpolation.html#2",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px 33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px 30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px 27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px 24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px 15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-tables/animations/border-spacing-interpolation.html#3",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px 3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px 6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px 10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px 15px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

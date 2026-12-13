@@ -1,0 +1,2786 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-inline",
+  "files": [
+    {
+      "wpt_path": "css/css-inline/inheritance.html",
+      "source_sha256": "b8550204f7337cda69ab051a37bd9f3bbcc3d8ba4b03d0d71f011bdaee3a5769",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-inline/inheritance.html#1",
+          "kind": "inherited",
+          "property": "line-height",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "20px"
+        },
+        {
+          "id": "css/css-inline/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "initial": "baseline",
+          "value": "10px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/initial-letter/initial-letter-computed.html",
+      "source_sha256": "755f83efb36e87e1fa4fd2a619933992686fdd19eb9d191977a2c0e6dc6b21d0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#0",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#1",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23",
+          "expected": [
+            "1.23"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#2",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 456",
+          "expected": [
+            "1.23 456"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#3",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 calc(45.6)",
+          "expected": [
+            "1.23 46"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#4",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 drop",
+          "expected": [
+            "1.23 drop"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#5",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 raise",
+          "expected": [
+            "1.23 raise"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#6",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "drop 1.23",
+          "expected": [
+            "1.23 drop"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-computed.html#7",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "raise 1.23",
+          "expected": [
+            "1.23 raise"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/initial-letter/initial-letter-invalid.html",
+      "source_sha256": "14d7fcee5b7870694c6720825a968efd2977c791f59812c0ce63945025495284",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#0",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "foobar"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#1",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "drop"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#2",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "raise"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#3",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "drop 1 2"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#4",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "raise 1 2"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#5",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "-1"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#6",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "0"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#7",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "0.5"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#8",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 -1"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#9",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 0"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#10",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 0.5"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#11",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 1.5"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#12",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 2 3"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#13",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 drop 3"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#14",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 raise 3"
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-invalid.html#15",
+          "kind": "invalid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1 foobar 3"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/initial-letter/initial-letter-sign-function.html",
+      "source_sha256": "02fcba71deb712c034b59d61c558b5ed3abf185c403d54469deebe3aefe48d86",
+      "setup_css": ":root {\n  font-size: 16px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-sign-function.html#0",
+          "kind": "computed",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "calc(sign(1rem - 1px) * 1.5)",
+          "expected": [
+            "1.5"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/initial-letter/initial-letter-valid.html",
+      "source_sha256": "31f3ab81a145d246d33ec6ff82ddc63053ba3645d3fa1a01a48d49f069c9261a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#0",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#1",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23",
+          "expected": [
+            "1.23"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#2",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 456",
+          "expected": [
+            "1.23 456"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#3",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 calc(45.6)",
+          "expected": [
+            "1.23 calc(45.6)"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#4",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 drop",
+          "expected": [
+            "1.23 drop"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#5",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "1.23 raise",
+          "expected": [
+            "1.23 raise"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#6",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "drop 1.23",
+          "expected": [
+            "1.23 drop"
+          ]
+        },
+        {
+          "id": "css/css-inline/initial-letter/initial-letter-valid.html#7",
+          "kind": "valid",
+          "property": "initial-letter",
+          "tier": "roadmap",
+          "value": "raise 1.23",
+          "expected": [
+            "1.23 raise"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/baseline-shift-computed.html",
+      "source_sha256": "6b4dea4d62e6f3b4ec3f835bf6ee85a1e5f09a379b6f7c98e7959d566383b5a2",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#0",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#1",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#2",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#3",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "sub",
+          "expected": [
+            "sub"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#4",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "super",
+          "expected": [
+            "super"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#5",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#6",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-computed.html#7",
+          "kind": "computed",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/baseline-shift-invalid.html",
+      "source_sha256": "00994b77a9c1f0a50a5c8f578f8e4dafb2fba0a28f0a390334678dcc6bc457bf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/baseline-shift-invalid.html#0",
+          "kind": "invalid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "5"
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-invalid.html#1",
+          "kind": "invalid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "-10px 20%"
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-invalid.html#2",
+          "kind": "invalid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex), 0"
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-invalid.html#3",
+          "kind": "invalid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "sub super"
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-invalid.html#4",
+          "kind": "invalid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "20px sub"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/baseline-shift-valid.html",
+      "source_sha256": "8e8b620ac073ac631c2dfb4b5e00ed704c58caf308b22251dacbb6da42731af1",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#0",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#1",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#2",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#3",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#4",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "sub",
+          "expected": [
+            "sub"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#5",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "super",
+          "expected": [
+            "super"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#6",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#7",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/baseline-shift-valid.html#8",
+          "kind": "valid",
+          "property": "baseline-shift",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/line-height-computed.html",
+      "source_sha256": "ed77030b583900700fb3eb42710095655230e141c9403b8db5258acec5fb0336",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#0",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#1",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#2",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "2",
+          "expected": [
+            "80px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#3",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#4",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#5",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0%",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#6",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0.5%",
+          "expected": [
+            "0.2px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#7",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "137.5%",
+          "expected": [
+            "55px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#8",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "200%",
+          "expected": [
+            "80px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#9",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(200% + 10px)",
+          "expected": [
+            "90px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#10",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#11",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#12",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "200px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#13",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(10% + (sign(2cqw - 10px) * 5%))",
+          "expected": [
+            "2px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-computed.html#14",
+          "kind": "computed",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(10px + (sign(2cqw - 10px) * 5px))",
+          "expected": [
+            "5px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/line-height-invalid.html",
+      "source_sha256": "13aefd8cf6ca0a3585546bffc7b7cda4d3bf1bdd373e7270d56bf26fd3ed0a7a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#0",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#1",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "-2"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#2",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#3",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "-200%"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#4",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "2 10px"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#5",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "200% 3"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#6",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "auto 10px"
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-invalid.html#7",
+          "kind": "invalid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "3 auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/line-height-valid.html",
+      "source_sha256": "1b276b1b11ce761ef0531ac00cc102fd89133b4e3372712feac869156cfd9db2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#0",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#1",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#2",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "2",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#3",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#4",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#5",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "0%",
+          "expected": [
+            "0%"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#6",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "200%",
+          "expected": [
+            "200%"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/line-height-valid.html#7",
+          "kind": "valid",
+          "property": "line-height",
+          "tier": "implemented",
+          "value": "calc(200% + 10px)",
+          "expected": [
+            "calc(200% + 10px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/vertical-align-computed.html",
+      "source_sha256": "7c3c88c4ccc3d66ec32191044b2ae8233ce290eea1121b0b46ee791434b4af4d",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#0",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "baseline",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#1",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#2",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#3",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "baseline 0",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#4",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0px baseline",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#5",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "first",
+          "expected": [
+            "first"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#6",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "last",
+          "expected": [
+            "last"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#7",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "text-bottom",
+          "expected": [
+            "text-bottom"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#8",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "alphabetic",
+          "expected": [
+            "alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#9",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "ideographic",
+          "expected": [
+            "ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#10",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "middle",
+          "expected": [
+            "middle"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#11",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "central",
+          "expected": [
+            "central"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#12",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "mathematical",
+          "expected": [
+            "mathematical"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#13",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "text-top",
+          "expected": [
+            "text-top"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#14",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#15",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#16",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#17",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#18",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "sub",
+          "expected": [
+            "sub"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#19",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "super",
+          "expected": [
+            "super"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#20",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#21",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-computed.html#22",
+          "kind": "computed",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/vertical-align-invalid.html",
+      "source_sha256": "c9d824aec58f2d2796e01b834f43025d7a816c9bfc0b467f3cbed20616efdfe2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#0",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#1",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "first last"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#2",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "first, last"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#3",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "sub super"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#4",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "super 10px"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#5",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "20% sub"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#6",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "baseline middle"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#7",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "text-top, bottom"
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-invalid.html#8",
+          "kind": "invalid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/parsing/vertical-align-valid.html",
+      "source_sha256": "40b16bc2b5f34bf8d139cd660cc6317a3070260ec95e780fc7d57c5a453341c6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#0",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "baseline",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#1",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#2",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#3",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "baseline 0",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#4",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0px baseline",
+          "expected": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#5",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "first",
+          "expected": [
+            "first"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#6",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "last",
+          "expected": [
+            "last"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#7",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "text-bottom",
+          "expected": [
+            "text-bottom"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#8",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "alphabetic",
+          "expected": [
+            "alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#9",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "ideographic",
+          "expected": [
+            "ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#10",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "middle",
+          "expected": [
+            "middle"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#11",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "central",
+          "expected": [
+            "central"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#12",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "mathematical",
+          "expected": [
+            "mathematical"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#13",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "text-top",
+          "expected": [
+            "text-top"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#14",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#15",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "0.5em",
+          "expected": [
+            "0.5em"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#16",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#17",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "calc(20% - 10px)",
+          "expected": [
+            "calc(20% - 10px)"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#18",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "sub",
+          "expected": [
+            "sub"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#19",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "super",
+          "expected": [
+            "super"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#20",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#21",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#22",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#23",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "first baseline",
+          "expected": [
+            "first"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#24",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "middle 0",
+          "expected": [
+            "middle"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#25",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "baseline super",
+          "expected": [
+            "super"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#26",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "last baseline sub",
+          "expected": [
+            "last sub"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#27",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "super middle first",
+          "expected": [
+            "first middle super"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#28",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "1em last",
+          "expected": [
+            "last 1em"
+          ]
+        },
+        {
+          "id": "css/css-inline/parsing/vertical-align-valid.html#29",
+          "kind": "valid",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "value": "text-top first 10%",
+          "expected": [
+            "first text-top 10%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/inheritance.html",
+      "source_sha256": "90ceae4cd6f8359b58ec31b8a947397fa2a4eb517117bd577d491ce9909567b5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/inheritance.html#0",
+          "kind": "inherited",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "cap alphabetic"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "trim-start"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-computed.html",
+      "source_sha256": "101519f2378efd529f9793337beadc63ac85110d3efa7fac98a3777e4c9066c7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#0",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#1",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#2",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none auto",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#3",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto none",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#4",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#5",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#6",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end",
+          "expected": [
+            "trim-end"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#7",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#8",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#9",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ideographic",
+          "expected": [
+            "ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#10",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap alphabetic",
+          "expected": [
+            "cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#11",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text alphabetic",
+          "expected": [
+            "alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#12",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start auto",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#13",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both auto",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#14",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#15",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none text",
+          "expected": [
+            "none text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#16",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text text none",
+          "expected": [
+            "none text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#17",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none cap text",
+          "expected": [
+            "none cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#18",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap alphabetic none",
+          "expected": [
+            "none cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#19",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ideographic none",
+          "expected": [
+            "none ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#20",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both text",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#21",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start text",
+          "expected": [
+            "trim-start text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#22",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text text trim-both",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#23",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text text trim-end",
+          "expected": [
+            "trim-end text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#24",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap alphabetic trim-start",
+          "expected": [
+            "trim-start cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#25",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start cap alphabetic",
+          "expected": [
+            "trim-start cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#26",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both cap alphabetic",
+          "expected": [
+            "cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#27",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start ideographic ideographic",
+          "expected": [
+            "trim-start ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#28",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start ideographic-ink ideographic-ink",
+          "expected": [
+            "trim-start ideographic-ink"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#29",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end cap text",
+          "expected": [
+            "trim-end cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#30",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end ex text",
+          "expected": [
+            "trim-end ex"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#31",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end text alphabetic",
+          "expected": [
+            "trim-end alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#32",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap text trim-end",
+          "expected": [
+            "trim-end cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#33",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ex text trim-end",
+          "expected": [
+            "trim-end ex"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#34",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text alphabetic trim-end",
+          "expected": [
+            "trim-end alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#35",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap text trim-both",
+          "expected": [
+            "cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#36",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ex text trim-both",
+          "expected": [
+            "ex"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-computed.html#37",
+          "kind": "computed",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text alphabetic trim-both",
+          "expected": [
+            "alphabetic"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-edge-computed.html",
+      "source_sha256": "4c3be3c884c36be0f30ec1970135f375031cdbf88b9f3ae66334b34b87c10069",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html",
+      "source_sha256": "986da60c3697d52f745b7fa9addf2d1cef3a8ef46af55f507774d5e846b7bfa3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "auto leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading auto"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "normal text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "text none"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading cap"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading ex"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading ideographic"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "leading ideographic-ink"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#13",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "text leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#14",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "cap leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#15",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "ex leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#16",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "ideographic leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#17",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "ideographic-ink leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#18",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "alphabetic text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#19",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "text cap"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#20",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "text ex"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#21",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "auto auto"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#22",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "auto text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#23",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "text auto"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-edge-invalid.html#24",
+          "kind": "invalid",
+          "property": "text-box-edge",
+          "tier": "roadmap",
+          "value": "text text text"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-edge-valid.html",
+      "source_sha256": "06b0f476e03bb95675bb094655b4da6653b93ce39deccac5d3037b1e0cd669d3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-invalid.html",
+      "source_sha256": "b9d0c8efbf77edc3eb5c80767b0e584ac8d3dc1a819c1ef02b308f39d8e4b7d7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "em"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both leading"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "normal normal"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "normal none"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto normal"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto auto"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none none"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "normal text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text normal"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text cap"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text ex"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "alphabetic text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#13",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "alphabetic cap"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#14",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap none alphabetic"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#15",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap trim-both alphabetic"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#16",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text none text"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-invalid.html#17",
+          "kind": "invalid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text trim-both text"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-trim-computed.html",
+      "source_sha256": "597f073a5daa11e9db1e1b9fa162ebc4129d03380d2bb6d74072d79c1c5856d9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-computed.html#0",
+          "kind": "computed",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-computed.html#1",
+          "kind": "computed",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-start",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-computed.html#2",
+          "kind": "computed",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-end",
+          "expected": [
+            "trim-end"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-computed.html#3",
+          "kind": "computed",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html",
+      "source_sha256": "c8e5417a179fc7570647716b7d8213279b2236eaec5d6dbe9514cbd6d345aa17",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-start trim-end"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "start"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "end"
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "both"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-trim-valid.html",
+      "source_sha256": "dc281ec356957b8eb08fa844504f2e47f63e9293d7f6303716bbf302853e6774",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-valid.html#0",
+          "kind": "valid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-valid.html#1",
+          "kind": "valid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-start",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-valid.html#2",
+          "kind": "valid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-end",
+          "expected": [
+            "trim-end"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-trim-valid.html#3",
+          "kind": "valid",
+          "property": "text-box-trim",
+          "tier": "roadmap",
+          "value": "trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-inline/text-box-trim/parsing/text-box-valid.html",
+      "source_sha256": "d22d0ecbbb242093ad9ecaed1630ce799e6b3527eaa803da91dccafe72e051c7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#0",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#1",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#2",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none auto",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#3",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto none",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#4",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#5",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#6",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end",
+          "expected": [
+            "trim-end"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#7",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#8",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#9",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ideographic",
+          "expected": [
+            "ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#10",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap alphabetic",
+          "expected": [
+            "cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#11",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text alphabetic",
+          "expected": [
+            "alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#12",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start auto",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#13",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both auto",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#14",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "auto trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#15",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none text",
+          "expected": [
+            "none text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#16",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text text none",
+          "expected": [
+            "none text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#17",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "none cap text",
+          "expected": [
+            "none cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#18",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap alphabetic none",
+          "expected": [
+            "none cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#19",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ideographic none",
+          "expected": [
+            "none ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#20",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both text",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#21",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start text",
+          "expected": [
+            "trim-start text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#22",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text text trim-both",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#23",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text text trim-end",
+          "expected": [
+            "trim-end text"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#24",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap alphabetic trim-start",
+          "expected": [
+            "trim-start cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#25",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start cap alphabetic",
+          "expected": [
+            "trim-start cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#26",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-both cap alphabetic",
+          "expected": [
+            "cap alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#27",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start ideographic ideographic",
+          "expected": [
+            "trim-start ideographic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#28",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-start ideographic-ink ideographic-ink",
+          "expected": [
+            "trim-start ideographic-ink"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#29",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end cap text",
+          "expected": [
+            "trim-end cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#30",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end ex text",
+          "expected": [
+            "trim-end ex"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#31",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "trim-end text alphabetic",
+          "expected": [
+            "trim-end alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#32",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap text trim-end",
+          "expected": [
+            "trim-end cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#33",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ex text trim-end",
+          "expected": [
+            "trim-end ex"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#34",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text alphabetic trim-end",
+          "expected": [
+            "trim-end alphabetic"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#35",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "cap text trim-both",
+          "expected": [
+            "cap"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#36",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "ex text trim-both",
+          "expected": [
+            "ex"
+          ]
+        },
+        {
+          "id": "css/css-inline/text-box-trim/parsing/text-box-valid.html#37",
+          "kind": "valid",
+          "property": "text-box",
+          "tier": "roadmap",
+          "value": "text alphabetic trim-both",
+          "expected": [
+            "alphabetic"
+          ]
+        }
+      ]
+    }
+  ]
+}

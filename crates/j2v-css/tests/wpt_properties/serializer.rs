@@ -120,14 +120,35 @@ fn value_to_css(v: &serde_json::Value) -> Option<String> {
     }
 }
 
+/// CSSOM shorthand serialization collapses equal box values
+/// (all-equal -> 1, vertical/horizontal pairs -> 2, left==right -> 3).
+fn collapse_box([top, right, bottom, left]: [String; 4]) -> String {
+    if top == right && right == bottom && bottom == left {
+        top
+    } else if top == bottom && right == left {
+        format!("{top} {right}")
+    } else if right == left {
+        format!("{top} {right} {bottom}")
+    } else {
+        format!("{top} {right} {bottom} {left}")
+    }
+}
+
+fn collapse_pair(a: String, b: String) -> String {
+    if a == b {
+        a
+    } else {
+        format!("{a} {b}")
+    }
+}
+
 fn box_edges_css(e: &BoxEdges) -> String {
-    format!(
-        "{} {} {} {}",
+    collapse_box([
         fmt_lp(&e.top),
         fmt_lp(&e.right),
         fmt_lp(&e.bottom),
-        fmt_lp(&e.left)
-    )
+        fmt_lp(&e.left),
+    ])
 }
 
 fn join_present(parts: Vec<Option<String>>) -> Option<String> {
@@ -155,31 +176,54 @@ fn padding_shorthand(style: &Style) -> Option<String> {
     if let Some(e) = style.padding.as_ref() {
         return Some(box_edges_css(e));
     }
-    join_present(vec![
+    let sides = [
         opt_lp(&style.padding_top),
         opt_lp(&style.padding_right),
         opt_lp(&style.padding_bottom),
         opt_lp(&style.padding_left),
-    ])
+    ];
+    if sides.iter().all(|s| s.is_some()) {
+        return Some(collapse_box([
+            sides[0].clone().unwrap(),
+            sides[1].clone().unwrap(),
+            sides[2].clone().unwrap(),
+            sides[3].clone().unwrap(),
+        ]));
+    }
+    join_present(sides.into_iter().collect())
 }
 
 fn margin_shorthand(style: &Style) -> Option<String> {
     if let Some(m) = style.margin.as_ref() {
         return Some(fmt_lpa(m));
     }
-    join_present(vec![
+    let sides = [
         opt_lpa(&style.margin_top),
         opt_lpa(&style.margin_right),
         opt_lpa(&style.margin_bottom),
         opt_lpa(&style.margin_left),
-    ])
+    ];
+    if sides.iter().all(|s| s.is_some()) {
+        return Some(collapse_box([
+            sides[0].clone().unwrap(),
+            sides[1].clone().unwrap(),
+            sides[2].clone().unwrap(),
+            sides[3].clone().unwrap(),
+        ]));
+    }
+    join_present(sides.into_iter().collect())
 }
 
 fn gap_shorthand(style: &Style) -> Option<String> {
     if let Some(g) = style.gap.as_ref() {
         return Some(fmt_lp(g));
     }
-    join_present(vec![opt_lp(&style.row_gap), opt_lp(&style.column_gap)])
+    match (opt_lp(&style.row_gap), opt_lp(&style.column_gap)) {
+        (Some(r), Some(c)) => Some(collapse_pair(r, c)),
+        (Some(r), None) => Some(r),
+        (None, Some(c)) => Some(c),
+        (None, None) => None,
+    }
 }
 
 /// Normalized key matching `j2v_types::style_string::norm_key` semantics:
@@ -261,11 +305,14 @@ fn logical_direct(style: &Style, p: &str) -> Option<String> {
 }
 
 fn logical_axis(style: &Style, p: &str) -> Option<String> {
-    let pair = |a: &str, b: &str| {
-        join_present(vec![
-            format_computed_property(style, a),
-            format_computed_property(style, b),
-        ])
+    let pair = |a: &str, b: &str| match (
+        format_computed_property(style, a),
+        format_computed_property(style, b),
+    ) {
+        (Some(x), Some(y)) => Some(collapse_pair(x, y)),
+        (Some(x), None) => Some(x),
+        (None, Some(y)) => Some(y),
+        (None, None) => None,
     };
     match p {
         "margin-inline" => pair("margin-left", "margin-right"),
@@ -282,13 +329,81 @@ fn logical_axis(style: &Style, p: &str) -> Option<String> {
         "border-block-color" => pair("border-top-color", "border-bottom-color"),
         "border-inline" => pair("border-left", "border-right"),
         "border-block" => pair("border-top", "border-bottom"),
-        "inset" => join_present(vec![
-            format_computed_property(style, "top"),
-            format_computed_property(style, "right"),
-            format_computed_property(style, "bottom"),
-            format_computed_property(style, "left"),
-        ]),
+        "inset" => {
+            let sides = [
+                format_computed_property(style, "top"),
+                format_computed_property(style, "right"),
+                format_computed_property(style, "bottom"),
+                format_computed_property(style, "left"),
+            ];
+            if sides.iter().all(|s| s.is_some()) {
+                Some(collapse_box([
+                    sides[0].clone().unwrap(),
+                    sides[1].clone().unwrap(),
+                    sides[2].clone().unwrap(),
+                    sides[3].clone().unwrap(),
+                ]))
+            } else {
+                join_present(sides.into_iter().collect())
+            }
+        }
         _ => None,
+    }
+}
+
+/// Expands a serialized `flex` shorthand to its canonical computed
+/// `<grow> <shrink> <basis>` form (CSSOM serializes the longhands).
+/// Unparseable shapes are returned unchanged.
+fn flex_css(raw: &str) -> String {
+    let t = raw.trim();
+    match t {
+        "none" => return "0 0 auto".to_string(),
+        "auto" => return "1 1 auto".to_string(),
+        "initial" => return "0 1 auto".to_string(),
+        _ => {}
+    }
+    let tokens = top_level_tokens(&normalize_css(t));
+    if tokens.is_empty() || tokens.len() > 3 {
+        return raw.to_string();
+    }
+    let is_number = |tok: &str| {
+        !tok.is_empty() && parse_number_unit(tok).is_some_and(|(_, unit)| unit.is_empty())
+    };
+    let is_basis = |tok: &str| {
+        !is_number(tok)
+            && (tok.ends_with('%')
+                || parse_number_unit(tok).is_some_and(|(_, unit)| !unit.is_empty())
+                || matches!(
+                    tok,
+                    "auto" | "content" | "min-content" | "max-content" | "fit-content"
+                )
+                || tok.starts_with("fit-content(")
+                || tok.starts_with("calc(")
+                || tok.starts_with("minmax("))
+    };
+    let mut grow: Option<String> = None;
+    let mut shrink: Option<String> = None;
+    let mut basis: Option<String> = None;
+    for tok in &tokens {
+        if is_number(tok) && basis.is_none() && (grow.is_none() || shrink.is_none()) {
+            if grow.is_none() {
+                grow = Some(tok.clone());
+            } else {
+                shrink = Some(tok.clone());
+            }
+        } else if is_basis(tok) && basis.is_none() {
+            basis = Some(tok.clone());
+        } else {
+            return raw.to_string();
+        }
+    }
+    match (grow, shrink, basis) {
+        (Some(g), Some(s), Some(b)) => format!("{g} {s} {b}"),
+        (Some(g), Some(s), None) => format!("{g} {s} 0%"),
+        (Some(g), None, Some(b)) => format!("{g} 1 {b}"),
+        (Some(g), None, None) => format!("{g} 1 0%"),
+        (None, None, Some(b)) => format!("1 1 {b}"),
+        _ => raw.to_string(),
     }
 }
 
@@ -520,7 +635,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
             }
         }),
         "flex" => match style.flex.as_ref() {
-            Some(v) => value_to_css(v),
+            Some(v) => value_to_css(v).map(|s| flex_css(&s)),
             None => None,
         },
         "grid-column-start" => style.grid_column_start.as_ref().map(grid_placement_css),
@@ -697,6 +812,65 @@ fn font_weight_number(token: &str) -> Option<f64> {
     }
 }
 
+fn split_function(token: &str) -> Option<(&str, &str)> {
+    let open = token.find('(')?;
+    if !token.ends_with(')') {
+        return None;
+    }
+    Some((&token[..open], &token[open + 1..token.len() - 1]))
+}
+
+fn split_top_level_commas(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    for ch in s.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' => {
+                depth -= 1;
+                cur.push(ch);
+            }
+            ',' if depth == 0 => out.push(std::mem::take(&mut cur)),
+            c => cur.push(c),
+        }
+    }
+    out.push(cur);
+    out
+}
+
+fn is_zero_token(token: &str) -> bool {
+    parse_number_unit(token).is_some_and(|(v, _)| v == 0.0)
+}
+
+fn angle_to_deg(value: f64, unit: &str) -> Option<f64> {
+    match unit {
+        "deg" => Some(value),
+        "grad" => Some(value * 0.9),
+        "rad" => Some(value * 180.0 / std::f64::consts::PI),
+        "turn" => Some(value * 360.0),
+        _ => None,
+    }
+}
+
+/// Corner directions are unordered (`to left bottom` == `to bottom left`).
+fn gradient_direction_equivalent(a: &str, b: &str) -> bool {
+    let is_dir = |t: &str| matches!(t, "top" | "bottom" | "left" | "right");
+    let ta: Vec<&str> = a.split(' ').collect();
+    let tb: Vec<&str> = b.split(' ').collect();
+    ta.len() == tb.len()
+        && ta.len() >= 2
+        && ta[0] == "to"
+        && tb[0] == "to"
+        && ta[1..].iter().all(|t| is_dir(t))
+        && tb[1..].iter().all(|t| is_dir(t))
+        && ta[1..].iter().collect::<std::collections::HashSet<_>>()
+            == tb[1..].iter().collect::<std::collections::HashSet<_>>()
+}
+
 fn tokens_equivalent(a: &str, b: &str) -> bool {
     if a == b {
         return true;
@@ -715,16 +889,61 @@ fn tokens_equivalent(a: &str, b: &str) -> bool {
             return (wa - wb).abs() <= 0.01;
         }
     }
+    // Functional notation (`rgb(...)`, `translate(...)`, `calc(...)`):
+    // same name, comma-separated arguments compared recursively with
+    // the same tolerances. Trailing zero arguments are dropped
+    // (`translate(50px)` == `translate(50px, 0px)`).
+    if let (Some((name_a, args_a)), Some((name_b, args_b))) = (split_function(a), split_function(b))
+    {
+        if name_a != name_b {
+            return false;
+        }
+        let mut parts_a = split_top_level_commas(args_a);
+        let mut parts_b = split_top_level_commas(args_b);
+        while parts_a.len() > parts_b.len()
+            && parts_a.last().is_some_and(|t| is_zero_token(t.trim()))
+        {
+            parts_a.pop();
+        }
+        while parts_b.len() > parts_a.len()
+            && parts_b.last().is_some_and(|t| is_zero_token(t.trim()))
+        {
+            parts_b.pop();
+        }
+        if parts_a.len() != parts_b.len() {
+            return false;
+        }
+        return parts_a
+            .iter()
+            .zip(&parts_b)
+            .all(|(x, y)| css_values_equivalent(x, y));
+    }
     // Ratios (`16/9`) vs unitless numbers, or ratio vs ratio.
     if (a.contains('/') || b.contains('/')) && !a.contains('(') && !b.contains('(') {
         if let (Some(va), Some(vb)) = (parse_ratio_or_number(a), parse_ratio_or_number(b)) {
             return (va - vb).abs() <= 0.01;
         }
     }
-    // Numeric tokens: units must match exactly (never px vs %, px vs em).
+    // Numeric tokens: units must match exactly (never px vs %, px vs
+    // em), except angle units which canonicalize to degrees.
     if let (Some((va, ua)), Some((vb, ub))) = (parse_number_unit(a), parse_number_unit(b)) {
         if ua != ub {
-            return false;
+            // Zero lengths are unit-agnostic (`0` == `0px` == `0%`).
+            let len_units = [
+                "", "px", "%", "em", "rem", "vw", "vh", "vmin", "vmax", "cm", "mm", "in", "pt",
+                "pc", "ch", "ex", "svw", "svh", "lvw", "lvh", "dvw", "dvh",
+            ];
+            if va == 0.0
+                && vb == 0.0
+                && len_units.contains(&ua.as_str())
+                && len_units.contains(&ub.as_str())
+            {
+                return true;
+            }
+            return match (angle_to_deg(va, &ua), angle_to_deg(vb, &ub)) {
+                (Some(da), Some(db)) => (da - db).abs() <= 0.05,
+                _ => false,
+            };
         }
         return (va - vb).abs() <= unit_tolerance(&ua);
     }
@@ -751,10 +970,15 @@ pub fn css_values_equivalent(actual: &str, expected: &str) -> bool {
             return (va - vb).abs() <= 0.01;
         }
     }
+    if gradient_direction_equivalent(&na, &nb) {
+        return true;
+    }
     let ta = top_level_tokens(&na);
     let tb = top_level_tokens(&nb);
     if ta.len() != tb.len() {
         return false;
     }
-    ta.iter().zip(tb.iter()).all(|(x, y)| tokens_equivalent(x, y))
+    ta.iter()
+        .zip(tb.iter())
+        .all(|(x, y)| tokens_equivalent(x, y))
 }

@@ -1,0 +1,723 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-multicol",
+  "files": [
+    {
+      "wpt_path": "css/css-multicol/animation/column-count-interpolation.html",
+      "source_sha256": "2891678a8b7b8471216405aa58f6473921fec1793731b0ecf47546ab3551558d",
+      "setup_css": ".parent {\n  column-count: 30;\n}\n.target {\n  column-count: 10;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-multicol/animation/column-count-interpolation.html#0",
+          "property": "column-count",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "35"
+            },
+            {
+              "at": 0.0,
+              "expect": "30"
+            },
+            {
+              "at": 0.3,
+              "expect": "27"
+            },
+            {
+              "at": 0.7,
+              "expect": "23"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "15"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-count-interpolation.html#1",
+          "property": "column-count",
+          "tier": "roadmap",
+          "from": "10",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "15"
+            },
+            {
+              "at": 0.0,
+              "expect": "10"
+            },
+            {
+              "at": 0.3,
+              "expect": "7"
+            },
+            {
+              "at": 0.7,
+              "expect": "4"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 1.5,
+              "expect": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-multicol/animation/column-rule-color-interpolation.html",
+      "source_sha256": "9ea61d59d510014c05aad3e0cb18ab4de0fae5b77dd58627f8882283001764d7",
+      "setup_css": ".parent {\n  column-count: 2;\n  column-rule-color: rgb(70, 70, 170);\n}\n.target {\n  column-count: 2;\n  color: rgb(70, 170, 70);\n  column-rule-color: rgb(170, 70, 70);\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-multicol/animation/column-rule-color-interpolation.html#0",
+          "property": "column-rule-color",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "rgb(70, 70, 170)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "rgb(70, 220, 20)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(70, 170, 70)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(70, 140, 100)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(70, 110, 130)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(70, 70, 170)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(70, 20, 220)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-color-interpolation.html#1",
+          "property": "column-rule-color",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "rgb(70, 170, 70)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "rgb(70, 20, 220)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(70, 70, 170)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(70, 100, 140)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(70, 130, 110)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(70, 170, 70)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(70, 220, 20)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-color-interpolation.html#2",
+          "property": "column-rule-color",
+          "tier": "roadmap",
+          "from": "currentcolor",
+          "to": "rgb(170, 70, 70)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "rgb(20, 220, 70)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(70, 170, 70)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(100, 140, 70)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(130, 110, 70)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(170, 70, 70)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(220, 20, 70)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-color-interpolation.html#3",
+          "property": "column-rule-color",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "rgb(0, 255, 0)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -5.0,
+              "expect": "rgb(255, 0, 255)"
+            },
+            {
+              "at": -0.4,
+              "expect": "rgb(98, 136, 98)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(70, 170, 70)"
+            },
+            {
+              "at": 0.2,
+              "expect": "rgb(56, 187, 56)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(28, 221, 28)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 255, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 255, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-color-interpolation.html#4",
+          "property": "column-rule-color",
+          "tier": "roadmap",
+          "from": "orange",
+          "to": "blue",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -5.0,
+              "expect": "#ffff00"
+            },
+            {
+              "at": -0.4,
+              "expect": "#ffe700"
+            },
+            {
+              "at": 0.0,
+              "expect": "orange"
+            },
+            {
+              "at": 0.2,
+              "expect": "#cc8433"
+            },
+            {
+              "at": 0.6,
+              "expect": "#664299"
+            },
+            {
+              "at": 1.0,
+              "expect": "blue"
+            },
+            {
+              "at": 1.5,
+              "expect": "blue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-multicol/animation/column-rule-width-interpolation.html",
+      "source_sha256": "09ea6532782633a5c35fe8f1e441eb0229b24756b450f02bf8e7f859f09bfa39",
+      "setup_css": ".parent {\n  column-rule-width: 30px;\n}\n.target {\n  column-rule-width: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-multicol/animation/column-rule-width-interpolation.html#0",
+          "property": "column-rule-width",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "8.1px"
+            },
+            {
+              "at": 0.6,
+              "expect": "13.2px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "28.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-width-interpolation.html#1",
+          "property": "column-rule-width",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-width-interpolation.html#2",
+          "property": "column-rule-width",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "8.1px"
+            },
+            {
+              "at": 0.6,
+              "expect": "13.2px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "28.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-width-interpolation.html#3",
+          "property": "column-rule-width",
+          "tier": "roadmap",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-rule-width-interpolation.html#4",
+          "property": "column-rule-width",
+          "tier": "roadmap",
+          "from": "15px",
+          "to": "thick",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "35px"
+            },
+            {
+              "at": -0.3,
+              "expect": "18px"
+            },
+            {
+              "at": 0.0,
+              "expect": "15px"
+            },
+            {
+              "at": 0.3,
+              "expect": "12px"
+            },
+            {
+              "at": 0.6,
+              "expect": "9px"
+            },
+            {
+              "at": 1.0,
+              "expect": "5px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-multicol/animation/column-width-interpolation.html",
+      "source_sha256": "fcb26a9a357c9dc1d087466094605ea59a568b56197a76c06aac610667dce6dd",
+      "setup_css": ".parent {\n  column-width: 30px;\n}\n.target {\n  font-size: 0px; /* column-width \"specified values must be greater than 0\", so use font-size to achieve 0px computed value. */\n  display: inline-block;\n  column-width: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-multicol/animation/column-width-interpolation.html#0",
+          "property": "column-width",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -20.0,
+              "expect": "230px"
+            },
+            {
+              "at": -1.0,
+              "expect": "40px"
+            },
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/column-width-interpolation.html#1",
+          "property": "column-width",
+          "tier": "roadmap",
+          "from": "50px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -20.0,
+              "expect": "1em"
+            },
+            {
+              "at": -1.0,
+              "expect": "1em"
+            },
+            {
+              "at": -0.3,
+              "expect": "35px"
+            },
+            {
+              "at": 0.0,
+              "expect": "50px"
+            },
+            {
+              "at": 0.3,
+              "expect": "65px"
+            },
+            {
+              "at": 0.6,
+              "expect": "80px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "125px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-multicol/animation/columns-interpolation.html",
+      "source_sha256": "209ca2122cef54de0b3280b8ab9e8006816922c0f146b1d01f555923e8a2fed1",
+      "setup_css": ".parent {\n    columns: 50px / 100px;\n  }\n  .target {\n    columns: 200px / 100px;\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-multicol/animation/columns-interpolation.html#0",
+          "property": "columns",
+          "tier": "roadmap",
+          "from": "200px 10",
+          "to": "100px 20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "300px 1"
+            },
+            {
+              "at": -0.5,
+              "expect": "250px 5"
+            },
+            {
+              "at": 0.0,
+              "expect": "200px 10"
+            },
+            {
+              "at": 0.5,
+              "expect": "150px 15"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px 20"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/columns-interpolation.html#1",
+          "property": "columns",
+          "tier": "roadmap",
+          "from": "1000px / 500px",
+          "to": "100px / 200px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "1900px / 800px"
+            },
+            {
+              "at": -0.5,
+              "expect": "1450px / 650px"
+            },
+            {
+              "at": 0.0,
+              "expect": "1000px / 500px"
+            },
+            {
+              "at": 0.5,
+              "expect": "550px / 350px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px / 200px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/columns-interpolation.html#2",
+          "property": "columns",
+          "tier": "roadmap",
+          "from": "10 / 100px",
+          "to": "20 / 200px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "5 / 50px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10 / 100px"
+            },
+            {
+              "at": 0.5,
+              "expect": "15 / 150px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20 / 200px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/columns-interpolation.html#3",
+          "property": "columns",
+          "tier": "roadmap",
+          "from": "10 100px",
+          "to": "20 200px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "5 50px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10 100px"
+            },
+            {
+              "at": 0.5,
+              "expect": "15 150px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20 200px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/columns-interpolation.html#4",
+          "property": "columns",
+          "tier": "roadmap",
+          "from": "10 100px / auto",
+          "to": "20 200px / auto",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "5 50px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10 100px"
+            },
+            {
+              "at": 0.5,
+              "expect": "15 150px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20 200px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-multicol/animation/columns-interpolation.html#5",
+          "property": "columns",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "200px / 900px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0px / 0px"
+            },
+            {
+              "at": -0.2,
+              "expect": "20px / 0px"
+            },
+            {
+              "at": -0.1,
+              "expect": "35px / 20px"
+            },
+            {
+              "at": 0.0,
+              "expect": "50px / 100px"
+            },
+            {
+              "at": 0.5,
+              "expect": "125px / 500px"
+            },
+            {
+              "at": 1.0,
+              "expect": "200px / 900px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1071 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-sizing",
+  "files": [
+    {
+      "wpt_path": "css/css-sizing/animation/aspect-ratio-interpolation-sideways-lr.html",
+      "source_sha256": "519ad8eeaab92006839896e4285761a072274929a2afd8d9391427e3696ec580",
+      "setup_css": ".target {\n  font-size: 16px;\n  background-color: black;\n  width: 10px;\n  writing-mode: sideways-lr;\n  aspect-ratio: 0.5;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-sideways-lr.html#0",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "0.5",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-sideways-lr.html#1",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "1 / 2",
+          "to": "2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/aspect-ratio-interpolation-sideways-rl.html",
+      "source_sha256": "edb27b7009ce584c7b6c333a5bf8d7d749887e39223bc1f14c3e117620b05da7",
+      "setup_css": ".target {\n  font-size: 16px;\n  background-color: black;\n  width: 10px;\n  writing-mode: sideways-rl;\n  aspect-ratio: 0.5;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-sideways-rl.html#0",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "0.5",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-sideways-rl.html#1",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "1 / 2",
+          "to": "2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/aspect-ratio-interpolation-vertical-lr.html",
+      "source_sha256": "51d8e27462c55b4dedb034212a57792c50df0abbb84dbc7b926456854b7fd272",
+      "setup_css": ".target {\n  font-size: 16px;\n  background-color: black;\n  width: 10px;\n  writing-mode: vertical-lr;\n  aspect-ratio: 0.5;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-vertical-lr.html#0",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "0.5",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-vertical-lr.html#1",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "1 / 2",
+          "to": "2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/aspect-ratio-interpolation-vertical-rl.html",
+      "source_sha256": "ca20b3396163fa13b91a15722ef87878312a9a89ad96e04734fd0c18c5c0de6f",
+      "setup_css": ".target {\n  font-size: 16px;\n  background-color: black;\n  width: 10px;\n  writing-mode: vertical-rl;\n  aspect-ratio: 0.5;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-vertical-rl.html#0",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "0.5",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation-vertical-rl.html#1",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "1 / 2",
+          "to": "2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/aspect-ratio-interpolation.html",
+      "source_sha256": "1ae2b21ef998920c8207b8093a2f7020090fcdd2d58e8e189827b06532e54ba4",
+      "setup_css": ".target {\n  font-size: 16px;\n  background-color: black;\n  width: 10px;\n  aspect-ratio: 0.5;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation.html#0",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "0.5",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation.html#1",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "1 / 2",
+          "to": "2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation.html#2",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "",
+          "to": "2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "4 / 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/aspect-ratio-interpolation.html#3",
+          "property": "aspect-ratio",
+          "tier": "implemented",
+          "from": "auto 1 / 2",
+          "to": "auto 2 / 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "auto 0.25 / 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "auto 0.5 / 1"
+            },
+            {
+              "at": 0.5,
+              "expect": "auto 1 / 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "auto 2 / 1"
+            },
+            {
+              "at": 1.5,
+              "expect": "auto 4 / 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/height-interpolation.html",
+      "source_sha256": "d5647ce196ebe16fa60f6114f35069c167de47af54d875a3aeb4f8f450579c97",
+      "setup_css": ".parent {\n  height: 200px;\n}\n.target {\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  margin-right: 5px;\n  height: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/height-interpolation.html#0",
+          "property": "height",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "254px"
+            },
+            {
+              "at": 0.0,
+              "expect": "200px"
+            },
+            {
+              "at": 0.3,
+              "expect": "146px"
+            },
+            {
+              "at": 0.6,
+              "expect": "92px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/height-interpolation.html#1",
+          "property": "height",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/max-height-interpolation.html",
+      "source_sha256": "8db44315ac920a2795f448f89c1f319dd279201e93aaf3c50a8448e436b6ea8f",
+      "setup_css": ".parent {\n  max-height: 30px;\n}\n.target {\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  max-height: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/max-height-interpolation.html#0",
+          "property": "max-height",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "35px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/max-height-interpolation.html#1",
+          "property": "max-height",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/max-width-interpolation.html",
+      "source_sha256": "237f26684aff5c4582aeb1db3e0df8dff26a2b60cf14533830d8b3b66a621aef",
+      "setup_css": ".parent {\n  max-width: 100px;\n}\n.target {\n  width: 200px;\n  height: 10px;\n  background-color: black;\n  max-width: 10px;\n}\n.expected {\n  background-color: green;\n  margin-bottom: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/max-width-interpolation.html#0",
+          "property": "max-width",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "140px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px"
+            },
+            {
+              "at": 0.3,
+              "expect": "76px"
+            },
+            {
+              "at": 0.6,
+              "expect": "52px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/max-width-interpolation.html#1",
+          "property": "max-width",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/min-height-interpolation.html",
+      "source_sha256": "1e4f8bb37f5375c9805283473f4fac9045f47efda17e07d29a50eacbfbecad5e",
+      "setup_css": ".parent {\n  min-height: 30px;\n}\n.target {\n  width: 10px;\n  height: 0px;\n  background-color: black;\n  display: inline-block;\n  min-height: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/min-height-interpolation.html#0",
+          "property": "min-height",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "35px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/min-height-interpolation.html#1",
+          "property": "min-height",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/min-width-interpolation.html",
+      "source_sha256": "b85dda99507f870dabd7b1fb3caddcb0ed13ef95975d294f4328b2bb95e504a1",
+      "setup_css": ".parent {\n  min-width: 30px;\n}\n.target {\n  width: 0px;\n  height: 10px;\n  background-color: black;\n  min-width: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/min-width-interpolation.html#0",
+          "property": "min-width",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "35px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/min-width-interpolation.html#1",
+          "property": "min-width",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/stretch-function-interpolation.html",
+      "source_sha256": "04c3af705d141c5bf8df364927bb399317c26d0aad3b2f8280c797b0466e853e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/stretch-function-interpolation.html#0",
+          "property": "max-width",
+          "tier": "implemented",
+          "from": "stretch(100px)",
+          "to": "stretch(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "stretch(50px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "stretch(100px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "stretch(130px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "stretch(160px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "stretch(200px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "stretch(250px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/stretch-function-interpolation.html#1",
+          "property": "max-width",
+          "tier": "implemented",
+          "from": "stretch(100px)",
+          "to": "stretch(20%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "stretch(calc(0% + 100px))"
+            },
+            {
+              "at": 0.5,
+              "expect": "stretch(calc(10% + 50px))"
+            },
+            {
+              "at": 1.0,
+              "expect": "stretch(calc(20% + 0px))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/animation/width-interpolation.html",
+      "source_sha256": "1c25860bf1c03040806aabfd0b9f453cbf2c5ca0d1725ba4e46bc01e4dc4bf4c",
+      "setup_css": ".parent {\n  width: 100px;\n  overflow: visible;\n}\n.target {\n  font-size: 16px;\n  background-color: black;\n  width: 10px;\n  height: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-sizing/animation/width-interpolation.html#0",
+          "property": "width",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "40px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "118px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px"
+            },
+            {
+              "at": 0.3,
+              "expect": "82px"
+            },
+            {
+              "at": 0.6,
+              "expect": "64px"
+            },
+            {
+              "at": 1.0,
+              "expect": "40px"
+            },
+            {
+              "at": 1.5,
+              "expect": "10px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/width-interpolation.html#1",
+          "property": "width",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/animation/width-interpolation.html#2",
+          "property": "width",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "100%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "37px"
+            },
+            {
+              "at": 0.6,
+              "expect": "64px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "145px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-sizing/contain-intrinsic-size/animation/contain-intrinsic-size-interpolation.html",
+      "source_sha256": "b7d0e10939f83b223685f7b74ea8492c8375501d992d5e48a0119a52cadd0e9f",
+      "setup_css": ".target {\n  contain: strict;\n  contain-intrinsic-size: 50px 60px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-sizing/contain-intrinsic-size/animation/contain-intrinsic-size-interpolation.html#0",
+          "property": "contain-intrinsic-size",
+          "tier": "roadmap",
+          "from": "auto 0px 0px",
+          "to": "auto 10px 10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "auto 0px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "auto 0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "auto 3px 3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "auto 6px 6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "auto 10px 10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "auto 15px 15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/contain-intrinsic-size/animation/contain-intrinsic-size-interpolation.html#1",
+          "property": "contain-intrinsic-size",
+          "tier": "roadmap",
+          "from": "0px 0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px 3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px 6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px 10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px 15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-sizing/contain-intrinsic-size/animation/contain-intrinsic-size-interpolation.html#2",
+          "property": "contain-intrinsic-size",
+          "tier": "roadmap",
+          "from": "20px 40px",
+          "to": "30px 50px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "17px 37px"
+            },
+            {
+              "at": 0.0,
+              "expect": "20px 40px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23px 43px"
+            },
+            {
+              "at": 0.6,
+              "expect": "26px 46px"
+            },
+            {
+              "at": 1.0,
+              "expect": "30px 50px"
+            },
+            {
+              "at": 1.5,
+              "expect": "35px 55px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

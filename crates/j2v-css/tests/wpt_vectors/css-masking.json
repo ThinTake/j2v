@@ -1,0 +1,5360 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-masking",
+  "files": [
+    {
+      "wpt_path": "css/css-masking/inheritance.sub.html",
+      "source_sha256": "9231f5c2d8c08ff5af3aa9786f06061330cd25b15bde47661d15bcd466c24343",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/inheritance.sub.html#0",
+          "kind": "not_inherited",
+          "property": "clip",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "rect(10px, 20px, 30px, 40px)"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#1",
+          "kind": "not_inherited",
+          "property": "clip-path",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "url(\"http://{{host}}/\")"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#2",
+          "kind": "not_inherited",
+          "property": "mask-border-mode",
+          "tier": "roadmap",
+          "initial": "alpha",
+          "value": "luminance"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#3",
+          "kind": "not_inherited",
+          "property": "mask-border-outset",
+          "tier": "roadmap",
+          "initial": "0",
+          "value": "10px 20px 30px 40px"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#4",
+          "kind": "not_inherited",
+          "property": "mask-border-repeat",
+          "tier": "roadmap",
+          "initial": "stretch",
+          "value": "round space"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#5",
+          "kind": "not_inherited",
+          "property": "mask-border-slice",
+          "tier": "roadmap",
+          "initial": "0",
+          "value": "1 2 3 4 fill"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#6",
+          "kind": "not_inherited",
+          "property": "mask-border-source",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "url(\"http://{{host}}/\")"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#7",
+          "kind": "not_inherited",
+          "property": "mask-border-width",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "10px 20px 30px 40px"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#8",
+          "kind": "not_inherited",
+          "property": "mask-clip",
+          "tier": "roadmap",
+          "initial": "border-box",
+          "value": "no-clip"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#9",
+          "kind": "not_inherited",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "initial": "add",
+          "value": "exclude"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#10",
+          "kind": "not_inherited",
+          "property": "mask-image",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "url(\"http://{{host}}/\")"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#11",
+          "kind": "not_inherited",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "initial": "match-source",
+          "value": "luminance"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#12",
+          "kind": "not_inherited",
+          "property": "mask-origin",
+          "tier": "roadmap",
+          "initial": "border-box",
+          "value": "padding-box"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#13",
+          "kind": "not_inherited",
+          "property": "mask-position",
+          "tier": "implemented",
+          "initial": "0% 0%",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#14",
+          "kind": "not_inherited",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "initial": "repeat",
+          "value": "space round"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#15",
+          "kind": "not_inherited",
+          "property": "mask-size",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-masking/inheritance.sub.html#16",
+          "kind": "not_inherited",
+          "property": "mask-type",
+          "tier": "implemented",
+          "initial": "luminance",
+          "value": "alpha"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-computed.html",
+      "source_sha256": "86d78572fdbefb45fce0c45b07cf91b019b3b43fd617c7b8f8d574a752633fe9",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-computed.html#0",
+          "kind": "computed",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-computed.html#1",
+          "kind": "computed",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px, 20px, -30px, 40px)",
+          "expected": [
+            "rect(10px, 20px, -30px, 40px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-computed.html#2",
+          "kind": "computed",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px, 20px, calc(-1em + 10px), 1em)",
+          "expected": [
+            "rect(10px, 20px, -30px, 40px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-computed.html#3",
+          "kind": "computed",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px, -20px, auto, auto)",
+          "expected": [
+            "rect(10px, -20px, auto, auto)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-invalid.html",
+      "source_sha256": "b714d371c5480eecaae8ef396c1895b99b6b708c052fa041d7634136014fc0cb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-invalid.html#0",
+          "kind": "invalid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-invalid.html#1",
+          "kind": "invalid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px, 20px, 30px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-invalid.html#2",
+          "kind": "invalid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10%, -20%, auto, auto)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-invalid.html#3",
+          "kind": "invalid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px 20px, 30px 40px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-path-computed.html",
+      "source_sha256": "9025ed0176ce2e59d00f9233d2f1cc217cb5c2fee7be6d5671fdd1f3dda0b45d",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#0",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(calc(10px + 0.5em) at -50% 50%)",
+          "expected": [
+            "circle(30px at -50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#1",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(calc(10px - 0.5em) at 50% -50%)",
+          "expected": [
+            "circle(0px at 50% -50%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#2",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(at 50% 50%)",
+          "expected": [
+            "ellipse(at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#3",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(60% closest-side at 50% 50%)",
+          "expected": [
+            "ellipse(60% closest-side at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#4",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 1em, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(round 40px, 1px 2px, 120px 160px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#5",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(evenodd round 6pt, 1px 2px, 3em 4em, 6pt 6%)",
+          "expected": [
+            "polygon(evenodd round 8px, 1px 2px, 120px 160px, 8px 6%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#6",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 0px, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#7",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(round 42px, 1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#8",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0 1% 2px 0.5em)",
+          "expected": [
+            "inset(1% calc(100% - 2px) calc(99% - 20px) 0px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#9",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 0.5em round 0)",
+          "expected": [
+            "inset(1% calc(100% - 2px) calc(99% - 20px) 0px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#10",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3% round 0 1px)",
+          "expected": [
+            "inset(1% calc(100% - 2px) 96% 0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#11",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3% round 0px 1px 2em)",
+          "expected": [
+            "inset(1% calc(100% - 2px) 96% 0px round 0px 1px 80px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#12",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3% round 0px 1px 2% 3px)",
+          "expected": [
+            "inset(1% calc(100% - 2px) 96% 0px round 0px 1px 2% 3px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#13",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(calc(0px) calc(1px + 1%) calc(2px + 2%) calc(3px + 3%))",
+          "expected": [
+            "inset(calc(1% + 1px) calc(98% - 2px) calc(96% - 4px) 0px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#14",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "inset(0%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#15",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0 1% 2px 0.5em)",
+          "expected": [
+            "inset(0px 99% calc(100% - 2px) 20px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#16",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1% auto 0.5em round 0)",
+          "expected": [
+            "inset(0px 99% 0% 20px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#17",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1% auto 3% round 0 1px)",
+          "expected": [
+            "inset(0px 99% 0% 3% round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#18",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1% auto 3% round 0px 1px 2em)",
+          "expected": [
+            "inset(0px 99% 0% 3% round 0px 1px 80px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#19",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1% auto 3% round 0px 1px 2% 3px)",
+          "expected": [
+            "inset(0px 99% 0% 3% round 0px 1px 2% 3px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-computed.html#20",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(calc(0px) calc(1px + 1%) calc(2px + 2%) calc(3px + 3%))",
+          "expected": [
+            "inset(0px calc(99% - 1px) calc(98% - 2px) calc(3% + 3px))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-path-half-border-box-valid.html",
+      "source_sha256": "89b810c8d849e21504a8ace28090db6464c140ce112e25a0e8b52edf8d4e904e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-path-half-border-box-valid.html#0",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "half-border-box",
+          "expected": [
+            "half-border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-half-border-box-valid.html#1",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(7% at 8% 9%) half-border-box",
+          "expected": [
+            "circle(7% at 8% 9%) half-border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-half-border-box-valid.html#2",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "half-border-box circle(7% at 8% 9%)",
+          "expected": [
+            "circle(7% at 8% 9%) half-border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-half-border-box-valid.html#3",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px) half-border-box",
+          "expected": [
+            "inset(0px) half-border-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-path-invalid.html",
+      "source_sha256": "8b787a550b0b8765a1995468188db96f2ccbc2d7d399d9a40f84f3722ae0aa67",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#0",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#1",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ray(0deg)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#2",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset()"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#3",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(123)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#4",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(1% 2% 3% 4% 5%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#5",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(round 0)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#6",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#7",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round 123)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#8",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round 1% 2% 3% 4% 5%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#9",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round / 1px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#10",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(10px round -20px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#11",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(30% round -40%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#12",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(123)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#13",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(at)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#14",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(10% 20%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#15",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(-10px at 20px 30px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#16",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(-10% at 20% 30%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#17",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(1% 2% at 0% 100%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#18",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(farthest-side at)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#19",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(1% 2% top right)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#20",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(10% -20% at 30% 40%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#21",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(-50px 60px at 70% 80%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#22",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(1%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#23",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round, 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#24",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round -1px, 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#25",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 1%, 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#26",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 45deg, 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#27",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 1px 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#28",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(1px 2px, round 1px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#29",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 1px round 2px, 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#30",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 1px nonzero, 1px 2px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#31",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "unknown-box"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#32",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(\" \")"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#33",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, \"\")"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#34",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(abc, \"m 20 0 h -100 z\")"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#35",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(nonzero)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#36",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(\"m 20 0 h -100\", nonzero)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#37",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(nonzero, 'M0 0, L100 0, L0 100, L 0 0');"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#38",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#39",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#40",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2em)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#41",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#42",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1%)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-invalid.html#43",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1% auto)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-path-shape-parsing.html",
+      "source_sha256": "72bc3cc77a94b2592c1211f4f057c4177502801d351d58240bd2052d3261187a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#0",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#1",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(evenodd from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(evenodd from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#2",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(nonzero from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#3",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(  from 0px    0px, line  to 10px  10px     )",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#4",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 1em 50%, line to 10px 10px)",
+          "expected": [
+            "shape(from 1em 50%, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#5",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(EvenOdd from 0px 0Px, CLOSE)",
+          "expected": [
+            "shape(evenodd from 0px 0px, close)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#6",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 1ch 50px, line to 10rem 10vh)",
+          "expected": [
+            "shape(from 1ch 50px, line to 10rem 10vh)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#7",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 1ch -50px, line to -10% 12px)",
+          "expected": [
+            "shape(from 1ch -50px, line to -10% 12px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#8",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, move by 10px 5px, line by 20px 40%, close)",
+          "expected": [
+            "shape(from 10px 10px, move by 10px 5px, line by 20px 40%, close)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#9",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, hline by 10px, vline to 5rem)",
+          "expected": [
+            "shape(from 10px 10px, hline by 10px, vline to 5rem)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#10",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, vline by 5%, hline to 1vw)",
+          "expected": [
+            "shape(from 10px 10px, vline by 5%, hline to 1vw)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#11",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, curve to 50px 20px with 10rem 1%)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 10rem 1%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#12",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, curve to 50px 20px with 10rem 1px / 20vh 1ch)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 10rem 1px / 20vh 1ch)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#13",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, curve by 50px 20px with 10rem 1px / 20vh 1ch)",
+          "expected": [
+            "shape(from 10px 10px, curve by 50px 20px with 10rem 1px / 20vh 1ch)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#14",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, smooth to 50px 20px with 10rem 1%)",
+          "expected": [
+            "shape(from 10px 10px, smooth to 50px 20px with 10rem 1%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#15",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, smooth to 50px 1pt)",
+          "expected": [
+            "shape(from 10px 10px, smooth to 50px 1pt)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#16",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, arc to 50px 1pt of 10px 10px)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 1pt of 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#17",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, arc to 50px 1pt of 10%)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 1pt of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#18",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, arc to 50px 1pt of 10px 10px small rotate 0deg)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 1pt of 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#19",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, arc to 50px 1pt of 10px small rotate 0deg)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 1pt of 10px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#20",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10% 1rem, arc to 50px 1pt of 20% cw large rotate 25deg)",
+          "expected": [
+            "shape(from 10% 1rem, arc to 50px 1pt of 20% cw large rotate 25deg)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#21",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(evenodd from 0px 0px, close)",
+          "expected": [
+            "shape(evenodd from 0px 0px, close)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#22",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0 0,curve to 5% calc(5% * var(--s,1)) with 5% 5%, vline to 100%)",
+          "expected": [
+            "shape(from 0 0,curve to 5% calc(5% * var(--s,1)) with 5% 5%, vline to 100%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#23",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0 0,curve to 5% var(--s,1) with 5% 5%, vline to 100%)",
+          "expected": [
+            "shape(from 0 0,curve to 5% var(--s,1) with 5% 5%, vline to 100%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#24",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10% 1rem, arc of 20% 1pt to 50px cw large rotate 25deg)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#25",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10% 1rem, arc cw to 50px of 20% 1pt large rotate 25deg)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#26",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10% 1rem, arc rotate 25deg to 50px 1pt of 20% cw large )"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#27",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(evenodd from 0px 0px, close path)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#28",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(nonzero, from 0px 0px, line to 10px 10px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#29",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, curve to 50px 20px via 10rem)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#30",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, curve to 50px 20px via 10rem 1% 12px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#31",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, hline byy 10px, vline to 5rem)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#32",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, vline by 5% hline by 1vw"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#33",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, smooth to 50px 20px via 10rem)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#34",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 10px 10px, smooth to 50px 20px via 10rem 2px 2pt)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#35",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape()"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#36",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#37",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#38",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0px 20px,)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#39",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(close)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#40",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(nonzero, close)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#41",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0px 10px)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#42",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(allkindsofnonsense)"
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-shape-parsing.html#43",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(arc)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-path-valid.html",
+      "source_sha256": "459097d73a83392d61f68d6069650df7345f8d8c4b997b23406c12401a68aadf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#0",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#1",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(100%)",
+          "expected": [
+            "inset(100%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#2",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0 1px)",
+          "expected": [
+            "inset(0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#3",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px 1px 2%)",
+          "expected": [
+            "inset(0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#4",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#5",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round 100%)",
+          "expected": [
+            "inset(0px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#6",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round 0 1px)",
+          "expected": [
+            "inset(0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#7",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round 0px 1px 2%)",
+          "expected": [
+            "inset(0px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#8",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(0px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#9",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "inset(10px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px round 20% / 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#10",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle()",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#11",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(1px)",
+          "expected": [
+            "circle(1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#12",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(closest-side)",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#13",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(at 10% 20%)",
+          "expected": [
+            "circle(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#14",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(farthest-side at center top)",
+          "expected": [
+            "circle(farthest-side at center top)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#15",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(4% at top right)",
+          "expected": [
+            "circle(4% at right top)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#16",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse()",
+          "expected": [
+            "ellipse()"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#17",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(3%)",
+          "expected": [
+            "ellipse(3%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#18",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(3% at 100% 0%)",
+          "expected": [
+            "ellipse(3% at 100% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#19",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(closest-side)",
+          "expected": [
+            "ellipse()"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#20",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(farthest-side at 100% 0%)",
+          "expected": [
+            "ellipse(farthest-side at 100% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#21",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(1px closest-side)",
+          "expected": [
+            "ellipse(1px closest-side)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#22",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(at 10% 20%)",
+          "expected": [
+            "ellipse(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#23",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(closest-side closest-side at 10% 20%)",
+          "expected": [
+            "ellipse(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#24",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "ellipse(farthest-side 4% at bottom left)",
+          "expected": [
+            "ellipse(farthest-side 4% at left bottom)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#25",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(1% 2%)",
+          "expected": [
+            "polygon(1% 2%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#26",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(nonzero, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(1px 2px, 3em 4em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#27",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(evenodd, 1px 2px, 3em 4em, 5pt 6%)",
+          "expected": [
+            "polygon(evenodd, 1px 2px, 3em 4em, 5pt 6%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#28",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 1px, 1% 2%)",
+          "expected": [
+            "polygon(round 1px, 1% 2%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#29",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round 0px, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#30",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(nonzero round 1px, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(round 1px, 1px 2px, 3em 4em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#31",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)",
+          "expected": [
+            "polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#32",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#33",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(\"m 20 0 h -100\")",
+          "expected": [
+            "path(\"m 20 0 h -100\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#34",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, \"M 20 20 h 60 v 60 h -60 Z M 30 30 h 40 v 40 h -40 Z\")",
+          "expected": [
+            "path(evenodd, \"M 20 20 h 60 v 60 h -60 Z M 30 30 h 40 v 40 h -40 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#35",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(nonzero, \"M20,20h60 v60 h-60z M30,30 h40 v40 h-40z\")",
+          "expected": [
+            "path(\"M 20 20 h 60 v 60 h -60 Z M 30 30 h 40 v 40 h -40 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#36",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0 1% 2px 3em)",
+          "expected": [
+            "xywh(0px 1% 2px 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#37",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3em round 0)",
+          "expected": [
+            "xywh(0px 1% 2px 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#38",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3em round 0 1px)",
+          "expected": [
+            "xywh(0px 1% 2px 3em round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#39",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3em round 0px 1px 2%)",
+          "expected": [
+            "xywh(0px 1% 2px 3em round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#40",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "xywh(0px 1% 2px 3em round 0px 1px 2% 3em)",
+          "expected": [
+            "xywh(0px 1% 2px 3em round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#41",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0 100% 200px 4em)",
+          "expected": [
+            "rect(0px 100% 200px 4em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#42",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "rect(auto auto auto auto)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#43",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 100% auto 4em round 0)",
+          "expected": [
+            "rect(0px 100% auto 4em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#44",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 100% auto 4em round 0 1px)",
+          "expected": [
+            "rect(0px 100% auto 4em round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#45",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 100% auto 4em round 0px 1px 2%)",
+          "expected": [
+            "rect(0px 100% auto 4em round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#46",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 100% auto 4em round 0px 1px 2% 3em)",
+          "expected": [
+            "rect(0px 100% auto 4em round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#47",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#48",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#49",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#50",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "margin-box",
+          "expected": [
+            "margin-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#51",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "fill-box",
+          "expected": [
+            "fill-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#52",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "stroke-box",
+          "expected": [
+            "stroke-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#53",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#54",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "circle(7% at 8% 9%) border-box",
+          "expected": [
+            "circle(7% at 8% 9%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#55",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "border-box circle(7% at 8% 9%)",
+          "expected": [
+            "circle(7% at 8% 9%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#56",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "url(https://example.com/)",
+          "expected": [
+            "url(https://example.com/)",
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-path-valid.html#57",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\")",
+          "expected": [
+            "url(https://example.com/)",
+            "url(\"https://example.com/\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/clip-valid.html",
+      "source_sha256": "44f3c4a9f2c11021b067827e9c66894d9985c8f3b9d937b14b6bc5deed564ed8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/clip-valid.html#0",
+          "kind": "valid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-valid.html#1",
+          "kind": "valid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px, 20px, -30px, 40px)",
+          "expected": [
+            "rect(10px, 20px, -30px, 40px)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/clip-valid.html#2",
+          "kind": "valid",
+          "property": "clip",
+          "tier": "roadmap",
+          "value": "rect(10px, -20px, auto, auto)",
+          "expected": [
+            "rect(10px, -20px, auto, auto)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-composite-computed.html",
+      "source_sha256": "35cc19c2cec0bf3162afd9259aad0128ee5dffcc3db066520e16f10066b74e22",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-composite-computed.html#0",
+          "kind": "computed",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "add",
+          "expected": [
+            "add"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-computed.html#1",
+          "kind": "computed",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "subtract",
+          "expected": [
+            "subtract"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-computed.html#2",
+          "kind": "computed",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "intersect",
+          "expected": [
+            "intersect"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-computed.html#3",
+          "kind": "computed",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "exclude",
+          "expected": [
+            "exclude"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-composite-invalid.html",
+      "source_sha256": "61bf418526d687ad6594ea749f8dcb8aadf30a612bc09fa027d2ac38047e9f85",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "add subtract"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "clear"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#3",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "copy"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#4",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "source-over"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#5",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "source-in"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#6",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "source-out"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#7",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "source-atop"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#8",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "destination-over"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#9",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "destination-in"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#10",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "destination-out"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#11",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "destination-atop"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#12",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "xor"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-invalid.html#13",
+          "kind": "invalid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "plus-lighter"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-composite-valid.html",
+      "source_sha256": "0207ed6d482427cd700d9d399b62027a48383d76d2ebe6eaa52149fe8cec32f8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-composite-valid.html#0",
+          "kind": "valid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "add",
+          "expected": [
+            "add"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-valid.html#1",
+          "kind": "valid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "subtract",
+          "expected": [
+            "subtract"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-valid.html#2",
+          "kind": "valid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "intersect",
+          "expected": [
+            "intersect"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-valid.html#3",
+          "kind": "valid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "exclude",
+          "expected": [
+            "exclude"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-composite-valid.html#4",
+          "kind": "valid",
+          "property": "mask-composite",
+          "tier": "roadmap",
+          "value": "add, subtract",
+          "expected": [
+            "add, subtract"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-computed.html",
+      "source_sha256": "c3322e4bd7e185fe4e2cd6eb200df7bcb78824a363ea2e0a7ec5160785420417",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#0",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#1",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue)",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#2",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) luminance",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#3",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(calc(90deg - 45deg), rgb(0, 128, 0), rgb(0, 0, 255)",
+          "expected": [
+            "linear-gradient(45deg, rgb(0, 128, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#4",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "radial-gradient(circle calc(-0.5em + 10px) at calc(-1em + 10px) calc(-2em + 10px), rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(2px at -6px -22px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#5",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse calc(-0.5em + 10px) calc(0.5em + 10px) at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(2px 18px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#6",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "conic-gradient(gold calc(100% / 2), #f06 calc(360deg * 4 / 5))",
+          "expected": [
+            "conic-gradient(rgb(255, 215, 0) 50%, rgb(255, 0, 102) 288deg)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#7",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "conic-gradient(black 1turn, white",
+          "expected": [
+            "conic-gradient(rgb(0, 0, 0) 360deg, rgb(255, 255, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#8",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\")",
+          "expected": [
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#9",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) 1px 2px",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) 1px 2px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#10",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\") 1px 2px / contain",
+          "expected": [
+            "url(\"https://example.com/\") 1px 2px / contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#11",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat-y",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#12",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#13",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) padding-box",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) padding-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#14",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#15",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\") fill-box",
+          "expected": [
+            "url(\"https://example.com/\") fill-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#16",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) stroke-box",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) stroke-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#17",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#18",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "no-clip",
+          "expected": [
+            "no-clip"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#19",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\") add",
+          "expected": [
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#20",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "subtract",
+          "expected": [
+            "subtract"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#21",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\") intersect",
+          "expected": [
+            "url(\"https://example.com/\") intersect"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#22",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) exclude",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) exclude"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#23",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "alpha",
+          "expected": [
+            "alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#24",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\") alpha",
+          "expected": [
+            "url(\"https://example.com/\") alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#25",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box border-box",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#26",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "content-box content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#27",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box content-box",
+          "expected": [
+            "border-box content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#28",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box no-clip",
+          "expected": [
+            "no-clip"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#29",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "intersect no-clip space round 1px 2px / contain stroke-box linear-gradient(to left bottom, red, blue) luminance",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) 1px 2px / contain space round stroke-box no-clip intersect luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#30",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "intersect no-clip space round 1px 2px / contain view-box, stroke-box linear-gradient(to left bottom, red, blue) luminance",
+          "expected": [
+            "1px 2px / contain space round view-box no-clip intersect, linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255)) stroke-box luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-computed.html#31",
+          "kind": "computed",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none alpha",
+          "expected": [
+            "alpha"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-image-computed.html",
+      "source_sha256": "385efbc2713641635a9a69853709228cf6d164ea70c512f5c8e645fcca5e5a00",
+      "setup_css": "#target {\n    font-size: 40px;\n    line-height: 2;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#0",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#1",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{host}}/\")",
+          "expected": [
+            "url(\"http://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#2",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "none, url(\"http://{{host}}/\")",
+          "expected": [
+            "none, url(\"http://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#3",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue)",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#4",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#5",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#6",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 50%, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#7",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#8",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-side, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(farthest-side, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#9",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-side at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(farthest-side at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#10",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#11",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner at center, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#12",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner at 50%, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#13",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner at 10px 10px, red, blue)",
+          "expected": [
+            "radial-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#14",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(10px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(10px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#15",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle calc(-0.5em + 10px) at calc(-1em + 10px) calc(-2em + 10px), red, blue)",
+          "expected": [
+            "radial-gradient(0px at -30px -70px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#16",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse calc(-0.5em + 10px) calc(0.5em + 10px) at 20px 30px, red, blue)",
+          "expected": [
+            "radial-gradient(0px 30px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#17",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse calc(0.5em + 10px) calc(-0.5em + 10px) at 20px 30px, red, blue)",
+          "expected": [
+            "radial-gradient(30px 0px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#18",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "radial-gradient(10px at 1lh 1lh, red, blue)",
+          "expected": [
+            "radial-gradient(10px at 80px 80px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#19",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#20",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red, gold)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#21",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red 0%, gold 100%)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0) 0%, rgb(255, 215, 0) 100%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#22",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red 0deg, gold 1turn)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0) 0deg, rgb(255, 215, 0) 360deg)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#23",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(white -50%, black 150%)",
+          "expected": [
+            "conic-gradient(rgb(255, 255, 255) -50%, rgb(0, 0, 0) 150%)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#24",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(white -180deg, black 540deg)",
+          "expected": [
+            "conic-gradient(rgb(255, 255, 255) -180deg, rgb(0, 0, 0) 540deg)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#25",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(hsl(0,0%,75%), hsl(0,0%,25%))",
+          "expected": [
+            "conic-gradient(rgb(191, 191, 191), rgb(64, 64, 64))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#26",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at center, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#27",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#28",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 25% 75%, red, gold)",
+          "expected": [
+            "conic-gradient(at 25% 75%, rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#29",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#30",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#31",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at center, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#32",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#33",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at 50% 50%, red, gold)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#34",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at 10px 10px, red, blue)",
+          "expected": [
+            "conic-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#35",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#36",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg, white, black, white)",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 255, 255), rgb(0, 0, 0), rgb(255, 255, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#37",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at center, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#38",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#39",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at 10px 10px, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#40",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#41",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg at center, red, blue)",
+          "expected": [
+            "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#42",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#43",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg at 10px 10px, red, blue)",
+          "expected": [
+            "conic-gradient(from -45deg at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#44",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at 1lh 1lh, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg at 80px 80px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#45",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "repeating-conic-gradient(red, gold)",
+          "expected": [
+            "repeating-conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-image-computed.html#46",
+          "kind": "computed",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "repeating-conic-gradient(from 0deg at center, red, gold)",
+          "expected": [
+            "repeating-conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-invalid.html",
+      "source_sha256": "ff52de28b04c750b976dcd35251e31730daae476e6690d8e562dbed1bbf1d483",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none linear-gradient(to 0% 0%, rgb(0, 0, 0), rgb(0, 0, 255))"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none alpha luminance"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none / auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#3",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none repeat-x / auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#4",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none border-box / auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#5",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top left / cover 100%"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#6",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none scroll"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#7",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top left / auto repeat-x scroll border-box border-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#8",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top left right center top / auto repeat-x scroll border-box border-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#9",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none center center 20px / auto repeat-x scroll border-box border-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#10",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top 20px right 30px center / auto repeat-x scroll border-box border-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#11",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top 20px top 30px / auto repeat-x scroll border-box border-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#12",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top 20px bottom / auto repeat-x scroll border-box border-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#13",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none alpha, none match-source alpha"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#14",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to 0% 0%, rgb(0, 0, 0), rgb(0, 0, 255)) url(\"https://example.com/\")"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#15",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#16",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#17",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "1px 2px / contain / cover"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#18",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat-y repeat-x"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#19",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "stroke-box no-clip view-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#20",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box view-box padding-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#21",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "no-clip border-box content-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#22",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "content-box stroke-box no-clip"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#23",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "margin-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#24",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "add intersect"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#25",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "top none left"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#26",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "top top"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#27",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "top solid bottom"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#28",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "right none bottom"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#29",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "right right"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#30",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "right top left"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#31",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "left left"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#32",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "bottom bottom"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#33",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "50% none 50%"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#34",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat-x repeat-x"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#35",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "space repeat-y"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#36",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "space scroll"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#37",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat space space"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#38",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "padding-box border-box content-box"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#39",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "scroll"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#40",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "fixed"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#41",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "local"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#42",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center left center"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#43",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center top center"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-invalid.html#44",
+          "kind": "invalid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center right bottom"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-mode-computed.html",
+      "source_sha256": "749b04cc2700f295730a799d7c9c6f90acdd3ed684c466cf75f5f526ced28311",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-mode-computed.html#0",
+          "kind": "computed",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "alpha",
+          "expected": [
+            "alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-computed.html#1",
+          "kind": "computed",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "luminance",
+          "expected": [
+            "luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-computed.html#2",
+          "kind": "computed",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "match-source",
+          "expected": [
+            "match-source"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-mode-invalid.html",
+      "source_sha256": "eae505125340419c42069336348029a5e7feb63cbad31e896612ff4c39e86669",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "alpha luminance"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#3",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "alpha,"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#4",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": ", alpha"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#5",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "rubbish"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#6",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "center"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-invalid.html#7",
+          "kind": "invalid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "repeat"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-mode-valid.html",
+      "source_sha256": "bec7dec0feaeaa103af471f948fc51765bb3a21ac2f8b6d6276f5cf39465305a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-mode-valid.html#0",
+          "kind": "valid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "alpha",
+          "expected": [
+            "alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-valid.html#1",
+          "kind": "valid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "luminance",
+          "expected": [
+            "luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-valid.html#2",
+          "kind": "valid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "match-source",
+          "expected": [
+            "match-source"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-valid.html#3",
+          "kind": "valid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "luminance, alpha",
+          "expected": [
+            "luminance, alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-valid.html#4",
+          "kind": "valid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "alpha, alpha, alpha, alpha",
+          "expected": [
+            "alpha, alpha, alpha, alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-mode-valid.html#5",
+          "kind": "valid",
+          "property": "mask-mode",
+          "tier": "roadmap",
+          "value": "match-source, alpha, luminance, luminance",
+          "expected": [
+            "match-source, alpha, luminance, luminance"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-position-invalid.html",
+      "source_sha256": "edb7e963e15915e1eaab7cdb4612fd5d04dab0104283f3fc76cb073230568a22",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "left right"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom 10%"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom 10% top 20%"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#5",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center left 1px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#6",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center top 2px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#7",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center top 20px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#8",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center left 30px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#9",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "right 3% center"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#10",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "left 4px top"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#11",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "left 10px center"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#12",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "left 20% top"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#13",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "right top 5px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#14",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "right top 15px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#15",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom 6% center"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#16",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom 7% left"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-invalid.html#17",
+          "kind": "invalid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom right 8%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-position-valid.html",
+      "source_sha256": "97a38094efd01b7628b393ec299de99e9a3992b3ccc46957f888cf103b673cba",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#0",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "10% center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#1",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "right 30% top 60px",
+          "expected": [
+            "right 30% top 60px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#2",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "-20% -30px",
+          "expected": [
+            "-20% -30px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#3",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "30px center",
+          "expected": [
+            "30px center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#4",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "40px top",
+          "expected": [
+            "40px top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#5",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom 10% right 20%",
+          "expected": [
+            "right 20% bottom 10%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#6",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom right",
+          "expected": [
+            "right bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#7",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center 50px",
+          "expected": [
+            "center 50px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#8",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "center bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#9",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#10",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#11",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#12",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "right 40%",
+          "expected": [
+            "right 40%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#13",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#14",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "top center",
+          "expected": [
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#15",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#16",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "bottom left, right 20%",
+          "expected": [
+            "left bottom, right 20%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#17",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "top, center, left",
+          "expected": [
+            "center top, center center, left center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#18",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "20% 0%",
+          "expected": [
+            "20% 0%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#19",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "0% 0%",
+          "expected": [
+            "0% 0%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#20",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "0%",
+          "expected": [
+            "0% center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#21",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "0% center",
+          "expected": [
+            "0% center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-position-valid.html#22",
+          "kind": "valid",
+          "property": "mask-position",
+          "tier": "implemented",
+          "value": "center 0%",
+          "expected": [
+            "center 0%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-repeat-computed.html",
+      "source_sha256": "876cc90bcc50fa562bc38804bfcd44c75fd0ebf4a8038e67777bcfe635fda9b0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#0",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat-x",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#1",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat-y",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#2",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#3",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#4",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#5",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat",
+          "expected": [
+            "no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#6",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#7",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat space",
+          "expected": [
+            "repeat space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#8",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat round",
+          "expected": [
+            "repeat round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#9",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat no-repeat",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#10",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space repeat",
+          "expected": [
+            "space repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#11",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#12",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space round",
+          "expected": [
+            "space round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#13",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space no-repeat",
+          "expected": [
+            "space no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#14",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round repeat",
+          "expected": [
+            "round repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#15",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round space",
+          "expected": [
+            "round space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#16",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#17",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round no-repeat",
+          "expected": [
+            "round no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#18",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat repeat",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#19",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat space",
+          "expected": [
+            "no-repeat space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#20",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat round",
+          "expected": [
+            "no-repeat round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-computed.html#21",
+          "kind": "computed",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat no-repeat",
+          "expected": [
+            "no-repeat"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-repeat-invalid.html",
+      "source_sha256": "accb01f382336870d0ee7a92e44bc706a6efa5597a9e4bf4b67d6a8fb637874e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-repeat-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat-z"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat undefined"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-invalid.html#3",
+          "kind": "invalid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "undefined repeat"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-invalid.html#4",
+          "kind": "invalid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat; round"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-invalid.html#5",
+          "kind": "invalid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "45"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-repeat-valid.html",
+      "source_sha256": "cad1317b055d4c89a243c0f20aaba3f6850db8f5a9a32ebe4b88f4e8f0a04013",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#0",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat-x",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#1",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat-x, repeat-y",
+          "expected": [
+            "repeat-x, repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#2",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat-y",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#3",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#4",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#5",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#6",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat",
+          "expected": [
+            "no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#7",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#8",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat space",
+          "expected": [
+            "repeat space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#9",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat round",
+          "expected": [
+            "repeat round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#10",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "repeat no-repeat",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#11",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space repeat",
+          "expected": [
+            "space repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#12",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#13",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space round",
+          "expected": [
+            "space round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#14",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "space no-repeat",
+          "expected": [
+            "space no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#15",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round repeat",
+          "expected": [
+            "round repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#16",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round space",
+          "expected": [
+            "round space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#17",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#18",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "round no-repeat",
+          "expected": [
+            "round no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#19",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat repeat",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#20",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat space",
+          "expected": [
+            "no-repeat space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#21",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat round",
+          "expected": [
+            "no-repeat round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-repeat-valid.html#22",
+          "kind": "valid",
+          "property": "mask-repeat",
+          "tier": "implemented",
+          "value": "no-repeat no-repeat",
+          "expected": [
+            "no-repeat"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-size-computed.html",
+      "source_sha256": "494b239ae04f02ea2afa763a9d758f29c040f169a62e06955ff9945f68ef1819",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#0",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#1",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "1px auto",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#2",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "2% 3%",
+          "expected": [
+            "2% 3%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#3",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#4",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#5",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto 4%",
+          "expected": [
+            "auto 4%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#6",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#7",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "cover",
+          "expected": [
+            "cover"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#8",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em) calc(10px - 0.5em)",
+          "expected": [
+            "30px 0px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#9",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) calc(10px + 0.5em)",
+          "expected": [
+            "0px 30px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#10",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%, contain",
+          "expected": [
+            "auto 1px, 2% 3%, contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#11",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#12",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto, auto",
+          "expected": [
+            "auto, auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#13",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto, auto, auto",
+          "expected": [
+            "auto, auto, auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#14",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto, 100%",
+          "expected": [
+            "auto, 100% auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-computed.html#15",
+          "kind": "computed",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "100%",
+          "expected": [
+            "100% auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-size-invalid.html",
+      "source_sha256": "c054dcca308f940eaa3a6d6405aae5d631adfef82104072e12454db565ab1095",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "-1px"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "2% -3%"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-size-valid.html",
+      "source_sha256": "dc3f7d6cd036cfac75a1fa5ebaeece9ade1416c28648de42a6f4b7a8bff8505f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#0",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#1",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "1px auto",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#2",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "2% 3%",
+          "expected": [
+            "2% 3%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#3",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#4",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#5",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto 4%",
+          "expected": [
+            "auto 4%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#6",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#7",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "cover",
+          "expected": [
+            "cover"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-size-valid.html#8",
+          "kind": "valid",
+          "property": "mask-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%, contain",
+          "expected": [
+            "auto 1px, 2% 3%, contain"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-type-computed.html",
+      "source_sha256": "42e661d1dddf13bd194ade2ad096d8e51fc648cb2feb747c9ce56e982afc3b00",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-type-computed.html#0",
+          "kind": "computed",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "luminance",
+          "expected": [
+            "luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-type-computed.html#1",
+          "kind": "computed",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "alpha",
+          "expected": [
+            "alpha"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-type-invalid.html",
+      "source_sha256": "8f1978d31924b1870aa2c13bdee2f9dc2814910c62bf28d5d7922e48f6918141",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-type-invalid.html#0",
+          "kind": "invalid",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-type-invalid.html#1",
+          "kind": "invalid",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "luminance alpha"
+        },
+        {
+          "id": "css/css-masking/parsing/mask-type-invalid.html#2",
+          "kind": "invalid",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "alpha, luminance"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-type-valid.html",
+      "source_sha256": "6ecdaf4908384733350eb3c3db84f6c3f4c811d060a36dfdea2ac8f837044b54",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-type-valid.html#0",
+          "kind": "valid",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "luminance",
+          "expected": [
+            "luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-type-valid.html#1",
+          "kind": "valid",
+          "property": "mask-type",
+          "tier": "implemented",
+          "value": "alpha",
+          "expected": [
+            "alpha"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-masking/parsing/mask-valid.sub.html",
+      "source_sha256": "318140c153cac2199723d1b29411c2d20e933ab92d6e715a689f052daedc5ad7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#0",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#1",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue)",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#2",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) luminance",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue) luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#3",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://{{host}}/\")",
+          "expected": [
+            "url(\"https://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#4",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none, none",
+          "expected": [
+            "none, none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#5",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none, none, none",
+          "expected": [
+            "none, none, none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#6",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) 1px 2px",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue) 1px 2px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#7",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://{{host}}/\") 1px 2px / contain",
+          "expected": [
+            "url(\"https://{{host}}/\") 1px 2px / contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#8",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#9",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "top left",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#10",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "top center",
+          "expected": [
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#11",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "bottom right",
+          "expected": [
+            "right bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#12",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#13",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "right top",
+          "expected": [
+            "right top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#14",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center 50%",
+          "expected": [
+            "center 50%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#15",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#16",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#17",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "50px 50%",
+          "expected": [
+            "50px 50%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#18",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "left 10px top 15px",
+          "expected": [
+            "left 10px top 15px"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#19",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "left 10% top 30%",
+          "expected": [
+            "left 10% top 30%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#20",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top",
+          "expected": [
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#21",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none bottom",
+          "expected": [
+            "center bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#22",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none right",
+          "expected": [
+            "right center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#23",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left",
+          "expected": [
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#24",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none top right",
+          "expected": [
+            "right top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#25",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none bottom left",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#26",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left top / auto",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#27",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left top / cover",
+          "expected": [
+            "left top / cover"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#28",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left top / contain",
+          "expected": [
+            "left top / contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#29",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left top / auto auto",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#30",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left top / 100% 100%",
+          "expected": [
+            "left top / 100% 100%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#31",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left top / auto 0%",
+          "expected": [
+            "left top / auto 0%"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#32",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none left 20px top 10px / contain",
+          "expected": [
+            "left 20px top 10px / contain"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#33",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat-y",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#34",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat-x",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#35",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#36",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "no-repeat",
+          "expected": [
+            "no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#37",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat space",
+          "expected": [
+            "repeat space"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#38",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat round",
+          "expected": [
+            "repeat round"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#39",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat no-repeat",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#40",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "repeat space, repeat-x",
+          "expected": [
+            "repeat space, repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#41",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#42",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) padding-box",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue) padding-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#43",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#44",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://{{host}}/\") fill-box",
+          "expected": [
+            "url(\"https://{{host}}/\") fill-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#45",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) stroke-box",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue) stroke-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#46",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#47",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#48",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "padding-box none",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#49",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "padding-box content-box",
+          "expected": [
+            "padding-box content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#50",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "padding-box border-box",
+          "expected": [
+            "padding-box border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#51",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "padding-box border-box none",
+          "expected": [
+            "padding-box border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#52",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#53",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none padding-box border-box",
+          "expected": [
+            "padding-box border-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#54",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none padding-box content-box",
+          "expected": [
+            "padding-box content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#55",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "no-clip",
+          "expected": [
+            "no-clip"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#56",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://{{host}}/\") add",
+          "expected": [
+            "url(\"https://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#57",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "subtract",
+          "expected": [
+            "subtract"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#58",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://{{host}}/\") intersect",
+          "expected": [
+            "url(\"https://{{host}}/\") intersect"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#59",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue) exclude",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue) exclude"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#60",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "alpha",
+          "expected": [
+            "alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#61",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "url(\"https://{{host}}/\") alpha",
+          "expected": [
+            "url(\"https://{{host}}/\") alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#62",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none luminance, none alpha",
+          "expected": [
+            "luminance, alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#63",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none match-source, none, none luminance",
+          "expected": [
+            "none, none, luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#64",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box border-box",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#65",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "content-box content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#66",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box content-box",
+          "expected": [
+            "border-box content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#67",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "border-box no-clip",
+          "expected": [
+            "no-clip"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#68",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "intersect no-clip space round 1px 2px / contain stroke-box linear-gradient(to left bottom, red, blue) luminance",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue) 1px 2px / contain space round stroke-box no-clip intersect luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#69",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "intersect no-clip space round 1px 2px / contain view-box, stroke-box linear-gradient(to left bottom, red, blue) luminance",
+          "expected": [
+            "1px 2px / contain space round view-box no-clip intersect, linear-gradient(to left bottom, red, blue) stroke-box luminance"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#70",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none alpha",
+          "expected": [
+            "alpha"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#71",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none border-box left top",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#72",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none border-box content-box left top repeat-x",
+          "expected": [
+            "left top repeat-x border-box content-box"
+          ]
+        },
+        {
+          "id": "css/css-masking/parsing/mask-valid.sub.html#73",
+          "kind": "valid",
+          "property": "mask",
+          "tier": "implemented",
+          "value": "none border-box content-box left top / auto repeat-x",
+          "expected": [
+            "left top repeat-x border-box content-box"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1639 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-overflow",
+  "files": [
+    {
+      "wpt_path": "css/css-overflow/inheritance.html",
+      "source_sha256": "3f20742b27b748679c60ecad058ff9e8d42259f4b112b54c9a57aefcbfef445b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "initial": "visible",
+          "value": "scroll"
+        },
+        {
+          "id": "css/css-overflow/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "overflow-inline",
+          "tier": "roadmap",
+          "initial": "visible",
+          "value": "scroll"
+        },
+        {
+          "id": "css/css-overflow/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "initial": "visible",
+          "value": "scroll"
+        },
+        {
+          "id": "css/css-overflow/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "initial": "visible",
+          "value": "scroll"
+        },
+        {
+          "id": "css/css-overflow/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "initial": "clip",
+          "value": "ellipsis"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/line-clamp-invalid.html",
+      "source_sha256": "7e5eb81b9e68b871e6aea1fac29f4412866dbc7ad81a46a41684e99f27c80d9e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#0",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "0"
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#1",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "-5"
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#2",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "none 2"
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#3",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "none no-ellipsis"
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#4",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "3 none"
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#5",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "-webkit-legacy"
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-invalid.html#6",
+          "kind": "invalid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "0 -webkit-legacy"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/line-clamp-valid.html",
+      "source_sha256": "4e5ec0e4ee4c266a9daa69dc50fba916d5ea247576055b50650f837dbc026b52",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#0",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#1",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#2",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "6",
+          "expected": [
+            "6"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#3",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#4",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "ellipsis",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#5",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "\" etc., etc. \"",
+          "expected": [
+            "auto \" etc., etc. \""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#6",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "7 no-ellipsis",
+          "expected": [
+            "7 no-ellipsis"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#7",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "8 auto",
+          "expected": [
+            "8 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#8",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "8 ellipsis",
+          "expected": [
+            "8"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#9",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "9 \" etc., etc. \"",
+          "expected": [
+            "9 \" etc., etc. \""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#10",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "no-ellipsis 10",
+          "expected": [
+            "10 no-ellipsis"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#11",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "auto 11",
+          "expected": [
+            "11 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#12",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "ellipsis 11",
+          "expected": [
+            "11"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#13",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "\" etc., etc. \" 12",
+          "expected": [
+            "12 \" etc., etc. \""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#14",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "3 auto ellipsis",
+          "expected": [
+            "3 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#15",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "3 ellipsis auto",
+          "expected": [
+            "3 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#16",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "auto 3 ellipsis",
+          "expected": [
+            "3 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#17",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "auto ellipsis 3",
+          "expected": [
+            "3 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#18",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "ellipsis 3 auto",
+          "expected": [
+            "3 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#19",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "ellipsis auto 3",
+          "expected": [
+            "3 auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#20",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "1 -webkit-legacy",
+          "expected": [
+            "1 -webkit-legacy"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#21",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "auto -webkit-legacy",
+          "expected": [
+            "auto -webkit-legacy"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#22",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "no-ellipsis -webkit-legacy",
+          "expected": [
+            "no-ellipsis -webkit-legacy"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#23",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "3 auto -webkit-legacy",
+          "expected": [
+            "3 auto -webkit-legacy"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/line-clamp-valid.html#24",
+          "kind": "valid",
+          "property": "line-clamp",
+          "tier": "implemented",
+          "value": "3 ellipsis auto -webkit-legacy",
+          "expected": [
+            "3 auto -webkit-legacy"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/overflow-clip-margin-computed.html",
+      "source_sha256": "5d3adc36fb7cc02e2338132e760578ac778c06e0ef4e004609f0141c43cba421",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#0",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#1",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#2",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#3",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#4",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "content-box 0px",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#5",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "content-box 10px",
+          "expected": [
+            "content-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#6",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px content-box",
+          "expected": [
+            "content-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#7",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px content-box",
+          "expected": [
+            "content-box -10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#8",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#9",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box 0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#10",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box 10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#11",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px padding-box",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#12",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px padding-box",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#13",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#14",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box 0px",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#15",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box 10px",
+          "expected": [
+            "border-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#16",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px border-box",
+          "expected": [
+            "border-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#17",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px border-box",
+          "expected": [
+            "border-box -10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#18",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100px - 50px)",
+          "expected": [
+            "50px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#19",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100px - 150px)",
+          "expected": [
+            "-50px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#20",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100px - 100px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#21",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(0.5em + 100px)",
+          "expected": [
+            "108px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#22",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box calc(0.5em + 100px)",
+          "expected": [
+            "108px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#23",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box calc(100px - 100px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin-computed.html#24",
+          "kind": "computed",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box calc(0.5em + 100px)",
+          "expected": [
+            "border-box 108px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/overflow-clip-margin.html",
+      "source_sha256": "746d1d40f5c4a845c6e8b32ff41a1463a89cf8b0bb165b9b421c8a70d9602904",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#0",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#1",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#2",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#3",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "content-box 10px",
+          "expected": [
+            "content-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#4",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px content-box",
+          "expected": [
+            "content-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#5",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px content-box",
+          "expected": [
+            "content-box -10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#6",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "0px content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#7",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#8",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box 0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#9",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box 10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#10",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px padding-box",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#11",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#12",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box 0px",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#13",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box 10px",
+          "expected": [
+            "border-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#14",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "10px border-box",
+          "expected": [
+            "border-box 10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#15",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "-10px border-box",
+          "expected": [
+            "border-box -10px"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#16",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100px - 50px)",
+          "expected": [
+            "calc(50px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#17",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100px - 100px)",
+          "expected": [
+            "calc(0px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#18",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100px - 150px)",
+          "expected": [
+            "calc(-50px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#19",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(0.5em - 100px)",
+          "expected": [
+            "calc(0.5em - 100px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#20",
+          "kind": "invalid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100% - 0.5em)"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#21",
+          "kind": "invalid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "calc(100% - 50px)"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#22",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box calc(0.5em - 100px)",
+          "expected": [
+            "calc(0.5em - 100px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#23",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "padding-box calc(100px - 100px)",
+          "expected": [
+            "calc(0px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#24",
+          "kind": "valid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box calc(0.5em - 100px)",
+          "expected": [
+            "border-box calc(0.5em - 100px)"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#25",
+          "kind": "invalid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "border-box calc(0.5em - 100%)"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#26",
+          "kind": "invalid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "margin-box"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#27",
+          "kind": "invalid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "inset(10px)"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-clip-margin.html#28",
+          "kind": "invalid",
+          "property": "overflow-clip-margin",
+          "tier": "roadmap",
+          "value": "50px 50px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/overflow-computed.html",
+      "source_sha256": "09272fbc67b0c1d08be069878d2e4012463784c0f8a0f5543070c14a0ca68c21",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#0",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#1",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#2",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#3",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#4",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#5",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#6",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto clip",
+          "expected": [
+            "auto clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#7",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto visible",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#8",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip auto",
+          "expected": [
+            "clip auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#9",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#10",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip hidden",
+          "expected": [
+            "clip hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#11",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip scroll",
+          "expected": [
+            "clip scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#12",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip visible",
+          "expected": [
+            "clip visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#13",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "hidden clip",
+          "expected": [
+            "hidden clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#14",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "hidden visible",
+          "expected": [
+            "hidden auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#15",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll auto",
+          "expected": [
+            "scroll auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#16",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll clip",
+          "expected": [
+            "scroll clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#17",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll visible",
+          "expected": [
+            "scroll auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#18",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#19",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible hidden",
+          "expected": [
+            "auto hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#20",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible scroll",
+          "expected": [
+            "auto scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#21",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible clip",
+          "expected": [
+            "visible clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#22",
+          "kind": "computed",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#23",
+          "kind": "computed",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#24",
+          "kind": "computed",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#25",
+          "kind": "computed",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#26",
+          "kind": "computed",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#27",
+          "kind": "computed",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#28",
+          "kind": "computed",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#29",
+          "kind": "computed",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#30",
+          "kind": "computed",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#31",
+          "kind": "computed",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#32",
+          "kind": "computed",
+          "property": "overflow-inline",
+          "tier": "roadmap",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-computed.html#33",
+          "kind": "computed",
+          "property": "overflow-inline",
+          "tier": "roadmap",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/overflow-invalid.html",
+      "source_sha256": "52cea4c42c91a5731786abe30e26d4dcbfcf621981c4bbfb85b95a15a4bd53c2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/overflow-invalid.html#0",
+          "kind": "invalid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-invalid.html#1",
+          "kind": "invalid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible clip auto"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-invalid.html#2",
+          "kind": "invalid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "visible clip"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-invalid.html#3",
+          "kind": "invalid",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "clip hidden"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-invalid.html#4",
+          "kind": "invalid",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "value": "hidden scroll"
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-invalid.html#5",
+          "kind": "invalid",
+          "property": "overflow-inline",
+          "tier": "roadmap",
+          "value": "scroll auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/overflow-valid.html",
+      "source_sha256": "47cdee531e2a7ae040410d87746d154d40fa95de7a36962a792f89ee640d2a60",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#0",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#1",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#2",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#3",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#4",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#5",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#6",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "hidden visible",
+          "expected": [
+            "hidden visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#7",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "clip clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#8",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll auto",
+          "expected": [
+            "scroll auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#9",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#10",
+          "kind": "valid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#11",
+          "kind": "valid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#12",
+          "kind": "valid",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#13",
+          "kind": "valid",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#14",
+          "kind": "valid",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#15",
+          "kind": "valid",
+          "property": "overflow-block",
+          "tier": "roadmap",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#16",
+          "kind": "valid",
+          "property": "overflow-inline",
+          "tier": "roadmap",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/overflow-valid.html#17",
+          "kind": "valid",
+          "property": "overflow-inline",
+          "tier": "roadmap",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/text-overflow-computed.html",
+      "source_sha256": "dab7a4d70c71fabfc91fd070b0bb0b294c3d187d708548cfc11ba06803aa0753",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/text-overflow-computed.html#0",
+          "kind": "computed",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-computed.html#1",
+          "kind": "computed",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "ellipsis",
+          "expected": [
+            "ellipsis"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-computed.html#2",
+          "kind": "computed",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"\"",
+          "expected": [
+            "\"\""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-computed.html#3",
+          "kind": "computed",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"-\"",
+          "expected": [
+            "\"-\""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-computed.html#4",
+          "kind": "computed",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"marker string\"",
+          "expected": [
+            "\"marker string\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/text-overflow-invalid.html",
+      "source_sha256": "d5839bd0d10ce06416ea432d5ceb8e0fda498aaa103d054a8639ad747e26ed67",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/text-overflow-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "clip ellipsis clip"
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"marker string\" clip clip"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-overflow/parsing/text-overflow-valid.html",
+      "source_sha256": "943a65ad69e8028476c26779513eb3105b7433e21b00e43103acf95d26c95bd3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-overflow/parsing/text-overflow-valid.html#0",
+          "kind": "valid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "clip",
+          "expected": [
+            "clip"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-valid.html#1",
+          "kind": "valid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "ellipsis",
+          "expected": [
+            "ellipsis"
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-valid.html#2",
+          "kind": "valid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"\"",
+          "expected": [
+            "\"\""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-valid.html#3",
+          "kind": "valid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"-\"",
+          "expected": [
+            "\"-\""
+          ]
+        },
+        {
+          "id": "css/css-overflow/parsing/text-overflow-valid.html#4",
+          "kind": "valid",
+          "property": "text-overflow",
+          "tier": "implemented",
+          "value": "\"marker string\"",
+          "expected": [
+            "\"marker string\""
+          ]
+        }
+      ]
+    }
+  ]
+}

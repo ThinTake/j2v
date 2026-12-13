@@ -1,0 +1,2079 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "filter-effects",
+  "files": [
+    {
+      "wpt_path": "css/filter-effects/animation/backdrop-filter-interpolation-001.html",
+      "source_sha256": "37eb01fb8ed2a04e4728667c4bc4bfaa1204f6e28309485074e20c15270f24a0",
+      "setup_css": ".parent {\n        backdrop-filter: hue-rotate(30deg);\n      }\n      .target {\n        display: inline-block;\n        width: 50px;\n        height: 50px;\n        background-color: green;\n        color: white;\n        margin-right: 2px;\n        backdrop-filter: hue-rotate(10deg);\n      }\n      .expected {\n        margin-right: 20px;\n      }\n      .test {\n        padding-bottom: 10px;\n      }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#0",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "hue-rotate(0deg) blur(6px)",
+          "to": "hue-rotate(180deg) blur(10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-90deg) blur(4px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg) blur(6px)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(45deg) blur(7px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(90deg) blur(8px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(180deg) blur(10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(270deg) blur(12px)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#1",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "hue-rotate(80deg) blur(6mm)",
+          "to": "hue-rotate(100grad) blur(1cm)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(75deg) blur(4mm)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(80deg) blur(6mm)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(82.5deg) blur(7mm)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(85deg) blur(8mm)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(90deg) blur(10mm)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(95deg) blur(12mm)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#2",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "hue-rotate(20deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-10deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.3,
+              "expect": "hue-rotate(6deg)"
+            },
+            {
+              "at": 0.6,
+              "expect": "hue-rotate(12deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(30deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#3",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "hue-rotate(20deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(35deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(30deg)"
+            },
+            {
+              "at": 0.3,
+              "expect": "hue-rotate(27deg)"
+            },
+            {
+              "at": 0.6,
+              "expect": "hue-rotate(24deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(15deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#4",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "hue-rotate(20deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-10deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.3,
+              "expect": "hue-rotate(6deg)"
+            },
+            {
+              "at": 0.6,
+              "expect": "hue-rotate(12deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(30deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#5",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "hue-rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-90deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(45deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(270deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#6",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "hue-rotate(180deg)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(270deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(135deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(-90deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#7",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "drop-shadow(0px 0px 0px currentcolor)",
+          "to": "drop-shadow(20px 10px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "drop-shadow(-20px -10px white)"
+            },
+            {
+              "at": 0.0,
+              "expect": "drop-shadow(0px 0px 0px currentcolor)"
+            },
+            {
+              "at": 0.5,
+              "expect": "drop-shadow(10px 5px #80C080)"
+            },
+            {
+              "at": 1.0,
+              "expect": "drop-shadow(20px 10px green)"
+            },
+            {
+              "at": 1.5,
+              "expect": "drop-shadow(30px 15px #004100)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-001.html#8",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "sepia(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "sepia(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "sepia(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "sepia(1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/backdrop-filter-interpolation-002.html",
+      "source_sha256": "6fe86e2c74329bd4e73fc03f3b0a3082b4caf8dc28c928bb76c53e9bd797c3f9",
+      "setup_css": "body {\n        color: blue;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-002.html#0",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "opacity(0.5) hue-rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "opacity(1) hue-rotate(-90deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "opacity(0.875) hue-rotate(45deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "opacity(0.75) hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "opacity(0.5) hue-rotate(180deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "opacity(0.25) hue-rotate(270deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-002.html#1",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "blur(6px)",
+          "to": "blur(10px) hue-rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "blur(4px) hue-rotate(-90deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "blur(7px) hue-rotate(45deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "blur(8px) hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "blur(10px) hue-rotate(180deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "blur(12px) hue-rotate(270deg)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/backdrop-filter-interpolation-003.html",
+      "source_sha256": "342d2cda15709e54d24127ff691ea52ae2def104f5eecfeeb64a9691c40860f1",
+      "setup_css": "body {\n        color: blue;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#0",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "blur(10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "blur(0px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "blur(5px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "blur(10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "blur(15px)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#1",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "brightness(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "brightness(0.5)"
+            },
+            {
+              "at": 1.5,
+              "expect": "brightness(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#2",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "contrast(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "contrast(0.5)"
+            },
+            {
+              "at": 1.5,
+              "expect": "contrast(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#3",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "drop-shadow(20px 10px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "drop-shadow(-20px -10px transparent)"
+            },
+            {
+              "at": 0.5,
+              "expect": "drop-shadow(10px 5px rgba(0, 128, 0, 0.5))"
+            },
+            {
+              "at": 1.0,
+              "expect": "drop-shadow(20px 10px green)"
+            },
+            {
+              "at": 1.5,
+              "expect": "drop-shadow(30px 15px #00C000)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#4",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "grayscale(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "grayscale(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "grayscale(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "grayscale(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#5",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "hue-rotate(360deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hue-rotate(-360deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(360deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(540deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#6",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "invert(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "invert(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "invert(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "invert(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#7",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "opacity(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "opacity(0.5)"
+            },
+            {
+              "at": 1.5,
+              "expect": "opacity(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#8",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "saturate(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "saturate(0.5)"
+            },
+            {
+              "at": 1.5,
+              "expect": "saturate(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-003.html#9",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "sepia(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "sepia(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "sepia(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "sepia(1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/backdrop-filter-interpolation-004.html",
+      "source_sha256": "95db210eddc57159e87f7f3efe6cdb660ddaf817d8d6c4ef5a0dc0c8e660daab",
+      "setup_css": "body {\n        color: blue;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#0",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "blur()",
+          "to": "blur(10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "blur(0px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "blur()"
+            },
+            {
+              "at": 0.5,
+              "expect": "blur(5px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "blur(10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "blur(15px)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#1",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "brightness(0)",
+          "to": "brightness()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "brightness(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "brightness()"
+            },
+            {
+              "at": 1.5,
+              "expect": "brightness(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#2",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "contrast(0)",
+          "to": "contrast()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "contrast(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "contrast()"
+            },
+            {
+              "at": 1.5,
+              "expect": "contrast(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#3",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "drop-shadow(0px 0px)",
+          "to": "drop-shadow(20px 10px 30px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "drop-shadow(-20px -10px blue)"
+            },
+            {
+              "at": 0.0,
+              "expect": "drop-shadow(0px 0px blue)"
+            },
+            {
+              "at": 0.5,
+              "expect": "drop-shadow(10px 5px 15px rgb(0, 64, 128))"
+            },
+            {
+              "at": 1.0,
+              "expect": "drop-shadow(20px 10px 30px green)"
+            },
+            {
+              "at": 1.5,
+              "expect": "drop-shadow(30px 15px 45px rgb(0, 192, 0))"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#4",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "grayscale(0)",
+          "to": "grayscale()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "grayscale(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "grayscale()"
+            },
+            {
+              "at": 1.5,
+              "expect": "grayscale(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#5",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "hue-rotate()",
+          "to": "hue-rotate(360deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hue-rotate(-360deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate()"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(360deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(540deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#6",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "invert(0)",
+          "to": "invert()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "invert(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "invert()"
+            },
+            {
+              "at": 1.5,
+              "expect": "invert(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#7",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "opacity(0)",
+          "to": "opacity()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "opacity(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "opacity()"
+            },
+            {
+              "at": 1.5,
+              "expect": "opacity(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#8",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "saturate(0)",
+          "to": "saturate()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "saturate(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "saturate()"
+            },
+            {
+              "at": 1.5,
+              "expect": "saturate(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/backdrop-filter-interpolation-004.html#9",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "from": "sepia(0)",
+          "to": "sepia()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "sepia(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "sepia()"
+            },
+            {
+              "at": 1.5,
+              "expect": "sepia(1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/filter-interpolation-001.html",
+      "source_sha256": "5abc874cf3351a61d34d36ccf089e59f549e970dfbfa70804235d425f3f73ab9",
+      "setup_css": ".parent {\n        filter: hue-rotate(30deg);\n      }\n      .target {\n        display: inline-block;\n        width: 50px;\n        height: 50px;\n        background-color: green;\n        color: white;\n        margin-right: 2px;\n        filter: hue-rotate(10deg);\n      }\n      .expected {\n        margin-right: 20px;\n      }\n      .test {\n        padding-bottom: 10px;\n      }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-001.html#0",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "hue-rotate(0deg) blur(6px)",
+          "to": "hue-rotate(180deg) blur(10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-90deg) blur(4px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg) blur(6px)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(45deg) blur(7px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(90deg) blur(8px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(180deg) blur(10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(270deg) blur(12px)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-001.html#1",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "hue-rotate(80deg) blur(6mm)",
+          "to": "hue-rotate(100grad) blur(1cm)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(75deg) blur(4mm)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(80deg) blur(6mm)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(82.5deg) blur(7mm)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(85deg) blur(8mm)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(90deg) blur(10mm)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(95deg) blur(12mm)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-001.html#2",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "hue-rotate(20deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-10deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.3,
+              "expect": "hue-rotate(6deg)"
+            },
+            {
+              "at": 0.6,
+              "expect": "hue-rotate(12deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(30deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-001.html#3",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "hue-rotate(20deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(35deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(30deg)"
+            },
+            {
+              "at": 0.3,
+              "expect": "hue-rotate(27deg)"
+            },
+            {
+              "at": 0.6,
+              "expect": "hue-rotate(24deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(15deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-001.html#4",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "hue-rotate(20deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-10deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.3,
+              "expect": "hue-rotate(6deg)"
+            },
+            {
+              "at": 0.6,
+              "expect": "hue-rotate(12deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(30deg)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/filter-interpolation-002.html",
+      "source_sha256": "d7cd22251adca277c1003bad8847fbf05f7d6ae96a0445a6adea382dc41bcee5",
+      "setup_css": ".target {\n        display: inline-block;\n        width: 50px;\n        height: 50px;\n        background-color: green;\n        color: white;\n        margin-right: 2px;\n      }\n      .expected {\n        margin-right: 20px;\n      }\n      .test {\n        padding-bottom: 10px;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-002.html#0",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "opacity(0.5) hue-rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "opacity(1) hue-rotate(-90deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "opacity(1) hue-rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "opacity(0.875) hue-rotate(45deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "opacity(0.75) hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "opacity(0.5) hue-rotate(180deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "opacity(0.25) hue-rotate(270deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-002.html#1",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "blur(6px)",
+          "to": "blur(10px) hue-rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "blur(4px) hue-rotate(-90deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "blur(6px) hue-rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "blur(7px) hue-rotate(45deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "blur(8px) hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "blur(10px) hue-rotate(180deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "blur(12px) hue-rotate(270deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-002.html#2",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "hue-rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(-90deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(45deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(270deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-002.html#3",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "hue-rotate(180deg)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "hue-rotate(270deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "hue-rotate(135deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(90deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(-90deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-002.html#4",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "drop-shadow(0px 0px 0px currentcolor)",
+          "to": "drop-shadow(20px 10px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "drop-shadow(-20px -10px white)"
+            },
+            {
+              "at": 0.0,
+              "expect": "drop-shadow(0px 0px 0px currentcolor)"
+            },
+            {
+              "at": 0.5,
+              "expect": "drop-shadow(10px 5px #80C080)"
+            },
+            {
+              "at": 1.0,
+              "expect": "drop-shadow(20px 10px green)"
+            },
+            {
+              "at": 1.5,
+              "expect": "drop-shadow(30px 15px #004100)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-002.html#5",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "drop-shadow(20px 10px blue)",
+          "to": "drop-shadow(20px 10px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 2147483648.0,
+              "expect": "drop-shadow(20px 10px #00FF00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/filter-interpolation-003.html",
+      "source_sha256": "b80aca75ee268d1f3c10cd1338d76adc39ad1939becc61a7747148133b8caf4d",
+      "setup_css": ".target {\n        display: inline-block;\n        width: 50px;\n        height: 50px;\n        background-color: green;\n        color: white;\n        margin-right: 2px;\n        filter: hue-rotate(10deg);\n      }\n      .expected {\n        margin-right: 20px;\n      }\n      .test {\n        padding-bottom: 10px;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#0",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "blur(10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "blur(0px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "blur(0px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "blur(5px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "blur(10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "blur(15px)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#1",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "brightness(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "brightness(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "brightness(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "brightness(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#2",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "contrast(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "contrast(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "contrast(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "contrast(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#3",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "drop-shadow(20px 10px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "drop-shadow(-20px -10px transparent)"
+            },
+            {
+              "at": 0.0,
+              "expect": "drop-shadow(0px 0px 0px transparent)"
+            },
+            {
+              "at": 0.5,
+              "expect": "drop-shadow(10px 5px rgba(0, 128, 0, 0.5))"
+            },
+            {
+              "at": 1.0,
+              "expect": "drop-shadow(20px 10px green)"
+            },
+            {
+              "at": 1.5,
+              "expect": "drop-shadow(30px 15px #00C000)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#4",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "grayscale(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "grayscale(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "grayscale(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "grayscale(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#5",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "hue-rotate(360deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hue-rotate(-360deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(0deg)"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(360deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(540deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#6",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "invert(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "invert(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "invert(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "invert(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#7",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "opacity(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "opacity(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "opacity(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "opacity(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#8",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "saturate(0)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "saturate(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "saturate(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "saturate(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#9",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "none",
+          "to": "sepia(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "sepia(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "sepia(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "sepia(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-003.html#10",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "sepia(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "sepia(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "sepia(1)"
+            },
+            {
+              "at": 1.5,
+              "expect": "sepia(1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/filter-interpolation-004.html",
+      "source_sha256": "dd8eaf06f4e65467b4d1e97abfc23abf956e1a51fba979cb5b790d75a887ec9d",
+      "setup_css": "body {\n        color: blue;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#0",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "blur()",
+          "to": "blur(10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "blur(0px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "blur()"
+            },
+            {
+              "at": 0.5,
+              "expect": "blur(5px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "blur(10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "blur(15px)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#1",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "brightness(0)",
+          "to": "brightness()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "brightness(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "brightness(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "brightness()"
+            },
+            {
+              "at": 1.5,
+              "expect": "brightness(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#2",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "contrast(0)",
+          "to": "contrast()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "contrast(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "contrast(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "contrast()"
+            },
+            {
+              "at": 1.5,
+              "expect": "contrast(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#3",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "drop-shadow(0px 0px)",
+          "to": "drop-shadow(20px 10px 30px green)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "drop-shadow(-20px -10px blue)"
+            },
+            {
+              "at": 0.0,
+              "expect": "drop-shadow(0px 0px blue)"
+            },
+            {
+              "at": 0.5,
+              "expect": "drop-shadow(10px 5px 15px rgb(0, 64, 128))"
+            },
+            {
+              "at": 1.0,
+              "expect": "drop-shadow(20px 10px 30px green)"
+            },
+            {
+              "at": 1.5,
+              "expect": "drop-shadow(30px 15px 45px rgb(0, 192, 0))"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#4",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "grayscale(0)",
+          "to": "grayscale()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "grayscale(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "grayscale(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "grayscale()"
+            },
+            {
+              "at": 1.5,
+              "expect": "grayscale(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#5",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "hue-rotate()",
+          "to": "hue-rotate(360deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hue-rotate(-360deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate()"
+            },
+            {
+              "at": 0.5,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(360deg)"
+            },
+            {
+              "at": 1.5,
+              "expect": "hue-rotate(540deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#6",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "invert(0)",
+          "to": "invert()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "invert(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "invert(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "invert()"
+            },
+            {
+              "at": 1.5,
+              "expect": "invert(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#7",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "opacity(0)",
+          "to": "opacity()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "opacity(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "opacity(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "opacity()"
+            },
+            {
+              "at": 1.5,
+              "expect": "opacity(1)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#8",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "saturate(0)",
+          "to": "saturate()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "saturate(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "saturate(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "saturate()"
+            },
+            {
+              "at": 1.5,
+              "expect": "saturate(1.5)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-004.html#9",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "sepia(0)",
+          "to": "sepia()",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "sepia(0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "sepia(0.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "sepia()"
+            },
+            {
+              "at": 1.5,
+              "expect": "sepia(1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/animation/filter-interpolation-sign-function.html",
+      "source_sha256": "15ff72f40616c19a5f90c7fa7050970fc6c756ecea6323254ccd8e791886e18f",
+      "setup_css": ":root {\n        font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-sign-function.html#0",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "contrast(100)",
+          "to": "contrast(calc(sign(20rem - 20px) * 180))",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "contrast(20)"
+            },
+            {
+              "at": 0.0,
+              "expect": "contrast(100)"
+            },
+            {
+              "at": 0.125,
+              "expect": "contrast(110)"
+            },
+            {
+              "at": 0.875,
+              "expect": "contrast(170)"
+            },
+            {
+              "at": 1.0,
+              "expect": "contrast(180)"
+            },
+            {
+              "at": 2.0,
+              "expect": "contrast(260)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-sign-function.html#1",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "hue-rotate(calc(sign(20rem - 20px) * 100deg))",
+          "to": "hue-rotate(calc(sign(10rem - 10px) * 180deg))",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hue-rotate(20deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "hue-rotate(100deg)"
+            },
+            {
+              "at": 0.125,
+              "expect": "hue-rotate(110deg)"
+            },
+            {
+              "at": 0.875,
+              "expect": "hue-rotate(170deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "hue-rotate(180deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "hue-rotate(260deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/filter-effects/animation/filter-interpolation-sign-function.html#2",
+          "property": "filter",
+          "tier": "implemented",
+          "from": "contrast(0.1)",
+          "to": "contrast(calc(sign(20rem - 20px) * 18%))",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "contrast(0.02)"
+            },
+            {
+              "at": 0.0,
+              "expect": "contrast(0.1)"
+            },
+            {
+              "at": 0.125,
+              "expect": "contrast(0.11)"
+            },
+            {
+              "at": 0.875,
+              "expect": "contrast(0.17)"
+            },
+            {
+              "at": 1.0,
+              "expect": "contrast(0.18)"
+            },
+            {
+              "at": 2.0,
+              "expect": "contrast(0.26)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

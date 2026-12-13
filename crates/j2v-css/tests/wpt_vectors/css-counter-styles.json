@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-counter-styles",
+  "files": [
+    {
+      "wpt_path": "css/css-counter-styles/predefined-counter-style-names-parsing.html",
+      "source_sha256": "1631d22ff751867ec8b5534eeba6d0360ade9ebf66a901255f9ae4c15c44c9c5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 9,
+      "cases": [
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#0",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "UPPER-ROMAN",
+          "expected": [
+            "upper-roman"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#1",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "Lower-Greek",
+          "expected": [
+            "lower-greek"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#2",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "Japanese",
+          "expected": [
+            "japanese"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#3",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "NKO-ORDINAL",
+          "expected": [
+            "nko-ordinal"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#4",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "Japanese-Informal",
+          "expected": [
+            "japanese"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#5",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "CJK-Ideographic",
+          "expected": [
+            "trad-chinese"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#6",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "UPPER-ROMAN",
+          "expected": [
+            "upper-roman"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#7",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "Disclosure-Open",
+          "expected": [
+            "disclosure-open"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#8",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(a, UPPER-ROMAN)",
+          "expected": [
+            "counter(a, upper-roman)"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#9",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(a, \".\", Hebrew)",
+          "expected": [
+            "counters(a, \".\", hebrew)"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#10",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "Foo",
+          "expected": [
+            "Foo"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#11",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "Foo",
+          "expected": [
+            "Foo"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#12",
+          "kind": "valid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(a, Foo)",
+          "expected": [
+            "counter(a, Foo)"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#13",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "NONE",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-counter-styles/predefined-counter-style-names-parsing.html#14",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(a, NONE)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-contain",
+  "files": [
+    {
+      "wpt_path": "css/css-contain/content-visibility/content-visibility-interpolation.html",
+      "source_sha256": "ac20012a4cfab8262bcd21394b92a79cf6c12a8c9de7ee0a2ca1d13f57d9f4db",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/content-visibility/content-visibility-interpolation.html#0",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "from": "visible",
+          "to": "hidden",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "visible"
+            },
+            {
+              "at": 0.0,
+              "expect": "visible"
+            },
+            {
+              "at": 0.1,
+              "expect": "visible"
+            },
+            {
+              "at": 0.9,
+              "expect": "visible"
+            },
+            {
+              "at": 1.0,
+              "expect": "hidden"
+            },
+            {
+              "at": 1.5,
+              "expect": "hidden"
+            }
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/content-visibility-interpolation.html#1",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "from": "hidden",
+          "to": "visible",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hidden"
+            },
+            {
+              "at": 0.0,
+              "expect": "hidden"
+            },
+            {
+              "at": 0.1,
+              "expect": "visible"
+            },
+            {
+              "at": 0.9,
+              "expect": "visible"
+            },
+            {
+              "at": 1.0,
+              "expect": "visible"
+            },
+            {
+              "at": 1.5,
+              "expect": "visible"
+            }
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/content-visibility-interpolation.html#2",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "from": "visible",
+          "to": "visible",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "visible"
+            },
+            {
+              "at": 0.0,
+              "expect": "visible"
+            },
+            {
+              "at": 0.5,
+              "expect": "visible"
+            },
+            {
+              "at": 1.0,
+              "expect": "visible"
+            },
+            {
+              "at": 1.5,
+              "expect": "visible"
+            }
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/content-visibility-interpolation.html#3",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "from": "hidden",
+          "to": "hidden",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "hidden"
+            },
+            {
+              "at": 0.0,
+              "expect": "hidden"
+            },
+            {
+              "at": 0.5,
+              "expect": "hidden"
+            },
+            {
+              "at": 1.0,
+              "expect": "hidden"
+            },
+            {
+              "at": 1.5,
+              "expect": "hidden"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

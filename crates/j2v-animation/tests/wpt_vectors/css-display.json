@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-display",
+  "files": [
+    {
+      "wpt_path": "css/css-display/animations/display-interpolation-none.html",
+      "source_sha256": "531e228ac58158471fb6785085e06d4bbf1acd42920ee8b543388a658db80b64",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/animations/display-interpolation-none.html#0",
+          "property": "display",
+          "tier": "implemented",
+          "from": "flex",
+          "to": "none",
+          "underlying": "flex",
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "flex"
+            },
+            {
+              "at": 0.0,
+              "expect": "flex"
+            },
+            {
+              "at": 0.3,
+              "expect": "flex"
+            },
+            {
+              "at": 0.5,
+              "expect": "flex"
+            },
+            {
+              "at": 0.7,
+              "expect": "flex"
+            },
+            {
+              "at": 1.0,
+              "expect": "none"
+            }
+          ]
+        },
+        {
+          "id": "css/css-display/animations/display-interpolation-none.html#1",
+          "property": "display",
+          "tier": "implemented",
+          "from": "none",
+          "to": "flex",
+          "underlying": "block",
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.3,
+              "expect": "flex"
+            },
+            {
+              "at": 0.5,
+              "expect": "flex"
+            },
+            {
+              "at": 1.0,
+              "expect": "flex"
+            },
+            {
+              "at": 2.0,
+              "expect": "flex"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

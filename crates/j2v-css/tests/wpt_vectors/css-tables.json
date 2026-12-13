@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-tables",
+  "files": [
+    {
+      "wpt_path": "css/css-tables/inheritance.html",
+      "source_sha256": "8eecbb89a86a20e994a6fdd6334dc22577fea96148f0a1c96234aae6ad14dc32",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/inheritance.html#0",
+          "kind": "inherited",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "initial": "separate",
+          "value": "collapse"
+        },
+        {
+          "id": "css/css-tables/inheritance.html#1",
+          "kind": "inherited",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-tables/inheritance.html#2",
+          "kind": "inherited",
+          "property": "caption-side",
+          "tier": "implemented",
+          "initial": "top",
+          "value": "bottom"
+        },
+        {
+          "id": "css/css-tables/inheritance.html#3",
+          "kind": "inherited",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "initial": "show",
+          "value": "hide"
+        },
+        {
+          "id": "css/css-tables/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "table-layout",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "fixed"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/border-collapse-computed.html",
+      "source_sha256": "0d87357788bd4c019d8767c71631f1a02b5cb731522355d06e2556a9ba0bf3ff",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/border-collapse-computed.html#0",
+          "kind": "computed",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "value": "separate",
+          "expected": [
+            "separate"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-collapse-computed.html#1",
+          "kind": "computed",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "value": "collapse",
+          "expected": [
+            "collapse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/border-collapse-invalid.html",
+      "source_sha256": "c5e50efd71476c64ea70ee12e6457846ea7619c7e2be5c19648009ddbe5aaf0f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/border-collapse-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-tables/parsing/border-collapse-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "value": "separate collapse"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/border-collapse-valid.html",
+      "source_sha256": "57da418f42eb449ebbc45b54ed8b1b7e3398e869f93e5160086ae6732fbf6bdf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/border-collapse-valid.html#0",
+          "kind": "valid",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "value": "separate",
+          "expected": [
+            "separate"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-collapse-valid.html#1",
+          "kind": "valid",
+          "property": "border-collapse",
+          "tier": "implemented",
+          "value": "collapse",
+          "expected": [
+            "collapse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/border-spacing-computed.html",
+      "source_sha256": "ad1e8cc5dcf8184091803f7a705b1bdd1211008054de34d6a22ce6cf64b5835d",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/border-spacing-computed.html#0",
+          "kind": "computed",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-computed.html#1",
+          "kind": "computed",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "0.5px",
+          "expected": [
+            "0.5px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-computed.html#2",
+          "kind": "computed",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "1.5px 2.25px",
+          "expected": [
+            "1.5px 2.25px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-computed.html#3",
+          "kind": "computed",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-computed.html#4",
+          "kind": "computed",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em) calc(10px - 0.5em)",
+          "expected": [
+            "30px 0px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-computed.html#5",
+          "kind": "computed",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) calc(10px + 0.5em)",
+          "expected": [
+            "0px 30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/border-spacing-invalid.html",
+      "source_sha256": "ba9d83f20f300576158597bc51d05bee0df82ec72567b0805a2ddacd40fb26a4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/border-spacing-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "10%"
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "-20px"
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "30"
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "40px 50px 60px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/border-spacing-valid.html",
+      "source_sha256": "8b89d9e1b0b3c2ca9f0413ac2ff993f4779a9b15969944a3860c9be1ffb51aae",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/border-spacing-valid.html#0",
+          "kind": "valid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-valid.html#1",
+          "kind": "valid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "0.5px",
+          "expected": [
+            "0.5px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-valid.html#2",
+          "kind": "valid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/border-spacing-valid.html#3",
+          "kind": "valid",
+          "property": "border-spacing",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em) calc(10px - 0.5em)",
+          "expected": [
+            "calc(0.5em + 10px) calc(-0.5em + 10px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/caption-side-computed.html",
+      "source_sha256": "3c79bbaa465a996d660f324f6de9a66262ab1876a056c13e7ad9123decf5c041",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/caption-side-computed.html#0",
+          "kind": "computed",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/caption-side-computed.html#1",
+          "kind": "computed",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/caption-side-invalid.html",
+      "source_sha256": "d3f66e33dafb9c0746d9e081438f6999108df09ac11bb332c007bd836f167b1a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/caption-side-invalid.html#0",
+          "kind": "invalid",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-tables/parsing/caption-side-invalid.html#1",
+          "kind": "invalid",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "left"
+        },
+        {
+          "id": "css/css-tables/parsing/caption-side-invalid.html#2",
+          "kind": "invalid",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "right"
+        },
+        {
+          "id": "css/css-tables/parsing/caption-side-invalid.html#3",
+          "kind": "invalid",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "top bottom"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/caption-side-valid.html",
+      "source_sha256": "8886b2a8f902cae64524b9b008421083609825e7fe3f6e9b428a12dd7f9b8ef3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/caption-side-valid.html#0",
+          "kind": "valid",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/caption-side-valid.html#1",
+          "kind": "valid",
+          "property": "caption-side",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/empty-cells-computed.html",
+      "source_sha256": "6d916325de170af03be9a3da280e7ab346b935f524891192790a630245817fac",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/empty-cells-computed.html#0",
+          "kind": "computed",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "value": "show",
+          "expected": [
+            "show"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/empty-cells-computed.html#1",
+          "kind": "computed",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "value": "hide",
+          "expected": [
+            "hide"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/empty-cells-invalid.html",
+      "source_sha256": "127aff47ac7fc6bde3655d91692878467c79ef2d06ccd8bfc337cabda54818b7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/empty-cells-invalid.html#0",
+          "kind": "invalid",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-tables/parsing/empty-cells-invalid.html#1",
+          "kind": "invalid",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "value": "show hide"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/empty-cells-valid.html",
+      "source_sha256": "e56999a121b34075ad185c00d950b1431d2567ce62ad8bf9d8c77361908fa46e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/empty-cells-valid.html#0",
+          "kind": "valid",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "value": "show",
+          "expected": [
+            "show"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/empty-cells-valid.html#1",
+          "kind": "valid",
+          "property": "empty-cells",
+          "tier": "roadmap",
+          "value": "hide",
+          "expected": [
+            "hide"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/table-layout-computed.html",
+      "source_sha256": "9eb56266fc960591f3ad403d937db2c04e9dc1c0534b786f80426b2cedb69e8d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/table-layout-computed.html#0",
+          "kind": "computed",
+          "property": "table-layout",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/table-layout-computed.html#1",
+          "kind": "computed",
+          "property": "table-layout",
+          "tier": "implemented",
+          "value": "fixed",
+          "expected": [
+            "fixed"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/table-layout-invalid.html",
+      "source_sha256": "7c08e85013a3eee8bb5b68063c5e4950f4c3a995f10fbe72c436784199f2a083",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/table-layout-invalid.html#0",
+          "kind": "invalid",
+          "property": "table-layout",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-tables/parsing/table-layout-invalid.html#1",
+          "kind": "invalid",
+          "property": "table-layout",
+          "tier": "implemented",
+          "value": "auto fixed"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-tables/parsing/table-layout-valid.html",
+      "source_sha256": "2bed69eb7182d9a07bc5a7f08c2a346c2ba18adcf2b582a8ae73d48882bf5d3b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-tables/parsing/table-layout-valid.html#0",
+          "kind": "valid",
+          "property": "table-layout",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-tables/parsing/table-layout-valid.html#1",
+          "kind": "valid",
+          "property": "table-layout",
+          "tier": "implemented",
+          "value": "fixed",
+          "expected": [
+            "fixed"
+          ]
+        }
+      ]
+    }
+  ]
+}

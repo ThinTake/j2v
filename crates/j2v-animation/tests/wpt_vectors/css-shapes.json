@@ -1,0 +1,1175 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-shapes",
+  "files": [
+    {
+      "wpt_path": "css/css-shapes/animation/shape-image-threshold-interpolation.html",
+      "source_sha256": "23e2f38f68754bae9c6a88802e07d9c5714b0f0272712d71ae0c42b85b6892d8",
+      "setup_css": ".parent {\n  shape-image-threshold: 0.4;\n}\n.target {\n  shape-image-threshold: 0.6;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-shapes/animation/shape-image-threshold-interpolation.html#0",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "0.8",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.5,
+              "expect": "0"
+            },
+            {
+              "at": -0.5,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.5,
+              "expect": "0.4"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.8"
+            },
+            {
+              "at": 1.5,
+              "expect": "1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-image-threshold-interpolation.html#1",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "0.8",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.5,
+              "expect": "0"
+            },
+            {
+              "at": -0.5,
+              "expect": "0.2"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.4"
+            },
+            {
+              "at": 0.5,
+              "expect": "0.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.8"
+            },
+            {
+              "at": 1.5,
+              "expect": "1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-image-threshold-interpolation.html#2",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "0.8",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.5,
+              "expect": "0"
+            },
+            {
+              "at": -0.5,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.5,
+              "expect": "0.4"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.8"
+            },
+            {
+              "at": 1.5,
+              "expect": "1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-image-threshold-interpolation.html#3",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "from": "0.5",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.5,
+              "expect": "0"
+            },
+            {
+              "at": -0.5,
+              "expect": "0.25"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5"
+            },
+            {
+              "at": 0.5,
+              "expect": "0.75"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 1.5,
+              "expect": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/animation/shape-margin-interpolation.html",
+      "source_sha256": "2be78a93f68d18643cd95df4d66d630ac56e3acb0d38ed658c0cebc072c6e800",
+      "setup_css": ".parent {\n  shape-margin: 30px;\n}\n.target {\n  shape-margin: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-shapes/animation/shape-margin-interpolation.html#0",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-margin-interpolation.html#1",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-margin-interpolation.html#2",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-margin-interpolation.html#3",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/animation/shape-outside-interpolation.html",
+      "source_sha256": "a698de6ba9a756e980c72514d2362f3738fad995c0c5d9ebe9a582c38c0c2df5",
+      "setup_css": ".parent {\n  shape-outside: circle(80% at 30% 10%);\n}\n.target {\n  shape-outside: circle(60% at 10% 30%);\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#0",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "circle(40% at 20% 20%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "circle(92% at 33% 7%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "circle(80% at 30% 10%)"
+            },
+            {
+              "at": 0.3,
+              "expect": "circle(68% at 27% 13%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "circle(56% at 24% 16%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "circle(40% at 20% 20%)"
+            },
+            {
+              "at": 1.5,
+              "expect": "circle(20% at 15% 25%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#1",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "circle(100% at 0% 0%)",
+          "to": "circle(50% at 25% 25%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "circle(115% at -7.5% -7.5%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "circle(100% at 0% 0%)"
+            },
+            {
+              "at": 0.3,
+              "expect": "circle(85% at 7.5% 7.5%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "circle(70% at 15% 15%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "circle(50% at 25% 25%)"
+            },
+            {
+              "at": 1.5,
+              "expect": "circle(25% at 37.5% 37.5%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#2",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "ellipse(100% 100% at 0% 0%)",
+          "to": "ellipse(50% 50% at 25% 25%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "ellipse(115% 115% at -7.5% -7.5%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "ellipse(100% 100% at 0% 0%)"
+            },
+            {
+              "at": 0.3,
+              "expect": "ellipse(85% 85% at 7.5% 7.5%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "ellipse(70% 70% at 15% 15%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "ellipse(50% 50% at 25% 25%)"
+            },
+            {
+              "at": 1.5,
+              "expect": "ellipse(25% 25% at 37.5% 37.5%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#3",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "polygon(nonzero, 0px 0px, 25px 25px, 50px 50px)",
+          "to": "polygon(nonzero, 25px 25px, 50px 50px, 75px 75px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "polygon(nonzero, -7.5px -7.5px, 17.5px 17.5px, 42.5px 42.5px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "polygon(nonzero, 0px 0px, 25px 25px, 50px 50px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "polygon(nonzero, 7.5px 7.5px, 32.5px 32.5px, 57.5px 57.5px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "polygon(nonzero, 15px 15px, 40px 40px, 65px 65px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "polygon(nonzero, 25px 25px, 50px 50px, 75px 75px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "polygon(nonzero, 37.5px 37.5px, 62.5px 62.5px, 87.5px 87.5px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#4",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "polygon(round 10px, 0px 0px, 100px 0px, 100px 100px)",
+          "to": "polygon(round 30px, 50px 50px, 150px 50px, 150px 150px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "polygon(round 4px, -15px -15px, 85px -15px, 85px 85px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "polygon(round 10px, 0px 0px, 100px 0px, 100px 100px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "polygon(round 16px, 15px 15px, 115px 15px, 115px 115px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "polygon(round 22px, 30px 30px, 130px 30px, 130px 130px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "polygon(round 30px, 50px 50px, 150px 50px, 150px 150px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "polygon(round 40px, 75px 75px, 175px 75px, 175px 175px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#5",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "polygon(round 0px, 0px 0px, 100px 0px, 100px 100px)",
+          "to": "polygon(round 20px, 0px 0px, 100px 0px, 100px 100px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "polygon(0px 0px, 100px 0px, 100px 100px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "polygon(round 10px, 0px 0px, 100px 0px, 100px 100px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "polygon(round 20px, 0px 0px, 100px 0px, 100px 100px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#6",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "polygon(0px 0px, 100px 0px, 100px 100px)",
+          "to": "polygon(round 20px, 0px 0px, 100px 0px, 100px 100px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "polygon(0px 0px, 100px 0px, 100px 100px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "polygon(round 10px, 0px 0px, 100px 0px, 100px 100px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "polygon(round 20px, 0px 0px, 100px 0px, 100px 100px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#7",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "inset(100%)",
+          "to": "inset(120%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "inset(94%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "inset(100%)"
+            },
+            {
+              "at": 0.3,
+              "expect": "inset(106%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "inset(112%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "inset(120%)"
+            },
+            {
+              "at": 1.5,
+              "expect": "inset(130%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#8",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "xywh(0px 10% 100px 40% round 20px)",
+          "to": "rect(20% 50% 200px 20px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "inset(10% calc(100% - 100px) 50% 0px round 20px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "inset(15% calc(75% - 50px) calc(75% - 100px) 10px round 10px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "inset(20% 50% calc(100% - 200px) 20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#9",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "circle(25% at right 5% bottom 15px)",
+          "to": "circle(45% at right 25% bottom 35px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "circle(30% at 90% calc(-20px + 100%))"
+            },
+            {
+              "at": 0.5,
+              "expect": "circle(35% at 85% calc(-25px + 100%))"
+            },
+            {
+              "at": 0.75,
+              "expect": "circle(40% at 80% calc(-30px + 100%))"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-interpolation.html#10",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "circle(20% at 10% 10%) border-box",
+          "to": "circle(40% at 30% 30%) border-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "circle(20% at 10% 10%) border-box"
+            },
+            {
+              "at": 0.5,
+              "expect": "circle(30% at 20% 20%) border-box"
+            },
+            {
+              "at": 1.0,
+              "expect": "circle(40% at 30% 30%) border-box"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/animation/shape-outside-path-interpolation.html",
+      "source_sha256": "1be61bcb3f9a3daa6535299efff09005231e726e179543396cf43419feb5aa4c",
+      "setup_css": ".parent {\n    shape-outside: path(\"M 50 60 H 70\");\n  }\n  .target {\n    shape-outside: path(\"M 10 10 L 20 20 Z\");\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#0",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "path(\"M 10 140 H 270\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "path(\"M 90 -20 H -130\")"
+            },
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 H 70\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 30 100 H 170\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 H 270\")"
+            },
+            {
+              "at": 2.0,
+              "expect": "path(\"M -30 220 H 470\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#1",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 50 60 H 70\")",
+          "to": "path(\"M 10 140 H 270\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "path(\"M 90 -20 H -130\")"
+            },
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 H 70\")"
+            },
+            {
+              "at": 0.125,
+              "expect": "path(\"M 45 70 H 95\")"
+            },
+            {
+              "at": 0.875,
+              "expect": "path(\"M 15 130 H 245\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 H 270\")"
+            },
+            {
+              "at": 2.0,
+              "expect": "path(\"M -30 220 H 470\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#2",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 50 60 V 70\")",
+          "to": "path(\"M 10 140 V 270\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 V 70\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 30 100 V 170\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 V 270\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#3",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 12 34 C 5 5 45 67 89 123\")",
+          "to": "path(\"M 20 26 C 13 13 61 51 113 99\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 12 34 C 5 5 45 67 89 123\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 16 30 C 9 9 53 59 101 111\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 20 26 C 13 13 61 51 113 99\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#4",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 12 34 S 45 67 89 123\")",
+          "to": "path(\"M 20 26 S 61 51 113 99\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 12 34 S 45 67 89 123\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 16 30 S 53 59 101 111\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 20 26 S 61 51 113 99\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#5",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 12 34 Q 45 67 89 123\")",
+          "to": "path(\"M 20 26 Q 61 51 113 99\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 12 34 Q 45 67 89 123\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 16 30 Q 53 59 101 111\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 20 26 Q 61 51 113 99\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#6",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 12 34 T 45 67\")",
+          "to": "path(\"M 20 26 T 61 51\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 12 34 T 45 67\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 16 30 T 53 59\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 20 26 T 61 51\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#7",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 5 5 A 10 20 0 0 0 15 -15\")",
+          "to": "path(\"M 15 15 A 20 30 0 0 0 5 -25\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 5 5 A 10 20 0 0 0 15 -15\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 10 10 A 15 25 0 0 0 10 -20\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 15 15 A 20 30 0 0 0 5 -25\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#8",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"m 50 60 h 20\")",
+          "to": "path(\"m 10 140 h 260\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 H 70\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 30 100 H 170\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 H 270\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#9",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 50 60 H 70\") padding-box",
+          "to": "path(\"M 10 140 H 270\") padding-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 H 70\") padding-box"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 30 100 H 170\") padding-box"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 H 270\") padding-box"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#10",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 50 60 H 70\")",
+          "to": "path(\"M 10 140 H 270\") margin-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 H 70\")"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 30 100 H 170\")"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 H 270\")"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-path-interpolation.html#11",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 50 60 H 70\") border-box",
+          "to": "path(\"M 10 140 H 270\") border-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "path(\"M 50 60 H 70\") border-box"
+            },
+            {
+              "at": 0.5,
+              "expect": "path(\"M 30 100 H 170\") border-box"
+            },
+            {
+              "at": 1.0,
+              "expect": "path(\"M 10 140 H 270\") border-box"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/animation/shape-outside-shape-interpolation.html",
+      "source_sha256": "b83dfef922c068aa712ec65ed3cc21c39e1136262f1ee4c35a65e671f7bb3af6",
+      "setup_css": ".parent {\n    shape-outside: shape(from -5px 5px, move to 5% 1px);\n  }\n  .target {\n    shape-outside: shape(from 5px 5px, line to 10px 10%);\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#0",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "shape(from 15% 15px, move to 20% -10px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "shape(from calc(-4.5% - 6.5px) 2px, move to 0.5% 4.3px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "shape(from calc(0% - 5px) 5px, move to 5% 1px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from calc(7.5% - 2.5px) 10px, move to 12.5% -4.5px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15% 15px, move to 20% -10px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "shape(from calc(22.5% + 2.5px) 20px, move to 27.5% -15.5px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#1",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5% 5px, hline to 5%, vline to -5px, close)",
+          "to": "shape(from 15% 15px, hline to 25%, vline to -15px, close)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "shape(from 2% 2px, hline to -1%, vline to -2px, close)"
+            },
+            {
+              "at": 0.0,
+              "expect": "shape(from 5% 5px, hline to 5%, vline to -5px, close)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10% 10px, hline to 15%, vline to -10px, close)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15% 15px, hline to 25%, vline to -15px, close)"
+            },
+            {
+              "at": 1.5,
+              "expect": "shape(from 20% 20px, hline to 35%, vline to -20px, close)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#2",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5% 5px, curve to 10% 10px with 0% 80px, curve to 30% 20px with 20% 50px / 25% 70px)",
+          "to": "shape(from 15% 15px, curve to 20% 0px with 10% 60px, curve to 20% 30px with 30% 40px / -5% 100px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5% 5px, curve to 10% 10px with 0% 80px, curve to 30% 20px with 20% 50px / 25% 70px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10% 10px, curve to 15% 5px with 5% 70px, curve to 25% 25px with 25% 45px / 10% 85px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15% 15px, curve to 20% 0px with 10% 60px, curve to 20% 30px with 30% 40px / -5% 100px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#3",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5% 5px, smooth to 10% 10px with 0% 80px, smooth to 30% 20px)",
+          "to": "shape(from 15% 15px, smooth to 20% 0px with 10% 60px, smooth to 20% 30px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5% 5px, smooth to 10% 10px with 0% 80px, smooth to 30% 20px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10% 10px, smooth to 15% 5px with 5% 70px, smooth to 25% 25px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15% 15px, smooth to 20% 0px with 10% 60px, smooth to 20% 30px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#4",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5% 5px, arc to 15% -15px of 10px 20px, arc by 15% -5px of 30px 30px cw rotate 30deg large, arc to 25% 20px of 10px 5px small)",
+          "to": "shape(from 15% 15px, arc to 5% -25px of 20px 30px, arc by 25% -15px of 20px 20px cw rotate 270deg small, arc to 25% 20px of 10px 5px small cw)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5% 5px, arc to 15% -15px of 10px 20px, arc by 15% -5px of 30px 30px cw rotate 30deg large, arc to 25% 20px of 10px 5px small)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10% 10px, arc to 10% -20px of 15px 25px ccw small, arc by 20% -10px of 25px 25px rotate 150deg cw large, arc to 25% 20px of 10px 5px cw small)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15% 15px, arc to 5% -25px of 20px 30px, arc by 25% -15px of 20px 20px rotate 270deg cw small, arc to 25% 20px of 10px 5px cw small)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#5",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5% 5px, curve by 10% 10px with 0% 80px, curve by 30% 20px with 20% 50px / 25% 70px)",
+          "to": "shape(from 15% 15px, curve by 20% 0px with 10% 60px, curve by 20% 30px with 30% 40px / -5% 100px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5% 5px, curve by 10% 10px with 0% 80px, curve by 30% 20px with 20% 50px / 25% 70px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10% 10px, curve by 15% 5px with 5% 70px, curve by 25% 25px with 25% 45px / 10% 85px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15% 15px, curve by 20% 0px with 10% 60px, curve by 20% 30px with 30% 40px / -5% 100px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#6",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5px 5px, hline to 5px, vline to -5px, close)",
+          "to": "path(\"M 15 15 H 25 V -15 Z\")",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5px 5px, hline to 5px, vline to -5px, close)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10px 10px, hline to 15px, vline to -10px, close)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15px 15px, hline to 25px, vline to -15px, close)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#7",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "path(\"M 5 5 s 0 80 10 10 t 30 20\")",
+          "to": "shape(from 15px 15px, smooth by 20px 0px with 10px 60px, smooth by 20px 30px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5px 5px, smooth by 10px 10px with 0px 80px, smooth by 30px 20px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10px 10px, smooth by 15px 5px with 5px 70px, smooth by 25px 25px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15px 15px, smooth by 20px 0px with 10px 60px, smooth by 20px 30px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#8",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5px 5px, line to 10px 10%) padding-box",
+          "to": "shape(from -5px 5px, line to 20px 20%) padding-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5px 5px, line to 10px 10%) padding-box"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 0px 5px, line to 15px 15%) padding-box"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from -5px 5px, line to 20px 20%) padding-box"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#9",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5px 5px, hline to 5px, vline to -5px, close) border-box",
+          "to": "shape(from 15px 15px, hline to 25px, vline to -15px, close) border-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5px 5px, hline to 5px, vline to -5px, close) border-box"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10px 10px, hline to 15px, vline to -10px, close) border-box"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15px 15px, hline to 25px, vline to -15px, close) border-box"
+            }
+          ]
+        },
+        {
+          "id": "css/css-shapes/animation/shape-outside-shape-interpolation.html#10",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "from": "shape(from 5px 5px, hline to 5px, vline to -5px, close) margin-box",
+          "to": "path(\"M 15 15 H 25 V -15 Z\") margin-box",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "shape(from 5px 5px, hline to 5px, vline to -5px, close) margin-box"
+            },
+            {
+              "at": 0.5,
+              "expect": "shape(from 10px 10px, hline to 15px, vline to -10px, close) margin-box"
+            },
+            {
+              "at": 1.0,
+              "expect": "shape(from 15px 15px, hline to 25px, vline to -15px, close) margin-box"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

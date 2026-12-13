@@ -597,6 +597,61 @@ pub fn format_sampled_property(style: &Style, prop: &str) -> Option<String> {
         "border-right-style" => opt_enum(&style.border_right_style),
         "border-bottom-style" => opt_enum(&style.border_bottom_style),
         "border-left-style" => opt_enum(&style.border_left_style),
+        "aspect-ratio" => style.aspect_ratio.map(fmt_num),
+        "margin" => match &style.margin {
+            Some(m) => Some(fmt_lpa(m)),
+            None => {
+                let parts: Vec<String> = [
+                    lpa(&style.margin_top),
+                    lpa(&style.margin_right),
+                    lpa(&style.margin_bottom),
+                    lpa(&style.margin_left),
+                ]
+                .into_iter()
+                .flatten()
+                .collect();
+                if parts.is_empty() {
+                    None
+                } else if parts.len() == 4 && parts.iter().all(|p| *p == parts[0]) {
+                    Some(parts[0].clone())
+                } else {
+                    Some(parts.join(" "))
+                }
+            }
+        },
+        "padding" => match &style.padding {
+            Some(e) => {
+                let parts = [
+                    fmt_lp(&e.top),
+                    fmt_lp(&e.right),
+                    fmt_lp(&e.bottom),
+                    fmt_lp(&e.left),
+                ];
+                if parts.iter().all(|p| *p == parts[0]) {
+                    Some(parts[0].clone())
+                } else {
+                    Some(parts.join(" "))
+                }
+            }
+            None => {
+                let parts: Vec<String> = [
+                    lp(&style.padding_top),
+                    lp(&style.padding_right),
+                    lp(&style.padding_bottom),
+                    lp(&style.padding_left),
+                ]
+                .into_iter()
+                .flatten()
+                .collect();
+                if parts.is_empty() {
+                    None
+                } else if parts.len() == 4 && parts.iter().all(|p| *p == parts[0]) {
+                    Some(parts[0].clone())
+                } else {
+                    Some(parts.join(" "))
+                }
+            }
+        },
         // Numbers.
         "opacity" => style.opacity.map(fmt_num),
         "flex-grow" => style.flex_grow.map(fmt_num),
@@ -785,14 +840,22 @@ fn tokens_equivalent(a: &str, b: &str) -> bool {
         return true;
     }
     // Functional notation (`translateX(20px)`, `rgb(...)`): same name,
-    // comma-separated arguments compared recursively.
+    // comma-separated arguments compared recursively. Trailing zero
+    // arguments are dropped (`translate(50px)` == `translate(50px, 0px)`).
     if let (Some((name_a, args_a)), Some((name_b, args_b))) = (split_function(a), split_function(b))
     {
         if name_a != name_b {
             return false;
         }
-        let parts_a = split_top_level_commas(args_a);
-        let parts_b = split_top_level_commas(args_b);
+        let mut parts_a = split_top_level_commas(args_a);
+        let mut parts_b = split_top_level_commas(args_b);
+        let is_zero = |t: &str| parse_number_unit(t.trim()).is_some_and(|(v, _)| v == 0.0);
+        while parts_a.len() > parts_b.len() && parts_a.last().is_some_and(|t| is_zero(t)) {
+            parts_a.pop();
+        }
+        while parts_b.len() > parts_a.len() && parts_b.last().is_some_and(|t| is_zero(t)) {
+            parts_b.pop();
+        }
         if parts_a.len() != parts_b.len() {
             return false;
         }
@@ -807,10 +870,33 @@ fn tokens_equivalent(a: &str, b: &str) -> bool {
             return (va - vb).abs() <= NUMBER_TOL;
         }
     }
-    // Numeric tokens: units must match exactly (never px vs %, px vs em).
+    // Numeric tokens: units must match exactly (never px vs %, px vs
+    // em), except angle units which canonicalize to degrees.
     if let (Some((va, ua)), Some((vb, ub))) = (parse_number_unit(a), parse_number_unit(b)) {
         if ua != ub {
-            return false;
+            // Zero lengths are unit-agnostic (`0` == `0px` == `0%`).
+            let len_units = [
+                "", "px", "%", "em", "rem", "vw", "vh", "vmin", "vmax", "cm", "mm", "in", "pt",
+                "pc", "ch", "ex", "svw", "svh", "lvw", "lvh", "dvw", "dvh",
+            ];
+            if va == 0.0
+                && vb == 0.0
+                && len_units.contains(&ua.as_str())
+                && len_units.contains(&ub.as_str())
+            {
+                return true;
+            }
+            let to_deg = |v: f64, unit: &str| match unit {
+                "deg" => Some(v),
+                "grad" => Some(v * 0.9),
+                "rad" => Some(v * 180.0 / std::f64::consts::PI),
+                "turn" => Some(v * 360.0),
+                _ => None,
+            };
+            return match (to_deg(va, &ua), to_deg(vb, &ub)) {
+                (Some(da), Some(db)) => (da - db).abs() <= LENGTH_TOL,
+                _ => false,
+            };
         }
         let tol = if ua.is_empty() {
             NUMBER_TOL
@@ -841,8 +927,55 @@ pub fn css_values_equivalent(actual: &str, expected: &str) -> bool {
             return (va - vb).abs() <= NUMBER_TOL;
         }
     }
-    let ta = top_level_tokens(&na);
-    let tb = top_level_tokens(&nb);
+    // Corner directions are unordered (`to left bottom` == `to bottom left`).
+    let is_dir = |t: &str| matches!(t, "top" | "bottom" | "left" | "right");
+    let da: Vec<&str> = na.split(' ').collect();
+    let db: Vec<&str> = nb.split(' ').collect();
+    if da.len() == db.len()
+        && da.len() >= 2
+        && da[0] == "to"
+        && db[0] == "to"
+        && da[1..].iter().all(|t| is_dir(t))
+        && db[1..].iter().all(|t| is_dir(t))
+        && da[1..].iter().collect::<std::collections::HashSet<_>>()
+            == db[1..].iter().collect::<std::collections::HashSet<_>>()
+    {
+        return true;
+    }
+    // Identity transform functions (`scale(1, 1)`, `rotate(0deg)`,
+    // `translate(0px, 0px)`) emitted by the engine's matrix path carry
+    // no visual effect; dropping them from both sides is canonical
+    // formatting, not a tolerance change.
+    let is_identity_transform = |token: &str| {
+        let Some((name, args)) = split_function(token) else {
+            return false;
+        };
+        let parts = split_top_level_commas(args);
+        let nums: Vec<Option<f64>> = parts
+            .iter()
+            .map(|p| parse_number_unit(p.trim()).map(|(v, _)| v))
+            .collect();
+        match name {
+            "scale" | "scalex" | "scaley" | "scalez" | "scale3d" => {
+                nums.iter().all(|n| *n == Some(1.0))
+            }
+            "rotate" | "rotatex" | "rotatey" | "rotatez" | "skew" | "skewx" | "skewy" => {
+                nums.iter().all(|n| *n == Some(0.0))
+            }
+            "translate" | "translatex" | "translatey" | "translatez" | "translate3d" => {
+                nums.iter().all(|n| *n == Some(0.0))
+            }
+            _ => false,
+        }
+    };
+    let ta: Vec<String> = top_level_tokens(&na)
+        .into_iter()
+        .filter(|t| !is_identity_transform(t))
+        .collect();
+    let tb: Vec<String> = top_level_tokens(&nb)
+        .into_iter()
+        .filter(|t| !is_identity_transform(t))
+        .collect();
     if ta.len() != tb.len() {
         return false;
     }

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-animations",
+  "files": [
+    {
+      "wpt_path": "css/css-animations/display-interpolation.html",
+      "source_sha256": "4cf674af0c71986c834fce4e1b1a196afdaa11f428388b7c7d6f49d8bcdb359a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 3,
+      "cases": [
+        {
+          "id": "css/css-animations/display-interpolation.html#0",
+          "property": "display",
+          "tier": "implemented",
+          "from": "block",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "block"
+            },
+            {
+              "at": 0.0,
+              "expect": "block"
+            },
+            {
+              "at": 0.1,
+              "expect": "block"
+            },
+            {
+              "at": 0.9,
+              "expect": "block"
+            },
+            {
+              "at": 1.0,
+              "expect": "none"
+            },
+            {
+              "at": 1.5,
+              "expect": "none"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

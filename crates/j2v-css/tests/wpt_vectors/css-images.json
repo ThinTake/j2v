@@ -1,0 +1,2653 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-images",
+  "files": [
+    {
+      "wpt_path": "css/css-images/cross-fade-computed-value.html",
+      "source_sha256": "62f5ba634b12252088a94eef066399f7e8c102d3d74aeb35062e27598d49c3ac",
+      "setup_css": "#target {\n        color: red;\n      }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#0",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(30% color-mix(in srgb, currentcolor, blue), white)",
+          "expected": [
+            "cross-fade(color(srgb 0.5 0 0.5) 30%, rgb(255, 255, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#1",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(50% red, 50% green)",
+          "expected": [
+            "cross-fade(rgb(255, 0, 0) 50%, rgb(0, 128, 0) 50%)"
+          ]
+        },
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#2",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(20% red, 20% green)",
+          "expected": [
+            "cross-fade(rgb(255, 0, 0) 20%, rgb(0, 128, 0) 20%)"
+          ]
+        },
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#3",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(50% red, 50% green, 50% blue)",
+          "expected": [
+            "cross-fade(rgb(255, 0, 0) 50%, rgb(0, 128, 0) 50%, rgb(0, 0, 255) 50%)"
+          ]
+        },
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#4",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(calc(101%) red, green)",
+          "expected": [
+            "cross-fade(rgb(255, 0, 0) 100%, rgb(0, 128, 0))"
+          ]
+        },
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#5",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(calc(-200%) red, green)",
+          "expected": [
+            "cross-fade(rgb(255, 0, 0) 0%, rgb(0, 128, 0))"
+          ]
+        },
+        {
+          "id": "css/css-images/cross-fade-computed-value.html#6",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(calc(50% + 1% * sign(1em - 10000px)) red, green)",
+          "expected": [
+            "cross-fade(rgb(255, 0, 0) 49%, rgb(0, 128, 0))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/image-set/image-set-computed.sub.html",
+      "source_sha256": "faf42ee568a934f22885aba3f2ed42203165403d92233964c8c0f9433b612ebc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-images/image-set/image-set-parsing.html",
+      "source_sha256": "83a6bda23273e9b2fff59ee10afce576ba4e25d3a60b1b50db7217543d2456b2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 4,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-images/inheritance.html",
+      "source_sha256": "bf1581ab0d846926c243601b0931a1d17f2fbd264dffd947dce0551b37e4c1f9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/inheritance.html#0",
+          "kind": "inherited",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "initial": "from-image",
+          "value": "none"
+        },
+        {
+          "id": "css/css-images/inheritance.html#1",
+          "kind": "inherited",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "pixelated"
+        },
+        {
+          "id": "css/css-images/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "object-fit",
+          "tier": "implemented",
+          "initial": "fill",
+          "value": "contain"
+        },
+        {
+          "id": "css/css-images/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "object-position",
+          "tier": "implemented",
+          "initial": "50% 50%",
+          "value": "10px 20px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/object-view-box-parsing.html",
+      "source_sha256": "8851ce9d4acebe328f4cf2d89207911549ab032370c825c4a0ce87217dca9048",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/object-view-box-parsing.html#0",
+          "kind": "valid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "inset(10%)",
+          "expected": [
+            "inset(10%)"
+          ]
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#1",
+          "kind": "valid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "inset(10px 20px 30px 40px)",
+          "expected": [
+            "inset(10px 20px 30px 40px)"
+          ]
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#2",
+          "kind": "valid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "rect(1px 10% 100px 50%)",
+          "expected": [
+            "rect(1px 10% 100px 50%)"
+          ]
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#3",
+          "kind": "valid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "rect(auto auto auto auto)"
+          ]
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#4",
+          "kind": "valid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "rect(auto 5px auto 10%)",
+          "expected": [
+            "rect(auto 5px auto 10%)"
+          ]
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#5",
+          "kind": "valid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "xywh(1px 10% 100px 50%)",
+          "expected": [
+            "xywh(1px 10% 100px 50%)"
+          ]
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#6",
+          "kind": "invalid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "circle(10px)"
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#7",
+          "kind": "invalid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "ellipse(10px 20px)"
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#8",
+          "kind": "invalid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "polygon(10px 20px 30px)"
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#9",
+          "kind": "invalid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "path(\"M20,80 L50,20\")"
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#10",
+          "kind": "invalid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "blah"
+        },
+        {
+          "id": "css/css-images/object-view-box-parsing.html#11",
+          "kind": "invalid",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "value": "xywh(1px 10%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html",
+      "source_sha256": "1189e54d88085f24d6fb74ff1b1f41602a19c3d48cf2d6f5df34e9a0f1866d1c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red calc(50% + 30deg), blue)"
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(red calc(50% + 30deg), blue)"
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from calc(50% + 30deg), red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red calc(50% + 0), blue)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html",
+      "source_sha256": "5848720b5cc7adb8fdf95f2b6836b902ca9dc1c000a6cedb7d0b9749e52aae66",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#0",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red, calc(0deg + 100%), blue)",
+          "expected": [
+            "conic-gradient(red, calc(100% + 0deg), blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#1",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red calc(0deg + 100%), blue)",
+          "expected": [
+            "conic-gradient(red calc(100% + 0deg), blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#2",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red calc(90deg + 50%), blue)",
+          "expected": [
+            "conic-gradient(red calc(50% + 90deg), blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#3",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red calc(90deg + 0%), blue)",
+          "expected": [
+            "conic-gradient(red calc(0% + 90deg), blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#4",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red calc(100% - 45deg), blue)",
+          "expected": [
+            "conic-gradient(red calc(100% - 45deg), blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html#5",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-conic-gradient(red calc(90deg + 50%), blue)",
+          "expected": [
+            "repeating-conic-gradient(red calc(50% + 90deg), blue)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-color-mix-variadic-computed.html",
+      "source_sha256": "06afc88b7c25f0ee298cfb3d0a85dcabe4fffeeb410db2ad54eb502c804dc5ab",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/gradient-color-mix-variadic-computed.html#0",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(color-mix(in srgb, red, lime, blue), blue)",
+          "expected": [
+            "linear-gradient(color(srgb 0.333333 0.333333 0.333333), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-color-mix-variadic-computed.html#1",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(color-mix(in srgb, red, lime, blue) 10%, blue)",
+          "expected": [
+            "radial-gradient(color(srgb 0.333333 0.333333 0.333333) 10%, rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-color-mix-variadic-computed.html#2",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(color-mix(in srgb, red 50%, lime, blue), blue)",
+          "expected": [
+            "conic-gradient(color(srgb 0.5 0.25 0.25), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-color-mix-variadic-computed.html#3",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(color-mix(in srgb, rgb(85 85 85)), blue)",
+          "expected": [
+            "linear-gradient(color(srgb 0.333333 0.333333 0.333333), rgb(0, 0, 255))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-interpolation-method-computed.html",
+      "source_sha256": "bb01a5e0eef22c4ea88264b56a5e945f1aea4acdba1846e391eccf756cb326c0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 4,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-interpolation-method-invalid.html",
+      "source_sha256": "c9fd332b604f362cbfc904f3b0990ea00e64fe5f9be2dae961f935063e2bec39",
+      "setup_css": null,
+      "skipped_dynamic_calls": 10,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(in, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(45deg in, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(in 45deg, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(in to right, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(closest-side in, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(in from 90deg, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(90deg in hsl longer, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(90deg in hsl shorter, black)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to right in hsl increasing, black, transparent)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-interpolation-method-invalid.html#9",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to right in hsl decreasing, black, transparent)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-interpolation-method-valid.html",
+      "source_sha256": "0bf24a6470f2e6e28cef1936f0b7dd473dbc787ea3edb162bc2f8f4ac3264c41",
+      "setup_css": null,
+      "skipped_dynamic_calls": 4,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-position-computed.html",
+      "source_sha256": "9ebbfb757cb521d6b37863dd12487161f8e2b8109bbb66aa6a294ac850250434",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#0",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 10%, red, blue)",
+          "expected": [
+            "radial-gradient(at 10% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#1",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 20% 30px, red, blue)",
+          "expected": [
+            "radial-gradient(at 20% 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#2",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 30px center, red, blue)",
+          "expected": [
+            "radial-gradient(at 30px 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#3",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 40px top, red, blue)",
+          "expected": [
+            "radial-gradient(at 40px 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#4",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom 10% right 20%, red, blue)",
+          "expected": [
+            "radial-gradient(at 80% 90%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#5",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom right, red, blue)",
+          "expected": [
+            "radial-gradient(at 100% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#6",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#7",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center 50px, red, blue)",
+          "expected": [
+            "radial-gradient(at 50% 50px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#8",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center bottom, red, blue)",
+          "expected": [
+            "radial-gradient(at 50% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#9",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center center, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#10",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center left, red, blue)",
+          "expected": [
+            "radial-gradient(at 0% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#11",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left, red, blue)",
+          "expected": [
+            "radial-gradient(at 0% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#12",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left bottom, red, blue)",
+          "expected": [
+            "radial-gradient(at 0% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#13",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left center, red, blue)",
+          "expected": [
+            "radial-gradient(at 0% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#14",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at right 40%, red, blue)",
+          "expected": [
+            "radial-gradient(at 100% 40%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#15",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at right 30% top 60px, red, blue)",
+          "expected": [
+            "radial-gradient(at 70% 60px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#16",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at top, red, blue)",
+          "expected": [
+            "radial-gradient(at 50% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#17",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at top center, red, blue)",
+          "expected": [
+            "radial-gradient(at 50% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#18",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side at top, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side at 50% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#19",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side at top left, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side at 0% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#20",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(10px 10px at center, red, blue)",
+          "expected": [
+            "radial-gradient(10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#21",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at top, red, blue)",
+          "expected": [
+            "conic-gradient(at 50% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#22",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at bottom, red, blue)",
+          "expected": [
+            "conic-gradient(at 50% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#23",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at left, red, blue)",
+          "expected": [
+            "conic-gradient(at 0% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#24",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at right, red, blue)",
+          "expected": [
+            "conic-gradient(at 100% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#25",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at center, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#26",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at top left, red, blue)",
+          "expected": [
+            "conic-gradient(at 0% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#27",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at left top, red, blue)",
+          "expected": [
+            "conic-gradient(at 0% 0%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#28",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at bottom right, red, blue)",
+          "expected": [
+            "conic-gradient(at 100% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#29",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at right bottom, red, blue)",
+          "expected": [
+            "conic-gradient(at 100% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#30",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at left center, red, blue)",
+          "expected": [
+            "conic-gradient(at 0% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#31",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at center right, red, blue)",
+          "expected": [
+            "conic-gradient(at 100% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#32",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 10% 20%, red, blue)",
+          "expected": [
+            "conic-gradient(at 10% 20%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#33",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 0% 100%, red, blue)",
+          "expected": [
+            "conic-gradient(at 0% 100%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#34",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 50% 50%, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#35",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 20px 40px, red, blue)",
+          "expected": [
+            "conic-gradient(at 20px 40px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#36",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at right 10px top 20px, red, blue)",
+          "expected": [
+            "conic-gradient(at calc(100% - 10px) 20px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#37",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at left 5% bottom 10px, red, blue)",
+          "expected": [
+            "conic-gradient(at 5% calc(100% - 10px), rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#38",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at top 5px right 10px, red, blue)",
+          "expected": [
+            "conic-gradient(at calc(100% - 10px) 5px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#39",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at bottom 20px left 30px, red, blue)",
+          "expected": [
+            "conic-gradient(at 30px calc(100% - 20px), rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#40",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 30%, red, blue)",
+          "expected": [
+            "conic-gradient(at 30% 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#41",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 70px, red, blue)",
+          "expected": [
+            "conic-gradient(at 70px 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#42",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at -10% -20%, red, blue)",
+          "expected": [
+            "conic-gradient(at -10% -20%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#43",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 150% 200%, red, blue)",
+          "expected": [
+            "conic-gradient(at 150% 200%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#44",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at -10px 50px, red, blue)",
+          "expected": [
+            "conic-gradient(at -10px 50px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-computed.html#45",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 1000% 1000%, red, blue)",
+          "expected": [
+            "conic-gradient(at 1000% 1000%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-position-invalid.html",
+      "source_sha256": "d93c5639b48cfb13ef12bf472149b2768ed3d1a39b3a5737628d62c2a4151b9c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at top 0px, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 10px 20% circle closest-side, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle at 10px 20% circle, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center left 1px, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center top 2px, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at right 3% center, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left 4px top, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at right top 5px, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom 6% center, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#9",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom 7% left, red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-invalid.html#10",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom right 8%, red, blue)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/gradient-position-valid.html",
+      "source_sha256": "d594bf47b62014da555132dd2245b51b569f1a4f5f50c21572d1fcab98aa4cb3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#0",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 10%, red, blue)",
+          "expected": [
+            "radial-gradient(at 10% center, red, blue)",
+            "radial-gradient(at 10%, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#1",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 20% 30px, red, blue)",
+          "expected": [
+            "radial-gradient(at 20% 30px, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#2",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 30px center, red, blue)",
+          "expected": [
+            "radial-gradient(at 30px center, red, blue)",
+            "radial-gradient(at 30px, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#3",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 40px top, red, blue)",
+          "expected": [
+            "radial-gradient(at 40px top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#4",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom 10% right 20%, red, blue)",
+          "expected": [
+            "radial-gradient(at right 20% bottom 10%, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#5",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at bottom right, red, blue)",
+          "expected": [
+            "radial-gradient(at right bottom, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#6",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center, red, blue)",
+          "expected": [
+            "radial-gradient(at center center, red, blue)",
+            "radial-gradient(at center, red, blue)",
+            "radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#7",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center 50px, red, blue)",
+          "expected": [
+            "radial-gradient(at center 50px, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#8",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center bottom, red, blue)",
+          "expected": [
+            "radial-gradient(at center bottom, red, blue)",
+            "radial-gradient(at bottom, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#9",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center center, red, blue)",
+          "expected": [
+            "radial-gradient(at center center, red, blue)",
+            "radial-gradient(at center, red, blue)",
+            "radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#10",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center left, red, blue)",
+          "expected": [
+            "radial-gradient(at left center, red, blue)",
+            "radial-gradient(at left, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#11",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left, red, blue)",
+          "expected": [
+            "radial-gradient(at left center, red, blue)",
+            "radial-gradient(at left, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#12",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left bottom, red, blue)",
+          "expected": [
+            "radial-gradient(at left bottom, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#13",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at left center, red, blue)",
+          "expected": [
+            "radial-gradient(at left center, red, blue)",
+            "radial-gradient(at left, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#14",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at right 40%, red, blue)",
+          "expected": [
+            "radial-gradient(at right 40%, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#15",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at right 30% top 60px, red, blue)",
+          "expected": [
+            "radial-gradient(at right 30% top 60px, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#16",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at top, red, blue)",
+          "expected": [
+            "radial-gradient(at center top, red, blue)",
+            "radial-gradient(at top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#17",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at top center, red, blue)",
+          "expected": [
+            "radial-gradient(at center top, red, blue)",
+            "radial-gradient(at top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#18",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side at top, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side at center top, red, blue)",
+            "radial-gradient(circle closest-side at top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#19",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side at top left, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side at left top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#20",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side at 10px 20%, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side at 10px 20%, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/gradient-position-valid.html#21",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(10px 10px at center, red, blue)",
+          "expected": [
+            "radial-gradient(10px 10px, red, blue)",
+            "radial-gradient(10px 10px at center center, red, blue)",
+            "radial-gradient(10px 10px at center, red, blue)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-function-computed.html",
+      "source_sha256": "e305229106d2d4cadd8024cd7c64bf98bc5353fef2552cd7d61a361ec68ce855",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-function-computed.html#0",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(red)",
+          "expected": [
+            "image(rgb(255, 0, 0))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-computed.html#1",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(rgba(0, 128, 255, 0.5))",
+          "expected": [
+            "image(rgba(0, 128, 255, 0.5))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-computed.html#2",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(transparent)",
+          "expected": [
+            "image(rgba(0, 0, 0, 0))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-function-invalid.html",
+      "source_sha256": "ef8ce24027a089b035f515d579c8f01e010c0095a309ab20d141bdd3065dd519",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image()"
+        },
+        {
+          "id": "css/css-images/parsing/image-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(none)"
+        },
+        {
+          "id": "css/css-images/parsing/image-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(red, blue)"
+        },
+        {
+          "id": "css/css-images/parsing/image-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(notacolor)"
+        },
+        {
+          "id": "css/css-images/parsing/image-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "image(red)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-function-valid.html",
+      "source_sha256": "24645d73f8bc94ea02579e3097ba2a8f1f27374fbf2d4f91b8b0498b9ab73170",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#0",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(url(foo.png))",
+          "expected": [
+            "image(url(\"foo.png\"))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#1",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(red)",
+          "expected": [
+            "image(red)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#2",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(transparent)",
+          "expected": [
+            "image(transparent)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#3",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(rgb(0 128 255))",
+          "expected": [
+            "image(rgb(0, 128, 255))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#4",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(currentcolor)",
+          "expected": [
+            "image(currentcolor)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#5",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(light-dark(black, white))",
+          "expected": [
+            "image(light-dark(black, white))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#6",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(color-mix(in srgb, red, blue))",
+          "expected": [
+            "image(color-mix(in srgb, red, blue))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#7",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(rgb(from red r g b))",
+          "expected": [
+            "image(rgb(from red r g b))"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#8",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image(rgba(0, 0, 255, 0.5)), linear-gradient(red, blue)",
+          "expected": [
+            "image(rgba(0, 0, 255, 0.5)), linear-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#9",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(image(green), red)",
+          "expected": [
+            "cross-fade(image(green), red)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#10",
+          "kind": "valid",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "image(red)",
+          "expected": [
+            "image(red)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#11",
+          "kind": "valid",
+          "property": "mask-image",
+          "tier": "implemented",
+          "value": "image(red)",
+          "expected": [
+            "image(red)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#12",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "image(red)",
+          "expected": [
+            "image(red)"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-function-valid.html#13",
+          "kind": "valid",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "image(red)",
+          "expected": [
+            "image(red)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-orientation-computed.html",
+      "source_sha256": "e3575aebb1f1e7492a9dfffe5299792193e607d9f7895ceddd9fbeee6a690505",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-orientation-computed.html#0",
+          "kind": "computed",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "from-image",
+          "expected": [
+            "from-image"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-computed.html#1",
+          "kind": "computed",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-orientation-invalid.html",
+      "source_sha256": "0c64e9409d2540b341fa051cd215ef37a585b046b27a13636d5045946f0753d5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#0",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#1",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "0"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#2",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "0 flip"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#3",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "0deg from-image"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#4",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "flip 0deg"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#5",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "flip from-image"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#6",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "from-image 0deg"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#7",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "from-image flip"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#8",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "30deg"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#9",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "flip"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#10",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "0deg flip"
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-invalid.html#11",
+          "kind": "invalid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "-1.25turn flip"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-orientation-valid.html",
+      "source_sha256": "1ff18e5f596a65ae9995c10b3293e8bf371c578e08301a7c8fe36509d93affee",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-orientation-valid.html#0",
+          "kind": "valid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "from-image",
+          "expected": [
+            "from-image"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-orientation-valid.html#1",
+          "kind": "valid",
+          "property": "image-orientation",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-rendering-computed.html",
+      "source_sha256": "6ba40982a5fe344512b5a8199e8b5f867c44156e03ef9a8b1417abfff91dcc0d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-rendering-computed.html#0",
+          "kind": "computed",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-computed.html#1",
+          "kind": "computed",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "smooth",
+          "expected": [
+            "smooth"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-computed.html#2",
+          "kind": "computed",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "high-quality",
+          "expected": [
+            "high-quality"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-computed.html#3",
+          "kind": "computed",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "crisp-edges",
+          "expected": [
+            "crisp-edges"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-computed.html#4",
+          "kind": "computed",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "pixelated",
+          "expected": [
+            "pixelated"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-rendering-invalid.html",
+      "source_sha256": "cd6714e9bb529ad40729706b638636f2913c060e2836097b8f715ce2f2960fcf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-rendering-invalid.html#0",
+          "kind": "invalid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-invalid.html#1",
+          "kind": "invalid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "high-quality crisp-edges"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-rendering-valid.html",
+      "source_sha256": "e065ffb0fcedb4a682de8c756f616a895ca8f50296ce877788f8cc2cdaf0b099",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-rendering-valid.html#0",
+          "kind": "valid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-valid.html#1",
+          "kind": "valid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "smooth",
+          "expected": [
+            "smooth"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-valid.html#2",
+          "kind": "valid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "high-quality",
+          "expected": [
+            "high-quality"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-valid.html#3",
+          "kind": "valid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "crisp-edges",
+          "expected": [
+            "crisp-edges"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-rendering-valid.html#4",
+          "kind": "valid",
+          "property": "image-rendering",
+          "tier": "roadmap",
+          "value": "pixelated",
+          "expected": [
+            "pixelated"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-resolution-invalid.html",
+      "source_sha256": "dc8f3784aae28e435847fc35f0557386a525f975736ca86226d3cd3ae2d22ec7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-resolution-invalid.html#0",
+          "kind": "invalid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-invalid.html#1",
+          "kind": "invalid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "100%"
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-invalid.html#2",
+          "kind": "invalid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "2"
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-invalid.html#3",
+          "kind": "invalid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "3dpi snap from-image"
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-invalid.html#4",
+          "kind": "invalid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "from-image snap 4dppx"
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-invalid.html#5",
+          "kind": "invalid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "snap -8dpcm from-image"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/image-resolution-valid.html",
+      "source_sha256": "3344e78667c6a7bc452afeae039f3e29b35b7d7e922fe125fe44199ecef43d13",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#0",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "1dpi",
+          "expected": [
+            "1dpi"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#1",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "2dpcm from-image",
+          "expected": [
+            "from-image 2dpcm"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#2",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "3dppx from-image snap",
+          "expected": [
+            "from-image 3dppx snap"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#3",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "4dpi snap",
+          "expected": [
+            "4dpi snap"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#4",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "from-image",
+          "expected": [
+            "from-image"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#5",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "from-image 5dpcm",
+          "expected": [
+            "from-image 5dpcm"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#6",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "from-image 6dppx snap",
+          "expected": [
+            "from-image 6dppx snap"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#7",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "from-image snap",
+          "expected": [
+            "from-image snap"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#8",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "snap 7.5dpi",
+          "expected": [
+            "7.5dpi snap"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#9",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "snap from-image",
+          "expected": [
+            "from-image snap"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/image-resolution-valid.html#10",
+          "kind": "valid",
+          "property": "image-resolution",
+          "tier": "roadmap",
+          "value": "snap from-image 0dppx",
+          "expected": [
+            "from-image 0dppx snap"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/object-fit-computed.html",
+      "source_sha256": "4aee8010e07f34bb08f561975bf0cf21e4ed2d0be778c863a2846a3a9c605e68",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/object-fit-computed.html#0",
+          "kind": "computed",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-computed.html#1",
+          "kind": "computed",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "cover",
+          "expected": [
+            "cover"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-computed.html#2",
+          "kind": "computed",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "cover scale-down",
+          "expected": [
+            "cover scale-down"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-computed.html#3",
+          "kind": "computed",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "fill",
+          "expected": [
+            "fill"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-computed.html#4",
+          "kind": "computed",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-computed.html#5",
+          "kind": "computed",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "scale-down",
+          "expected": [
+            "scale-down"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/object-fit-invalid.html",
+      "source_sha256": "91fa79731b1ef0a9fdf19aefbd308baabcdd76e99a2e0da72e98a98671cd8efd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/object-fit-invalid.html#0",
+          "kind": "invalid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-invalid.html#1",
+          "kind": "invalid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "contain cover"
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-invalid.html#2",
+          "kind": "invalid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "fill scale-down"
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-invalid.html#3",
+          "kind": "invalid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "contain fill"
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-invalid.html#4",
+          "kind": "invalid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "cover none"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/object-fit-valid.html",
+      "source_sha256": "f06bf88871fd81767ee7352e09f8559f349c1b40ccba1a0eb0cfd3d5719a4f71",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#0",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#1",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "contain scale-down",
+          "expected": [
+            "scale-down"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#2",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "cover",
+          "expected": [
+            "cover"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#3",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "cover scale-down",
+          "expected": [
+            "cover scale-down"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#4",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "fill",
+          "expected": [
+            "fill"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#5",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#6",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "scale-down",
+          "expected": [
+            "scale-down"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#7",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "scale-down contain",
+          "expected": [
+            "scale-down"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-fit-valid.html#8",
+          "kind": "valid",
+          "property": "object-fit",
+          "tier": "implemented",
+          "value": "scale-down cover",
+          "expected": [
+            "cover scale-down"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/object-position-computed.html",
+      "source_sha256": "fe1abe33f79159e304366a908ba45ec380443d932fb5ed92bfc0b062d97e216e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#0",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "10% center",
+          "expected": [
+            "10% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#1",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 30% top 60px",
+          "expected": [
+            "70% 60px"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#2",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "-20% -30px",
+          "expected": [
+            "-20% -30px"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#3",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "30px center",
+          "expected": [
+            "30px 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#4",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "40px top",
+          "expected": [
+            "40px 0%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#5",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 20% bottom 10%",
+          "expected": [
+            "80% 90%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#6",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right bottom",
+          "expected": [
+            "100% 100%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#7",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center 50px",
+          "expected": [
+            "50% 50px"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#8",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#9",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left center",
+          "expected": [
+            "0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#10",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "0% 100%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#11",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 40%",
+          "expected": [
+            "100% 40%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#12",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center top",
+          "expected": [
+            "50% 0%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#13",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#14",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-computed.html#15",
+          "kind": "computed",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 20px bottom 10px",
+          "expected": [
+            "calc(100% - 20px) calc(100% - 10px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/object-position-invalid.html",
+      "source_sha256": "32c9921939f68fe196453576279d6558b3ba12b46cefe4cb1a78a5797e6dcb6a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left right"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom 10%"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom 10% top 20%"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#5",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center left 1px"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#6",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center top 2px"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#7",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 3% center"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#8",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left 4px top"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#9",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right top 5px"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#10",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom 6% center"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#11",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom 7% left"
+        },
+        {
+          "id": "css/css-images/parsing/object-position-invalid.html#12",
+          "kind": "invalid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom right 8%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/parsing/object-position-valid.html",
+      "source_sha256": "8f86d7461f14dfe35d156e170bf8093c961234bffad86ba10e04133b3d791b48",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#0",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "10% center",
+            "10% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#1",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 30% top 60px",
+          "expected": [
+            "right 30% top 60px"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#2",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "-20% -30px",
+          "expected": [
+            "-20% -30px"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#3",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "30px center",
+          "expected": [
+            "30px center",
+            "30px 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#4",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "40px top",
+          "expected": [
+            "40px top",
+            "40px 0%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#5",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom 10% right 20%",
+          "expected": [
+            "right 20% bottom 10%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#6",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "bottom right",
+          "expected": [
+            "right bottom",
+            "100% 100%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#7",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center 50px",
+          "expected": [
+            "center 50px",
+            "50% 50px"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#8",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "center bottom",
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#9",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "left center",
+            "0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#10",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left center",
+            "0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#11",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "left bottom",
+            "0% 100%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#12",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "left center",
+          "expected": [
+            "left center",
+            "0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#13",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "right 40%",
+          "expected": [
+            "right 40%",
+            "100% 40%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#14",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "center top",
+            "50% 0%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#15",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "top center",
+          "expected": [
+            "center top",
+            "50% 0%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#16",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center center",
+            "center",
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/css-images/parsing/object-position-valid.html#17",
+          "kind": "valid",
+          "property": "object-position",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "center center",
+            "center",
+            "50% 50%"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1342 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-conditional",
+  "files": [
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-computed.html",
+      "source_sha256": "b5ad2d6a2193457df713496b08214d5bb3690a6dde148d92274ddb91a77439c6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#0",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#1",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#2",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#3",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size",
+          "expected": [
+            "none / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#4",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / size",
+          "expected": [
+            "none / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#5",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "inline-size / inline-size",
+          "expected": [
+            "inline-size / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#6",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "block-size / size",
+          "expected": [
+            "block-size / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#7",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo / inline-size",
+          "expected": [
+            "foo / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#8",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo /inline-size",
+          "expected": [
+            "foo / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#9",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo/ inline-size",
+          "expected": [
+            "foo / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#10",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo/inline-size",
+          "expected": [
+            "foo / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#11",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "FoO / size",
+          "expected": [
+            "FoO / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#12",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo bar / size",
+          "expected": [
+            "foo bar / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-computed.html#13",
+          "kind": "computed",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo / normal",
+          "expected": [
+            "foo"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-ident-function.html",
+      "source_sha256": "80552aaffd9e9459aca8e7c3439f3bc2d3a20df8a5dc3eafa5df10f1c77ed865",
+      "setup_css": null,
+      "skipped_dynamic_calls": 4,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-inheritance.html",
+      "source_sha256": "7299aa60c6a80eaf9f1ab79cdf60564ddb33110ec0bbdd04c84c3813891745d4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "container-name",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "foo"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "container-type",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "inline-size"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-name-computed.html",
+      "source_sha256": "082e5e5ce0dcc3cd696916912be635551b06fa69c83648d0388293676aca6af0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#0",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "initial",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#1",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "unset",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#2",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo",
+          "expected": [
+            "foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#3",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "FoO",
+          "expected": [
+            "FoO"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#4",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo bar",
+          "expected": [
+            "foo bar"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#5",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "bar foo",
+          "expected": [
+            "bar foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#6",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo foo bar",
+          "expected": [
+            "foo foo bar"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#7",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo bar foo",
+          "expected": [
+            "foo bar foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#8",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "bar foo foo",
+          "expected": [
+            "bar foo foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-computed.html#9",
+          "kind": "computed",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\\!escaped",
+          "expected": [
+            "\\!escaped"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-name-parsing.html",
+      "source_sha256": "1e62ad2051a8c5534c935c3c5027143e912c727033f903ea3d8cf3a517a7a5dd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#0",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#1",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#2",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#3",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#4",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#5",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo",
+          "expected": [
+            "foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#6",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "BAR",
+          "expected": [
+            "BAR"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#7",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo bar",
+          "expected": [
+            "foo bar"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#8",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo foo",
+          "expected": [
+            "foo foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#9",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\\!escaped",
+          "expected": [
+            "\\!escaped"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#10",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#11",
+          "kind": "valid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#12",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "none none"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#13",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "foo, bar"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#14",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "#fff"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#15",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "1px"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#16",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "default"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#17",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\"initial\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#18",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\"inherit\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#19",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\"unset\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#20",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\"revert\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#21",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\"none\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#22",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "\"foo\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#23",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "not"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#24",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "and"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#25",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "or"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#26",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "Not"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#27",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "aNd"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-name-parsing.html#28",
+          "kind": "invalid",
+          "property": "container-name",
+          "tier": "implemented",
+          "value": "oR"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-parsing.html",
+      "source_sha256": "8d83409b9412bc8b272ce88ee32a8eaaf36cca9c81ebb46908bec7a77df5d23d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#0",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#1",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#2",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#3",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#4",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#5",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / normal",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#6",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "inline-size",
+          "expected": [
+            "inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#7",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size",
+          "expected": [
+            "none / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#8",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "size",
+          "expected": [
+            "size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#9",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "block-size / size",
+          "expected": [
+            "block-size / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#10",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "inline-size / inline-size",
+          "expected": [
+            "inline-size / inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#11",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "size / size",
+          "expected": [
+            "size / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#12",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo",
+          "expected": [
+            "foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#13",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo / normal",
+          "expected": [
+            "foo"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#14",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo bar / size",
+          "expected": [
+            "foo bar / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#15",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "foo bar / normal",
+          "expected": [
+            "foo bar"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#16",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "FOO / size",
+          "expected": [
+            "FOO / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#17",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "FOO/size",
+          "expected": [
+            "FOO / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#18",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "  FOO  /size",
+          "expected": [
+            "FOO / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#19",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "normal / size",
+          "expected": [
+            "normal / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#20",
+          "kind": "valid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "auto / size",
+          "expected": [
+            "auto / size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#21",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none none"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#22",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#23",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size none"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#24",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size normal"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#25",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#26",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size block-size unknown"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#27",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / inline-size block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#28",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / size block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#29",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none, none"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#30",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none, normal"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#31",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / none"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#32",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / auto"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#33",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / foo"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#34",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / foo, bar"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#35",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "#fff"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#36",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "1px"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#37",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "default"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#38",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "10px / inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#39",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "#fefefe / inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#40",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "calc(3px) / inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#41",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "size 1 / name"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#42",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#43",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "name / block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#44",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": " NAME  / block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#45",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "NAME/block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#46",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "block-size / block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-parsing.html#47",
+          "kind": "invalid",
+          "property": "container",
+          "tier": "roadmap",
+          "value": "none / size style"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-type-computed.html",
+      "source_sha256": "2d56888b8b45fcf0df22dea74ac2975e2df3dab0bc13231583696be1730aa280",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-type-computed.html#0",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "initial",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-computed.html#1",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "unset",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-computed.html#2",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size",
+          "expected": [
+            "inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-computed.html#3",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "size",
+          "expected": [
+            "size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-computed.html#4",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/container-type-parsing.html",
+      "source_sha256": "bf29baf486102417f747757c66a1d22cce67e191c4ddc594d0453958aa2f2209",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#0",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#1",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#2",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#3",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#4",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#5",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "size",
+          "expected": [
+            "size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#6",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size",
+          "expected": [
+            "inline-size"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#7",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#8",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#9",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#10",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal normal"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#11",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#12",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size normal"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#13",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#14",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size block-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#15",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "block-size inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#16",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "size inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#17",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#18",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal, normal"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#19",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "foo"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#20",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "\"foo\""
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#21",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "foo, bar"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#22",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "#fff"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#23",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "1px"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#24",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "default"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#25",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "size nonsense"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#26",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "style"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#27",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size style"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#28",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "style inline-size"
+        },
+        {
+          "id": "css/css-conditional/container-queries/container-type-parsing.html#29",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "style size"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-computed.html",
+      "source_sha256": "918f77b43e6a333dae4b9dae9cf66ca61ad5c95cb70977a761e562e4906b4fc5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-computed.html#0",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "scroll-state",
+          "expected": [
+            "scroll-state"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-computed.html#1",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "scroll-state size",
+          "expected": [
+            "size scroll-state"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-computed.html#2",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size scroll-state",
+          "expected": [
+            "inline-size scroll-state"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html",
+      "source_sha256": "d2aab736381c5baa0ea15b3cbd06c18bf39341204cc83591093c2c55be757312",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html#0",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "scroll-state",
+          "expected": [
+            "scroll-state"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html#1",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "size scroll-state",
+          "expected": [
+            "size scroll-state"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html#2",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "scroll-state inline-size",
+          "expected": [
+            "inline-size scroll-state"
+          ]
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html#3",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "scroll-state scroll-state"
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html#4",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal scroll-state"
+        },
+        {
+          "id": "css/css-conditional/container-queries/scroll-state/container-type-scroll-state-parsing.html#5",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size block-size scroll-state"
+        }
+      ]
+    }
+  ]
+}

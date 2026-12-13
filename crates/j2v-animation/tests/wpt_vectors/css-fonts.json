@@ -1,0 +1,1251 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-fonts",
+  "files": [
+    {
+      "wpt_path": "css/css-fonts/animations/font-palette-interpolation.html",
+      "source_sha256": "68b2b8ba4961a38755b2c7ad71b42bf6a72169ec70aff871156b1a72e62e6fab",
+      "setup_css": "@font-palette-values --custom-palette {\n  font-family: \"Color font\";\n  base-palette: 0;\n  override-colors: 1 #000000;\n}\n\n.container {\n  font-palette: light;\n}\n.container2 {\n  font-palette: dark;\n}\n.target {\n  display: inline-block;\n  font: 100px sans-serif;\n  font-palette: normal;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-palette-interpolation.html#0",
+          "property": "font-palette",
+          "tier": "roadmap",
+          "from": "light",
+          "to": "dark",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "light"
+            },
+            {
+              "at": -0.25,
+              "expect": "light"
+            },
+            {
+              "at": 0.0,
+              "expect": "light"
+            },
+            {
+              "at": 0.3,
+              "expect": "palette-mix(in oklab, light, dark 30%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "palette-mix(in oklab, light, dark 60%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "dark"
+            },
+            {
+              "at": 1.5,
+              "expect": "dark"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-palette-interpolation.html#1",
+          "property": "font-palette",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "normal"
+            },
+            {
+              "at": -0.25,
+              "expect": "normal"
+            },
+            {
+              "at": 0.0,
+              "expect": "normal"
+            },
+            {
+              "at": 0.3,
+              "expect": "palette-mix(in oklab, normal, light 30%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "palette-mix(in oklab, normal, light 60%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "light"
+            },
+            {
+              "at": 1.5,
+              "expect": "light"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-palette-interpolation.html#2",
+          "property": "font-palette",
+          "tier": "roadmap",
+          "from": "--custom-palette",
+          "to": "normal",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "--custom-palette"
+            },
+            {
+              "at": -0.25,
+              "expect": "--custom-palette"
+            },
+            {
+              "at": 0.0,
+              "expect": "--custom-palette"
+            },
+            {
+              "at": 0.3,
+              "expect": "palette-mix(in oklab, --custom-palette, normal 30%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "palette-mix(in oklab, --custom-palette, normal 60%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "normal"
+            },
+            {
+              "at": 1.5,
+              "expect": "normal"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-palette-interpolation.html#3",
+          "property": "font-palette",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "normal",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "normal"
+            },
+            {
+              "at": -0.25,
+              "expect": "normal"
+            },
+            {
+              "at": 0.0,
+              "expect": "normal"
+            },
+            {
+              "at": 0.3,
+              "expect": "normal"
+            },
+            {
+              "at": 0.6,
+              "expect": "normal"
+            },
+            {
+              "at": 1.0,
+              "expect": "normal"
+            },
+            {
+              "at": 1.5,
+              "expect": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-size-adjust-interpolation.html",
+      "source_sha256": "da62498366db39dd62fa0d7255048353cfc9270dac6eeb60100af770bd3f484e",
+      "setup_css": ".container {\n    font-size: 20px;\n    line-height: 1;\n}\n\n.parent {\n    font-size-adjust: 3;\n}\n\n.target {\n    display: inline-block;\n    font-size-adjust: 1;\n}\n\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-size-adjust-interpolation.html#0",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "5"
+            },
+            {
+              "at": -0.3,
+              "expect": "3.3"
+            },
+            {
+              "at": 0.0,
+              "expect": "3"
+            },
+            {
+              "at": 0.3,
+              "expect": "2.7"
+            },
+            {
+              "at": 0.6,
+              "expect": "2.4"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-adjust-interpolation.html#1",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "5"
+            },
+            {
+              "at": -0.3,
+              "expect": "3.3"
+            },
+            {
+              "at": 0.0,
+              "expect": "3"
+            },
+            {
+              "at": 0.3,
+              "expect": "2.7"
+            },
+            {
+              "at": 0.6,
+              "expect": "2.4"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-adjust-interpolation.html#2",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "0",
+          "to": "1.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0"
+            },
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.36"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.72"
+            },
+            {
+              "at": 1.0,
+              "expect": "1.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.8"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-adjust-interpolation.html#3",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "cap-height 0",
+          "to": "cap-height 1.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "cap-height 0"
+            },
+            {
+              "at": -0.3,
+              "expect": "cap-height 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "cap-height 0"
+            },
+            {
+              "at": 0.3,
+              "expect": "cap-height 0.36"
+            },
+            {
+              "at": 0.6,
+              "expect": "cap-height 0.72"
+            },
+            {
+              "at": 1.0,
+              "expect": "cap-height 1.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "cap-height 1.8"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-adjust-interpolation.html#4",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "0.2",
+          "to": "1.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0"
+            },
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.2"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.5"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.8"
+            },
+            {
+              "at": 1.0,
+              "expect": "1.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.7"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-adjust-interpolation.html#5",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "ch-width 0.2",
+          "to": "ch-width 1.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "ch-width 0"
+            },
+            {
+              "at": -0.3,
+              "expect": "ch-width 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "ch-width 0.2"
+            },
+            {
+              "at": 0.3,
+              "expect": "ch-width 0.5"
+            },
+            {
+              "at": 0.6,
+              "expect": "ch-width 0.8"
+            },
+            {
+              "at": 1.0,
+              "expect": "ch-width 1.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "ch-width 1.7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-size-interpolation-001.html",
+      "source_sha256": "ee4770fbe3fa2ab26b8acbb38ea05edfcfad25bacf0359482af19a9f93cc6e21",
+      "setup_css": ".parent {\n  font-size: 30px;\n}\n.target {\n  display: inline-block;\n  font: 10px sans-serif;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-size-interpolation-001.html#0",
+          "property": "font-size",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "8px"
+            },
+            {
+              "at": -0.3,
+              "expect": "14.8px"
+            },
+            {
+              "at": 0.0,
+              "expect": "16px"
+            },
+            {
+              "at": 0.3,
+              "expect": "17.2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "18.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "22px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-interpolation-001.html#1",
+          "property": "font-size",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "50px"
+            },
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-interpolation-001.html#2",
+          "property": "font-size",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "50px"
+            },
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-size-interpolation-001.html#3",
+          "property": "font-size",
+          "tier": "implemented",
+          "from": "4px",
+          "to": "14px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "1px"
+            },
+            {
+              "at": 0.0,
+              "expect": "4px"
+            },
+            {
+              "at": 0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.6,
+              "expect": "10px"
+            },
+            {
+              "at": 1.0,
+              "expect": "14px"
+            },
+            {
+              "at": 1.5,
+              "expect": "19px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-size-interpolation-002.html",
+      "source_sha256": "ad2b6b26eb38375d8e373741b06cd2f4ec7bfb026ee01b666b314acc4dcb3ba0",
+      "setup_css": ".container {\n  font-size: 10px;\n}\n.target {\n  display: inline-block;\n  font: 100px sans-serif;\n  font-size: 20px;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-size-interpolation-002.html#0",
+          "property": "font-size",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-size-interpolation-003.html",
+      "source_sha256": "970153278f83ab450e71b5250afef95fed135f65138dae6800d504a553822e15",
+      "setup_css": ".container {\n  zoom: 2;\n}\n.target {\n  display: inline-block;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-size-interpolation-003.html#0",
+          "property": "font-size",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-stretch-interpolation.html",
+      "source_sha256": "d1fbeff361821974524c8b2030643950f339ecca9c5f920ec397ae868a094ced",
+      "setup_css": ".container {\n  font-stretch: ultra-expanded;\n}\n.container2 {\n  font-stretch: ultra-condensed;\n}\n.target {\n  display: inline-block;\n  font: 100px sans-serif;\n  font-stretch: normal;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#0",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "200%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0%"
+            },
+            {
+              "at": -0.25,
+              "expect": "75%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "130%"
+            },
+            {
+              "at": 0.6,
+              "expect": "160%"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            },
+            {
+              "at": 1.5,
+              "expect": "250%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#1",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0%"
+            },
+            {
+              "at": -0.25,
+              "expect": "75%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "130%"
+            },
+            {
+              "at": 0.6,
+              "expect": "160%"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            },
+            {
+              "at": 1.5,
+              "expect": "250%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#2",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "normal",
+          "to": "ultra-expanded",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "75%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.125,
+              "expect": "112.5%"
+            },
+            {
+              "at": 0.25,
+              "expect": "125%"
+            },
+            {
+              "at": 0.5,
+              "expect": "150%"
+            },
+            {
+              "at": 0.75,
+              "expect": "175%"
+            },
+            {
+              "at": 1.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#3",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "ultra-condensed",
+          "to": "condensed",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "50%"
+            },
+            {
+              "at": 0.5,
+              "expect": "62.5%"
+            },
+            {
+              "at": 1.0,
+              "expect": "75%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#4",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "extra-condensed",
+          "to": "semi-condensed",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "62.5%"
+            },
+            {
+              "at": 0.5,
+              "expect": "75%"
+            },
+            {
+              "at": 1.0,
+              "expect": "87.5%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#5",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "condensed",
+          "to": "expanded",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "75%"
+            },
+            {
+              "at": 0.25,
+              "expect": "87.5%"
+            },
+            {
+              "at": 0.5,
+              "expect": "100%"
+            },
+            {
+              "at": 0.75,
+              "expect": "112.5%"
+            },
+            {
+              "at": 1.0,
+              "expect": "125%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#6",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "semi-condensed",
+          "to": "semi-expanded",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "87.5%"
+            },
+            {
+              "at": 0.5,
+              "expect": "100%"
+            },
+            {
+              "at": 1.0,
+              "expect": "112.5%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-stretch-interpolation.html#7",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "normal",
+          "to": "extra-expanded",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.25,
+              "expect": "112.5%"
+            },
+            {
+              "at": 0.5,
+              "expect": "125%"
+            },
+            {
+              "at": 1.0,
+              "expect": "150%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-style-interpolation.html",
+      "source_sha256": "6ad1d595a187fa1214250cc4d198594f92fb593b79a4add9a985a3229607828d",
+      "setup_css": ".container {\n  font-style: oblique 20deg;\n}\n.container2 {\n  font-style: oblique 5deg;\n}\n.target {\n  display: inline-block;\n  font: 100px sans-serif;\n  font-style: normal;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-fonts/animations/font-style-interpolation.html#0",
+          "property": "font-style",
+          "tier": "implemented",
+          "from": "normal",
+          "to": "oblique 10deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "oblique -20deg"
+            },
+            {
+              "at": -0.25,
+              "expect": "oblique -2.5deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "normal"
+            },
+            {
+              "at": 0.3,
+              "expect": "oblique 3deg"
+            },
+            {
+              "at": 0.6,
+              "expect": "oblique 6deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "oblique 10deg"
+            },
+            {
+              "at": 1.5,
+              "expect": "oblique 15deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-style-interpolation.html#1",
+          "property": "font-style",
+          "tier": "implemented",
+          "from": "oblique 5deg",
+          "to": "oblique 15deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "oblique -15deg"
+            },
+            {
+              "at": -0.25,
+              "expect": "oblique 2.5deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "oblique 5deg"
+            },
+            {
+              "at": 0.3,
+              "expect": "oblique 8deg"
+            },
+            {
+              "at": 0.6,
+              "expect": "oblique 11deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "oblique 15deg"
+            },
+            {
+              "at": 1.5,
+              "expect": "oblique 20deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-style-interpolation.html#2",
+          "property": "font-style",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "oblique -40deg"
+            },
+            {
+              "at": -0.25,
+              "expect": "oblique -5deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "normal"
+            },
+            {
+              "at": 0.3,
+              "expect": "oblique 6deg"
+            },
+            {
+              "at": 0.6,
+              "expect": "oblique 12deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "oblique 20deg"
+            },
+            {
+              "at": 1.5,
+              "expect": "oblique 30deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-style-interpolation.html#3",
+          "property": "font-style",
+          "tier": "implemented",
+          "from": "oblique 20deg",
+          "to": "normal",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "oblique 40deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "oblique 20deg"
+            },
+            {
+              "at": 0.5,
+              "expect": "oblique 10deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "normal"
+            },
+            {
+              "at": 1.5,
+              "expect": "oblique -10deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/animations/font-style-interpolation.html#4",
+          "property": "font-style",
+          "tier": "implemented",
+          "from": "oblique -90deg",
+          "to": "oblique 90deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "oblique -90deg"
+            },
+            {
+              "at": -1.0,
+              "expect": "oblique -90deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "oblique -90deg"
+            },
+            {
+              "at": 0.5,
+              "expect": "normal"
+            },
+            {
+              "at": 1.0,
+              "expect": "oblique 90deg"
+            },
+            {
+              "at": 1.5,
+              "expect": "oblique 90deg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/font-variation-settings-interpolation.html",
+      "source_sha256": "b18d8dd14b38f0016a0f051310d78d5e49378095ac58808dbd7493bccc701ed5",
+      "setup_css": ".parent {\n  font-variation-settings: \"test\" 30;\n}\n.target {\n  font-variation-settings: \"test\" 10;\n}",
+      "skipped_dynamic_calls": 7,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-fonts/animations/system-fonts.html",
+      "source_sha256": "7954a9d039084e7faf0b1a13175fa8dad54f960df88ef77ad18048e44ae8c4e7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-fonts/font-size-adjust-interpolation-math-functions.html",
+      "source_sha256": "25add6d8310d96af19903738ef5c92422a31cac15fcf48dc81df2dddbcda0bee",
+      "setup_css": ":root {\n      font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-fonts/font-size-adjust-interpolation-math-functions.html#0",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "100",
+          "to": "calc(sign(20rem - 20px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/font-size-adjust-interpolation-math-functions.html#1",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "from": "calc(sign(20rem - 20px) * 100)",
+          "to": "calc(sign(20rem - 20px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-fonts/font-stretch-interpolation-math-functions.html",
+      "source_sha256": "ece8ef06b5a00eafc458c6c35f45ad7ebdc636fba1f54eab2be7ae8e181411fb",
+      "setup_css": ":root {\n      font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-fonts/font-stretch-interpolation-math-functions.html#0",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "calc(sign(20rem - 20px) * 180%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.125,
+              "expect": "110%"
+            },
+            {
+              "at": 0.875,
+              "expect": "170%"
+            },
+            {
+              "at": 1.0,
+              "expect": "180%"
+            },
+            {
+              "at": 2.0,
+              "expect": "260%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-fonts/font-stretch-interpolation-math-functions.html#1",
+          "property": "font-stretch",
+          "tier": "roadmap",
+          "from": "calc(sign(20rem - 20px) * 100%)",
+          "to": "calc(sign(20rem - 20px) * 180%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.125,
+              "expect": "110%"
+            },
+            {
+              "at": 0.875,
+              "expect": "170%"
+            },
+            {
+              "at": 1.0,
+              "expect": "180%"
+            },
+            {
+              "at": 2.0,
+              "expect": "260%"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

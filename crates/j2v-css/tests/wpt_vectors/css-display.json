@@ -1,0 +1,2728 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-display",
+  "files": [
+    {
+      "wpt_path": "css/css-display/inheritance.html",
+      "source_sha256": "40662ca63d62648b96fa2718df77bf706c7afdb4a9003190a44247241ff3e667",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "display",
+          "tier": "implemented",
+          "initial": "inline",
+          "value": "table"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-display/parsing/display-computed.html",
+      "source_sha256": "5f9305cd116163dd9dc7c81063618ac3491f024e1d16e0373f039ce076555cf4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/parsing/display-computed.html#0",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid",
+          "expected": [
+            "grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#1",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-grid",
+          "expected": [
+            "inline-grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#2",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline",
+          "expected": [
+            "inline"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#3",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#4",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#5",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-block",
+          "expected": [
+            "inline-block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#6",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table",
+          "expected": [
+            "table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#7",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-table",
+          "expected": [
+            "inline-table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#8",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-row-group",
+          "expected": [
+            "table-row-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#9",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-header-group",
+          "expected": [
+            "table-header-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#10",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-footer-group",
+          "expected": [
+            "table-footer-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#11",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-row",
+          "expected": [
+            "table-row"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#12",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-column-group",
+          "expected": [
+            "table-column-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#13",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-column",
+          "expected": [
+            "table-column"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#14",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-cell",
+          "expected": [
+            "table-cell"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#15",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-caption",
+          "expected": [
+            "table-caption"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#16",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#17",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex",
+          "expected": [
+            "flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#18",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-flex",
+          "expected": [
+            "inline-flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#19",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "contents",
+          "expected": [
+            "contents"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#20",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in",
+          "expected": [
+            "run-in"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#21",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#22",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root",
+          "expected": [
+            "flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#23",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby",
+          "expected": [
+            "ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#24",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby-base",
+          "expected": [
+            "ruby-base"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#25",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby-text",
+          "expected": [
+            "ruby-text"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#26",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#27",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#28",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#29",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#30",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#31",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow block",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#32",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root block",
+          "expected": [
+            "flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#33",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow-root",
+          "expected": [
+            "flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#34",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex block",
+          "expected": [
+            "flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#35",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flex",
+          "expected": [
+            "flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#36",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid block",
+          "expected": [
+            "grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#37",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block grid",
+          "expected": [
+            "grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#38",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table block",
+          "expected": [
+            "table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#39",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block table",
+          "expected": [
+            "table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#40",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block ruby",
+          "expected": [
+            "block ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#41",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby block",
+          "expected": [
+            "block ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#42",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#43",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#44",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow block list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#45",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#46",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item block",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#47",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item flow",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#48",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block flow",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#49",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow block",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#50",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root block list-item",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#51",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow-root list-item",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#52",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item block",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#53",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item flow-root",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#54",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block flow-root",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#55",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root block",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#56",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow",
+          "expected": [
+            "inline"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#57",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow inline",
+          "expected": [
+            "inline"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#58",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root inline",
+          "expected": [
+            "inline-block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#59",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow-root",
+          "expected": [
+            "inline-block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#60",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex inline",
+          "expected": [
+            "inline-flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#61",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flex",
+          "expected": [
+            "inline-flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#62",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid inline",
+          "expected": [
+            "inline-grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#63",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline grid",
+          "expected": [
+            "inline-grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#64",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table inline",
+          "expected": [
+            "inline-table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#65",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline table",
+          "expected": [
+            "inline-table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#66",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline ruby",
+          "expected": [
+            "ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#67",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby inline",
+          "expected": [
+            "ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#68",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline list-item",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#69",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item inline",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#70",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow inline list-item",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#71",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow list-item",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#72",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item inline",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#73",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline list-item flow",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#74",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item inline flow",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#75",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow inline",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#76",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root inline list-item",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#77",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow-root list-item",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#78",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item inline",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#79",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline list-item flow-root",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#80",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item inline flow-root",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#81",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root inline",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#82",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow",
+          "expected": [
+            "run-in"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#83",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow run-in",
+          "expected": [
+            "run-in"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#84",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root run-in",
+          "expected": [
+            "run-in flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#85",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow-root",
+          "expected": [
+            "run-in flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#86",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex run-in",
+          "expected": [
+            "run-in flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#87",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flex",
+          "expected": [
+            "run-in flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#88",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid run-in",
+          "expected": [
+            "run-in grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#89",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in grid",
+          "expected": [
+            "run-in grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#90",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table run-in",
+          "expected": [
+            "run-in table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#91",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in table",
+          "expected": [
+            "run-in table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#92",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in ruby",
+          "expected": [
+            "run-in ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#93",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby run-in",
+          "expected": [
+            "run-in ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#94",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in list-item",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#95",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item run-in",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#96",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow run-in list-item",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#97",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow list-item",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#98",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item run-in",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#99",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in list-item flow",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#100",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item run-in flow",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#101",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow run-in",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#102",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root run-in list-item",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#103",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow-root list-item",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#104",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item run-in",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#105",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in list-item flow-root",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#106",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item run-in flow-root",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-computed.html#107",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root run-in",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-display/parsing/display-invalid.html",
+      "source_sha256": "e2b95824c6b913453be8ef56344ffcbc97af61532a8d517dc304d01e4a89d904",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/parsing/display-invalid.html#0",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid inline-grid"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#1",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none grid"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#2",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none flow"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#3",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#4",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none flow-root"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#5",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#6",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "contents list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#7",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item contents"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#8",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow flow"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#9",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block block"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#10",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow flow-root"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#11",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root flow-root"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#12",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block inline"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#13",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#14",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby flex"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#15",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline inline"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#16",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex flex"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#17",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid flex"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#18",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby grid"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#19",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex grid"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#20",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid table"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#21",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table flex"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#22",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex table"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#23",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby table"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#24",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table table"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#25",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table flow-root"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#26",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#27",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#28",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item table"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#29",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#30",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item grid"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#31",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow flow list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#32",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid flow list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#33",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item flow"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#34",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item block"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#35",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root flow"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#36",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block block"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#37",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#38",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#39",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root block list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#40",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block flow-root list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#41",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item flow-root list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#42",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item block list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#43",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#44",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby list-item"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#45",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#46",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby flow"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#47",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#48",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby flow-root"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#49",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#50",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table ruby"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#51",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-row flow"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#52",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow table-row"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#53",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-row-group flow-root"
+        },
+        {
+          "id": "css/css-display/parsing/display-invalid.html#54",
+          "kind": "invalid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex table-row-group"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-display/parsing/display-valid.html",
+      "source_sha256": "9a23175f6eb0b92727166e8cf9d6acbe990e78e49b4dee2d35240a148a93706b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/parsing/display-valid.html#0",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid",
+          "expected": [
+            "grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#1",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-grid",
+          "expected": [
+            "inline-grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#2",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline",
+          "expected": [
+            "inline"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#3",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#4",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#5",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-block",
+          "expected": [
+            "inline-block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#6",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table",
+          "expected": [
+            "table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#7",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-table",
+          "expected": [
+            "inline-table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#8",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-row-group",
+          "expected": [
+            "table-row-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#9",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-header-group",
+          "expected": [
+            "table-header-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#10",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-footer-group",
+          "expected": [
+            "table-footer-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#11",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-row",
+          "expected": [
+            "table-row"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#12",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-column-group",
+          "expected": [
+            "table-column-group"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#13",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-column",
+          "expected": [
+            "table-column"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#14",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-cell",
+          "expected": [
+            "table-cell"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#15",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table-caption",
+          "expected": [
+            "table-caption"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#16",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#17",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex",
+          "expected": [
+            "flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#18",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-flex",
+          "expected": [
+            "inline-flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#19",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "contents",
+          "expected": [
+            "contents"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#20",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in",
+          "expected": [
+            "run-in"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#21",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#22",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root",
+          "expected": [
+            "flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#23",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby",
+          "expected": [
+            "ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#24",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby-base",
+          "expected": [
+            "ruby-base"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#25",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby-text",
+          "expected": [
+            "ruby-text"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#26",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#27",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#28",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#29",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#30",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#31",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow block",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#32",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root block",
+          "expected": [
+            "flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#33",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow-root",
+          "expected": [
+            "flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#34",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex block",
+          "expected": [
+            "flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#35",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flex",
+          "expected": [
+            "flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#36",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid block",
+          "expected": [
+            "grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#37",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block grid",
+          "expected": [
+            "grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#38",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table block",
+          "expected": [
+            "table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#39",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block table",
+          "expected": [
+            "table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#40",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block ruby",
+          "expected": [
+            "block ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#41",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby block",
+          "expected": [
+            "block ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#42",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#43",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#44",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow block list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#45",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow list-item",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#46",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item block",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#47",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item flow",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#48",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block flow",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#49",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow block",
+          "expected": [
+            "list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#50",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root block list-item",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#51",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block flow-root list-item",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#52",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item block",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#53",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block list-item flow-root",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#54",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item block flow-root",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#55",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root block",
+          "expected": [
+            "flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#56",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow",
+          "expected": [
+            "inline"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#57",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow inline",
+          "expected": [
+            "inline"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#58",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root inline",
+          "expected": [
+            "inline-block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#59",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow-root",
+          "expected": [
+            "inline-block"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#60",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex inline",
+          "expected": [
+            "inline-flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#61",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flex",
+          "expected": [
+            "inline-flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#62",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid inline",
+          "expected": [
+            "inline-grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#63",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline grid",
+          "expected": [
+            "inline-grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#64",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table inline",
+          "expected": [
+            "inline-table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#65",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline table",
+          "expected": [
+            "inline-table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#66",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline ruby",
+          "expected": [
+            "ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#67",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby inline",
+          "expected": [
+            "ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#68",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline list-item",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#69",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item inline",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#70",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow inline list-item",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#71",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow list-item",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#72",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item inline",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#73",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline list-item flow",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#74",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item inline flow",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#75",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow inline",
+          "expected": [
+            "inline list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#76",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root inline list-item",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#77",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline flow-root list-item",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#78",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item inline",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#79",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline list-item flow-root",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#80",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item inline flow-root",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#81",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root inline",
+          "expected": [
+            "inline flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#82",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow",
+          "expected": [
+            "run-in"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#83",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow run-in",
+          "expected": [
+            "run-in"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#84",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root run-in",
+          "expected": [
+            "run-in flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#85",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow-root",
+          "expected": [
+            "run-in flow-root"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#86",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flex run-in",
+          "expected": [
+            "run-in flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#87",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flex",
+          "expected": [
+            "run-in flex"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#88",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid run-in",
+          "expected": [
+            "run-in grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#89",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in grid",
+          "expected": [
+            "run-in grid"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#90",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "table run-in",
+          "expected": [
+            "run-in table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#91",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in table",
+          "expected": [
+            "run-in table"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#92",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in ruby",
+          "expected": [
+            "run-in ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#93",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "ruby run-in",
+          "expected": [
+            "run-in ruby"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#94",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in list-item",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#95",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item run-in",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#96",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow run-in list-item",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#97",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow list-item",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#98",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow list-item run-in",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#99",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in list-item flow",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#100",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item run-in flow",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#101",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow run-in",
+          "expected": [
+            "run-in list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#102",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root run-in list-item",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#103",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in flow-root list-item",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#104",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "flow-root list-item run-in",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#105",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "run-in list-item flow-root",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#106",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item run-in flow-root",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/display-valid.html#107",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "list-item flow-root run-in",
+          "expected": [
+            "run-in flow-root list-item"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-display/parsing/tentative/display-computed.html",
+      "source_sha256": "8b9633dc0b5709bceb15afb389de654856a6df4f1836247e07d117ba48f23adb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/parsing/tentative/display-computed.html#0",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid-lanes",
+          "expected": [
+            "grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-computed.html#1",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block grid-lanes",
+          "expected": [
+            "grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-computed.html#2",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid-lanes block",
+          "expected": [
+            "grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-computed.html#3",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-grid-lanes",
+          "expected": [
+            "inline-grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-computed.html#4",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline grid-lanes",
+          "expected": [
+            "inline grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-computed.html#5",
+          "kind": "computed",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid-lanes inline",
+          "expected": [
+            "inline grid-lanes"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-display/parsing/tentative/display-valid.html",
+      "source_sha256": "201b1e564e79b220a2f668ab72cc35c02fa3bee8aeb714005f102a862b6c7b58",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-display/parsing/tentative/display-valid.html#0",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid-lanes",
+          "expected": [
+            "grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-valid.html#1",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "block grid-lanes",
+          "expected": [
+            "grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-valid.html#2",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid-lanes block",
+          "expected": [
+            "grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-valid.html#3",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline-grid-lanes",
+          "expected": [
+            "inline-grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-valid.html#4",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "inline grid-lanes",
+          "expected": [
+            "inline grid-lanes"
+          ]
+        },
+        {
+          "id": "css/css-display/parsing/tentative/display-valid.html#5",
+          "kind": "valid",
+          "property": "display",
+          "tier": "implemented",
+          "value": "grid-lanes inline",
+          "expected": [
+            "inline grid-lanes"
+          ]
+        }
+      ]
+    }
+  ]
+}

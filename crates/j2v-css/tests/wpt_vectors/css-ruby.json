@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-ruby",
+  "files": [
+    {
+      "wpt_path": "css/css-ruby/inheritance.html",
+      "source_sha256": "667c4c8381cedaf6e8951155b1f67d15279773574f04e4c498ac0f73adde2cc7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/inheritance.html#0",
+          "kind": "inherited",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "initial": "space-around",
+          "value": "center"
+        },
+        {
+          "id": "css/css-ruby/inheritance.html#1",
+          "kind": "inherited",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "initial": "alternate",
+          "value": "under"
+        },
+        {
+          "id": "css/css-ruby/inheritance.html#2",
+          "kind": "inherited",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "spaces"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ruby/parsing/ruby-align-invalid.html",
+      "source_sha256": "28e7b6bc5fbee818cf12a23c17070f514487de3789ca4297ea4332665b070d44",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/parsing/ruby-align-invalid.html#0",
+          "kind": "invalid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-align-invalid.html#1",
+          "kind": "invalid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "left"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-align-invalid.html#2",
+          "kind": "invalid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-align-invalid.html#3",
+          "kind": "invalid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "center start"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ruby/parsing/ruby-align-valid.html",
+      "source_sha256": "4ff98c5d91fff3f59d67095242ec0ba9b65228e8b7d8f3cb51c930dbe923ad35",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/parsing/ruby-align-valid.html#0",
+          "kind": "valid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-align-valid.html#1",
+          "kind": "valid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-align-valid.html#2",
+          "kind": "valid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "space-between",
+          "expected": [
+            "space-between"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-align-valid.html#3",
+          "kind": "valid",
+          "property": "ruby-align",
+          "tier": "roadmap",
+          "value": "space-around",
+          "expected": [
+            "space-around"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ruby/parsing/ruby-overhang-invalid.html",
+      "source_sha256": "087af60c2fa8959fae17ff8d81f02f79a8743d1355b39a6e5a8764a3811a5aad",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#0",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "auto none"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#1",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "none auto"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#2",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "auto auto"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#3",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "none none"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#4",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "auto 2px"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#5",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "none 2px"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#6",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "simple"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#7",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "auto spaces"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#8",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "spaces auto"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#9",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "none spaces"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-invalid.html#10",
+          "kind": "invalid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "spaces none"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ruby/parsing/ruby-overhang-valid.html",
+      "source_sha256": "d525dd46541026abc15d24cef0bbb2295784fb332bd81b89168e93ae594a931e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-valid.html#0",
+          "kind": "valid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-valid.html#1",
+          "kind": "valid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "spaces",
+          "expected": [
+            "spaces"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-overhang-valid.html#2",
+          "kind": "valid",
+          "property": "ruby-overhang",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "spaces"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ruby/parsing/ruby-position-invalid.html",
+      "source_sha256": "9554039818cc6bb310fe962756086679e9e693223e6836e8a82e13513f871459",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/parsing/ruby-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "center"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "above"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "over under"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ruby/parsing/ruby-position-valid.html",
+      "source_sha256": "d4748b81196646331f660a9470125cdca24ca9b269c1b2d43ecb59ee590f05d7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ruby/parsing/ruby-position-valid.html#0",
+          "kind": "valid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "over",
+          "expected": [
+            "over"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-position-valid.html#1",
+          "kind": "valid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "under",
+          "expected": [
+            "under"
+          ]
+        },
+        {
+          "id": "css/css-ruby/parsing/ruby-position-valid.html#2",
+          "kind": "valid",
+          "property": "ruby-position",
+          "tier": "roadmap",
+          "value": "inter-character",
+          "expected": [
+            "inter-character"
+          ]
+        }
+      ]
+    }
+  ]
+}

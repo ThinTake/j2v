@@ -1,0 +1,1031 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-text",
+  "files": [
+    {
+      "wpt_path": "css/css-text/animations/hyphenate-limit-chars-interpolation.html",
+      "source_sha256": "5bc3e7eb1657eaece22be4b4061a3bcc7ff8dede1199b682ae767da3d2122b37",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/animations/hyphenate-limit-chars-interpolation.html#0",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "from": "5 1 2",
+          "to": "17 5 10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "-1 -1 -2"
+            },
+            {
+              "at": -0.25,
+              "expect": "2 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "5 1 2"
+            },
+            {
+              "at": 0.25,
+              "expect": "8 2 4"
+            },
+            {
+              "at": 0.5,
+              "expect": "11 3 6"
+            },
+            {
+              "at": 0.75,
+              "expect": "14 4 8"
+            },
+            {
+              "at": 1.0,
+              "expect": "17 5 10"
+            },
+            {
+              "at": 1.5,
+              "expect": "23 7 14"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/hyphenate-limit-chars-interpolation.html#1",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "from": "auto 1 2",
+          "to": "auto 5 10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "auto -1 -2"
+            },
+            {
+              "at": -0.25,
+              "expect": "auto 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "auto 1 2"
+            },
+            {
+              "at": 0.25,
+              "expect": "auto 2 4"
+            },
+            {
+              "at": 0.5,
+              "expect": "auto 3 6"
+            },
+            {
+              "at": 0.75,
+              "expect": "auto 4 8"
+            },
+            {
+              "at": 1.0,
+              "expect": "auto 5 10"
+            },
+            {
+              "at": 1.5,
+              "expect": "auto 7 14"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/hyphenate-limit-chars-interpolation.html#2",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "from": "5",
+          "to": "17",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "-1 auto"
+            },
+            {
+              "at": -0.25,
+              "expect": "2 auto"
+            },
+            {
+              "at": 0.0,
+              "expect": "5 auto"
+            },
+            {
+              "at": 0.25,
+              "expect": "8 auto"
+            },
+            {
+              "at": 0.5,
+              "expect": "11 auto"
+            },
+            {
+              "at": 0.75,
+              "expect": "14 auto"
+            },
+            {
+              "at": 1.0,
+              "expect": "17 auto"
+            },
+            {
+              "at": 1.5,
+              "expect": "23 auto"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/animations/hyphenate-limit-lines-interpolation.html",
+      "source_sha256": "e297148d300235928d1a9d34e6060ae7fe90909ba461265b5cf8e68007798408",
+      "setup_css": ".parent {\n  hyphenate-limit-lines: 30;\n}\n.target {\n  hyphenate-limit-lines: 10;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-text/animations/hyphenate-limit-lines-interpolation.html#0",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "35"
+            },
+            {
+              "at": 0.0,
+              "expect": "30"
+            },
+            {
+              "at": 0.3,
+              "expect": "27"
+            },
+            {
+              "at": 0.7,
+              "expect": "23"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "15"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/hyphenate-limit-lines-interpolation.html#1",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "35"
+            },
+            {
+              "at": 0.0,
+              "expect": "30"
+            },
+            {
+              "at": 0.3,
+              "expect": "27"
+            },
+            {
+              "at": 0.7,
+              "expect": "23"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "15"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/hyphenate-limit-lines-interpolation.html#2",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "from": "10",
+          "to": "0",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "15"
+            },
+            {
+              "at": 0.0,
+              "expect": "10"
+            },
+            {
+              "at": 0.3,
+              "expect": "7"
+            },
+            {
+              "at": 0.7,
+              "expect": "3"
+            },
+            {
+              "at": 1.0,
+              "expect": "0"
+            },
+            {
+              "at": 1.5,
+              "expect": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/animations/letter-spacing-interpolation.html",
+      "source_sha256": "b52714a7d581864a9664f61d6c8a3c0093a137c10d00b734fb2dba08e6ab10e5",
+      "setup_css": ".parent {\n  letter-spacing: 2px;\n}\n.target {\n  font: 10px sans-serif;\n  font-weight: bold;\n  letter-spacing: 30px;\n}\n.expected {\n  color: green;\n  margin-right: 30px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-text/animations/letter-spacing-interpolation.html#0",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "normal"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/letter-spacing-interpolation.html#1",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-3.4px"
+            },
+            {
+              "at": 0.0,
+              "expect": "2px"
+            },
+            {
+              "at": 0.3,
+              "expect": "7.4px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12.8px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "29px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/letter-spacing-interpolation.html#2",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-3.4px"
+            },
+            {
+              "at": 0.0,
+              "expect": "2px"
+            },
+            {
+              "at": 0.3,
+              "expect": "7.4px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12.8px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "29px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/letter-spacing-interpolation.html#3",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "from": "-10px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-16px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "-4px"
+            },
+            {
+              "at": 0.6,
+              "expect": "2px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/letter-spacing-interpolation.html#4",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "from": "normal",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-3px"
+            },
+            {
+              "at": 0.0,
+              "expect": "normal"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/animations/tab-size-interpolation.html",
+      "source_sha256": "d9ccf3510e4a6f5bebd7a082bf0506b4c67db5d67f12b90357682091928ad4b1",
+      "setup_css": ".parent {\n  tab-size: 20;\n}\n.target {\n  font: 10px sans-serif;\n  tab-size: 5;\n}\n.expected {\n  color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-text/animations/tab-size-interpolation.html#0",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "7.4"
+            },
+            {
+              "at": 0.0,
+              "expect": "8"
+            },
+            {
+              "at": 0.3,
+              "expect": "8.6"
+            },
+            {
+              "at": 0.6,
+              "expect": "9.2"
+            },
+            {
+              "at": 1.0,
+              "expect": "10"
+            },
+            {
+              "at": 1.5,
+              "expect": "11"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/tab-size-interpolation.html#1",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "23"
+            },
+            {
+              "at": 0.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.3,
+              "expect": "17"
+            },
+            {
+              "at": 0.6,
+              "expect": "14"
+            },
+            {
+              "at": 1.0,
+              "expect": "10"
+            },
+            {
+              "at": 1.5,
+              "expect": "5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/tab-size-interpolation.html#2",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "23"
+            },
+            {
+              "at": 0.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.3,
+              "expect": "17"
+            },
+            {
+              "at": 0.6,
+              "expect": "14"
+            },
+            {
+              "at": 1.0,
+              "expect": "10"
+            },
+            {
+              "at": 1.5,
+              "expect": "5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/tab-size-interpolation.html#3",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "from": "0",
+          "to": "10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "3"
+            },
+            {
+              "at": 0.6,
+              "expect": "6"
+            },
+            {
+              "at": 1.0,
+              "expect": "10"
+            },
+            {
+              "at": 1.5,
+              "expect": "15"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/tab-size-interpolation.html#4",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "from": "4",
+          "to": "10",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "2.2"
+            },
+            {
+              "at": 0.0,
+              "expect": "4"
+            },
+            {
+              "at": 0.3,
+              "expect": "5.8"
+            },
+            {
+              "at": 0.6,
+              "expect": "7.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "10"
+            },
+            {
+              "at": 1.5,
+              "expect": "13"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/tab-size-interpolation.html#5",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "from": "1px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "1px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3.7px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6.4px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "14.5px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/animations/text-indent-interpolation.html",
+      "source_sha256": "1a5d81754a5a6ec2810f671f08e2050b413d7b77a549809562d6b16a6ef502b8",
+      "setup_css": ".parent {\n  text-indent: 70px;\n}\n.target {\n  font: 10px sans-serif;\n  text-indent: 10px;\n  margin-left: 20px;\n}\n.expected {\n  color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-text/animations/text-indent-interpolation.html#0",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/text-indent-interpolation.html#1",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "85px"
+            },
+            {
+              "at": 0.0,
+              "expect": "70px"
+            },
+            {
+              "at": 0.3,
+              "expect": "55px"
+            },
+            {
+              "at": 0.6,
+              "expect": "40px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "-5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/text-indent-interpolation.html#2",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "85px"
+            },
+            {
+              "at": 0.0,
+              "expect": "70px"
+            },
+            {
+              "at": 0.3,
+              "expect": "55px"
+            },
+            {
+              "at": 0.6,
+              "expect": "40px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "-5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/text-indent-interpolation.html#3",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "from": "0px",
+          "to": "50px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-15px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "15px"
+            },
+            {
+              "at": 0.6,
+              "expect": "30px"
+            },
+            {
+              "at": 1.0,
+              "expect": "50px"
+            },
+            {
+              "at": 1.5,
+              "expect": "75px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/text-indent-interpolation.html#4",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "from": "0px hanging",
+          "to": "50px hanging",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-15px hanging"
+            },
+            {
+              "at": 0.0,
+              "expect": "0 hanging"
+            },
+            {
+              "at": 0.3,
+              "expect": "15px hanging"
+            },
+            {
+              "at": 0.6,
+              "expect": "30px hanging"
+            },
+            {
+              "at": 1.0,
+              "expect": "50px hanging"
+            },
+            {
+              "at": 1.5,
+              "expect": "75px hanging"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/text-indent-interpolation.html#5",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "from": "0px hanging each-line",
+          "to": "50px each-line hanging",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-15px hanging each-line"
+            },
+            {
+              "at": 0.0,
+              "expect": "0 hanging each-line"
+            },
+            {
+              "at": 0.3,
+              "expect": "15px hanging each-line"
+            },
+            {
+              "at": 0.6,
+              "expect": "30px hanging each-line"
+            },
+            {
+              "at": 1.0,
+              "expect": "50px hanging each-line"
+            },
+            {
+              "at": 1.5,
+              "expect": "75px hanging each-line"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/animations/word-spacing-interpolation.html",
+      "source_sha256": "224355289d385b8197f1e47b1a6e04c0e94ebd29cce73c7271446466fe6644ef",
+      "setup_css": ".parent {\n  word-spacing: 30px;\n}\n.target {\n  font: 10px sans-serif;\n  word-spacing: 10px;\n}\n.expected {\n  color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-text/animations/word-spacing-interpolation.html#0",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/word-spacing-interpolation.html#1",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/word-spacing-interpolation.html#2",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/word-spacing-interpolation.html#3",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "from": "-10px",
+          "to": "40px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-25px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "20px"
+            },
+            {
+              "at": 1.0,
+              "expect": "40px"
+            },
+            {
+              "at": 1.5,
+              "expect": "65px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-text/animations/word-spacing-interpolation.html#4",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "from": "normal",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-3px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

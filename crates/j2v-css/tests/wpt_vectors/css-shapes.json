@@ -1,0 +1,4567 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-shapes",
+  "files": [
+    {
+      "wpt_path": "css/css-shapes/inheritance.html",
+      "source_sha256": "caca3fd85c78dec9977eb8ac68549e9b93f30d525de39388a7dfd8cf7d0508b9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "initial": "0",
+          "value": "0.5"
+        },
+        {
+          "id": "css/css-shapes/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-shapes/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "inset(10px 20px 30px 40px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-image-threshold-computed.html",
+      "source_sha256": "5c72a68da2676678a65d106797ba4dbce8326010c61b9786a6567b7c5d1a1b4a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-computed.html#0",
+          "kind": "computed",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "-7",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-computed.html#1",
+          "kind": "computed",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "0.5",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-computed.html#2",
+          "kind": "computed",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "12.5",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-computed.html#3",
+          "kind": "computed",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "-100%",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-computed.html#4",
+          "kind": "computed",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "50%",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-computed.html#5",
+          "kind": "computed",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "300%",
+          "expected": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-image-threshold-invalid.html",
+      "source_sha256": "025e530a0e4aa48f742ead18f8cd888dd7256ab077d6bc00e1be63b47c7db198",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "10px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-image-threshold-valid.html",
+      "source_sha256": "1fdffcc22b5e1eccffc21f5fcbb4249f032a1b1b3176c780e2ea27039b090de7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-valid.html#0",
+          "kind": "valid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "12.5",
+          "expected": [
+            "12.5"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-valid.html#1",
+          "kind": "valid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "-7",
+          "expected": [
+            "-7"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-valid.html#2",
+          "kind": "valid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "-100%",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-valid.html#3",
+          "kind": "valid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "50%",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-image-threshold-valid.html#4",
+          "kind": "valid",
+          "property": "shape-image-threshold",
+          "tier": "roadmap",
+          "value": "300%",
+          "expected": [
+            "3"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-margin-computed.html",
+      "source_sha256": "5ec52e0b5fef94e9adff14c22264849cbf83dce408989dada163c1e2730227c0",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-margin-computed.html#0",
+          "kind": "computed",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-margin-computed.html#1",
+          "kind": "computed",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-margin-computed.html#2",
+          "kind": "computed",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "50%",
+          "expected": [
+            "50%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-margin-invalid.html",
+      "source_sha256": "f23681c22f4ab5d59706d9676632b1abdbb29e0f957303a38f1575bd7cf9dbd4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-margin-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-margin-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "10"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-margin-valid.html",
+      "source_sha256": "bd8387951ba34c7b5b375a39e6c626bc013b8466e05209b7f6ba3882b72949bb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-margin-valid.html#0",
+          "kind": "valid",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-margin-valid.html#1",
+          "kind": "valid",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-margin-valid.html#2",
+          "kind": "valid",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "20em",
+          "expected": [
+            "20em"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-margin-valid.html#3",
+          "kind": "valid",
+          "property": "shape-margin",
+          "tier": "roadmap",
+          "value": "37.5%",
+          "expected": [
+            "37.5%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-computed.html",
+      "source_sha256": "ed1171984196837e32d3acb1c588895b2d166a7c6975795e24a7977fd40e549b",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "rect(0px 3em 2% 1px)",
+          "expected": [
+            "inset(0px calc(100% - 120px) 98% 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "rect(0px calc(100% - 20px) 2% 3em)",
+          "expected": [
+            "inset(0px calc(0% + 20px) 98% 120px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "rect(10px 20px 30px 25px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px calc(100% - 20px) calc(100% - 30px) 25px round 20% / 0px 1px 2% 120px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 10% 20%)",
+          "expected": [
+            "circle(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#4",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at calc(75% + 0px) calc(75% + 0px))",
+          "expected": [
+            "circle(at 75% 75%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#5",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(calc(10px + 0.5em) at -50% 50%) border-box",
+          "expected": [
+            "circle(30px at -50% 50%) border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#6",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(calc(10px - 0.5em) at 50% -50%) border-box",
+          "expected": [
+            "circle(0px at 50% -50%) border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#7",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at top 0% right calc(10% * sign(1em - 1px)))",
+          "expected": [
+            "circle(at 90% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#8",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at top 0% right calc(10% * sibling-index()))",
+          "expected": [
+            "circle(at 90% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#9",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(60% closest-side at 50% 50%)",
+          "expected": [
+            "ellipse(60% closest-side at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#10",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(calc(10px + 0.5em) calc(10px - 0.5em) at -50% 50%) padding-box",
+          "expected": [
+            "ellipse(30px 0px at -50% 50%) padding-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#11",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(calc(10px - 0.5em) calc(10px + 0.5em) at 50% -50%) border-box",
+          "expected": [
+            "ellipse(0px 30px at 50% -50%) border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#12",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(evenodd, -10px -20px, -30px -40px, -50px -60px) margin-box",
+          "expected": [
+            "polygon(evenodd, -10px -20px, -30px -40px, -50px -60px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#13",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(10% 20%, 30% 40%, 50% 60%) content-box",
+          "expected": [
+            "polygon(10% 20%, 30% 40%, 50% 60%) content-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#14",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(calc(10px - 0.5em) 20%, 30% 40%, 50% calc(10px - 0.5em))",
+          "expected": [
+            "polygon(-10px 20%, 30% 40%, 50% -10px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#15",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M 10 10 h 80 v 80 h -80 Z')",
+          "expected": [
+            "path(\"M 10 10 H 90 V 90 H 10 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#16",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M10,10h80v80h-80z')",
+          "expected": [
+            "path(\"M 10 10 H 90 V 90 H 10 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#17",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50z')",
+          "expected": [
+            "path(evenodd, \"M 10 10 H 90 V 90 H 10 Z M 25 25 H 75 V 75 H 25 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#18",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(nonzero, 'M10,10h80v80h-80z')",
+          "expected": [
+            "path(\"M 10 10 H 90 V 90 H 10 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#19",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0L100,0L100,100Z')",
+          "expected": [
+            "path(\"M 0 0 L 100 0 L 100 100 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#20",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0C30,60,70,60,100,0')",
+          "expected": [
+            "path(\"M 0 0 C 30 60 70 60 100 0\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#21",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0Q50,100,100,0')",
+          "expected": [
+            "path(\"M 0 0 Q 50 100 100 0\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#22",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0A25,25,0,0,1,50,0')",
+          "expected": [
+            "path(\"M 0 0 A 25 25 0 0 1 50 0\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#23",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, line to 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, line to 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#24",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 0 0, line to 100% 100%)",
+          "expected": [
+            "shape(from 0px 0px, line to 100% 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#25",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, smooth to center 20%)",
+          "expected": [
+            "shape(from 20px 40px, smooth to 50% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#26",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, line to 100px 40px, line to 100px 100px, close)",
+          "expected": [
+            "shape(from 20px 40px, line to 100px 40px, line to 100px 100px, close)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#27",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 1em 2em, line to 3em 1em)",
+          "expected": [
+            "shape(from 40px 80px, line to 120px 40px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#28",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle() content-box",
+          "expected": [
+            "circle() content-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#29",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle() padding-box",
+          "expected": [
+            "circle() padding-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#30",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle() border-box",
+          "expected": [
+            "circle() border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-computed.html#31",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle() margin-box",
+          "expected": [
+            "circle()"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-half-border-box-valid.html",
+      "source_sha256": "160643e5d0379449a771dae105c005425a8ea1068b993c177c4937c574f26f40",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-half-border-box-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "half-border-box",
+          "expected": [
+            "half-border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-half-border-box-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle() half-border-box",
+          "expected": [
+            "circle() half-border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-half-border-box-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "half-border-box circle()",
+          "expected": [
+            "circle() half-border-box"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-half-border-box-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(10px) half-border-box",
+          "expected": [
+            "inset(10px) half-border-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-invalid-position.html",
+      "source_sha256": "cb8980a095cec2fba215862dd7ef1c7b39d814c2a9149c6ea9579dc46bb675c4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center left 1px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center top 2px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at right 3% center)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at left 4px top)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at right 5px top)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at right top 5px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at bottom 6% center)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#7",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at bottom 7% left)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#8",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at bottom right 8%)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-invalid-position.html#9",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at right 10px top)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-path-invalid.html",
+      "source_sha256": "a8b118d70b67bb8b264fc6c29abf145a3905a96439fafdf049dae70770a04209",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path()"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('')"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(evenodd)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(evenodd, 'not-a-path')"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(badfillrule, 'M10,10')"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(10, 20)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-invalid.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M10,10', evenodd)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-path-valid.html",
+      "source_sha256": "86a8e6aba172a8354fc1dbe4f235c0d2c904185c670c2f2d157abdf48feb2168",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M 10 10 h 80 v 80 h -80 Z')",
+          "expected": [
+            "path(\"M 10 10 h 80 v 80 h -80 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M10,10h80v80h-80z')",
+          "expected": [
+            "path(\"M 10 10 h 80 v 80 h -80 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50z')",
+          "expected": [
+            "path(evenodd, \"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(nonzero, 'M10,10h80v80h-80z')",
+          "expected": [
+            "path(\"M 10 10 h 80 v 80 h -80 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0L100,0L100,100Z')",
+          "expected": [
+            "path(\"M 0 0 L 100 0 L 100 100 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0C30,60,70,60,100,0')",
+          "expected": [
+            "path(\"M 0 0 C 30 60 70 60 100 0\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0Q50,100,100,0')",
+          "expected": [
+            "path(\"M 0 0 Q 50 100 100 0\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#7",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path('M0,0A25,25,0,0,1,50,0')",
+          "expected": [
+            "path(\"M 0 0 A 25 25 0 0 1 50 0\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-path-valid.html#8",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')",
+          "expected": [
+            "path(evenodd, \"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-shape-invalid.html",
+      "source_sha256": "be4957309be316b68b31c90b98aae8a2aa920b839bc36dba2a23eacd4f4a4716",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px line to 20px 30px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px line to 20px 30px,)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px, 40px, line to 20px, 30px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to top)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to left)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, curve to 20px 20px, using 10px 30px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, curve to 20px 20px with 10px 30px 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#7",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% small large)"
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-invalid.html#8",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw ccw)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-shape-valid.html",
+      "source_sha256": "c7aad38ce8d35a3b64c2d8fb9d0a76fbd2acd1d6ccc84f685d945bd75dcf17b0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, line to 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, line to 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 0 0, line to 100% 100%)",
+          "expected": [
+            "shape(from 0px 0px, line to 100% 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, move to 20px 30px, line by 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, line by 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to 100px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to 100px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to 100px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to 100px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, curve to 20px 20px with 10px 30px)",
+          "expected": [
+            "shape(from 20px 40px, curve to 20px 20px with 10px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, curve to 10% 20% with 10px 30px / 12px 32px)",
+          "expected": [
+            "shape(from 20px 40px, curve to 10% 20% with 10px 30px / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#7",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, smooth to center 20%)",
+          "expected": [
+            "shape(from 20px 40px, smooth to center 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#8",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10%)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#9",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#10",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 12deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 12deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-shape-valid.html#11",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "shape(from 20px 40px, line to 100px 40px, line to 100px 100px, close)",
+          "expected": [
+            "shape(from 20px 40px, line to 100px 40px, line to 100px 100px, close)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/parsing/shape-outside-valid-position.html",
+      "source_sha256": "eaaceb7fdc69239ad8d40f8b4054db8aa6d5ba11263a84350f14a9539e2f5b74",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 10%)",
+          "expected": [
+            "circle(at 10% center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 20% 30px)",
+          "expected": [
+            "circle(at 20% 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 30px center)",
+          "expected": [
+            "circle(at 30px center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 40px top)",
+          "expected": [
+            "circle(at 40px top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at bottom 10% right 20%)",
+          "expected": [
+            "circle(at right 20% bottom 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at bottom right)",
+          "expected": [
+            "circle(at right bottom)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center)",
+          "expected": [
+            "circle(at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#7",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center 50px)",
+          "expected": [
+            "circle(at center 50px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#8",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center bottom)",
+          "expected": [
+            "circle(at center bottom)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#9",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center center)",
+          "expected": [
+            "circle(at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#10",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at center left)",
+          "expected": [
+            "circle(at left center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#11",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at left)",
+          "expected": [
+            "circle(at left center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#12",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at left bottom)",
+          "expected": [
+            "circle(at left bottom)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#13",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at left center)",
+          "expected": [
+            "circle(at left center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#14",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at right 40%)",
+          "expected": [
+            "circle(at right 40%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#15",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at right 30% top 60px)",
+          "expected": [
+            "circle(at right 30% top 60px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#16",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at top)",
+          "expected": [
+            "circle(at center top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#17",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at top center)",
+          "expected": [
+            "circle(at center top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#18",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at top 0% right calc(10% * sign(1em - 1px)))",
+          "expected": [
+            "circle(at right calc(10% * sign(1em - 1px)) top 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/parsing/shape-outside-valid-position.html#19",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at top 0% right calc(10% * sibling-index()))",
+          "expected": [
+            "circle(at right calc(10% * sibling-index()) top 0%)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/circle-function-computed.html",
+      "source_sha256": "1c98b5467d682a05726f04be1a69556a3dbb7eae45042f4975d6ea02c61dd315",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle()",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(1px)",
+          "expected": [
+            "circle(1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(20px at center)",
+          "expected": [
+            "circle(20px at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 10% 20%)",
+          "expected": [
+            "circle(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#4",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(4% at top right)",
+          "expected": [
+            "circle(4% at 100% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#5",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(calc(100% - 20px) at calc(100% - 20px) calc(100% / 4))",
+          "expected": [
+            "circle(calc(100% - 20px) at calc(100% - 20px) 25%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#6",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-corner at center)",
+          "expected": [
+            "circle(closest-corner at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#7",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-corner at 20px 50px)",
+          "expected": [
+            "circle(closest-corner at 20px 50px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#8",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-side at center)",
+          "expected": [
+            "circle(at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#9",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-side at 20px 30%)",
+          "expected": [
+            "circle(at 20px 30%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#10",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-corner at center top)",
+          "expected": [
+            "circle(farthest-corner at 50% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#11",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-corner at center)",
+          "expected": [
+            "circle(farthest-corner at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#12",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-side at center top)",
+          "expected": [
+            "circle(farthest-side at 50% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-computed.html#13",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-side at center)",
+          "expected": [
+            "circle(farthest-side at 50% 50%)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/circle-function-invalid.html",
+      "source_sha256": "f6a6bc6ad78615a6f89c577c24edca35b1579c6972c7c39ad3f412fad8d01aed",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(123)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(4% 20%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(4% 20% at center)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(4px 20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(4px, 20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 4px, 20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#7",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(-10px at 20px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#8",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(-10% at 20% 30%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-invalid.html#9",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(1% 2% at 0% 100%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/circle-function-valid.html",
+      "source_sha256": "527ba99b742cf7e826aa0f056eeb9d3490ae2c26252dff6e8a1e588f860575ba",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle()",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(1px)",
+          "expected": [
+            "circle(1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(20px at center)",
+          "expected": [
+            "circle(20px at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(at 10% 20%)",
+          "expected": [
+            "circle(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(4% at top right)",
+          "expected": [
+            "circle(4% at right top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(calc(100% - 20px) at calc(100% - 20px) calc(100% / 4))",
+          "expected": [
+            "circle(calc(100% - 20px) at calc(100% - 20px) calc(25%))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-corner at center)",
+          "expected": [
+            "circle(closest-corner at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#7",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-corner at 20px 50px)",
+          "expected": [
+            "circle(closest-corner at 20px 50px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#8",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-side at center)",
+          "expected": [
+            "circle(at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#9",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(closest-side at 20px 30%)",
+          "expected": [
+            "circle(at 20px 30%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#10",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-corner at center top)",
+          "expected": [
+            "circle(farthest-corner at center top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#11",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-corner at center)",
+          "expected": [
+            "circle(farthest-corner at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#12",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-side at center top)",
+          "expected": [
+            "circle(farthest-side at center top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/circle-function-valid.html#13",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "circle(farthest-side at center)",
+          "expected": [
+            "circle(farthest-side at center center)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/ellipse-function-computed.html",
+      "source_sha256": "3247eee17386c261833ef5b4d070eb6074e6f660ef7fa1df750b586a4bd17c7b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse()",
+          "expected": [
+            "ellipse()"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(1px 2px)",
+          "expected": [
+            "ellipse(1px 2px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(20px 40px at center)",
+          "expected": [
+            "ellipse(20px 40px at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(closest-side 20%)",
+          "expected": [
+            "ellipse(closest-side 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#4",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side 20%)",
+          "expected": [
+            "ellipse(farthest-side 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#5",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(closest-corner 20%)",
+          "expected": [
+            "ellipse(closest-corner 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#6",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-corner 20%)",
+          "expected": [
+            "ellipse(farthest-corner 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#7",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at 10% 20%)",
+          "expected": [
+            "ellipse(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#8",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at -10px -20%)",
+          "expected": [
+            "ellipse(at -10px -20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#9",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(4% 20% at top right)",
+          "expected": [
+            "ellipse(4% 20% at 100% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#10",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(calc(100% - 20px) calc(80% - 10px) at calc(100% - 20px) calc(100% / 4))",
+          "expected": [
+            "ellipse(calc(100% - 20px) calc(80% - 10px) at calc(100% - 20px) 25%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#11",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(10px closest-side at top right)",
+          "expected": [
+            "ellipse(10px closest-side at 100% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#12",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side 20px at center top)",
+          "expected": [
+            "ellipse(farthest-side 20px at 50% 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-computed.html#13",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side farthest-side at top right)",
+          "expected": [
+            "ellipse(farthest-side farthest-side at 100% 0%)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/ellipse-function-invalid.html",
+      "source_sha256": "4fa9680e19a59bce9119c26d9ba62da8cc12919720c00a10b2ac93b4a5da954e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(10px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(10px -20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(20px, 40px at center)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side at)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(1% 2% top right)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(3% at 100% 0%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(closest-side)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#7",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side at 100% 0%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#8",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(10% -20% at 30% 40%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-invalid.html#9",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(-50px 60px at 70% 80%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/ellipse-function-valid.html",
+      "source_sha256": "c46683c9395b3a2cd70db55f53cf2a35852f032d4af4822e8a0da73430e9a66f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse()",
+          "expected": [
+            "ellipse()"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(1px 2px)",
+          "expected": [
+            "ellipse(1px 2px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(20px 40px at center)",
+          "expected": [
+            "ellipse(20px 40px at center center)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(closest-side 20%)",
+          "expected": [
+            "ellipse(closest-side 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side 20%)",
+          "expected": [
+            "ellipse(farthest-side 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(closest-corner 20%)",
+          "expected": [
+            "ellipse(closest-corner 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-corner 20%)",
+          "expected": [
+            "ellipse(farthest-corner 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#7",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at 10% 20%)",
+          "expected": [
+            "ellipse(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#8",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(at -10px -20%)",
+          "expected": [
+            "ellipse(at -10px -20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#9",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(4% 20% at top right)",
+          "expected": [
+            "ellipse(4% 20% at right top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#10",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(calc(100% - 20px) calc(80% - 10px) at calc(100% - 20px) calc(100% / 4))",
+          "expected": [
+            "ellipse(calc(100% - 20px) calc(80% - 10px) at calc(100% - 20px) calc(25%))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#11",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(10px closest-side at top right)",
+          "expected": [
+            "ellipse(10px closest-side at right top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#12",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side 20px at center top)",
+          "expected": [
+            "ellipse(farthest-side 20px at center top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/ellipse-function-valid.html#13",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side farthest-side at top right)",
+          "expected": [
+            "ellipse(farthest-side farthest-side at right top)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/inset-function-computed.html",
+      "source_sha256": "607f429d567e2749a6619326ca149294c110273f051e8269dd7c66a98993aa3d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(100%)",
+          "expected": [
+            "inset(100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0 1px)",
+          "expected": [
+            "inset(0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2%)",
+          "expected": [
+            "inset(0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(-20px -20px 2%)",
+          "expected": [
+            "inset(-20px -20px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#4",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px 1px 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#5",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px calc(100% - 20px) 2% 3em)",
+          "expected": [
+            "inset(0px calc(100% - 20px) 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#6",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 100%)",
+          "expected": [
+            "inset(0px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#7",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0 1px)",
+          "expected": [
+            "inset(0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#8",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2%)",
+          "expected": [
+            "inset(0px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#9",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px round 0px 1px 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-computed.html#10",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(10px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px round 20% / 0px 1px 2% 48px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/inset-function-invalid.html",
+      "source_sha256": "d0ed2ffa7484ad69006a105fdfc1b286efce5b4625273f7927e05850e098fb62",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px, 1px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px, 1px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset()"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(123)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(1% 2% 3% 4% 5%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(round 0)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#7",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 123)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#8",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 1% 2% 3% 4% 5%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#9",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round / 1px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#10",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(10px round -20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-invalid.html#11",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(30% round -40%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/inset-function-valid.html",
+      "source_sha256": "2d937297a5cd3af44886d436030f25bb25058ce2593cf873208b5c0552db1b25",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(100%)",
+          "expected": [
+            "inset(100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0 1px)",
+          "expected": [
+            "inset(0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2%)",
+          "expected": [
+            "inset(0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(-20px -20px 2%)",
+          "expected": [
+            "inset(-20px -20px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px calc(100% - 20px) 2% 3em)",
+          "expected": [
+            "inset(0px calc(100% - 20px) 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 100%)",
+          "expected": [
+            "inset(0px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#7",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0 1px)",
+          "expected": [
+            "inset(0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#8",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2%)",
+          "expected": [
+            "inset(0px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#9",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/inset-function-valid.html#10",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "inset(10px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px round 20% / 0px 1px 2% 3em)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/path-function-computed.html",
+      "source_sha256": "cc9c4908a9dc9305fa5fc52a660b04a2f03f3c3409e86f381857987b542630e6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/path-function-computed.html#0",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(nonzero, 'M10,10h80v80h-80zM25,25h50v50h-50z')",
+          "expected": [
+            "path(\"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/path-function-computed.html#1",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50z')",
+          "expected": [
+            "path(evenodd, \"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/path-function-computed.html#2",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')",
+          "expected": [
+            "path(evenodd, \"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/path-function-invalid.html",
+      "source_sha256": "eb096e00815ae3e9c7ccd80df3659982ba50485a8d16dd00bbb145496aba25b2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/path-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, 'not-a-path')"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/path-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(badfillrule, 'M10,10')"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/path-function-valid.html",
+      "source_sha256": "d6b7174da0552777edbc30d8b903da26f28f94dba8db71314d634bfd141b1f75",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/path-function-valid.html#0",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50z')",
+          "expected": [
+            "path(evenodd, \"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50 Z\")"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/path-function-valid.html#1",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')",
+          "expected": [
+            "path(evenodd, \"M 10 10 h 80 v 80 h -80 Z M 25 25 h 50 v 50 h -50\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/polygon-function-computed.html",
+      "source_sha256": "5409eee3466db6f2d306f10f3861a8fc74d9154621467491a31490cc33c9aa6f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(1% 2%)",
+          "expected": [
+            "polygon(1% 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(calc(100% - 20px) calc(30% + 10px))",
+          "expected": [
+            "polygon(calc(100% - 20px) calc(30% + 10px))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(nonzero, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(1px 2px, 48px 64px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(evenodd, 1px 2px, 3em 4em, 6pt 6%)",
+          "expected": [
+            "polygon(evenodd, 1px 2px, 48px 64px, 8px 6%)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/polygon-function-invalid.html",
+      "source_sha256": "e38b3b2f42700f04dba95fefcc5c4848f50ec3494efa96ba08d3d27f1d5ffe45",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(100px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(1%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(evenodd, 1px, 2px, 3em 4em, 5pt 6%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/polygon-function-round-computed.html",
+      "source_sha256": "41a4fde68df0919b956a02634666a931e5886a473294aff3acee33bc9049803a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1em, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(round 16px, 1px 2px, 48px 64px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(evenodd round 6pt, 1px 2px, 3em 4em, 6pt 6%)",
+          "expected": [
+            "polygon(evenodd round 8px, 1px 2px, 48px 64px, 8px 6%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 0px, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(round 18px, 1px 2px, 3px 4px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/polygon-function-round-invalid.html",
+      "source_sha256": "b09172d9ab36df9ea40d5c73d9862b5e49c326e80b0a15e06509093adbb79df2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round, 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1, 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round -1px, 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1%, 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 45deg, 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1px 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#6",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(1px 2px, round 1px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#7",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1px round 2px, 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-invalid.html#8",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1px nonzero, 1px 2px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/polygon-function-round-valid.html",
+      "source_sha256": "56de782e4a319f47ba10634455423ab6ac2acc5261e82620d909401bca7b47a1",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 0, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 0px, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round 1px, 1% 2%)",
+          "expected": [
+            "polygon(round 1px, 1% 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(nonzero round 1px, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(round 1px, 1px 2px, 3em 4em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)",
+          "expected": [
+            "polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-round-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/polygon-function-valid.html",
+      "source_sha256": "1d7d8a3e281fc8578802ec21bcda3f613e466151bb109ada8aa3d13530c8c19b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(1% 2%)",
+          "expected": [
+            "polygon(1% 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(calc(100% - 20px) calc(30% + 10px))",
+          "expected": [
+            "polygon(calc(100% - 20px) calc(30% + 10px))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(nonzero, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(1px 2px, 3em 4em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/polygon-function-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "polygon(evenodd, 1px 2px, 3em 4em, 5pt 6%)",
+          "expected": [
+            "polygon(evenodd, 1px 2px, 3em 4em, 5pt 6%)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/rect-function-computed.html",
+      "source_sha256": "af19af9d00b6c2b34660d0cdfa054c927e4bcf8ea39229f5735c76da5893e6c5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#0",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0 0 0 0)",
+          "expected": [
+            "inset(0px 100% 100% 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#1",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px)",
+          "expected": [
+            "inset(10px 0% calc(100% - 20px) 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#2",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "inset(0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#3",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10% 20% 15% 12%)",
+          "expected": [
+            "inset(10% 80% 85% 12%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#4",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10% 95% 97% 12%)",
+          "expected": [
+            "inset(10% 5% 3% 12%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#5",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(-10% -20% -15% -12%)",
+          "expected": [
+            "inset(-10% 120% 115% -12%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#6",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 100%)",
+          "expected": [
+            "inset(10px 88% calc(100% - 20px) 30px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#7",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 0 1px)",
+          "expected": [
+            "inset(10px 88% calc(100% - 20px) 30px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#8",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 0px 1px 2%)",
+          "expected": [
+            "inset(10px 88% calc(100% - 20px) 30px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#9",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px 88% calc(100% - 20px) 30px round 0px 1px 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-computed.html#10",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px 88% calc(100% - 20px) 30px round 20% / 0px 1px 2% 48px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/rect-function-invalid.html",
+      "source_sha256": "b6cc206157cce719fa4632e85bbc2833c78277d2a792b5825fd71d2273f01360",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect()"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px 1px 2px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0px, 1px, 2px, 3px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0, 1, 2, 3)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(1% 2% 3% 4% 5%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#7",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(round 0)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#8",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px round)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#9",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px round 123)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#10",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px round 1% 2% 3% 4% 5%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#11",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px round / 1px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#12",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px round -20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-invalid.html#13",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px round -40%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/rect-function-valid.html",
+      "source_sha256": "c002cdfa115098cb071df5ab09989bf94783748747405d88ca748000db49fd21",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#0",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(0 0 0 0)",
+          "expected": [
+            "rect(0px 0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#1",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px auto 20px 30px)",
+          "expected": [
+            "rect(10px auto 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#2",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "rect(auto auto auto auto)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#3",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10% 20% 15% 12%)",
+          "expected": [
+            "rect(10% 20% 15% 12%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#4",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10% 95% 97% 12%)",
+          "expected": [
+            "rect(10% 95% 97% 12%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#5",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(-10% -20% -15% -12%)",
+          "expected": [
+            "rect(-10% -20% -15% -12%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#6",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 100%)",
+          "expected": [
+            "rect(10px 12% 20px 30px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#7",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 0 1px)",
+          "expected": [
+            "rect(10px 12% 20px 30px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#8",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 0px 1px 2%)",
+          "expected": [
+            "rect(10px 12% 20px 30px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#9",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 0px 1px 2% 3em)",
+          "expected": [
+            "rect(10px 12% 20px 30px round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/rect-function-valid.html#10",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "rect(10px 12% 20px 30px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "rect(10px 12% 20px 30px round 20% / 0px 1px 2% 3em)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/shape-function-computed.html",
+      "source_sha256": "8e6c95defb8d09598268b12353d84e32225a7c9449e1002471a1bacc8b651875",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#0",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, line to 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, line to 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#1",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, line to 20px 30px )",
+          "expected": [
+            "shape(from 20px 40px, line to 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#2",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0 0, line to 100% 100%)",
+          "expected": [
+            "shape(from 0px 0px, line to 100% 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#3",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, line by 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, line by 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#4",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to 100px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to 100px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#5",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline by 100%)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline by 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#6",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to 100px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to 100px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#7",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline by 100%)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline by 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#8",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to left, hline to center, hline to right)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to 0%, hline to 50%, hline to 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#9",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to x-start, vline to y-start)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to 0%, vline to 0%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#10",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to top, vline to center, vline to bottom)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to 0%, vline to 50%, vline to 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#11",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to y-start, vline to y-end)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to 0%, vline to 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#12",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20px 20px with 10px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#13",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px / 12px 32px)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20px 20px with 10px 30px / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#14",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from center, curve to center bottom with top right / bottom right)",
+          "expected": [
+            "shape(from 50% 50%, curve to 50% 100% with 100% 0% / 100% 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#15",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from center, curve by 20px 20px with 10px 30px from end / 12px 32px from start)",
+          "expected": [
+            "shape(from 50% 50%, curve by 20px 20px with 10px 30px from end / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#16",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from center right, curve by 20px 20px with 10px 30px from origin / 12px 32px from origin)",
+          "expected": [
+            "shape(from 100% 50%, curve by 20px 20px with 10px 30px from origin / 12px 32px from origin)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#17",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to top right with 10px 30px from origin / 12px 32px from origin)",
+          "expected": [
+            "shape(from 20px 40px, curve to 100% 0% with 10px 30px / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#18",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth by 20px 20px)",
+          "expected": [
+            "shape(from 20px 40px, smooth by 20px 20px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#19",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth by 20px 20px with 12px 32px)",
+          "expected": [
+            "shape(from 20px 40px, smooth by 20px 20px with 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#20",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10%)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#21",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 0)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#22",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 0)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#23",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% rotate 0deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#24",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20%)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#25",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#26",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#27",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of -10% -20% large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of -10% -20% large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#28",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% rotate 1deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% rotate 1deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#29",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 12deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 12deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#30",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 3.14159265rad)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 180deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#31",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% large rotate 12deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% large rotate 12deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#32",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#33",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% large cw)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-computed.html#34",
+          "kind": "computed",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% rotate 12deg large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% large rotate 12deg)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/shape-function-invalid.html",
+      "source_sha256": "828e6d307b3ec0c0a42eff93971a4d95004137c347150b6a8c0678560c608ebd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px line to 20px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px line to 20px 30px,)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px, 40px, line to 20px, 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to top)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to bottom)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to y-start)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#6",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to y-end)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#7",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to left)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#8",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to right)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#9",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to x-start)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#10",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to x-end)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#11",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to top 20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#12",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to right, vline to bottom left, close)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#13",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline by left)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#14",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline by right)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#15",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline by top)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#16",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline by bottom)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#17",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20px 20px, using 10px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#18",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20px 20px using 10px 30px, 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#19",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px, using 10px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#20",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px using 10px 30px, 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#21",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px via 10px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#22",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px via 10px 30px 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#23",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth by 20px 20px via 10px 30px / 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#24",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth by 20px 20px using 10px 30px 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#25",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20px 20px with 10px 30px 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#26",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px 12px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#27",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px /)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#28",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by top left using 10px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#29",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 30px using top right)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#30",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20px 30px using top right / 20px from end)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#31",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by top right of 10% 20%)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#32",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 10px 20px of top right small cw)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#33",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 30px from start, using 23px 32px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#34",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20px 20px using top left from origin / 12px 32px from end)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#35",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% 12deg)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#36",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% rotate 12deg rotate 13deg)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#37",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large 12deg)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#38",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% small large)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-invalid.html#39",
+          "kind": "invalid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw ccw)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/shape-function-valid.html",
+      "source_sha256": "2a28d20a8cc0de47b3d12c8df4cb9ab7bc226b94f06ce9f79531ba5631626151",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#0",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, line to 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, line to 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#1",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, line to 20px 30px )",
+          "expected": [
+            "shape(from 20px 40px, line to 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#2",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 0 0, line to 100% 100%)",
+          "expected": [
+            "shape(from 0px 0px, line to 100% 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#3",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, line by 20px 30px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, line by 20px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#4",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to 100px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to 100px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#5",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline by 100%)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline by 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#6",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to 100px)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to 100px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#7",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline by 100%)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline by 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#8",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to left, hline to center, hline to right)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to left, hline to center, hline to right)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#9",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, hline to x-start, vline to y-start)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, hline to x-start, vline to y-start)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#10",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to top, vline to center, vline to bottom)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to top, vline to center, vline to bottom)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#11",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, move to 20px 30px, vline to y-start, vline to y-end)",
+          "expected": [
+            "shape(from 20px 40px, move to 20px 30px, vline to y-start, vline to y-end)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#12",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20px 20px with 10px 30px)",
+          "expected": [
+            "shape(from 20px 40px, curve to 20px 20px with 10px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#13",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 20em 20pt with 10vw 30vh)",
+          "expected": [
+            "shape(from 20px 40px, curve to 20em 20pt with 10vw 30vh)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#14",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to 10% 20% with 10px 30px / 12px 32px)",
+          "expected": [
+            "shape(from 20px 40px, curve to 10% 20% with 10px 30px / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#15",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to top left with 10px 30px / 12px 32px)",
+          "expected": [
+            "shape(from 20px 40px, curve to left top with 10px 30px / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#16",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20% 40%, curve to center with center right / bottom center)",
+          "expected": [
+            "shape(from 20% 40%, curve to center center with right center / center bottom)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#17",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from bottom right, curve to left with center right / bottom center)",
+          "expected": [
+            "shape(from right bottom, curve to left center with right center / center bottom)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#18",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to bottom left with 10px 30px from end)",
+          "expected": [
+            "shape(from 20px 40px, curve to left bottom with 10px 30px from end)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#19",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to right center with 10px 30px from start / 12px 32px from end)",
+          "expected": [
+            "shape(from 20px 40px, curve to right center with 10px 30px from start / 12px 32px from end)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#20",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to right center with 10px 30px from start/12px 32px from end)",
+          "expected": [
+            "shape(from 20px 40px, curve to right center with 10px 30px from start / 12px 32px from end)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#21",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to right center with 10px 30px from  end / 12px 32px from  origin)",
+          "expected": [
+            "shape(from 20px 40px, curve to right center with 10px 30px from end / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#22",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve to right center with 10px 30px from origin / 12px 32px from start)",
+          "expected": [
+            "shape(from 20px 40px, curve to right center with 10px 30px / 12px 32px from start)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#23",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20px 20px with 10px 30px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#24",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px from origin)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20px 20px with 10px 30px from origin)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#25",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20px 20px with 10px 30px / 12px 32px)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20px 20px with 10px 30px / 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#26",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20% 20em with 10px 30px from start / 12px 32px from end)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20% 20em with 10px 30px / 12px 32px from end)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#27",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, curve by 20% 20em with 10.3% 30px from origin / 12pt 5.4% from start)",
+          "expected": [
+            "shape(from 20px 40px, curve by 20% 20em with 10.3% 30px from origin / 12pt 5.4%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#28",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from top left, smooth to top right)",
+          "expected": [
+            "shape(from left top, smooth to right top)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#29",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth to center 20%)",
+          "expected": [
+            "shape(from 20px 40px, smooth to center 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#30",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth by 20px 20px)",
+          "expected": [
+            "shape(from 20px 40px, smooth by 20px 20px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#31",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from right bottom, smooth by 20px 20px with 12px 32px)",
+          "expected": [
+            "shape(from right bottom, smooth by 20px 20px with 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#32",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, smooth by 20pt 20px with 12px 32px from start)",
+          "expected": [
+            "shape(from 20px 40px, smooth by 20pt 20px with 12px 32px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#33",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from center 40px, smooth by 20% 20% with 12px 32px from end)",
+          "expected": [
+            "shape(from center 40px, smooth by 20% 20% with 12px 32px from end)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#34",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from center, smooth by 20px 20px with 12px 32px from origin)",
+          "expected": [
+            "shape(from center center, smooth by 20px 20px with 12px 32px from origin)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#35",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc to top right of 10%)",
+          "expected": [
+            "shape(from 20px 40px, arc to right top of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#36",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10%)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#37",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 0)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#38",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 0)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#39",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20% 20pt of 10% rotate 0deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20% 20pt of 10%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#40",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20%)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#41",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#42",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#43",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of -10% -20% large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of -10% -20% large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#44",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% rotate 1deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% rotate 1deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#45",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 12deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw rotate 12deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#46",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10px 20px cw rotate 0.52rad)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10px 20px cw rotate 0.52rad)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#47",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% large rotate 12deg)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% large rotate 12deg)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#48",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#49",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% large cw)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% cw large)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/shape-function-valid.html#50",
+          "kind": "valid",
+          "property": "clip-path",
+          "tier": "implemented",
+          "value": "shape(from 20px 40px, arc by 20px 20px of 10% 20% rotate 12deg large)",
+          "expected": [
+            "shape(from 20px 40px, arc by 20px 20px of 10% 20% large rotate 12deg)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/xywh-function-computed.html",
+      "source_sha256": "fce13a7ab0cb88947d7c67c00d7d67723cdb5cb733065cf91e928948c4feb94b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(0px 1px 2% 3em)",
+          "expected": [
+            "inset(1px 98% calc(100% - 49px) 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(0px calc(100% - 20px) 2% 3em)",
+          "expected": [
+            "inset(calc(100% - 20px) 98% calc(0% - 28px) 0px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 100%)",
+          "expected": [
+            "inset(20px calc(100% - 40px) calc(100% - 45px) 10px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0 1px)",
+          "expected": [
+            "inset(20px calc(100% - 40px) calc(100% - 45px) 10px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#4",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0px 1px 2%)",
+          "expected": [
+            "inset(20px calc(100% - 40px) calc(100% - 45px) 10px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#5",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(20px calc(100% - 40px) calc(100% - 45px) 10px round 0px 1px 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-computed.html#6",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(20px calc(100% - 40px) calc(100% - 45px) 10px round 20% / 0px 1px 2% 48px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/xywh-function-invalid.html",
+      "source_sha256": "bb1db3ebc384556c66f88bfd13806d6164aefe0a92ace6e85fd4bc3f5b775114",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-invalid.html#0",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(0px 1px -2% 3em)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-invalid.html#1",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(0px 1px 2% -3em)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-invalid.html#2",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-invalid.html#3",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-invalid.html#4",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px, 30px 25px)"
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-invalid.html#5",
+          "kind": "invalid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0px -1px 2%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-functions/xywh-function-valid.html",
+      "source_sha256": "c5ac09d5490533a3876428cb8813203331f09498aeae3bb0def8fe24906cec8c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#0",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(0px 1px 2% 3em)",
+          "expected": [
+            "xywh(0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#1",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(0px calc(100% - 20px) 2% 3em)",
+          "expected": [
+            "xywh(0px calc(100% - 20px) 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#2",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 100%)",
+          "expected": [
+            "xywh(10px 20px 30px 25px round 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#3",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0 1px)",
+          "expected": [
+            "xywh(10px 20px 30px 25px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#4",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0px 1px 2%)",
+          "expected": [
+            "xywh(10px 20px 30px 25px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#5",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 0px 1px 2% 3em)",
+          "expected": [
+            "xywh(10px 20px 30px 25px round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-functions/xywh-function-valid.html#6",
+          "kind": "valid",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "xywh(10px 20px 30px 25px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "xywh(10px 20px 30px 25px round 20% / 0px 1px 2% 3em)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html",
+      "source_sha256": "13bfb7b8d9ea3185a6e05d1331f23b8cc4988172df0063bc20f3e75a148d3980",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html#0",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "linear-gradient(45deg, red calc(25% + 10px), blue 80%)",
+          "expected": [
+            "linear-gradient(45deg, rgb(255, 0, 0) calc(25% + 10px), rgb(0, 0, 255) 80%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html#1",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "linear-gradient(calc(90deg - 45deg), rgb(0, 128, 0), rgb(0, 0, 255)",
+          "expected": [
+            "linear-gradient(45deg, rgb(0, 128, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html#2",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "radial-gradient(circle at calc(10px + 5%), red, blue)",
+          "expected": [
+            "radial-gradient(circle at calc(5% + 10px) 50%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html#3",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "radial-gradient(ellipse calc(-0.5em + 10px) calc(0.5em + 10px) at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(0px 30px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html#4",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "radial-gradient(black 0% 0.5em, 25%, green 30% 60%, calc(100% * 3 / 4), white calc(100% - 20%) 100%",
+          "expected": [
+            "radial-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 20px, 25%, rgb(0, 128, 0) 30%, rgb(0, 128, 0) 60%, 75%, rgb(255, 255, 255) 80%, rgb(255, 255, 255) 100%)"
+          ]
+        },
+        {
+          "id": "css/css-shapes/shape-outside/values/shape-outside-gradient-computed.html#5",
+          "kind": "computed",
+          "property": "shape-outside",
+          "tier": "roadmap",
+          "value": "conic-gradient(from 0.5turn at 20% 30%, red, blue calc(50% - 25%))",
+          "expected": [
+            "conic-gradient(from 180deg at 20% 30%, rgb(255, 0, 0), rgb(0, 0, 255) 25%)"
+          ]
+        }
+      ]
+    }
+  ]
+}

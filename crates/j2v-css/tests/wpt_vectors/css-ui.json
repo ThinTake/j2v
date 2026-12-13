@@ -1,0 +1,1109 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-ui",
+  "files": [
+    {
+      "wpt_path": "css/css-ui/inheritance.html",
+      "source_sha256": "b7e5fc1196cc63b811b4a119827364931fac8788ce1119227f342a6ce48a5f60",
+      "setup_css": "#reference {\n  border-style: dotted; /* Avoid border-top-width computed style 0 */\n  border-top-width: medium;\n  color: lime;\n  background: blue;\n}\n\n#container, #target {\n  outline-style: dotted; /* Avoid outline-width computed style 0 */\n  color: lime;\n  background: blue;\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-ui/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-ui/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "outline-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/box-sizing-computed.html",
+      "source_sha256": "6586c1e84cc860d5df6caa828c004ba267e8303275d06b10a4640c6b39da500e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/box-sizing-computed.html#0",
+          "kind": "computed",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-computed.html#1",
+          "kind": "computed",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/box-sizing-invalid.html",
+      "source_sha256": "025f977f7ad5d8b91beb1c3933cfc98df3ed7ea10a735307b434571ba41dc576",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/box-sizing-invalid.html#0",
+          "kind": "invalid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-invalid.html#1",
+          "kind": "invalid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "content-box border-box"
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-invalid.html#2",
+          "kind": "invalid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "fill-box"
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-invalid.html#3",
+          "kind": "invalid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "margin-box"
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-invalid.html#4",
+          "kind": "invalid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "padding-box"
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-invalid.html#5",
+          "kind": "invalid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "view-box"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/box-sizing-valid.html",
+      "source_sha256": "00f987987fb2f4375e423ae3a025ef707e7ac3a3d6975ab45053b01deb72bea6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/box-sizing-valid.html#0",
+          "kind": "valid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/box-sizing-valid.html#1",
+          "kind": "valid",
+          "property": "box-sizing",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-color-computed.html",
+      "source_sha256": "3e8d1eb3338a2e73d42151bd6fb1213d1bfbef51e2790b6ac772b272862698d0",
+      "setup_css": "#target {\n    color: blue;\n    outline-style: auto;\n    outline-color: auto;\n  }\n  #target2 {\n    color: blue;\n    outline-style: solid;\n    outline-color: auto;\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-color-computed.html#0",
+          "kind": "computed",
+          "property": "outline-color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-color-invalid.html",
+      "source_sha256": "0fa0ad51e0e63ad1da0c515e68c2a9f19cea9cc97820befd76cb66b66888a34a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "outline-color",
+          "tier": "implemented",
+          "value": "invert"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "outline-color",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "outline-color",
+          "tier": "implemented",
+          "value": "50%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-color-valid.html",
+      "source_sha256": "eb306fda3e3467b3c444c1975f0b2e973ae547f373ade3d061a2b052fe88b7d5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-color-valid.html#0",
+          "kind": "valid",
+          "property": "outline-color",
+          "tier": "implemented",
+          "value": "rgba(10, 20, 30, 0.4)",
+          "expected": [
+            "rgba(10, 20, 30, 0.4)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-color-valid.html#1",
+          "kind": "valid",
+          "property": "outline-color",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-computed.html",
+      "source_sha256": "bf3fa7ec771361d51ecf008ed067d00de8a92b55e2c8652f64073291d594c234",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-computed.html#0",
+          "kind": "computed",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "4px dotted blue",
+          "expected": [
+            "4px dotted rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-computed.html#1",
+          "kind": "computed",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "4px blue dotted",
+          "expected": [
+            "4px dotted rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-computed.html#2",
+          "kind": "computed",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "dotted 4px blue",
+          "expected": [
+            "4px dotted rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-computed.html#3",
+          "kind": "computed",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "dotted blue 4px",
+          "expected": [
+            "4px dotted rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-computed.html#4",
+          "kind": "computed",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "blue 4px dotted",
+          "expected": [
+            "4px dotted rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-computed.html#5",
+          "kind": "computed",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "blue dotted 4px",
+          "expected": [
+            "4px dotted rgb(0, 0, 255)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-invalid.html",
+      "source_sha256": "4920e724cf318f14c1aeffefd539e75eecf9167446363c2bc3c6a6f23a0301d6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-invalid.html#0",
+          "kind": "invalid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "invert solid rgba(10, 20, 30, 0.4)"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-invalid.html#1",
+          "kind": "invalid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "invert solid"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-invalid.html#2",
+          "kind": "invalid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "double invert groove"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-invalid.html#3",
+          "kind": "invalid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "thin outset thick"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-offset-computed.html",
+      "source_sha256": "975ea715ecc6fbf3488506e29723981fc6084ac5c8dcb7b6623a784ecf40f49e",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-offset-computed.html#0",
+          "kind": "computed",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "2.5px",
+          "expected": [
+            "2.5px",
+            "2px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-computed.html#1",
+          "kind": "computed",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-computed.html#2",
+          "kind": "computed",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-computed.html#3",
+          "kind": "computed",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-computed.html#4",
+          "kind": "computed",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-computed.html#5",
+          "kind": "computed",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-offset-invalid.html",
+      "source_sha256": "09869d55f4e60920b2c8fa090a597558345d3e68dfe621b50a2537de54549c5b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-offset-invalid.html#0",
+          "kind": "invalid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-invalid.html#1",
+          "kind": "invalid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "1%"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-invalid.html#2",
+          "kind": "invalid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "2px 3px"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-invalid.html#3",
+          "kind": "invalid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "inset 3px"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-invalid.html#4",
+          "kind": "invalid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "3px inset"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-offset-valid.html",
+      "source_sha256": "2447e73fde1881c0d82ff70d930236575bf05331fef1a8fa1a893c163bf9d271",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-offset-valid.html#0",
+          "kind": "valid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-valid.html#1",
+          "kind": "valid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-valid.html#2",
+          "kind": "valid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "2em",
+          "expected": [
+            "2em"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-valid.html#3",
+          "kind": "valid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "calc(3rem + 4vw)",
+          "expected": [
+            "calc(3rem + 4vw)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-offset-valid.html#4",
+          "kind": "valid",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-style-computed.html",
+      "source_sha256": "68b49e15d6d3623232167fdffeab55c01cee43f7c08093226eb3b5dfe91ce80e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#0",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#1",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#2",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#3",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#4",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#5",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#6",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#7",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#8",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-computed.html#9",
+          "kind": "computed",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-style-invalid.html",
+      "source_sha256": "3ad8c1e501b2a23933e5f39e34869c2246a900db3201fab910a819e914fe42e0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "hidden"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "dotted dashed"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-invalid.html#2",
+          "kind": "invalid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "solid double groove ridge"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-style-valid.html",
+      "source_sha256": "8d4a41de5e639a884474e574e11ecdf059603acc94735caf447f40c6624c0672",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#0",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#1",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#2",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#3",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#4",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#5",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#6",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#7",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#8",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-style-valid.html#9",
+          "kind": "valid",
+          "property": "outline-style",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-valid.html",
+      "source_sha256": "600340e6b4870af42537c15b0a38e92338a4a57abd46c2339515b29fd4b1b6e6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#0",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "rgba(10, 20, 30, 0.4)",
+          "expected": [
+            "rgba(10, 20, 30, 0.4)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#1",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#2",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "currentcolor",
+            "none",
+            "medium"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#3",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#4",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#5",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#6",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#7",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#8",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#9",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#10",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#11",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#12",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#13",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#14",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#15",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "medium",
+          "expected": [
+            "currentcolor",
+            "none",
+            "medium"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#16",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "thick",
+          "expected": [
+            "thick"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#17",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "dashed thin",
+          "expected": [
+            "thin dashed"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#18",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "medium rgba(10, 20, 30, 0.4)",
+          "expected": [
+            "medium rgba(10, 20, 30, 0.4)",
+            "rgba(10, 20, 30, 0.4)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-valid.html#19",
+          "kind": "valid",
+          "property": "outline",
+          "tier": "implemented",
+          "value": "3px ridge rgba(10, 20, 30, 0.4)",
+          "expected": [
+            "3px ridge rgba(10, 20, 30, 0.4)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-width-computed.html",
+      "source_sha256": "182154784a0348b877de95463821411d0600c628b45e6af3c82a44c8dad903d0",
+      "setup_css": "#target {\n    font-size: 40px;\n\n    border-style: dotted; /* Avoid border-*-width computed style 0 */\n    border-top-width: thin;\n    border-right-width: medium;\n    border-bottom-width: thick;\n\n    outline-style: dotted; /* Avoid outline-width computed style 0 */\n  }",
+      "skipped_dynamic_calls": 3,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-width-computed.html#0",
+          "kind": "computed",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "2.5px",
+          "expected": [
+            "2px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-computed.html#1",
+          "kind": "computed",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-computed.html#2",
+          "kind": "computed",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-computed.html#3",
+          "kind": "computed",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-computed.html#4",
+          "kind": "computed",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-width-invalid.html",
+      "source_sha256": "1a443c7af97cea7765b83feac446a2b2197941eb0e402f1634d45d0061a5dd76",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-width-invalid.html#0",
+          "kind": "invalid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-invalid.html#1",
+          "kind": "invalid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "1%"
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-invalid.html#2",
+          "kind": "invalid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "thin medium thick medium thin"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/parsing/outline-width-valid.html",
+      "source_sha256": "58c4599da5422a3edaf7e8b8b0d9561a5b9030eb9e504b6cf5752096b5f6f533",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#0",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#1",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#2",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "2em",
+          "expected": [
+            "2em"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#3",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#4",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#5",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "medium",
+          "expected": [
+            "medium"
+          ]
+        },
+        {
+          "id": "css/css-ui/parsing/outline-width-valid.html#6",
+          "kind": "valid",
+          "property": "outline-width",
+          "tier": "implemented",
+          "value": "thick",
+          "expected": [
+            "thick"
+          ]
+        }
+      ]
+    }
+  ]
+}

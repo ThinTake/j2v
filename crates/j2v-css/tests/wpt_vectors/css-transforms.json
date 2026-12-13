@@ -1,0 +1,3913 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-transforms",
+  "files": [
+    {
+      "wpt_path": "css/css-transforms/inheritance.html",
+      "source_sha256": "06d31d1a0c541f0f51799e1cf7b8f8625855f0041e92d7414266ccddc76139ff",
+      "setup_css": "#container {\n  width: 70px;\n  height: 90px;\n}\n#target {\n  width: 60px;\n  height: 40px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "initial": "visible",
+          "value": "hidden"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "perspective",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "7px"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "initial": "30px 20px",
+          "value": "8px 9px"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "rotate",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "90deg"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "scale",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "10 11 12"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#5",
+          "kind": "not_inherited",
+          "property": "transform",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "matrix(2, 0, 0, 3, 1, 4)"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#6",
+          "kind": "not_inherited",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "initial": "view-box",
+          "value": "fill-box"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#7",
+          "kind": "not_inherited",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "initial": "30px 20px",
+          "value": "5px 6px"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#8",
+          "kind": "not_inherited",
+          "property": "transform-style",
+          "tier": "implemented",
+          "initial": "flat",
+          "value": "preserve-3d"
+        },
+        {
+          "id": "css/css-transforms/inheritance.html#9",
+          "kind": "not_inherited",
+          "property": "translate",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "13px 14px 15px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/backface-visibility-computed.html",
+      "source_sha256": "f3d6c45c94b155d938a6933b4f871b7b2fa9b214d93736a7b2b70f08f415acb6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/backface-visibility-computed.html#0",
+          "kind": "computed",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/backface-visibility-computed.html#1",
+          "kind": "computed",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/backface-visibility-invalid.html",
+      "source_sha256": "e2fb04ffca59d4dff59ab3949f081f2b460153b28fe3a163b1ec3c005cbb1307",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/backface-visibility-invalid.html#0",
+          "kind": "invalid",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-transforms/parsing/backface-visibility-invalid.html#1",
+          "kind": "invalid",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "value": "visible hidden"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/backface-visibility-valid.html",
+      "source_sha256": "ff8553935a6ed5f48413336ff8fe03f0d3bfe3f4e7345eb90f27ba965a0cd82d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/backface-visibility-valid.html#0",
+          "kind": "valid",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/backface-visibility-valid.html#1",
+          "kind": "valid",
+          "property": "backface-visibility",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/perspective-computed.html",
+      "source_sha256": "1521624124e73dbd9ae0c17305c10eccae09d5735b11ab07de504e66d82edb8e",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 10px;\n  }\n  #target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#0",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#1",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#2",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "10em",
+          "expected": [
+            "400px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#3",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(10px)",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#4",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(-10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#5",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(10em)",
+          "expected": [
+            "400px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#6",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(-10em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-computed.html#7",
+          "kind": "computed",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(10px + (5px * sign(20cqw - 10px)))",
+          "expected": [
+            "5px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/perspective-invalid.html",
+      "source_sha256": "0ae40789682c5cb7046ad16563050ce7e14fe49351cca48888ffade88c61b6cd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/perspective-invalid.html#0",
+          "kind": "invalid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "1000"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-invalid.html#1",
+          "kind": "invalid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "-1px"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-invalid.html#2",
+          "kind": "invalid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "80%"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-invalid.html#3",
+          "kind": "invalid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "-10"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/perspective-origin-computed.html",
+      "source_sha256": "97ed4ac30cee26c94229b1d224b94d614480328355317814e29fed5364c658b4",
+      "setup_css": "#target {\n    width: 200px;\n    height: 300px;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#0",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "20px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#1",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "10% center",
+          "expected": [
+            "20px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#2",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "20% 30px",
+          "expected": [
+            "40px 30px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#3",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "30px center",
+          "expected": [
+            "30px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#4",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "40px top",
+          "expected": [
+            "40px 0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#5",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom 10% right 20%",
+          "expected": [
+            "160px 270px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#6",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom right",
+          "expected": [
+            "200px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#7",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "100px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#8",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center 50px",
+          "expected": [
+            "100px 50px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#9",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "100px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#10",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "100px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#11",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "0px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#12",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "0px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#13",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left 10px",
+          "expected": [
+            "0px 10px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#14",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "0px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#15",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left center",
+          "expected": [
+            "0px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#16",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right 40%",
+          "expected": [
+            "200px 120px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#17",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right 30% top -60px",
+          "expected": [
+            "140px -60px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#18",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "100px 0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#19",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right 20px bottom 30px",
+          "expected": [
+            "180px 270px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-computed.html#20",
+          "kind": "computed",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right calc(10px - 0.5em) top calc(10px - 0.5em)",
+          "expected": [
+            "210px -10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/perspective-origin-invalid.html",
+      "source_sha256": "f369cc2378cdb574eb71a3c79844cb7cdf6a2a88bcc74ff08331006e9ae6dd42",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#0",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#1",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#2",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left right"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#3",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom 10% top 20%"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#4",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center left 1px"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#5",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center top 2px"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#6",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right 3% center"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#7",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left 4px top"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#8",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right top 5px"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#9",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom 6% center"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#10",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom 7% left"
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-invalid.html#11",
+          "kind": "invalid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom right 8%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/perspective-origin-valid.html",
+      "source_sha256": "bf27dfa37068e27b8b9c4b6fc6e75c4e8fcd54ff4f6f1f2db7fe63760609c88d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#0",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "10% center",
+            "10% 50%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#1",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "20% 30px",
+          "expected": [
+            "20% 30px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#2",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "30px center",
+          "expected": [
+            "30px center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#3",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "40px top",
+          "expected": [
+            "40px top"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#4",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom 10% right 20%",
+          "expected": [
+            "right 20% bottom 10%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#5",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "bottom right",
+          "expected": [
+            "right bottom"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#6",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center center",
+            "center 50%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#7",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center 50px",
+          "expected": [
+            "center 50px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#8",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "center bottom"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#9",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#10",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#11",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left center",
+            "left 50%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#12",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#13",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "left center",
+          "expected": [
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#14",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right 40%",
+          "expected": [
+            "right 40%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#15",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "right 30% top 60px",
+          "expected": [
+            "right 30% top 60px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#16",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "center top",
+            "50% top"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-origin-valid.html#17",
+          "kind": "valid",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "value": "top center",
+          "expected": [
+            "center top"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/perspective-valid.html",
+      "source_sha256": "00cb12a33fc2aa20b5417671ae82c21c51f829febf71a3bc4274caa251c90c88",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#0",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#1",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#2",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#3",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "10em",
+          "expected": [
+            "10em"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#4",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(10px)",
+          "expected": [
+            "calc(10px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#5",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(-10px)",
+          "expected": [
+            "calc(-10px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#6",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(10em)",
+          "expected": [
+            "calc(10em)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#7",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(-10em)",
+          "expected": [
+            "calc(-10em)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/perspective-valid.html#8",
+          "kind": "valid",
+          "property": "perspective",
+          "tier": "implemented",
+          "value": "calc(10px + (5px * sign(2cqw - 10px)))",
+          "expected": [
+            "calc(10px + (5px * sign(2cqw - 10px)))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/rotate-parsing-computed.html",
+      "source_sha256": "fb1de105a9cce2ed92ce80baee507ad6154de8ecbe1fa41eb1c03423c2f17f99",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#0",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#1",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0deg",
+          "expected": [
+            "0deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#2",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "100 200 300 400grad",
+          "expected": [
+            "100 200 300 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#3",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad 100 200 300",
+          "expected": [
+            "100 200 300 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#4",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 0 400grad",
+          "expected": [
+            "0 0 0 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#5",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "x 400grad",
+          "expected": [
+            "x 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#6",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad x",
+          "expected": [
+            "x 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#7",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0.5 0 0 400grad",
+          "expected": [
+            "x 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#8",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "1 0 0 400grad",
+          "expected": [
+            "x 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#9",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "y 400grad",
+          "expected": [
+            "y 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#10",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad y",
+          "expected": [
+            "y 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#11",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0.5 0 400grad",
+          "expected": [
+            "y 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#12",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 1 0 400grad",
+          "expected": [
+            "y 360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#13",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "-0.5 0 0 400grad",
+          "expected": [
+            "x -360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#14",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "-1 0 0 400grad",
+          "expected": [
+            "x -360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#15",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 -0.5 0 400grad",
+          "expected": [
+            "y -360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#16",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 -1 0 400grad",
+          "expected": [
+            "y -360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#17",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad",
+          "expected": [
+            "360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#18",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad z",
+          "expected": [
+            "360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#19",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 0.5 400grad",
+          "expected": [
+            "360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#20",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 1 400grad",
+          "expected": [
+            "360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#21",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 -0.5 400grad",
+          "expected": [
+            "-360deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-computed.html#22",
+          "kind": "computed",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 -1 400grad",
+          "expected": [
+            "-360deg"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/rotate-parsing-invalid.html",
+      "source_sha256": "4f5b2328f9e4034034fd7282d10dafe5a16e4bd6dcb708570bd7f0c744325d8e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "100px"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "100 400deg"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "100 200 400deg"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "100 200 300 500 400deg"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "x y 45deg"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "45deg x y"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "z"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "1 2"
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-invalid.html#8",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "1 2 3"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/rotate-parsing-valid.html",
+      "source_sha256": "7b3b7051580fdc3363cdeba7c3ba0554d59749985b33262ea9633f636d631698",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0deg",
+          "expected": [
+            "0deg"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "100 200 300 400grad",
+          "expected": [
+            "100 200 300 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad 100 200 300",
+          "expected": [
+            "100 200 300 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 0 400grad",
+          "expected": [
+            "0 0 0 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "x 400grad",
+          "expected": [
+            "x 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad x",
+          "expected": [
+            "x 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0.5 0 0 400grad",
+          "expected": [
+            "x 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "1 0 0 400grad",
+          "expected": [
+            "x 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "y 400grad",
+          "expected": [
+            "y 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad y",
+          "expected": [
+            "y 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0.5 0 400grad",
+          "expected": [
+            "y 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 1 0 400grad",
+          "expected": [
+            "y 400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "-0.5 0 0 400grad",
+          "expected": [
+            "x -400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "-1 0 0 400grad",
+          "expected": [
+            "x -400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 -0.5 0 400grad",
+          "expected": [
+            "y -400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 -1 0 400grad",
+          "expected": [
+            "y -400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad",
+          "expected": [
+            "400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "400grad z",
+          "expected": [
+            "400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 0.5 400grad",
+          "expected": [
+            "400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 1 400grad",
+          "expected": [
+            "400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 -0.5 400grad",
+          "expected": [
+            "-400grad"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/rotate-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "0 0 -1 400grad",
+          "expected": [
+            "-400grad"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/scale-parsing-computed.html",
+      "source_sha256": "1eafc24219cd14f4ff527f76129f06f0a7361ef8a3e192cd13559015c8b02829",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#0",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#1",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#2",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1%",
+          "expected": [
+            "0.01"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#3",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100",
+          "expected": [
+            "100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#4",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100%",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#5",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 100",
+          "expected": [
+            "100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#6",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 100%",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#7",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 100 1",
+          "expected": [
+            "100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#8",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 100% 1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#9",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100",
+          "expected": [
+            "-100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#10",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100%",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#11",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100 -100",
+          "expected": [
+            "-100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#12",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100% -100%",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#13",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100 -100 1",
+          "expected": [
+            "-100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#14",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100% -100% 1",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#15",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200",
+          "expected": [
+            "100 200"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#16",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 200%",
+          "expected": [
+            "1 2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#17",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200 1",
+          "expected": [
+            "100 200"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#18",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 200% 1",
+          "expected": [
+            "1 2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#19",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200 300",
+          "expected": [
+            "100 200 300"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#20",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 100 2",
+          "expected": [
+            "100 100 2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#21",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 200% 300%",
+          "expected": [
+            "1 2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#22",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%)",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#23",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * 100%)",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#24",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(1 + 1)",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#25",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) calc(300%)",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#26",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) calc(300%) calc(400%)",
+          "expected": [
+            "2 3 4"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#27",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2) calc(3)",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#28",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) 3",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#29",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "2 calc(300%)",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#30",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * sign(1em - 1px))",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#31",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200% * sign(1em - 1px))",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#32",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(1 + sign(1em - 1px))",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#33",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) calc(300% * sign(1em - 1px))",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#34",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) calc(300%) calc(400% * sign(1em - 1px))",
+          "expected": [
+            "2 3 4"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#35",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * sign(1em - 1px)) calc(3)",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#36",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200% * sign(1em - 1px)) 3",
+          "expected": [
+            "2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-computed.html#37",
+          "kind": "computed",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "2 calc(300% * sign(1em - 1px)",
+          "expected": [
+            "2 3"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/scale-parsing-invalid.html",
+      "source_sha256": "4dd395624b48b7461fe7843417a899b75ee023960f01454dcd9875a3de86e4b9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100px"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200 300 400"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1 junk"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1 2 junk"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1 2 3 junk"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(100px)"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(1s) 2"
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(180deg) 2 3"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/scale-parsing-valid.html",
+      "source_sha256": "7de205e3b94c4846efd66288fe5f732c3b58fe6daf729d6ae5da847906be9f80",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "1%",
+          "expected": [
+            "0.01"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100",
+          "expected": [
+            "100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100%",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 100",
+          "expected": [
+            "100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 100%",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 100 1",
+          "expected": [
+            "100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 100% 1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100",
+          "expected": [
+            "-100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100%",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100 -100",
+          "expected": [
+            "-100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100% -100%",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100 -100 1",
+          "expected": [
+            "-100"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "-100% -100% 1",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200",
+          "expected": [
+            "100 200"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 200%",
+          "expected": [
+            "1 2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200 1",
+          "expected": [
+            "100 200"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 200% 1",
+          "expected": [
+            "1 2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 200 300",
+          "expected": [
+            "100 200 300"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100 100 2",
+          "expected": [
+            "100 100 2"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "100% 200% 300%",
+          "expected": [
+            "1 2 3"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%)",
+          "expected": [
+            "calc(200%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#23",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2)",
+          "expected": [
+            "calc(2)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#24",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) calc(3)",
+          "expected": [
+            "calc(200%) calc(3)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#25",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * 1) 3 calc(4 * 100%)",
+          "expected": [
+            "calc(2) 3 calc(400%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#26",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(-100%)",
+          "expected": [
+            "calc(-100%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#27",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200% * sign(1em - 1px))",
+          "expected": [
+            "calc(200% * sign(1em - 1px))"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#28",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * sign(1em - 1px))",
+          "expected": [
+            "calc(2 * sign(1em - 1px))"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#29",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(200%) calc(3 * sign(1em - 1px))",
+          "expected": [
+            "calc(200%) calc(3 * sign(1em - 1px))"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#30",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * sign(1em - 1px)) 3 calc(4 * 100%)",
+          "expected": [
+            "calc(2 * sign(1em - 1px)) 3 calc(400%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/scale-parsing-valid.html#31",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(-100% * sign(1em - 1px))",
+          "expected": [
+            "calc(-100% * sign(1em - 1px))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-box-computed.html",
+      "source_sha256": "2fd90765df730450692de311150aa09ae2a33d2a1dbd17f5393e68d0b92908a8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-box-computed.html#0",
+          "kind": "computed",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-computed.html#1",
+          "kind": "computed",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-computed.html#2",
+          "kind": "computed",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "fill-box",
+          "expected": [
+            "fill-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-computed.html#3",
+          "kind": "computed",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "stroke-box",
+          "expected": [
+            "stroke-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-computed.html#4",
+          "kind": "computed",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-box-invalid.html",
+      "source_sha256": "e3b904a0b675728198c1daf85de7616a7b2138c23f56f37ec4a3fab33e053af8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-box-invalid.html#0",
+          "kind": "invalid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "margin-box"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-invalid.html#1",
+          "kind": "invalid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "padding-box"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-invalid.html#2",
+          "kind": "invalid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "fill-box view-box"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-box-valid.html",
+      "source_sha256": "d6c3cbf0431e3f334d8269d4a2331e49b415aebcb1f16b5e859d2d1e8cfa16b4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-box-valid.html#0",
+          "kind": "valid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-valid.html#1",
+          "kind": "valid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-valid.html#2",
+          "kind": "valid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "fill-box",
+          "expected": [
+            "fill-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-valid.html#3",
+          "kind": "valid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "stroke-box",
+          "expected": [
+            "stroke-box"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-box-valid.html#4",
+          "kind": "valid",
+          "property": "transform-box",
+          "tier": "roadmap",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-computed.html",
+      "source_sha256": "7b8a8844b73085e1cac80ccf83c53d1c54e037590555ea3be7af1598ac457079",
+      "setup_css": "#target {\n    width: 200px;\n    height: 300px;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 3,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-invalid.html",
+      "source_sha256": "e379ee52ed1bd08f0fffaddd10da250f917171ccdf4381824bda5ed40b3057b4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#0",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "none scale(2)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#1",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translateX(3%) none"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#2",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "matrix(1, 2)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#3",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translate(1px, 2px, 3px)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#4",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translateX(-4px, 5px)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#5",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translateY(4%, 5%)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#6",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(6, 7, 8)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#7",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(6%, 7%, 8%)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#8",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleX(1, 2)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#9",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleX(1%, 2%)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#10",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleY(3, 4)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#11",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleY(3%, 4%)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#12",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(0, 0)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#13",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(0, 0, 0)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#14",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(0, 0, 0, 0)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#15",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skew(0, 0, 0)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#16",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skewX(0, 0)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#17",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skewY(0, 0)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#18",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleX(2), scaleY(3)"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-invalid.html#19",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "perspective(1000)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-origin-computed.html",
+      "source_sha256": "4ea5b2a7c5968fc084bafb1040f81992a6551063bd4360d321fdf3fdf02577d7",
+      "setup_css": "#target {\n    width: 200px;\n    height: 300px;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#0",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "20px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#1",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "10% center",
+          "expected": [
+            "20px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#2",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "20% 30px",
+          "expected": [
+            "40px 30px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#3",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "30px center",
+          "expected": [
+            "30px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#4",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "40px top",
+          "expected": [
+            "40px 0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#5",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "bottom right",
+          "expected": [
+            "200px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#6",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "100px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#7",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center 50px",
+          "expected": [
+            "100px 50px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#8",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "100px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#9",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "100px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#10",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "0px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#11",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "0px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#12",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left 10px",
+          "expected": [
+            "0px 10px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#13",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "0px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#14",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left center",
+          "expected": [
+            "0px 150px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#15",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right 40%",
+          "expected": [
+            "200px 120px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#16",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "100px 0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#17",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "-1px bottom 5px",
+          "expected": [
+            "-1px 300px 5px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#18",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left center 6px",
+          "expected": [
+            "0px 150px 6px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#19",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center top",
+          "expected": [
+            "100px 0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#20",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right bottom 7px",
+          "expected": [
+            "200px 300px 7px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#21",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "-1px -2px -3px",
+          "expected": [
+            "-1px -2px -3px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-computed.html#22",
+          "kind": "computed",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "calc(-100% + 10px - 0.5em) calc(10px - 0.5em) calc(10px - 0.5em)",
+          "expected": [
+            "-210px -10px -10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-origin-invalid.html",
+      "source_sha256": "5d6e05c333caef57be9116ce61830e243147bbc9cc0b283316fa38314e1f83e5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#0",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "1px 2px 3%"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#1",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "1px 2px left"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#2",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#3",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "1px left"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#4",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "top 1px"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#5",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right left"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#6",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "top bottom"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#7",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "bottom 10% right 20%"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#8",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right 30% top -60px"
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-invalid.html#9",
+          "kind": "invalid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right 20px bottom 30px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-origin-valid.html",
+      "source_sha256": "75837bea7e2d69f3bf4d68d2d3047c335f1c98ee4632df73d56404d792fbfff7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#0",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left center 0px",
+            "left 50% 0px",
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#1",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center center 0px",
+            "center 50% 0px",
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#2",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right",
+          "expected": [
+            "right center 0px",
+            "right 50% 0px",
+            "right center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#3",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "top",
+          "expected": [
+            "center top 0px",
+            "50% top 0px",
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#4",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "center bottom 0px",
+            "50% bottom 0px",
+            "center bottom"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#5",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "-1px",
+          "expected": [
+            "-1px center 0px",
+            "-1px 50% 0px",
+            "-1px center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#6",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex) center 0px",
+            "calc(2em + 3ex) 50% 0px",
+            "calc(2em + 3ex) center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#7",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "-4%",
+          "expected": [
+            "-4% center 0px",
+            "-4% 50% 0px",
+            "-4% center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#8",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "left center",
+          "expected": [
+            "left center 0px",
+            "left center"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#9",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center top",
+          "expected": [
+            "center top 0px",
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#10",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "right -4%",
+          "expected": [
+            "right -4% 0px",
+            "right -4%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#11",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "-1px bottom 5px",
+          "expected": [
+            "-1px bottom 5px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#12",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "center left 6px",
+          "expected": [
+            "left center 6px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#13",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "top center",
+          "expected": [
+            "center top 0px",
+            "center top"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#14",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "bottom right 7px",
+          "expected": [
+            "right bottom 7px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-origin-valid.html#15",
+          "kind": "valid",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "value": "-1px -2px -3px",
+          "expected": [
+            "-1px -2px -3px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/transform-valid.html",
+      "source_sha256": "8e6752964cdfdd267c3211f68570c9b09c07abfd5f296af4121e07b52a9cd67e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#0",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#1",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "matrix(1, 0, 0, 1, 0, 0)",
+          "expected": [
+            "matrix(1, 0, 0, 1, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#2",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "matrix(1, 2, 3, 4, 5, 6)",
+          "expected": [
+            "matrix(1, 2, 3, 4, 5, 6)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#3",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "matrix(-0.1, -0.2, -0.3, -0.4, -0.5, -0.6)",
+          "expected": [
+            "matrix(-0.1, -0.2, -0.3, -0.4, -0.5, -0.6)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#4",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translate(1px)",
+          "expected": [
+            "translate(1px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#5",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translate(1px, 0%)",
+          "expected": [
+            "translate(1px, 0%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#6",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translate(2%, -3%)",
+          "expected": [
+            "translate(2%, -3%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#7",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translateX(-4px)",
+          "expected": [
+            "translateX(-4px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#8",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translateY(5%)",
+          "expected": [
+            "translateY(5%)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#9",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(2)",
+          "expected": [
+            "scale(2)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#10",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(3, 4)",
+          "expected": [
+            "scale(3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#11",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(-2)",
+          "expected": [
+            "scale(-2)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#12",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(-5, -6)",
+          "expected": [
+            "scale(-5, -6)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#13",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(250%)",
+          "expected": [
+            "scale(2.5)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#14",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(325%, 475%)",
+          "expected": [
+            "scale(3.25, 4.75)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#15",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(1, 200%)",
+          "expected": [
+            "scale(1, 2)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#16",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(-250%)",
+          "expected": [
+            "scale(-2.5)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#17",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale(-500%, -620%)",
+          "expected": [
+            "scale(-5, -6.2)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#18",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleX(7)",
+          "expected": [
+            "scalex(7)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#19",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleX(720%)",
+          "expected": [
+            "scalex(7.2)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#20",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleY(-8)",
+          "expected": [
+            "scaley(-8)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#21",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleY(-85%)",
+          "expected": [
+            "scaley(-0.85)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#22",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleZ(4)",
+          "expected": [
+            "scalez(4)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#23",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scaleZ(25%)",
+          "expected": [
+            "scalez(0.25)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#24",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale3d(0.5, 2.5, 3)",
+          "expected": [
+            "scale3d(0.5, 2.5, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#25",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale3d(50%, 250%, 300%)",
+          "expected": [
+            "scale3d(0.5, 2.5, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#26",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale3d(-0.5, 2.5, -3)",
+          "expected": [
+            "scale3d(-0.5, 2.5, -3)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#27",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale3d(-50%, 250%, -300%)",
+          "expected": [
+            "scale3d(-0.5, 2.5, -3)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#28",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "scale3d(1, 200%, 3)",
+          "expected": [
+            "scale3d(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#29",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(0)",
+          "expected": [
+            "rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#30",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(90deg)",
+          "expected": [
+            "rotate(90deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#31",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skew(0)",
+          "expected": [
+            "skew(0deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#32",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skew(90deg)",
+          "expected": [
+            "skew(90deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#33",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skew(0, -90deg)",
+          "expected": [
+            "skew(0deg, -90deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#34",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skew(90deg, 0)",
+          "expected": [
+            "skew(90deg)",
+            "skew(90deg, 0deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#35",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skewX(0)",
+          "expected": [
+            "skewx(0deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#36",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skewX(90deg)",
+          "expected": [
+            "skewx(90deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#37",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skewY(0)",
+          "expected": [
+            "skewy(0deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#38",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "skewY(-90deg)",
+          "expected": [
+            "skewy(-90deg)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#39",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "perspective(10px)",
+          "expected": [
+            "perspective(10px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#40",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "perspective(none)",
+          "expected": [
+            "perspective(none)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/transform-valid.html#41",
+          "kind": "valid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "translate(1px, 2%) scale(3, 4) rotate(-90deg)",
+          "expected": [
+            "translate(1px, 2%) scale(3, 4) rotate(-90deg)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/translate-parsing-computed.html",
+      "source_sha256": "51766724b5d322ce95c7a44c14b57a77ad377adaa19e799de729f587a0827ef0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#0",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#1",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#2",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100%",
+          "expected": [
+            "100%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#3",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0px",
+          "expected": [
+            "100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#4",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0.1px",
+          "expected": [
+            "100px 0.1px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#5",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0%",
+          "expected": [
+            "100px 0%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#6",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px calc(10px - 10%)",
+          "expected": [
+            "100px calc(-10% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#7",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200%",
+          "expected": [
+            "100px 200%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#8",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100% 200px",
+          "expected": [
+            "100% 200px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#9",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px 0px",
+          "expected": [
+            "100px 200px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#10",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0px 300px",
+          "expected": [
+            "100px 0px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#11",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0px 0px",
+          "expected": [
+            "100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#12",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px 300px",
+          "expected": [
+            "100px 200px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#13",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100% 200% 300px",
+          "expected": [
+            "100% 200% 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#14",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100% 0% 200px",
+          "expected": [
+            "100% 0% 200px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#15",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0% 0% 100px",
+          "expected": [
+            "0% 0% 100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#16",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0em 0em 100px",
+          "expected": [
+            "0px 0px 100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#17",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-computed.html#18",
+          "kind": "computed",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "1px 2px 0",
+          "expected": [
+            "1px 2px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/translate-parsing-invalid.html",
+      "source_sha256": "25b912c5f7e1be29f7655dcb18675be430c21856d8f06e07ab7059017cddd9bc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100deg"
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px 300%"
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px calc(30px + 30%)"
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px junk"
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px junk"
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px 300px junk"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/parsing/translate-parsing-valid.html",
+      "source_sha256": "56a47265a00434f7686939d2faa8da6ef42daf9a882b3c167995c7a09a08dd9a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100%",
+          "expected": [
+            "100%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0px",
+          "expected": [
+            "100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0.1px",
+          "expected": [
+            "100px 0.1px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0%",
+          "expected": [
+            "100px 0%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px calc(10px - 10%)",
+          "expected": [
+            "100px calc(-10% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200%",
+          "expected": [
+            "100px 200%"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100% 200px",
+          "expected": [
+            "100% 200px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px 0px",
+          "expected": [
+            "100px 200px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0px 300px",
+          "expected": [
+            "100px 0px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 0px 0px",
+          "expected": [
+            "100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100px 200px 300px",
+          "expected": [
+            "100px 200px 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100% 200% 300px",
+          "expected": [
+            "100% 200% 300px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "100% 0% 200px",
+          "expected": [
+            "100% 0% 200px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0% 0% 100px",
+          "expected": [
+            "0% 0% 100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0em 0em 100px",
+          "expected": [
+            "0em 0em 100px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "calc(10% + 10px) calc(20% + 20px) calc(30em + 30px)",
+          "expected": [
+            "calc(10% + 10px) calc(20% + 20px) calc(30em + 30px)"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-transforms/parsing/translate-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "translate",
+          "tier": "roadmap",
+          "value": "1px 2px 0",
+          "expected": [
+            "1px 2px"
+          ]
+        }
+      ]
+    }
+  ]
+}

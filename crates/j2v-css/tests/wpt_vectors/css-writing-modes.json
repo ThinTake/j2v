@@ -1,0 +1,565 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-writing-modes",
+  "files": [
+    {
+      "wpt_path": "css/css-writing-modes/inheritance.html",
+      "source_sha256": "16191b1c415c98b0815d0b4525b1176df5fb1d7c78bdd760b7d47bf42e86c3c4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/inheritance.html#0",
+          "kind": "inherited",
+          "property": "direction",
+          "tier": "implemented",
+          "initial": "ltr",
+          "value": "rtl"
+        },
+        {
+          "id": "css/css-writing-modes/inheritance.html#1",
+          "kind": "inherited",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "all"
+        },
+        {
+          "id": "css/css-writing-modes/inheritance.html#2",
+          "kind": "inherited",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "initial": "mixed",
+          "value": "upright"
+        },
+        {
+          "id": "css/css-writing-modes/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "initial": "normal",
+          "value": "embed"
+        },
+        {
+          "id": "css/css-writing-modes/inheritance.html#4",
+          "kind": "inherited",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "initial": "horizontal-tb",
+          "value": "vertical-rl"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/direction-computed.html",
+      "source_sha256": "829fe4d8dab93f48e83234ab03a83b5fa0263635b0175e1579138f023a5566b2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/direction-computed.html#0",
+          "kind": "computed",
+          "property": "direction",
+          "tier": "implemented",
+          "value": "ltr",
+          "expected": [
+            "ltr"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/direction-computed.html#1",
+          "kind": "computed",
+          "property": "direction",
+          "tier": "implemented",
+          "value": "rtl",
+          "expected": [
+            "rtl"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/direction-invalid.html",
+      "source_sha256": "fa2f04672d4d505b9800ef9fe17caa7b2ca6245f8a7e3ee0e143ab89b3f83117",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/direction-invalid.html#0",
+          "kind": "invalid",
+          "property": "direction",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-writing-modes/parsing/direction-invalid.html#1",
+          "kind": "invalid",
+          "property": "direction",
+          "tier": "implemented",
+          "value": "ltr rtl"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/direction-valid.html",
+      "source_sha256": "3558d72f698d5b9197e100eeb3655973b9c00c5c1bc69300babcad6a2a31de16",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/direction-valid.html#0",
+          "kind": "valid",
+          "property": "direction",
+          "tier": "implemented",
+          "value": "ltr",
+          "expected": [
+            "ltr"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/direction-valid.html#1",
+          "kind": "valid",
+          "property": "direction",
+          "tier": "implemented",
+          "value": "rtl",
+          "expected": [
+            "rtl"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/text-combine-upright-computed.html",
+      "source_sha256": "4d0faddaf5cbbacaf3f1641a2465eaa001b8d125bf3eb1490cbb25ec6d68769f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/text-combine-upright-computed.html#0",
+          "kind": "computed",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-combine-upright-computed.html#1",
+          "kind": "computed",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/text-combine-upright-invalid.html",
+      "source_sha256": "c49c6be4c6eb0f1d60e48a68f7da94d5f4df16e528794bb83c5b9fa284b6a0a0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/text-combine-upright-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-combine-upright-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "value": "none all"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/text-combine-upright-valid.html",
+      "source_sha256": "8f8a4bd0c4d5e9aa989adbdc5d91d2a5ba0397a3eb876da040e3a546d0fc2dc3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/text-combine-upright-valid.html#0",
+          "kind": "valid",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-combine-upright-valid.html#1",
+          "kind": "valid",
+          "property": "text-combine-upright",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/text-orientation-computed.html",
+      "source_sha256": "a9ac0aaba8da53cfe31d3e0c2e99bf0adaca5300f00201ff60824959c79d84c6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-computed.html#0",
+          "kind": "computed",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "mixed",
+          "expected": [
+            "mixed"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-computed.html#1",
+          "kind": "computed",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "upright",
+          "expected": [
+            "upright"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-computed.html#2",
+          "kind": "computed",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "sideways",
+          "expected": [
+            "sideways"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/text-orientation-invalid.html",
+      "source_sha256": "4ebd24fd523a0f3749b675536e0abc2331bed6ecc916a0fc15fe9689f5eca23f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "mixed upright"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/text-orientation-valid.html",
+      "source_sha256": "4f44b5afb6192b4862515405c901c55a29b1b5d922b7da9cb21ce61915810015",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-valid.html#0",
+          "kind": "valid",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "mixed",
+          "expected": [
+            "mixed"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-valid.html#1",
+          "kind": "valid",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "upright",
+          "expected": [
+            "upright"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/text-orientation-valid.html#2",
+          "kind": "valid",
+          "property": "text-orientation",
+          "tier": "roadmap",
+          "value": "sideways",
+          "expected": [
+            "sideways"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/unicode-bidi-computed.html",
+      "source_sha256": "deb6dc455a4cb70abc49f3339fa85e536ffd7f64cc705aa8befb5aa3321e676b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-computed.html#0",
+          "kind": "computed",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-computed.html#1",
+          "kind": "computed",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "embed",
+          "expected": [
+            "embed"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-computed.html#2",
+          "kind": "computed",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "isolate",
+          "expected": [
+            "isolate"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-computed.html#3",
+          "kind": "computed",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "bidi-override",
+          "expected": [
+            "bidi-override"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-computed.html#4",
+          "kind": "computed",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "isolate-override",
+          "expected": [
+            "isolate-override"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-computed.html#5",
+          "kind": "computed",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "plaintext",
+          "expected": [
+            "plaintext"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/unicode-bidi-invalid.html",
+      "source_sha256": "d32f05d56efe82d16eb473fb2ea36284babdc07b5105335d1954863ac0547e14",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-invalid.html#0",
+          "kind": "invalid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-invalid.html#1",
+          "kind": "invalid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "isolate plaintext"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/unicode-bidi-valid.html",
+      "source_sha256": "a492726768cb3a5bbb0c4ae6f73ded2c65b268653b1635ebe74c5085ce9c5a70",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-valid.html#0",
+          "kind": "valid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-valid.html#1",
+          "kind": "valid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "embed",
+          "expected": [
+            "embed"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-valid.html#2",
+          "kind": "valid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "isolate",
+          "expected": [
+            "isolate"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-valid.html#3",
+          "kind": "valid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "bidi-override",
+          "expected": [
+            "bidi-override"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-valid.html#4",
+          "kind": "valid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "isolate-override",
+          "expected": [
+            "isolate-override"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/unicode-bidi-valid.html#5",
+          "kind": "valid",
+          "property": "unicode-bidi",
+          "tier": "roadmap",
+          "value": "plaintext",
+          "expected": [
+            "plaintext"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/writing-mode-computed.html",
+      "source_sha256": "20b2eb8314400bbea64c2049519b4d5cd12838aacea13e6ebcff82cda73f2849",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-computed.html#0",
+          "kind": "computed",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "horizontal-tb",
+          "expected": [
+            "horizontal-tb"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-computed.html#1",
+          "kind": "computed",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "vertical-rl",
+          "expected": [
+            "vertical-rl"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-computed.html#2",
+          "kind": "computed",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "vertical-lr",
+          "expected": [
+            "vertical-lr"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/writing-mode-invalid.html",
+      "source_sha256": "c04371d19fa6327faaa363479c4499624e6fcbd173ea20215c92cc4dfa594827",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-invalid.html#0",
+          "kind": "invalid",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-invalid.html#1",
+          "kind": "invalid",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "horizontal-tb vertical-rl"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-writing-modes/parsing/writing-mode-valid.html",
+      "source_sha256": "df702c06f39a36aa64422d45f5478909c0a12fc014abf9918e80fd607ba0983f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-valid.html#0",
+          "kind": "valid",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "horizontal-tb",
+          "expected": [
+            "horizontal-tb"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-valid.html#1",
+          "kind": "valid",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "vertical-rl",
+          "expected": [
+            "vertical-rl"
+          ]
+        },
+        {
+          "id": "css/css-writing-modes/parsing/writing-mode-valid.html#2",
+          "kind": "valid",
+          "property": "writing-mode",
+          "tier": "roadmap",
+          "value": "vertical-lr",
+          "expected": [
+            "vertical-lr"
+          ]
+        }
+      ]
+    }
+  ]
+}

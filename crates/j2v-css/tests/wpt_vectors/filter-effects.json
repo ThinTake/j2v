@@ -1,0 +1,5774 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "filter-effects",
+  "files": [
+    {
+      "wpt_path": "css/filter-effects/inheritance.html",
+      "source_sha256": "82ded8e039c6db493231c4a45d3a3bfca962b7bf86d9e3aaa3a7d549d05141f5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "blur(10px)"
+        },
+        {
+          "id": "css/filter-effects/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "filter",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "blur(10px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/parsing/backdrop-filter-computed.html",
+      "source_sha256": "9ed937c956296be76e72a53eb037d354a34795ca26b8ed561e40b67deb74223b",
+      "setup_css": "#target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#0",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#1",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(100px)",
+          "expected": [
+            "blur(100px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#2",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur()",
+          "expected": [
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#3",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(0)",
+          "expected": [
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#4",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(5px)",
+          "expected": [
+            "blur(5px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#5",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0)",
+          "expected": [
+            "brightness(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#6",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(300%)",
+          "expected": [
+            "brightness(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#7",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness()",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#8",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(1)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#9",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(1.0)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#10",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0)",
+          "expected": [
+            "contrast(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#11",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(300%)",
+          "expected": [
+            "contrast(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#12",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast()",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#13",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(1)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#14",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(2)",
+          "expected": [
+            "contrast(2)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#15",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(1.0)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#16",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px)",
+          "expected": [
+            "drop-shadow(rgb(0, 255, 0) 1px 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#17",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) 1px 2px 0px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#18",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px)",
+          "expected": [
+            "drop-shadow(rgb(255, 0, 0) 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#19",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px red)",
+          "expected": [
+            "drop-shadow(rgb(255, 0, 0) 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#20",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(#abc 0 0 0)",
+          "expected": [
+            "drop-shadow(rgb(170, 187, 204) 0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#21",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(50%)",
+          "expected": [
+            "grayscale(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#22",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale()",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#23",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(1)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#24",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(1.0)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#25",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0)",
+          "expected": [
+            "grayscale(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#26",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(90deg)",
+          "expected": [
+            "hue-rotate(90deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#27",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate()",
+          "expected": [
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#28",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#29",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10.0deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#30",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10grad)",
+          "expected": [
+            "hue-rotate(9deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#31",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0.5turn)",
+          "expected": [
+            "hue-rotate(180deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#32",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0)",
+          "expected": [
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#33",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0)",
+          "expected": [
+            "invert(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#34",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(100%)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#35",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert()",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#36",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(1)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#37",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(1.0)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#38",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0)",
+          "expected": [
+            "opacity(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#39",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(100%)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#40",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity()",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#41",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(1)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#42",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(1.0)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#43",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0)",
+          "expected": [
+            "saturate(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#44",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(300%)",
+          "expected": [
+            "saturate(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#45",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate()",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#46",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(1)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#47",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(1.0)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#48",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0)",
+          "expected": [
+            "sepia(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#49",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(100%)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#50",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia()",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#51",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(1)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#52",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(1.0)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#53",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url(#a)",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#54",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url('#a')",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#55",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url('#a') url('#b')",
+          "expected": [
+            "url(\"#a\") url(\"#b\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#56",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(10px) url(\"https://www.example.com/picture.svg#f\") contrast(20) brightness(30)",
+          "expected": [
+            "blur(10px) url(\"https://www.example.com/picture.svg#f\") contrast(20) brightness(30)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#57",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) brightness(0.25)",
+          "expected": [
+            "brightness(0.5) brightness(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#58",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) grayscale(0.25)",
+          "expected": [
+            "brightness(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#59",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) contrast(0.25)",
+          "expected": [
+            "contrast(0.5) contrast(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#60",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) grayscale(0.25)",
+          "expected": [
+            "contrast(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#61",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(1) url('#a')",
+          "expected": [
+            "grayscale(1) url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#62",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) grayscale(0.25)",
+          "expected": [
+            "grayscale(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#63",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px)",
+          "expected": [
+            "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#64",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(50%) sepia(25%) saturate(75%) invert(20%) opacity(90%) brightness(60%) contrast(30%)",
+          "expected": [
+            "grayscale(0.5) sepia(0.25) saturate(0.75) invert(0.2) opacity(0.9) brightness(0.6) contrast(0.3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#65",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg) grayscale(0.25)",
+          "expected": [
+            "hue-rotate(10deg) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#66",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5) invert(0.25)",
+          "expected": [
+            "invert(0.5) invert(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#67",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5) grayscale(0.25)",
+          "expected": [
+            "invert(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#68",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) opacity(0.25)",
+          "expected": [
+            "opacity(0.5) opacity(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#69",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) grayscale(0.25)",
+          "expected": [
+            "opacity(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#70",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) saturate(0.25)",
+          "expected": [
+            "saturate(0.5) saturate(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#71",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) grayscale(0.25)",
+          "expected": [
+            "saturate(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#72",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) sepia(0.25)",
+          "expected": [
+            "sepia(0.5) sepia(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-computed.html#73",
+          "kind": "computed",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) grayscale(0.25)",
+          "expected": [
+            "sepia(0.5) grayscale(0.25)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html",
+      "source_sha256": "afebb97f20850b0eddd9727141b5bfa0880b0362ea7a92318edc5bce0f9c6f9b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "none hue-rotate(0deg)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(10)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(-100px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(1)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(-1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(1px 1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#8",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(1em, 1em)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#9",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(10px, 10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#10",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(1em,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#11",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(-2px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#12",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#13",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#14",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#15",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#16",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#17",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#18",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(-2)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#19",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(-1.1)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#20",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(-0.6)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#21",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#22",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#23",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#24",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#25",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#26",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#27",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#28",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#29",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(-0.2)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#30",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(-0.8)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#31",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(10 20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#32",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(10% 20%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#33",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#34",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px 4px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#35",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6))"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#36",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow()"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#37",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#38",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#39",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1 2 3)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#40",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px inset)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#41",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px 4px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#42",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red, 1px, 2px, 3px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#43",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(10px 10px -1px red)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#44",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#45",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#46",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#47",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#48",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#49",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#50",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#51",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#52",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(-0.2)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#53",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(90)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#54",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#55",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#56",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg 4)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#57",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg, 5deg)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#58",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#59",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#60",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#61",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#62",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#63",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#64",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#65",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#66",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#67",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#68",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#69",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#70",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#71",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#72",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#73",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#74",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#75",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#76",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#77",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#78",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#79",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#80",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#81",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#82",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#83",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#84",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.5 0.5 3.0)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#85",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.1, 0.1)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#86",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#87",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(-0.01)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#88",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#89",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#90",
+          "kind": "invalid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url(#a #b)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html",
+      "source_sha256": "2dce910449bc9b62d9c28d564911227178b770007ad54d63cac6d8660268d30a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(100px)",
+          "expected": [
+            "blur(100px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(0)",
+          "expected": [
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur()",
+          "expected": [
+            "blur()",
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(10px)",
+          "expected": [
+            "blur(10px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0)",
+          "expected": [
+            "brightness(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(300%)",
+          "expected": [
+            "brightness(300%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness()",
+          "expected": [
+            "brightness()",
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(1)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(50%)",
+          "expected": [
+            "brightness(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(1.0)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(101%)",
+          "expected": [
+            "brightness(101%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0)",
+          "expected": [
+            "contrast(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(300%)",
+          "expected": [
+            "contrast(300%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast()",
+          "expected": [
+            "contrast()",
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(1)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(50%)",
+          "expected": [
+            "contrast(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(250%)",
+          "expected": [
+            "contrast(250%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(1.0)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(2)",
+          "expected": [
+            "contrast(2)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px)",
+          "expected": [
+            "drop-shadow(1px 2px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px)",
+          "expected": [
+            "drop-shadow(1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(0 0 0)",
+          "expected": [
+            "drop-shadow(0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#23",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) 1px 2px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#24",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px rgb(4, 5, 6))",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#25",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgba(4, 5, 6, 0.75) 1px 2px 3px)",
+          "expected": [
+            "drop-shadow(rgba(4, 5, 6, 0.75) 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#26",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px)",
+          "expected": [
+            "drop-shadow(red 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#27",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px red)",
+          "expected": [
+            "drop-shadow(red 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#28",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "drop-shadow(#abc 0 0 0)",
+          "expected": [
+            "drop-shadow(rgb(170, 187, 204) 0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#29",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0)",
+          "expected": [
+            "grayscale(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#30",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(300%)",
+          "expected": [
+            "grayscale(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#31",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale()",
+          "expected": [
+            "grayscale()",
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#32",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(1)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#33",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(50%)",
+          "expected": [
+            "grayscale(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#34",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(1.0)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#35",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(90deg)",
+          "expected": [
+            "hue-rotate(90deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#36",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0)",
+          "expected": [
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#37",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate()",
+          "expected": [
+            "hue-rotate()",
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#38",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#39",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10.0deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#40",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10rad)",
+          "expected": [
+            "hue-rotate(10rad)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#41",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10grad)",
+          "expected": [
+            "hue-rotate(10grad)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#42",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0.5turn)",
+          "expected": [
+            "hue-rotate(0.5turn)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#43",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(-370.2deg)",
+          "expected": [
+            "hue-rotate(-370.2deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#44",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0)",
+          "expected": [
+            "invert(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#45",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(300%)",
+          "expected": [
+            "invert(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#46",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert()",
+          "expected": [
+            "invert()",
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#47",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(1)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#48",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(50%)",
+          "expected": [
+            "invert(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#49",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(1.0)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#50",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0)",
+          "expected": [
+            "opacity(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#51",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(300%)",
+          "expected": [
+            "opacity(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#52",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity()",
+          "expected": [
+            "opacity()",
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#53",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(1)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#54",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(50%)",
+          "expected": [
+            "opacity(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#55",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(1.0)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#56",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0)",
+          "expected": [
+            "saturate(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#57",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(300%)",
+          "expected": [
+            "saturate(300%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#58",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate()",
+          "expected": [
+            "saturate()",
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#59",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(1)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#60",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(50%)",
+          "expected": [
+            "saturate(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#61",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(250%)",
+          "expected": [
+            "saturate(250%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#62",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(1.0)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#63",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(5.5)",
+          "expected": [
+            "saturate(5.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#64",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0)",
+          "expected": [
+            "sepia(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#65",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(300%)",
+          "expected": [
+            "sepia(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#66",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia()",
+          "expected": [
+            "sepia()",
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#67",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(1)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#68",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(50%)",
+          "expected": [
+            "sepia(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#69",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(1.0)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#70",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url(\"picture.svg#f\")",
+          "expected": [
+            "url(\"picture.svg#f\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#71",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url(\"https://www.example.com/picture.svg#f\")",
+          "expected": [
+            "url(\"https://www.example.com/picture.svg#f\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#72",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url(#a)",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#73",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url('#a')",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#74",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "blur(10px) url(\"picture.svg#f\") contrast(20) brightness(30)",
+          "expected": [
+            "blur(10px) url(\"picture.svg#f\") contrast(20) brightness(30)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#75",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) brightness(0.25)",
+          "expected": [
+            "brightness(0.5) brightness(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#76",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) grayscale(0.25)",
+          "expected": [
+            "brightness(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#77",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) contrast(0.25)",
+          "expected": [
+            "contrast(0.5) contrast(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#78",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) grayscale(0.25)",
+          "expected": [
+            "contrast(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#79",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) grayscale(0.25)",
+          "expected": [
+            "grayscale(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#80",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.25) brightness(0.5)",
+          "expected": [
+            "grayscale(0.25) brightness(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#81",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.25) contrast(0.5)",
+          "expected": [
+            "grayscale(0.25) contrast(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#82",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px) drop-shadow(green 1px 2px 3px)",
+          "expected": [
+            "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px) drop-shadow(green 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#83",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "grayscale(1) url('#a')",
+          "expected": [
+            "grayscale(1) url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#84",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg) grayscale(0.25)",
+          "expected": [
+            "hue-rotate(10deg) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#85",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5) invert(0.25)",
+          "expected": [
+            "invert(0.5) invert(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#86",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "invert(0.5) grayscale(0.25)",
+          "expected": [
+            "invert(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#87",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) opacity(0.25)",
+          "expected": [
+            "opacity(0.5) opacity(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#88",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) grayscale(0.25)",
+          "expected": [
+            "opacity(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#89",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) saturate(0.25)",
+          "expected": [
+            "saturate(0.5) saturate(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#90",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) grayscale(0.25)",
+          "expected": [
+            "saturate(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#91",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) sepia(0.25)",
+          "expected": [
+            "sepia(0.5) sepia(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#92",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) grayscale(0.25)",
+          "expected": [
+            "sepia(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/backdrop-filter-parsing-valid.html#93",
+          "kind": "valid",
+          "property": "backdrop-filter",
+          "tier": "implemented",
+          "value": "url('#a') url('#b')",
+          "expected": [
+            "url(\"#a\") url(\"#b\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/parsing/filter-computed.html",
+      "source_sha256": "f618e0db4e99aa8f32ce32333d9dea7390c2b98e4b74c9af05e4935746982b8a",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }\n  #target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#0",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#1",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(100px)",
+          "expected": [
+            "blur(100px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#2",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur()",
+          "expected": [
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#3",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(calc(100px))",
+          "expected": [
+            "blur(100px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#4",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(calc(100px + (sign(2cqw - 10px) * 50px)))",
+          "expected": [
+            "blur(50px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#5",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(0)",
+          "expected": [
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#6",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(5px)",
+          "expected": [
+            "blur(5px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#7",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0)",
+          "expected": [
+            "brightness(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#8",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(300%)",
+          "expected": [
+            "brightness(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#9",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness()",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#10",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(3))",
+          "expected": [
+            "brightness(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#11",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(300%))",
+          "expected": [
+            "brightness(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#12",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(-10))",
+          "expected": [
+            "brightness(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#13",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(-10%))",
+          "expected": [
+            "brightness(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#14",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "brightness(5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#15",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "brightness(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#16",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(1)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#17",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(1.0)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#18",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0)",
+          "expected": [
+            "contrast(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#19",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(300%)",
+          "expected": [
+            "contrast(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#20",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast()",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#21",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(3))",
+          "expected": [
+            "contrast(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#22",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(300%))",
+          "expected": [
+            "contrast(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#23",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(-10))",
+          "expected": [
+            "contrast(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#24",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(-10%))",
+          "expected": [
+            "contrast(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#25",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "contrast(5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#26",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "contrast(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#27",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(1)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#28",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(2)",
+          "expected": [
+            "contrast(2)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#29",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(1.0)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#30",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px)",
+          "expected": [
+            "drop-shadow(rgb(0, 255, 0) 1px 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#31",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) 1px 2px 0px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#32",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) calc(1px) 2px 0px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#33",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) calc(10px + (sign(2cqw - 10px) * 5px)) 2px 0px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 5px 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#34",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px)",
+          "expected": [
+            "drop-shadow(rgb(255, 0, 0) 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#35",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px red)",
+          "expected": [
+            "drop-shadow(rgb(255, 0, 0) 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#36",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(#abc 0 0 0)",
+          "expected": [
+            "drop-shadow(rgb(170, 187, 204) 0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#37",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(50%)",
+          "expected": [
+            "grayscale(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#38",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(50%))",
+          "expected": [
+            "grayscale(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#39",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(2)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#40",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(2))",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#41",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale()",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#42",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(3))",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#43",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(300%))",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#44",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(-10))",
+          "expected": [
+            "grayscale(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#45",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(-10%))",
+          "expected": [
+            "grayscale(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#46",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#47",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "grayscale(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#48",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(1)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#49",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(1.0)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#50",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0)",
+          "expected": [
+            "grayscale(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#51",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(90deg)",
+          "expected": [
+            "hue-rotate(90deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#52",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0)",
+          "expected": [
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#53",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate()",
+          "expected": [
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#54",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(calc(90deg))",
+          "expected": [
+            "hue-rotate(90deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#55",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(calc(90deg + (sign(2cqw - 10px) * 45deg)))",
+          "expected": [
+            "hue-rotate(45deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#56",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#57",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10.0deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#58",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10grad)",
+          "expected": [
+            "hue-rotate(9deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#59",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0.5turn)",
+          "expected": [
+            "hue-rotate(180deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#60",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0)",
+          "expected": [
+            "invert(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#61",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(100%)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#62",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(2)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#63",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert()",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#64",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(3))",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#65",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(300%))",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#66",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(-10))",
+          "expected": [
+            "invert(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#67",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(-10%))",
+          "expected": [
+            "invert(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#68",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#69",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "invert(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#70",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(1)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#71",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(1.0)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#72",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0)",
+          "expected": [
+            "opacity(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#73",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(100%)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#74",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(2)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#75",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity()",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#76",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(3))",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#77",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(300%))",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#78",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(-10))",
+          "expected": [
+            "opacity(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#79",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(-10%))",
+          "expected": [
+            "opacity(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#80",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#81",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "opacity(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#82",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(1)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#83",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(1.0)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#84",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0)",
+          "expected": [
+            "saturate(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#85",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(300%)",
+          "expected": [
+            "saturate(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#86",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate()",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#87",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(3))",
+          "expected": [
+            "saturate(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#88",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(300%))",
+          "expected": [
+            "saturate(3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#89",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(-10))",
+          "expected": [
+            "saturate(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#90",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(-10%))",
+          "expected": [
+            "saturate(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#91",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "saturate(5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#92",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "saturate(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#93",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(1)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#94",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(1.0)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#95",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0)",
+          "expected": [
+            "sepia(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#96",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(100%)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#97",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(2)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#98",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia()",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#99",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(3))",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#100",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(300%))",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#101",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(-10))",
+          "expected": [
+            "sepia(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#102",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(-10%))",
+          "expected": [
+            "sepia(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#103",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(10 + (sign(2cqw - 10px) * 5)))",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#104",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(100% + (sign(2cqw - 10px) * 50%)))",
+          "expected": [
+            "sepia(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#105",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(1)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#106",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(1.0)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#107",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url(#a)",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#108",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url('#a')",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#109",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url('#a') url('#b')",
+          "expected": [
+            "url(\"#a\") url(\"#b\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#110",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(10px) url(\"https://www.example.com/picture.svg#f\") contrast(20) brightness(30)",
+          "expected": [
+            "blur(10px) url(\"https://www.example.com/picture.svg#f\") contrast(20) brightness(30)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#111",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) brightness(0.25)",
+          "expected": [
+            "brightness(0.5) brightness(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#112",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) grayscale(0.25)",
+          "expected": [
+            "brightness(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#113",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) contrast(0.25)",
+          "expected": [
+            "contrast(0.5) contrast(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#114",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) grayscale(0.25)",
+          "expected": [
+            "contrast(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#115",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(1) url('#a')",
+          "expected": [
+            "grayscale(1) url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#116",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) grayscale(0.25)",
+          "expected": [
+            "grayscale(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#117",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px)",
+          "expected": [
+            "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#118",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(50%) sepia(25%) saturate(75%) invert(20%) opacity(90%) brightness(60%) contrast(30%)",
+          "expected": [
+            "grayscale(0.5) sepia(0.25) saturate(0.75) invert(0.2) opacity(0.9) brightness(0.6) contrast(0.3)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#119",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg) grayscale(0.25)",
+          "expected": [
+            "hue-rotate(10deg) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#120",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5) invert(0.25)",
+          "expected": [
+            "invert(0.5) invert(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#121",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5) grayscale(0.25)",
+          "expected": [
+            "invert(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#122",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) opacity(0.25)",
+          "expected": [
+            "opacity(0.5) opacity(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#123",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) grayscale(0.25)",
+          "expected": [
+            "opacity(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#124",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) saturate(0.25)",
+          "expected": [
+            "saturate(0.5) saturate(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#125",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) grayscale(0.25)",
+          "expected": [
+            "saturate(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#126",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) sepia(0.25)",
+          "expected": [
+            "sepia(0.5) sepia(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-computed.html#127",
+          "kind": "computed",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) grayscale(0.25)",
+          "expected": [
+            "sepia(0.5) grayscale(0.25)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/parsing/filter-parsing-invalid.html",
+      "source_sha256": "946907f42c1c29c1b6fa3a5bcec73e3c133747268511f838f8d52cdd331070e0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "none hue-rotate(0deg)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(10)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(-100px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(1)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(-1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(1px 1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#8",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(1em, 1em)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#9",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(10px, 10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#10",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(1em,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#11",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(-2px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#12",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#13",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#14",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#15",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#16",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#17",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#18",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(-2)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#19",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(-1.1)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#20",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(-0.6)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#21",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#22",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#23",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#24",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#25",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#26",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#27",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#28",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#29",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(-0.2)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#30",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(-0.8)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#31",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(10 20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#32",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(10% 20%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#33",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#34",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px 4px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#35",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6))"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#36",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow()"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#37",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#38",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#39",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1 2 3)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#40",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px inset)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#41",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px 4px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#42",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red, 1px, 2px, 3px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#43",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(10px 10px -1px red)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#44",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#45",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#46",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#47",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#48",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#49",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#50",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#51",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#52",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(-0.2)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#53",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(90)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#54",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#55",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#56",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg 4)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#57",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg, 5deg)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#58",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#59",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#60",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#61",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#62",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#63",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#64",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#65",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#66",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#67",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#68",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#69",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#70",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#71",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#72",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#73",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#74",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#75",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#76",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(10px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#77",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#78",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5, 0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#79",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#80",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#81",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#82",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(-20)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#83",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(30px)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#84",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.5 0.5 3.0)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#85",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.1, 0.1)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#86",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.5,)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#87",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(-0.01)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#88",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(-10%)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#89",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(-0.5)"
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-invalid.html#90",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url(#a #b)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/filter-effects/parsing/filter-parsing-valid.html",
+      "source_sha256": "33f0d670cb453f2db9074e8bc7f3c814aa420c9562d832614de3908f7c5ef0c6",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }\n  #target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(100px)",
+          "expected": [
+            "blur(100px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(0)",
+          "expected": [
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur()",
+          "expected": [
+            "blur()",
+            "blur(0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(calc(100px))",
+          "expected": [
+            "blur(calc(100px))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(calc(100px + (50px * sign(2cqw - 10px))))",
+          "expected": [
+            "blur(calc(100px + (50px * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(10px)",
+          "expected": [
+            "blur(10px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0)",
+          "expected": [
+            "brightness(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(300%)",
+          "expected": [
+            "brightness(300%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness()",
+          "expected": [
+            "brightness()",
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(3))",
+          "expected": [
+            "brightness(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(300%))",
+          "expected": [
+            "brightness(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(-10))",
+          "expected": [
+            "brightness(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(-10%))",
+          "expected": [
+            "brightness(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "brightness(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "brightness(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(1)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(50%)",
+          "expected": [
+            "brightness(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(1.0)",
+          "expected": [
+            "brightness(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(101%)",
+          "expected": [
+            "brightness(101%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0)",
+          "expected": [
+            "contrast(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(300%)",
+          "expected": [
+            "contrast(300%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast()",
+          "expected": [
+            "contrast()",
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#23",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(3))",
+          "expected": [
+            "contrast(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#24",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(300%))",
+          "expected": [
+            "contrast(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#25",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(-10))",
+          "expected": [
+            "contrast(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#26",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(-10%))",
+          "expected": [
+            "contrast(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#27",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "contrast(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#28",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "contrast(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#29",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(1)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#30",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(50%)",
+          "expected": [
+            "contrast(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#31",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(250%)",
+          "expected": [
+            "contrast(250%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#32",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(1.0)",
+          "expected": [
+            "contrast(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#33",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(2)",
+          "expected": [
+            "contrast(2)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#34",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px)",
+          "expected": [
+            "drop-shadow(1px 2px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#35",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px)",
+          "expected": [
+            "drop-shadow(1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#36",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(0 0 0)",
+          "expected": [
+            "drop-shadow(0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#37",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) 1px 2px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#38",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px rgb(4, 5, 6))",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) 1px 2px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#39",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgba(4, 5, 6, 0.75) 1px 2px 3px)",
+          "expected": [
+            "drop-shadow(rgba(4, 5, 6, 0.75) 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#40",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) calc(1px) 2px 0px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) calc(1px) 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#41",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(rgb(4, 5, 6) calc(10px + (5px * sign(2cqw - 10px))) 2px 0px)",
+          "expected": [
+            "drop-shadow(rgb(4, 5, 6) calc(10px + (5px * sign(2cqw - 10px))) 2px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#42",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(red 1px 2px 3px)",
+          "expected": [
+            "drop-shadow(red 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#43",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(1px 2px 3px red)",
+          "expected": [
+            "drop-shadow(red 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#44",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "drop-shadow(#abc 0 0 0)",
+          "expected": [
+            "drop-shadow(rgb(170, 187, 204) 0px 0px 0px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#45",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0)",
+          "expected": [
+            "grayscale(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#46",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(300%)",
+          "expected": [
+            "grayscale(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#47",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(101% * sign(1em - 1px)))",
+          "expected": [
+            "grayscale(calc(101% * sign(1em - 1px)))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#48",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale()",
+          "expected": [
+            "grayscale()",
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#49",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(3))",
+          "expected": [
+            "grayscale(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#50",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(300%))",
+          "expected": [
+            "grayscale(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#51",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(-10))",
+          "expected": [
+            "grayscale(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#52",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(-10%))",
+          "expected": [
+            "grayscale(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#53",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "grayscale(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#54",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "grayscale(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#55",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(1)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#56",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(50%)",
+          "expected": [
+            "grayscale(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#57",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(1.0)",
+          "expected": [
+            "grayscale(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#58",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(90deg)",
+          "expected": [
+            "hue-rotate(90deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#59",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0)",
+          "expected": [
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#60",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate()",
+          "expected": [
+            "hue-rotate()",
+            "hue-rotate(0deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#61",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(calc(90deg))",
+          "expected": [
+            "hue-rotate(calc(90deg))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#62",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(calc(90deg + (45deg * sign(2cqw - 10px))))",
+          "expected": [
+            "hue-rotate(calc(90deg + (45deg * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#63",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#64",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10.0deg)",
+          "expected": [
+            "hue-rotate(10deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#65",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10rad)",
+          "expected": [
+            "hue-rotate(10rad)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#66",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10grad)",
+          "expected": [
+            "hue-rotate(10grad)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#67",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(0.5turn)",
+          "expected": [
+            "hue-rotate(0.5turn)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#68",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(-370.2deg)",
+          "expected": [
+            "hue-rotate(-370.2deg)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#69",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0)",
+          "expected": [
+            "invert(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#70",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(300%)",
+          "expected": [
+            "invert(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#71",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert()",
+          "expected": [
+            "invert()",
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#72",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(3))",
+          "expected": [
+            "invert(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#73",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(300%))",
+          "expected": [
+            "invert(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#74",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(-10))",
+          "expected": [
+            "invert(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#75",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(-10%))",
+          "expected": [
+            "invert(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#76",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "invert(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#77",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "invert(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#78",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(1)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#79",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(50%)",
+          "expected": [
+            "invert(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#80",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(1.0)",
+          "expected": [
+            "invert(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#81",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0)",
+          "expected": [
+            "opacity(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#82",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(300%)",
+          "expected": [
+            "opacity(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#83",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(2)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#84",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity()",
+          "expected": [
+            "opacity()",
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#85",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(3))",
+          "expected": [
+            "opacity(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#86",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(300%))",
+          "expected": [
+            "opacity(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#87",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(-10))",
+          "expected": [
+            "opacity(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#88",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(-10%))",
+          "expected": [
+            "opacity(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#89",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "opacity(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#90",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "opacity(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#91",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(1)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#92",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(50%)",
+          "expected": [
+            "opacity(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#93",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(1.0)",
+          "expected": [
+            "opacity(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#94",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0)",
+          "expected": [
+            "saturate(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#95",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(300%)",
+          "expected": [
+            "saturate(300%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#96",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate()",
+          "expected": [
+            "saturate()",
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#97",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(3))",
+          "expected": [
+            "saturate(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#98",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(300%))",
+          "expected": [
+            "saturate(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#99",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(-10))",
+          "expected": [
+            "saturate(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#100",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(-10%))",
+          "expected": [
+            "saturate(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#101",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "saturate(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#102",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "saturate(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#103",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(1)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#104",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(50%)",
+          "expected": [
+            "saturate(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#105",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(250%)",
+          "expected": [
+            "saturate(250%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#106",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(1.0)",
+          "expected": [
+            "saturate(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#107",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(5.5)",
+          "expected": [
+            "saturate(5.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#108",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0)",
+          "expected": [
+            "sepia(0)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#109",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(300%)",
+          "expected": [
+            "sepia(100%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#110",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia()",
+          "expected": [
+            "sepia()",
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#111",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(3))",
+          "expected": [
+            "sepia(calc(3))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#112",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(300%))",
+          "expected": [
+            "sepia(calc(300%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#113",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(-10))",
+          "expected": [
+            "sepia(calc(-10))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#114",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(-10%))",
+          "expected": [
+            "sepia(calc(-10%))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#115",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(10 + (5 * sign(2cqw - 10px))))",
+          "expected": [
+            "sepia(calc(10 + (5 * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#116",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(calc(100% + (50% * sign(2cqw - 10px))))",
+          "expected": [
+            "sepia(calc(100% + (50% * sign(2cqw - 10px))))"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#117",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(1)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#118",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(50%)",
+          "expected": [
+            "sepia(50%)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#119",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(1.0)",
+          "expected": [
+            "sepia(1)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#120",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url(picture.svg#f)",
+          "expected": [
+            "url(\"picture.svg#f\")",
+            "url(picture.svg#f)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#121",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url(\"https://www.example.com/picture.svg#f\")",
+          "expected": [
+            "url(\"https://www.example.com/picture.svg#f\")",
+            "url(https://www.example.com/picture.svg#f)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#122",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url(#a)",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#123",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url('#a')",
+          "expected": [
+            "url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#124",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "blur(10px) url(\"picture.svg#f\") contrast(20) brightness(30)",
+          "expected": [
+            "blur(10px) url(\"picture.svg#f\") contrast(20) brightness(30)",
+            "blur(10px) url(picture.svg#f) contrast(20) brightness(30)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#125",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) brightness(0.25)",
+          "expected": [
+            "brightness(0.5) brightness(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#126",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "brightness(0.5) grayscale(0.25)",
+          "expected": [
+            "brightness(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#127",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) contrast(0.25)",
+          "expected": [
+            "contrast(0.5) contrast(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#128",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "contrast(0.5) grayscale(0.25)",
+          "expected": [
+            "contrast(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#129",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) grayscale(0.25)",
+          "expected": [
+            "grayscale(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#130",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.25) brightness(0.5)",
+          "expected": [
+            "grayscale(0.25) brightness(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#131",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.25) contrast(0.5)",
+          "expected": [
+            "grayscale(0.25) contrast(0.5)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#132",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px) drop-shadow(green 1px 2px 3px)",
+          "expected": [
+            "grayscale(0.5) sepia(0.25) saturate(0.75) hue-rotate(35deg) invert(0.2) opacity(0.9) blur(5px) drop-shadow(green 1px 2px 3px)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#133",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "grayscale(1) url('#a')",
+          "expected": [
+            "grayscale(1) url(\"#a\")"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#134",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(10deg) grayscale(0.25)",
+          "expected": [
+            "hue-rotate(10deg) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#135",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5) invert(0.25)",
+          "expected": [
+            "invert(0.5) invert(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#136",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "invert(0.5) grayscale(0.25)",
+          "expected": [
+            "invert(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#137",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) opacity(0.25)",
+          "expected": [
+            "opacity(0.5) opacity(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#138",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "opacity(0.5) grayscale(0.25)",
+          "expected": [
+            "opacity(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#139",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) saturate(0.25)",
+          "expected": [
+            "saturate(0.5) saturate(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#140",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "saturate(0.5) grayscale(0.25)",
+          "expected": [
+            "saturate(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#141",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) sepia(0.25)",
+          "expected": [
+            "sepia(0.5) sepia(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#142",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "sepia(0.5) grayscale(0.25)",
+          "expected": [
+            "sepia(0.5) grayscale(0.25)"
+          ]
+        },
+        {
+          "id": "css/filter-effects/parsing/filter-parsing-valid.html#143",
+          "kind": "valid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "url('#a') url('#b')",
+          "expected": [
+            "url(\"#a\") url(\"#b\")"
+          ]
+        }
+      ]
+    }
+  ]
+}

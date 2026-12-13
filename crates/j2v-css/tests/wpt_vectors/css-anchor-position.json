@@ -1,0 +1,3142 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-anchor-position",
+  "files": [
+    {
+      "wpt_path": "css/css-anchor-position/anchor-center-001.html",
+      "source_sha256": "3f92a9a1bfb9360bd6a1222543a1937d8f67d75c988f1db269dd663dff15b95e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-center-001.html#0",
+          "kind": "valid",
+          "property": "align-self",
+          "tier": "implemented",
+          "value": "anchor-center",
+          "expected": [
+            "anchor-center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-center-001.html#1",
+          "kind": "valid",
+          "property": "justify-self",
+          "tier": "implemented",
+          "value": "anchor-center",
+          "expected": [
+            "anchor-center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-center-001.html#2",
+          "kind": "computed",
+          "property": "align-self",
+          "tier": "implemented",
+          "value": "anchor-center",
+          "expected": [
+            "anchor-center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-center-001.html#3",
+          "kind": "computed",
+          "property": "justify-self",
+          "tier": "implemented",
+          "value": "anchor-center",
+          "expected": [
+            "anchor-center"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/anchor-ident-function.html",
+      "source_sha256": "ef0d0ffea53d888b2ad463eae72ab1823df46c562c7050582e841b32622f4386",
+      "setup_css": "#cb {\n    border: 1px solid black;\n    width: 100px;\n    height: 100px;\n    position: relative;\n  }\n  .anchor {\n    width: 15px;\n    height: 15px;\n    background-color: skyblue;\n    position: absolute;\n    top: 30px;\n  }\n  /* sibling-index() could make this nicer, but it's not universally\n     supported at the time of writing: */\n  .anchor:nth-child(1) { anchor-name: --a1; left: calc(20px * 1); }\n  .anchor:nth-child(2) { anchor-name: --a2; left: calc(20px * 2); }\n  .anchor:nth-child(3) { anchor-name: --a3; left: calc(20px * 3); }\n  #target {\n    width: 15px;\n    height: 15px;\n    background-color: tomato;\n    position: absolute;\n    position-anchor: --a1;\n  }",
+      "skipped_dynamic_calls": 7,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-ident-function.html#0",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "anchor(--a1 left)",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-ident-function.html#1",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "anchor(--a2 left)",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-ident-function.html#2",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "anchor(--a3 left)",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-ident-function.html#3",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(anchor(--a1 left)*4)",
+          "expected": [
+            "80px"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-ident-function.html#4",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(anchor-size(--a1)*2)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-ident-function.html#5",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--a1)",
+          "expected": [
+            "15px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/anchor-name-basics.html",
+      "source_sha256": "16931abc4b1b223e77e5f205b1de13cf06e182e0695fc2a188d96b480bff408d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#0",
+          "kind": "valid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#1",
+          "kind": "valid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "--foo",
+          "expected": [
+            "--foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#2",
+          "kind": "valid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "--foo, --bar",
+          "expected": [
+            "--foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#3",
+          "kind": "invalid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "foo-bar"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#4",
+          "kind": "invalid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "--foo --bar"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#5",
+          "kind": "invalid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "100px"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#6",
+          "kind": "invalid",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "100%"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#7",
+          "kind": "computed",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#8",
+          "kind": "computed",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "--foo",
+          "expected": [
+            "--foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#9",
+          "kind": "computed",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "value": "--foo, --bar",
+          "expected": [
+            "--foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-name-basics.html#10",
+          "kind": "not_inherited",
+          "property": "anchor-name",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "--foo"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/anchor-parse-invalid.html",
+      "source_sha256": "97427645812ee7508b6b251eaf86af19b6c30dcdbd4c70c4b78c28d31699ea99",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#0",
+          "kind": "invalid",
+          "property": "margin-top",
+          "tier": "implemented",
+          "value": "anchor(--foo top)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#1",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "anchor(--foo top)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#2",
+          "kind": "invalid",
+          "property": "font-size",
+          "tier": "implemented",
+          "value": "anchor(--foo top)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#3",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo, top)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#4",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top,)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#5",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top bottom)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#6",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, 10px 20%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#7",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, 10px, 20%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#8",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(2 * 20%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#9",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor((2 * 20%))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#10",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(foo top)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#11",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(top foo)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#12",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo height)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#13",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo 10em)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#14",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo 100s)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#15",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, 1)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#16",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, 100s)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#17",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, bottom)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#18",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, anchor(bar top))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#19",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, anchor-size(bar height))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#20",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, auto"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#21",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(anchor(foo top) + 10px + 10%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#22",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(10px + 100 * anchor(--foo top, anchor(bar bottom)))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#23",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "min(anchor(--foo top), anchor(--bar bottom), anchor-size(baz height))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-invalid.html#24",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(anchor(--foo top, 1) + 1px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/anchor-parse-valid.html",
+      "source_sha256": "e3f03cf9085c2ba16626e970460c0b7c844f75662bbda946dad0eacf85585d7f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#0",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc((anchor(--foo top) + anchor(--bar bottom)) / 2)",
+          "expected": [
+            "calc(0.5 * (anchor(--foo top) + anchor(--bar bottom)))"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#1",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(0.5 * (anchor(--foo top) + anchor(--bar bottom)))",
+          "expected": [
+            "calc(0.5 * (anchor(--foo top) + anchor(--bar bottom)))"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#2",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo top, calc(0.5 * anchor(--bar bottom)))",
+          "expected": [
+            "anchor(--foo top, calc(0.5 * anchor(--bar bottom)))"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#3",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "min(100px, 10%, anchor(--foo top), anchor(--bar bottom))",
+          "expected": [
+            "min(100px, 10%, anchor(--foo top), anchor(--bar bottom))"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#4",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(anchor(--foo left, 1px) + 10%)",
+          "expected": [
+            "calc(10% + anchor(--foo left, 1px))"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#5",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "anchor(--foo left, 0)",
+          "expected": [
+            "anchor(--foo left, 0px)"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-parse-valid.html#6",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(anchor(--foo left, 0))",
+          "expected": [
+            "anchor(--foo left, 0px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/anchor-size-parse-invalid.html",
+      "source_sha256": "8c1409c9909021400784e801d55bb60f1c725990ea401ad17c1f91919af0f5a1",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#0",
+          "kind": "invalid",
+          "property": "font-size",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#1",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo, width)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#2",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width,)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#3",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width height)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#4",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, 10px 20%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#5",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, 10px, 20%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#6",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo,)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#7",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(, 10px)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#8",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(foo width)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#9",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo top)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#10",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo 10em)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#11",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo 100s)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#12",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo 50%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#13",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, 1)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#14",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, 100s)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#15",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, height)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#16",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, anchor-size(bar width))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#17",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, anchor(--bar top))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#18",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(anchor-size(foo width) + 10px + 10%)"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#19",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(10px + 100 * anchor-size(--foo width, anchor-size(bar bottom)))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#20",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(anchor-size(--foo width), anchor-size(--bar height), anchor(--baz top))"
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-invalid.html#21",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(anchor-size(--foo width, 1) + 1px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/anchor-size-parse-valid.html",
+      "source_sha256": "43759361500d200d2506d290cd8bcf140e87d89ae80d484e34f949f961920f55",
+      "setup_css": null,
+      "skipped_dynamic_calls": 7,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-valid.html#0",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size()",
+          "expected": [
+            "anchor-size()"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-valid.html#1",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo)",
+          "expected": [
+            "anchor-size(--foo)"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-valid.html#2",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo, 10px)",
+          "expected": [
+            "anchor-size(--foo, 10px)"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-valid.html#3",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(10px)",
+          "expected": [
+            "anchor-size(10px)"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-valid.html#4",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "anchor-size(--foo width, 0)",
+          "expected": [
+            "anchor-size(--foo width, 0px)"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/anchor-size-parse-valid.html#5",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(anchor-size(--foo width, 0))",
+          "expected": [
+            "anchor-size(--foo width, 0px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/container-queries/container-type-anchored-computed.html",
+      "source_sha256": "3c5dbc9f83b094e8c1f92c686e89475a5b485bd4512d84374e1539b4e4329d8e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-computed.html#0",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "anchored",
+          "expected": [
+            "anchored"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-computed.html#1",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "anchored size",
+          "expected": [
+            "size anchored"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-computed.html#2",
+          "kind": "computed",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "inline-size anchored",
+          "expected": [
+            "inline-size anchored"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/container-queries/container-type-anchored-parsing.html",
+      "source_sha256": "6cf87f24d87bdee37d11c428f9fac65ecb18a1d7f4450bb58e1d0f70b142df0b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-parsing.html#0",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "anchored",
+          "expected": [
+            "anchored"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-parsing.html#1",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "size anchored",
+          "expected": [
+            "size anchored"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-parsing.html#2",
+          "kind": "valid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "anchored inline-size",
+          "expected": [
+            "inline-size anchored"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-parsing.html#3",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "anchored anchored"
+        },
+        {
+          "id": "css/css-anchor-position/container-queries/container-type-anchored-parsing.html#4",
+          "kind": "invalid",
+          "property": "container-type",
+          "tier": "implemented",
+          "value": "normal anchored"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/anchor-scope-computed.html",
+      "source_sha256": "84c32b3f5da041bb55276a41bafcae499e9e63e092462ff8d024e28748c3ac94",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#0",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#1",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#2",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#3",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a",
+          "expected": [
+            "--a"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#4",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a, --b",
+          "expected": [
+            "--a, --b"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#5",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a, --b, --c",
+          "expected": [
+            "--a, --b, --c"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#6",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--foo, --bar",
+          "expected": [
+            "--foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#7",
+          "kind": "computed",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--bar, --foo",
+          "expected": [
+            "--bar, --foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-computed.html#8",
+          "kind": "not_inherited",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "all"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/anchor-scope-parsing.html",
+      "source_sha256": "f148692b85edd069296a18ce09e7675bd580bf4ab2cfb4797b7c6e00d80e24ad",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#0",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#1",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#2",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#3",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#4",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#5",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#6",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a",
+          "expected": [
+            "--a"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#7",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a, --b",
+          "expected": [
+            "--a, --b"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#8",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a, --b, --c",
+          "expected": [
+            "--a, --b, --c"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#9",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--foo, --bar",
+          "expected": [
+            "--foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#10",
+          "kind": "valid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--bar, --foo",
+          "expected": [
+            "--bar, --foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#11",
+          "kind": "invalid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a none"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#12",
+          "kind": "invalid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "none --a"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#13",
+          "kind": "invalid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "none all"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#14",
+          "kind": "invalid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "--a --b"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#15",
+          "kind": "invalid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": "a, b, c"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/anchor-scope-parsing.html#16",
+          "kind": "invalid",
+          "property": "anchor-scope",
+          "tier": "roadmap",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-try-computed.html",
+      "source_sha256": "47060987a82b3dfbf6874abc346fbfa7c49cc0d2ef0c9966d623e44da28b9827",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#0",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#1",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "normal none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#2",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "flip-block",
+          "expected": [
+            "flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#3",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "flip-y",
+          "expected": [
+            "flip-y"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#4",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-width none",
+          "expected": [
+            "most-width none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#5",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-height flip-block, flip-inline",
+          "expected": [
+            "most-height flip-block, flip-inline"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#6",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-height flip-y, flip-x",
+          "expected": [
+            "most-height flip-y, flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#7",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-width --foo, --bar",
+          "expected": [
+            "most-width --foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-computed.html#8",
+          "kind": "computed",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "normal --foo",
+          "expected": [
+            "--foo"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html",
+      "source_sha256": "1398f37d080aece7def9c16c8023caeb35bbe778e1d6f16b6898ba5d0ad6cdaf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#0",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#1",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block",
+          "expected": [
+            "flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#2",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-inline",
+          "expected": [
+            "flip-inline"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#3",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start",
+          "expected": [
+            "flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#4",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block, flip-inline",
+          "expected": [
+            "flip-block, flip-inline"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#5",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, --bar",
+          "expected": [
+            "--foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#6",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-inline flip-block",
+          "expected": [
+            "flip-start flip-inline flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#7",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start --flop",
+          "expected": [
+            "--flop flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#8",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--flop flip-start",
+          "expected": [
+            "--flop flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#9",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left top",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#10",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "top left",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#11",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "start start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#12",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left, right",
+          "expected": [
+            "left, right"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#13",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, left",
+          "expected": [
+            "--foo, left"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#14",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, left, --bar",
+          "expected": [
+            "--foo, left, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#15",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, flip-start, left",
+          "expected": [
+            "--foo, flip-start, left"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#16",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo flip-start, left",
+          "expected": [
+            "--foo flip-start, left"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#17",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left, --bar flip-start",
+          "expected": [
+            "left, --bar flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#18",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-y",
+          "expected": [
+            "flip-y"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#19",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-x",
+          "expected": [
+            "flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#20",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-y, flip-x",
+          "expected": [
+            "flip-y, flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#21",
+          "kind": "computed",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-x flip-y",
+          "expected": [
+            "flip-start flip-x flip-y"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-computed.html#22",
+          "kind": "not_inherited",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "flip-inline"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html",
+      "source_sha256": "e1190c5034afc27bf3284d76c5817af577840e8fd981bce55bb98ac8bd4c7ba9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#0",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#1",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#2",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#3",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#4",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#5",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block",
+          "expected": [
+            "flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#6",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block ",
+          "expected": [
+            "flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#7",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start, flip-block",
+          "expected": [
+            "flip-start, flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#8",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-inline, flip-block",
+          "expected": [
+            "flip-start flip-inline, flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#9",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start, flip-start",
+          "expected": [
+            "flip-start, flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#10",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-inline flip-block",
+          "expected": [
+            "flip-start flip-inline flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#11",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block, --foo",
+          "expected": [
+            "flip-block, --foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#12",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar, flip-block flip-start",
+          "expected": [
+            "--bar, flip-block flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#13",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, --bar, --baz",
+          "expected": [
+            "--foo, --bar, --baz"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#14",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar flip-block",
+          "expected": [
+            "--bar flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#15",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar flip-inline flip-block",
+          "expected": [
+            "--bar flip-inline flip-block"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#16",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-inline --foo",
+          "expected": [
+            "--foo flip-inline"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#17",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-inline flip-start --foo",
+          "expected": [
+            "--foo flip-inline flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#18",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left top",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#19",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "top left",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#20",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "start start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#21",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left, right",
+          "expected": [
+            "left, right"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#22",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, left",
+          "expected": [
+            "--foo, left"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#23",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, left, --bar",
+          "expected": [
+            "--foo, left, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#24",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, flip-start, left",
+          "expected": [
+            "--foo, flip-start, left"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#25",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo flip-start, left",
+          "expected": [
+            "--foo flip-start, left"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#26",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left, --bar flip-start",
+          "expected": [
+            "left, --bar flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#27",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-x",
+          "expected": [
+            "flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#28",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-x ",
+          "expected": [
+            "flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#29",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start, flip-x",
+          "expected": [
+            "flip-start, flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#30",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-y, flip-x",
+          "expected": [
+            "flip-start flip-y, flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#31",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-y flip-x",
+          "expected": [
+            "flip-start flip-y flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#32",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-x, --foo",
+          "expected": [
+            "flip-x, --foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#33",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar, flip-x flip-start",
+          "expected": [
+            "--bar, flip-x flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#34",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar flip-x",
+          "expected": [
+            "--bar flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#35",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar flip-y flip-x",
+          "expected": [
+            "--bar flip-y flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#36",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-y --foo",
+          "expected": [
+            "--foo flip-y"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#37",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-y flip-start --foo",
+          "expected": [
+            "--foo flip-y flip-start"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#38",
+          "kind": "valid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start flip-inline flip-y flip-block flip-x",
+          "expected": [
+            "flip-start flip-inline flip-y flip-block flip-x"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#39",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "none, flip-start"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#40",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block flip-block"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#41",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block flip-inline flip-inline"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#42",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-block, flip-inline flip-inline"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#43",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--bar flip-block --foo"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#44",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo --bar"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#45",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-inline --bar flip-block"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#46",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "-foo"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#47",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "foo"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#48",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start 123"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#49",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo 123"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#50",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo left"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#51",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-start left"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#52",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left --foo "
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#53",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "left flip-start"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#54",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "--foo, none"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#55",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "none, flip-x"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-fallbacks-parsing.html#56",
+          "kind": "invalid",
+          "property": "position-try-fallbacks",
+          "tier": "roadmap",
+          "value": "flip-y flip-y"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-try-order-computed.html",
+      "source_sha256": "1e4a1275fb4cb81d6a9a38ac87962a54f7b793e126deb5e1b6b9abc23f36c504",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-computed.html#0",
+          "kind": "computed",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-computed.html#1",
+          "kind": "computed",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-width",
+          "expected": [
+            "most-width"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-computed.html#2",
+          "kind": "computed",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-height",
+          "expected": [
+            "most-height"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-computed.html#3",
+          "kind": "computed",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-block-size",
+          "expected": [
+            "most-block-size"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-computed.html#4",
+          "kind": "computed",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-inline-size",
+          "expected": [
+            "most-inline-size"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-computed.html#5",
+          "kind": "not_inherited",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "initial": "normal",
+          "value": "most-inline-size"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-try-order-parsing.html",
+      "source_sha256": "87859a810607dd87ad41a9ca328cb466c7bc429c56e0374da968e25909be9243",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#0",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#1",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#2",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#3",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#4",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#5",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-width",
+          "expected": [
+            "most-width"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#6",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-height",
+          "expected": [
+            "most-height"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#7",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-block-size",
+          "expected": [
+            "most-block-size"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#8",
+          "kind": "valid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-inline-size",
+          "expected": [
+            "most-inline-size"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#9",
+          "kind": "invalid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "normal most-inline-size"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#10",
+          "kind": "invalid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-block-size most-inline-size"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-order-parsing.html#11",
+          "kind": "invalid",
+          "property": "position-try-order",
+          "tier": "roadmap",
+          "value": "most-block-size, most-inline-size"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-try-parsing.html",
+      "source_sha256": "595b373200a26e6c38cb0e3f94e6f2c71f798ca704a96e9a3f5f04bffadae9cd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#0",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "flip-inline",
+          "expected": [
+            "flip-inline"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#1",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "flip-y",
+          "expected": [
+            "flip-y"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#2",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-height none",
+          "expected": [
+            "most-height none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#3",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "--bar, --baz",
+          "expected": [
+            "--bar, --baz"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#4",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-inline-size --baz, flip-inline",
+          "expected": [
+            "most-inline-size --baz, flip-inline"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#5",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-block-size flip-inline flip-block, --bar, --baz",
+          "expected": [
+            "most-block-size flip-inline flip-block, --bar, --baz"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#6",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-width flip-y flip-x, --foo, --bar",
+          "expected": [
+            "most-width flip-y flip-x, --foo, --bar"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#7",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "normal none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#8",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-width none",
+          "expected": [
+            "most-width none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#9",
+          "kind": "valid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "normal --foo",
+          "expected": [
+            "--foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#10",
+          "kind": "invalid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "normal --foo, most-width --bar"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#11",
+          "kind": "invalid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "none normal"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#12",
+          "kind": "invalid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "flip-block most-height"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-try-parsing.html#13",
+          "kind": "invalid",
+          "property": "position-try",
+          "tier": "roadmap",
+          "value": "most-height, flip-start"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-visibility-computed.html",
+      "source_sha256": "c36eae1aaeec9655b5afc2a710dc2a8fa764649ba3aae97cf3fe33c3b788774c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#0",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always",
+          "expected": [
+            "always"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#1",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid",
+          "expected": [
+            "anchor-valid"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#2",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible",
+          "expected": [
+            "anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#3",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow",
+          "expected": [
+            "no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#4",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#5",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid anchor-visible",
+          "expected": [
+            "anchor-valid anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#6",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid no-overflow",
+          "expected": [
+            "anchor-valid no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#7",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible anchor-valid",
+          "expected": [
+            "anchor-valid anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#8",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible no-overflow",
+          "expected": [
+            "anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#9",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-valid",
+          "expected": [
+            "anchor-valid no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#10",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-visible",
+          "expected": [
+            "anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#11",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid anchor-visible no-overflow",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#12",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid no-overflow anchor-visible",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#13",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible anchor-valid no-overflow",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#14",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible no-overflow anchor-valid",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#15",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-valid anchor-visible",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#16",
+          "kind": "computed",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-visible anchor-valid",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-computed.html#17",
+          "kind": "not_inherited",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "initial": "anchor-visible",
+          "value": "no-overflow"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/parsing/position-visibility-parsing.html",
+      "source_sha256": "9639c9f173f7995d8b2d3190e810aa78ee6b142b392c9db8bf2f577d6b9bde85",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#0",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#1",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#2",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#3",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#4",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always",
+          "expected": [
+            "always"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#5",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid",
+          "expected": [
+            "anchor-valid"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#6",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible",
+          "expected": [
+            "anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#7",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow",
+          "expected": [
+            "no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#8",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid anchor-visible",
+          "expected": [
+            "anchor-valid anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#9",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid no-overflow",
+          "expected": [
+            "anchor-valid no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#10",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible anchor-valid",
+          "expected": [
+            "anchor-valid anchor-visible"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#11",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible no-overflow",
+          "expected": [
+            "anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#12",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-valid",
+          "expected": [
+            "anchor-valid no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#13",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-visible",
+          "expected": [
+            "anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#14",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid anchor-visible no-overflow",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#15",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid no-overflow anchor-visible",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#16",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible anchor-valid no-overflow",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#17",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-visible no-overflow anchor-valid",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#18",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-valid anchor-visible",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#19",
+          "kind": "valid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow anchor-visible anchor-valid",
+          "expected": [
+            "anchor-valid anchor-visible no-overflow"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#20",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "foobar"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#21",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always foobar"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#22",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always anchor-valid"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#23",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always anchor-visible"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#24",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always no-overflow"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#25",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always anchor-valid no-overflow"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#26",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "always anchor-valid anchor-visible no-overflow"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#27",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "no-overflow foobar"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#28",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid no-overflow foobar"
+        },
+        {
+          "id": "css/css-anchor-position/parsing/position-visibility-parsing.html#29",
+          "kind": "invalid",
+          "property": "position-visibility",
+          "tier": "roadmap",
+          "value": "anchor-valid no-overflow anchor-valid anchor-visible"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/position-anchor-basics.html",
+      "source_sha256": "5a2e59670ec9b537223ac74cd4ada97f32daf0e49d31a42ae8a6dbee7b920405",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#0",
+          "kind": "valid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#1",
+          "kind": "valid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#2",
+          "kind": "valid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#3",
+          "kind": "valid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "--foo",
+          "expected": [
+            "--foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#4",
+          "kind": "invalid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "foo-bar"
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#5",
+          "kind": "invalid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "--foo --bar"
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#6",
+          "kind": "invalid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "--foo, --bar"
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#7",
+          "kind": "invalid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "100px"
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#8",
+          "kind": "invalid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "100%"
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#9",
+          "kind": "computed",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#10",
+          "kind": "computed",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#11",
+          "kind": "computed",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#12",
+          "kind": "computed",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "--foo",
+          "expected": [
+            "--foo"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-basics.html#13",
+          "kind": "not_inherited",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "initial": "normal",
+          "value": "--foo"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/position-anchor-match-parent.html",
+      "source_sha256": "3a15fcd908267d7d57b3e15283ccfd2a11a23204e837adb9eb0ffe3a0ecbfac5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/position-anchor-match-parent.html#0",
+          "kind": "valid",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-anchor-match-parent.html#1",
+          "kind": "computed",
+          "property": "position-anchor",
+          "tier": "roadmap",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/position-area-computed.html",
+      "source_sha256": "bd1847091424b98d1962936fb466b2a2c719c0d3add394dd69d5f58ec7f8d855",
+      "setup_css": null,
+      "skipped_dynamic_calls": 27,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#0",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#1",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "span-all",
+          "expected": [
+            "span-all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#2",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#3",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "span-all span-all",
+          "expected": [
+            "span-all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#4",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "span-all center",
+          "expected": [
+            "span-all center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#5",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "center span-all",
+          "expected": [
+            "center span-all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#6",
+          "kind": "computed",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "center center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-computed.html#7",
+          "kind": "not_inherited",
+          "property": "position-area",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "span-all"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/position-area-parsing.html",
+      "source_sha256": "8553fa51980117a301dd31aece90b0ef81f23c34fab25e6353014ee5da4cbcf7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 14,
+      "cases": [
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#0",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#1",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "none none"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#2",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "start none"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#3",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "none start"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#4",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "top left top"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#5",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#6",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "center center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#7",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "span-all",
+          "expected": [
+            "span-all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#8",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "span-all span-all",
+          "expected": [
+            "span-all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#9",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "center span-all",
+          "expected": [
+            "center span-all"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#10",
+          "kind": "valid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "span-all center",
+          "expected": [
+            "span-all center"
+          ]
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#11",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "foobar"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#12",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "visible"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#13",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "hidden"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#14",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "start foobar"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#15",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "end visible"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#16",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "block-start hidden"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#17",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "hidden inline-end"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#18",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "foo bar"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#19",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "visible hidden"
+        },
+        {
+          "id": "css/css-anchor-position/position-area-parsing.html#20",
+          "kind": "invalid",
+          "property": "position-area",
+          "tier": "roadmap",
+          "value": "hidden visible"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-anchor-position/position-try-ident-function.html",
+      "source_sha256": "13d382ffb12406d881fa9845efcc1698054e0d5ed7d09f0e2ededfd24a5ed39a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 4,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-anchor-position/try-tactic-alignment.html",
+      "source_sha256": "bc83979166858f4dd5bb248570d3b3306dd6146482ce5ee433519e4b9b942c44",
+      "setup_css": "#cb {\n    position: absolute;\n    width: 400px;\n    height: 400px;\n    border: 1px solid black;\n  }\n  #anchor {\n    position: absolute;\n    left: 150px;\n    top: 150px;\n    width: 100px;\n    height: 50px;\n    background-color: coral;\n  }\n  #target, #ref {\n    position: absolute;\n    left: 450px; /* force fallback */\n    width: 40px;\n    height: 40px;\n    background-color: skyblue;\n  }\n  #ref {\n    background-color: seagreen;\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    }
+  ]
+}

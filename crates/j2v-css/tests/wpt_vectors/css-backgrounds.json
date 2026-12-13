@@ -1,0 +1,5466 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-backgrounds",
+  "files": [
+    {
+      "wpt_path": "css/css-backgrounds/inheritance.sub.html",
+      "source_sha256": "ee1ec89cde54030e91cda2b9057aa20e690e85de467e74fb9eb32c6cd7588f04",
+      "setup_css": "#reference {\n    column-rule-style: dotted; /* Avoid column-rule-width computed style 0px */\n    column-rule-width: medium;\n  }\n  #container {\n    border-style: solid; /* Avoid border-*-width computed style 0px */\n  }\n  #target {\n    border-style: solid; /* Avoid border-*-width computed style 0px */\n  }",
+      "skipped_dynamic_calls": 9,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#0",
+          "kind": "not_inherited",
+          "property": "background-clip",
+          "tier": "implemented",
+          "initial": "border-box",
+          "value": "padding-box"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#1",
+          "kind": "not_inherited",
+          "property": "background-image",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "url(\"https://{{host}}/\")"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#2",
+          "kind": "not_inherited",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "initial": "padding-box",
+          "value": "content-box"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#3",
+          "kind": "not_inherited",
+          "property": "background-position",
+          "tier": "implemented",
+          "initial": "0% 0%",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#4",
+          "kind": "not_inherited",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "initial": "0%",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#5",
+          "kind": "not_inherited",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "initial": "0%",
+          "value": "20px"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#6",
+          "kind": "not_inherited",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "initial": "repeat",
+          "value": "space round"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#7",
+          "kind": "not_inherited",
+          "property": "background-size",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "contain"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#8",
+          "kind": "not_inherited",
+          "property": "border-bottom-left-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "5px 7%"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#9",
+          "kind": "not_inherited",
+          "property": "border-bottom-right-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "5px 7%"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#10",
+          "kind": "not_inherited",
+          "property": "border-bottom-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dashed"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#11",
+          "kind": "not_inherited",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "initial": "0",
+          "value": "1px 2px 3px 4px"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#12",
+          "kind": "not_inherited",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "initial": "stretch",
+          "value": "repeat round"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#13",
+          "kind": "not_inherited",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "initial": "100%",
+          "value": "1% 2% 3% 4% fill"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#14",
+          "kind": "not_inherited",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "url(\"https://{{host}}/\")"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#15",
+          "kind": "not_inherited",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "initial": "1",
+          "value": "1px 2px 3px 4px"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#16",
+          "kind": "not_inherited",
+          "property": "border-left-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dashed"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#17",
+          "kind": "not_inherited",
+          "property": "border-right-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dashed"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#18",
+          "kind": "not_inherited",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "5px 7%"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#19",
+          "kind": "not_inherited",
+          "property": "border-top-right-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "5px 7%"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#20",
+          "kind": "not_inherited",
+          "property": "border-top-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dashed"
+        },
+        {
+          "id": "css/css-backgrounds/inheritance.sub.html#21",
+          "kind": "not_inherited",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "rgb(42, 53, 64) 1px 2px 3px 4px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-clip-computed.html",
+      "source_sha256": "2a4b7918e4b73c922fd6a2a362345353355f9ede90daee2fa48fc752673789f4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#0",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#1",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#2",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#3",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area",
+          "expected": [
+            "border-area"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#4",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box, padding-box, content-box, border-area",
+          "expected": [
+            "border-box, padding-box, content-box, border-area"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#5",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "text",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#6",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area text",
+          "expected": [
+            "border-area text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#7",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "text border-area",
+          "expected": [
+            "border-area text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#8",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#9",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box, padding-box",
+          "expected": [
+            "border-box, padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-computed.html#10",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box, padding-box, content-box",
+          "expected": [
+            "border-box, padding-box, content-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-clip-invalid.html",
+      "source_sha256": "eb0b5d75896e70d4af5f27fec6881b1270ed093f531b3b648b42694e46b907ad",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "fill-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "margin-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "stroke-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "view-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "text text"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area border-area"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area text border-area"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area padding-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-invalid.html#9",
+          "kind": "invalid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "padding-box text"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-clip-valid.html",
+      "source_sha256": "6e3a52f4b29d95bb558c9a6716917f3817909179da8b2f9e055128781813a2b9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#0",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#1",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#2",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#3",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area",
+          "expected": [
+            "border-area"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#4",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "text",
+          "expected": [
+            "text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#5",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area text",
+          "expected": [
+            "border-area text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#6",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "text border-area",
+          "expected": [
+            "border-area text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#7",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box, padding-box, content-box, border-area",
+          "expected": [
+            "border-box, padding-box, content-box, border-area"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-clip-valid.html#8",
+          "kind": "valid",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area text, content-box",
+          "expected": [
+            "border-area text, content-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-color-computed.html",
+      "source_sha256": "55ac393e27a76a9de08bffac4645ad49951bf4687903486743e7c93e9ec7c78a",
+      "setup_css": "#target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#0",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#1",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#2",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "#00FF00",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#3",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(0, 0, 255)",
+          "expected": [
+            "rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#4",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(100%, 100%, 0%)",
+          "expected": [
+            "rgb(255, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#5",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "hsl(120, 100%, 50%)",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-computed.html#6",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "rgba(0, 0, 0, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-color-invalid.html",
+      "source_sha256": "eb570978172b371fef53184da145db028cf9cd1d75452c83d246e9ba8c12ed02",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "black white"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "black, white"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-color-valid.html",
+      "source_sha256": "4806f7b4ab2f4904c28cf2d88f20f2dd296a18275bc18be9244b7a1d4f7e9de6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#0",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#1",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "currentColor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#2",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "red"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#3",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "#00FF00",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#4",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(0, 0, 255)",
+          "expected": [
+            "rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#5",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(100%, 100%, 0%)",
+          "expected": [
+            "rgb(255, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#6",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "hsl(120, 100%, 50%)",
+          "expected": [
+            "rgb(0, 255, 0)",
+            "hsl(120, 100%, 50%)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#7",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "teal",
+          "expected": [
+            "teal"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-color-valid.html#8",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "transparent"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-computed.html",
+      "source_sha256": "c4162fb2a391a538d8f41f5683d37c743eb0c94fd72f2a7183c6c564203f7ed2",
+      "setup_css": "#target {\n    background-image: none, none, none;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#0",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#1",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "content-box, border-box",
+          "expected": [
+            "content-box, border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#2",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-box, padding-box, content-box",
+          "expected": [
+            "border-box, padding-box, content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#3",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "content-box, border-box, padding-box, content-box",
+          "expected": [
+            "content-box, border-box, padding-box, content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#4",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "content-box, border-box, padding-box",
+          "expected": [
+            "content-box, border-box, padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#5",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "content-box, border-box, border-area",
+          "expected": [
+            "content-box, border-box, border-area"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#6",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area text",
+          "expected": [
+            "border-area text"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#7",
+          "kind": "computed",
+          "property": "background-clip",
+          "tier": "implemented",
+          "value": "border-area text, content-box",
+          "expected": [
+            "border-area text, content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#8",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(255, 0, 0)",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#9",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#10",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "content-box, border-box",
+          "expected": [
+            "content-box, border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#11",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box, padding-box, content-box",
+          "expected": [
+            "border-box, padding-box, content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#12",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "content-box, border-box, padding-box, content-box",
+          "expected": [
+            "content-box, border-box, padding-box, content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#13",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "50% 6px",
+          "expected": [
+            "50% 6px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#14",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "12px 13px, 50% 6px",
+          "expected": [
+            "12px 13px, 50% 6px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#15",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "12px 13px, 50% 6px, 30px -10px",
+          "expected": [
+            "12px 13px, 50% 6px, 30px -10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#16",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "12px 13px, 50% 6px, 30px -10px, -7px 8px",
+          "expected": [
+            "12px 13px, 50% 6px, 30px -10px, -7px 8px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#17",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#18",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "-20%, 10px",
+          "expected": [
+            "-20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#19",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center, left, right",
+          "expected": [
+            "50%, 0%, 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#20",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), -20%, right, 15%",
+          "expected": [
+            "-10px, -20%, 100%, 15%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#21",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#22",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "-20%, 10px",
+          "expected": [
+            "-20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#23",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center, top, bottom",
+          "expected": [
+            "50%, 0%, 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#24",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), -20%, bottom, 15%",
+          "expected": [
+            "-10px, -20%, 100%, 15%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#25",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#26",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x, repeat",
+          "expected": [
+            "repeat-x, repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#27",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat space, round no-repeat, repeat-x",
+          "expected": [
+            "repeat space, round no-repeat, repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#28",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-y, round no-repeat, repeat-x, repeat",
+          "expected": [
+            "repeat-y, round no-repeat, repeat-x, repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#29",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#30",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%",
+          "expected": [
+            "auto 1px, 2% 3%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#31",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%, contain",
+          "expected": [
+            "auto 1px, 2% 3%, contain"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-computed.html#32",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%, contain, 7px 8px",
+          "expected": [
+            "auto 1px, 2% 3%, contain, 7px 8px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-image-computed.sub.html",
+      "source_sha256": "93f4a0d89a5fc9c611a237e28e0c2771508b35b983876268f162c0ac68848c46",
+      "setup_css": "#target {\n    font-size: 40px;\n    line-height: 2;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#0",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#1",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{host}}/\")",
+          "expected": [
+            "url(\"http://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#2",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "none, url(\"http://{{host}}/\")",
+          "expected": [
+            "none, url(\"http://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#3",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to left bottom, red, blue)",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#4",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to top left, red, blue)",
+          "expected": [
+            "linear-gradient(to left top, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#5",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red)",
+          "expected": [
+            "linear-gradient(rgb(255, 0, 0))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#6",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red 0, blue)",
+          "expected": [
+            "linear-gradient(rgb(255, 0, 0) 0px, rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#7",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red 10px, blue 20px)",
+          "expected": [
+            "linear-gradient(rgb(255, 0, 0) 10px, rgb(0, 0, 255) 20px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#8",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(10deg, red 0%, 25%, blue)",
+          "expected": [
+            "linear-gradient(10deg, rgb(255, 0, 0) 0%, 25%, rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#9",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-linear-gradient(red, 35%, blue)",
+          "expected": [
+            "repeating-linear-gradient(rgb(255, 0, 0), 35%, rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#10",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#11",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at center, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#12",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 50%, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#13",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#14",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-side, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(farthest-side, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#15",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-side at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(farthest-side at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#16",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#17",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner at center, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#18",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner at 50%, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#19",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner at 10px 10px, red, blue)",
+          "expected": [
+            "radial-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#20",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(closest-side, red, blue)",
+          "expected": [
+            "radial-gradient(closest-side, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#21",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse, red, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#22",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse closest-side, red, blue)",
+          "expected": [
+            "radial-gradient(closest-side, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#23",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle, red, blue)",
+          "expected": [
+            "radial-gradient(circle, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#24",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle farthest-corner, red, blue)",
+          "expected": [
+            "radial-gradient(circle, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#25",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#26",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner, red, 35%, blue)",
+          "expected": [
+            "radial-gradient(rgb(255, 0, 0), 35%, rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#27",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(10px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(10px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#28",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle 10px, red, blue)",
+          "expected": [
+            "radial-gradient(10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#29",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse 10px 20px, red, blue)",
+          "expected": [
+            "radial-gradient(10px 20px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#30",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-radial-gradient(red, 81%, blue)",
+          "expected": [
+            "repeating-radial-gradient(rgb(255, 0, 0), 81%, rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#31",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle calc(-0.5em + 10px) at calc(-1em + 10px) calc(-2em + 10px), red, blue)",
+          "expected": [
+            "radial-gradient(0px at -30px -70px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#32",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse calc(-0.5em + 10px) calc(0.5em + 10px) at 20px 30px, red, blue)",
+          "expected": [
+            "radial-gradient(0px 30px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#33",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse calc(0.5em + 10px) calc(-0.5em + 10px) at 20px 30px, red, blue)",
+          "expected": [
+            "radial-gradient(30px 0px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#34",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(10px at 1lh 1lh, red, blue)",
+          "expected": [
+            "radial-gradient(10px at 80px 80px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#35",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#36",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red, gold)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#37",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red 0%, gold 100%)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0) 0%, rgb(255, 215, 0) 100%)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#38",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(red 0deg, gold 1turn)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0) 0deg, rgb(255, 215, 0) 360deg)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#39",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(white -50%, black 150%)",
+          "expected": [
+            "conic-gradient(rgb(255, 255, 255) -50%, rgb(0, 0, 0) 150%)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#40",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(white -180deg, black 540deg)",
+          "expected": [
+            "conic-gradient(rgb(255, 255, 255) -180deg, rgb(0, 0, 0) 540deg)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#41",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(hsl(0,0%,75%), hsl(0,0%,25%))",
+          "expected": [
+            "conic-gradient(rgb(191, 191, 191), rgb(64, 64, 64))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#42",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at center, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#43",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#44",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 25% 75%, red, gold)",
+          "expected": [
+            "conic-gradient(at 25% 75%, rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#45",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#46",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#47",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at center, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#48",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#49",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at 50% 50%, red, gold)",
+          "expected": [
+            "conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#50",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 0deg at 10px 10px, red, blue)",
+          "expected": [
+            "conic-gradient(at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#51",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#52",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg, white, black, white)",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 255, 255), rgb(0, 0, 0), rgb(255, 255, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#53",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at center, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#54",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#55",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at 10px 10px, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#56",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#57",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg at center, red, blue)",
+          "expected": [
+            "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#58",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg at 50%, red, blue)",
+          "expected": [
+            "conic-gradient(from -45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#59",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from -45deg at 10px 10px, red, blue)",
+          "expected": [
+            "conic-gradient(from -45deg at 10px 10px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#60",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "conic-gradient(from 45deg at 1lh 1lh, red, blue)",
+          "expected": [
+            "conic-gradient(from 45deg at 80px 80px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#61",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-conic-gradient(red, gold)",
+          "expected": [
+            "repeating-conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#62",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-conic-gradient(from 0deg at center, red, gold)",
+          "expected": [
+            "repeating-conic-gradient(rgb(255, 0, 0), rgb(255, 215, 0))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-computed.sub.html#63",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(none, none)",
+          "expected": [
+            "image(rgba(0, 0, 0, 0))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-image-invalid.html",
+      "source_sha256": "ec30895c2915fc7a7349a9e8b5c4b88dab11837d5f2f41838c92aad3d9ecb934",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "none, auto"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle -10px at center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-radial-gradient(-10px at center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse -20px 30px at center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-radial-gradient(-20% 30% at center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(20px -30px at center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-radial-gradient(20px -30px ellipse at center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(top)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to top)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#9",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(10deg)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#10",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(10deg red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#11",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#12",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to left red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#13",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to top center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#14",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to left left, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#15",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to left center, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#16",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to left 10deg, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#17",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(10px 20%, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#18",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle 10%, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#19",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle 10px 10px, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#20",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle 10px closest-side, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#21",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse 10px, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#22",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse 10%, red, blue)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#23",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(auto blue, 50% red)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#24",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(1px red, green)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#25",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(calc(1% + 1px) red, green)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#26",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(-1% red, green)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#27",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(101% red, green)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#28",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(\"light.png\", \"dark.png\")"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-invalid.html#29",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "image-set(light-dark(\"light.png\", \"dark.png\") 1x)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-image-valid.html",
+      "source_sha256": "2ccda5c2ec190d988e63187b591f5e869739cc44834d506636a2f1969e3f5254",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#0",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#1",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://www.example.com/\")",
+          "expected": [
+            "url(\"http://www.example.com/\")",
+            "url(http://www.example.com/)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#2",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "none, url(\"http://www.example.com/\")",
+          "expected": [
+            "none, url(\"http://www.example.com/\")",
+            "none, url(http://www.example.com/)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#3",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(url(\"a.png\"), url(\"b.png\"))",
+          "expected": [
+            "light-dark(url(\"a.png\"), url(\"b.png\"))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#4",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(linear-gradient(red), url(\"b.png\"))",
+          "expected": [
+            "light-dark(linear-gradient(red), url(\"b.png\"))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#5",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(image(blue), url(\"b.png\"))",
+          "expected": [
+            "light-dark(image(blue), url(\"b.png\"))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#6",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(image-set(url(\"a.png\") 1x), image-set(url(\"b.png\") 2x))",
+          "expected": [
+            "light-dark(image-set(url(\"a.png\") 1x), image-set(url(\"b.png\") 2x))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#7",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "light-dark(image-set(\"a.png\" 1x), image-set(\"b.png\" 2x))",
+          "expected": [
+            "light-dark(image-set(\"a.png\" 1x), image-set(\"b.png\" 2x))",
+            "light-dark(image-set(url(\"a.png\") 1x), image-set(url(\"b.png\") 2x))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#8",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red)",
+          "expected": [
+            "linear-gradient(red)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#9",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red 0%)",
+          "expected": [
+            "linear-gradient(red 0%)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#10",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red 0, blue)",
+          "expected": [
+            "linear-gradient(red 0px, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#11",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(red 10px, blue 20px)",
+          "expected": [
+            "linear-gradient(red 10px, blue 20px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#12",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to top, red, blue)",
+          "expected": [
+            "linear-gradient(to top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#13",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(to top left, red, blue)",
+          "expected": [
+            "linear-gradient(to left top, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#14",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "linear-gradient(10deg, red 0%, 25%, blue)",
+          "expected": [
+            "linear-gradient(10deg, red 0%, 25%, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#15",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-linear-gradient(red, blue)",
+          "expected": [
+            "repeating-linear-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#16",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(red, blue)",
+          "expected": [
+            "radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#17",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(farthest-corner, red, blue)",
+          "expected": [
+            "radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#18",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(closest-side, red, blue)",
+          "expected": [
+            "radial-gradient(closest-side, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#19",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse, red, blue)",
+          "expected": [
+            "radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#20",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse farthest-corner, red, blue)",
+          "expected": [
+            "radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#21",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse closest-side, red, blue)",
+          "expected": [
+            "radial-gradient(closest-side, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#22",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(ellipse 10px 20px, red, blue)",
+          "expected": [
+            "radial-gradient(10px 20px, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#23",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle, red, blue)",
+          "expected": [
+            "radial-gradient(circle, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#24",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle farthest-corner, red, blue)",
+          "expected": [
+            "radial-gradient(circle, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#25",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle closest-side, red, blue)",
+          "expected": [
+            "radial-gradient(circle closest-side, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#26",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "radial-gradient(circle 10px, red, blue)",
+          "expected": [
+            "radial-gradient(10px, red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#27",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "repeating-radial-gradient(red, blue)",
+          "expected": [
+            "repeating-radial-gradient(red, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#28",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(50% url(http://www.example.com), 50% url(http://www.example.com))",
+          "expected": [
+            "cross-fade(url(http://www.example.com) 50%, url(http://www.example.com) 50%)",
+            "cross-fade(url(\"http://www.example.com\") 50%, url(\"http://www.example.com\") 50%)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#29",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(red 33%, white 33%, blue)",
+          "expected": [
+            "cross-fade(red 33%, white 33%, blue)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#30",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(blue, linear-gradient(90deg, rgb(2, 0, 36) 0%, rgb(0, 212, 255) 100%))",
+          "expected": [
+            "cross-fade(blue, linear-gradient(90deg, rgb(2, 0, 36) 0%, rgb(0, 212, 255) 100%))"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#31",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade( 1% red, green)",
+          "expected": [
+            "cross-fade(red 1%, green)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#32",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(1% red , green)",
+          "expected": [
+            "cross-fade(red 1%, green)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#33",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(1% red, green )",
+          "expected": [
+            "cross-fade(red 1%, green)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-image-valid.html#34",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "cross-fade(red 1%, cross-fade(red 2%, green))",
+          "expected": [
+            "cross-fade(red 1%, cross-fade(red 2%, green))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-invalid.html",
+      "source_sha256": "a9de7ef0ef210b6f5f25296930359915077944d53a1e90db9ce97b61ff7e3ce9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-invalid.html#0",
+          "kind": "invalid",
+          "property": "background",
+          "tier": "implemented",
+          "value": "red, green"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-invalid.html#1",
+          "kind": "invalid",
+          "property": "background",
+          "tier": "implemented",
+          "value": "black 0 url(https://example.invalid/) / cover"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-origin-computed.html",
+      "source_sha256": "2af5a6bcea2bae6efc0831bb322dcba0561ffd95512aafb8263ed221a0084ada",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#0",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#1",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#2",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#3",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box, padding-box, content-box",
+          "expected": [
+            "border-box, padding-box, content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#4",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#5",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box, padding-box",
+          "expected": [
+            "border-box, padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-computed.html#6",
+          "kind": "computed",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box, padding-box, content-box",
+          "expected": [
+            "border-box, padding-box, content-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-origin-invalid.html",
+      "source_sha256": "446b3cc6c2fdc046ea9204b7ae1c033b9afe1e3d73929726c4c6a9c545ec2e58",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "fill-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "margin-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "stroke-box"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "view-box"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-origin-valid.html",
+      "source_sha256": "a1f1302ff8328250332e90a693d2f9824e611f1e48a75a9b8bd3dac913f69ba5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-valid.html#0",
+          "kind": "valid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-valid.html#1",
+          "kind": "valid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "padding-box",
+          "expected": [
+            "padding-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-valid.html#2",
+          "kind": "valid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-origin-valid.html#3",
+          "kind": "valid",
+          "property": "background-origin",
+          "tier": "roadmap",
+          "value": "border-box, padding-box, content-box",
+          "expected": [
+            "border-box, padding-box, content-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-computed.html",
+      "source_sha256": "b5a0e0afc1cf183609c446e7e0e06ad01407e1b4ca09b80e83151e5834416e60",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#0",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#1",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "1px center",
+          "expected": [
+            "1px 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#2",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "-2% -3%",
+          "expected": [
+            "-2% -3%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#3",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "5% top",
+          "expected": [
+            "5% 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#4",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#5",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#6",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center 6px",
+          "expected": [
+            "50% 6px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#7",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#8",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center right 7%",
+          "expected": [
+            "93% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#9",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#10",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center top 8px",
+          "expected": [
+            "50% 8px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#11",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#12",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 9%",
+          "expected": [
+            "100% 9%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#13",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left 10px center",
+          "expected": [
+            "10px 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#14",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 11% bottom",
+          "expected": [
+            "89% 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#15",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left 12px top 13px",
+          "expected": [
+            "12px 13px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#16",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right center",
+          "expected": [
+            "100% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#17",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "0% 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#18",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right top 14%",
+          "expected": [
+            "100% 14%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#19",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#20",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top 15px center",
+          "expected": [
+            "50% 15px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#21",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom 16% left",
+          "expected": [
+            "0% 84%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#22",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top 17px right -18px",
+          "expected": [
+            "calc(100% + 18px) 17px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#23",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom center",
+          "expected": [
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#24",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top left",
+          "expected": [
+            "0% 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#25",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom right 19%",
+          "expected": [
+            "81% 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#26",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em) calc(10px - 0.5em)",
+          "expected": [
+            "30px -10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#27",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) calc(10px + 0.5em)",
+          "expected": [
+            "-10px 30px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#28",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "12px 13px, 50% 6px, 30px -10px",
+          "expected": [
+            "12px 13px, 50% 6px, 30px -10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#29",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#30",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center, left",
+          "expected": [
+            "50% 50%, 0% 50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-computed.html#31",
+          "kind": "computed",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center, left, bottom",
+          "expected": [
+            "50% 50%, 0% 50%, 50% 100%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-invalid.html",
+      "source_sha256": "8ff6ef7a4b9ef9ef0fd0558b6ce68af3c0e8f68dbad4b736e3ce954f313a4575",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left right"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top bottom"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "1% center 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 7% 50%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "50% top 8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left 10px 50%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 11% 100%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "100% top 14%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "50% top 15px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#9",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "0% bottom 16%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-invalid.html#10",
+          "kind": "invalid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 19% 100%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-valid.html",
+      "source_sha256": "8c92c0d3cb1ad4d2418d81da04a4d3d0f842d50a6cc959af44b74a14e548b78b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#0",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px",
+            "1px center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#1",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "1px center",
+          "expected": [
+            "1px",
+            "1px center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#2",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "-2% -3%",
+          "expected": [
+            "-2% -3%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#3",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "5% top",
+          "expected": [
+            "5% top"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#4",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center",
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#5",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center center",
+          "expected": [
+            "center",
+            "center center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#6",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center 6px",
+          "expected": [
+            "center 6px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#7",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center left",
+          "expected": [
+            "left center",
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#8",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center right 7%",
+          "expected": [
+            "right 7% center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#9",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center bottom",
+          "expected": [
+            "center bottom",
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#10",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center top 8px",
+          "expected": [
+            "center top 8px",
+            "center 8px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#11",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left center",
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#12",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 9%",
+          "expected": [
+            "right 9%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#13",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left 10px center",
+          "expected": [
+            "left 10px center",
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#14",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right 11% bottom",
+          "expected": [
+            "right 11% bottom",
+            "right 11% bottom 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#15",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left 12px top 13px",
+          "expected": [
+            "left 12px top 13px",
+            "12px 13px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#16",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right center",
+          "expected": [
+            "right center",
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#17",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "left bottom",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#18",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "right top 14%",
+          "expected": [
+            "right top 14%",
+            "right 14%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#19",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom",
+          "expected": [
+            "center bottom",
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#20",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top 15px center",
+          "expected": [
+            "center top 15px",
+            "center 15px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#21",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom 16% left",
+          "expected": [
+            "left bottom 16%",
+            "left 0% bottom 16%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#22",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top 17px right 18px",
+          "expected": [
+            "right 18px top 17px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#23",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom center",
+          "expected": [
+            "center bottom",
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#24",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "top left",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#25",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "bottom right 19%",
+          "expected": [
+            "right 19% bottom",
+            "right 19% bottom 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#26",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "20% 0%",
+          "expected": [
+            "20% 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#27",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "0% 0%",
+          "expected": [
+            "0% 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#28",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "0%",
+          "expected": [
+            "0%",
+            "0% center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#29",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "0% center",
+          "expected": [
+            "0%",
+            "0% center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-valid.html#30",
+          "kind": "valid",
+          "property": "background-position",
+          "tier": "implemented",
+          "value": "center 0%",
+          "expected": [
+            "center 0%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-x-computed.html",
+      "source_sha256": "1e2ab79ac699581a4a4011aa1fc9c6f8a0c31970e021952f1cbf3fd3463f75ef",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#0",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#1",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#2",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#3",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "x-start",
+          "expected": [
+            "x-start"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#4",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "x-end",
+          "expected": [
+            "x-end"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#5",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#6",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#7",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#8",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#9",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "left -20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#10",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "right -10px",
+          "expected": [
+            "calc(100% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#11",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "-20%, 10px",
+          "expected": [
+            "-20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#12",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center, left, right",
+          "expected": [
+            "50%, 0%, 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#13",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "0.5em, x-start, x-end",
+          "expected": [
+            "20px, 0%, 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#14",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), -20%, 10px",
+          "expected": [
+            "-10px, -20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#15",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), left -20%, right 10px",
+          "expected": [
+            "-10px, -20%, calc(100% - 10px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#16",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#17",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center, left",
+          "expected": [
+            "50%, 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-computed.html#18",
+          "kind": "computed",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center, left, right",
+          "expected": [
+            "50%, 0%, 100%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-x-invalid.html",
+      "source_sha256": "664d8bff8e49b922aee6bb20bbabe018cd8312cd7f3862e088d7f85a917018ce",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "top"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "bottom"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "y-start"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "y-end"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center 10px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "20% left"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "right left"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "x-start center"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "left, center right"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-x-valid.html",
+      "source_sha256": "9ba078d1728d9f275d876509682547dcf72eac61ee626fd80129901ed9dd0402",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#0",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#1",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#2",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#3",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "x-start",
+          "expected": [
+            "x-start"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#4",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "x-end",
+          "expected": [
+            "x-end"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#5",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#6",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#7",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "0.5em",
+          "expected": [
+            "0.5em"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#8",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "calc(-0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#9",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "left -20%",
+          "expected": [
+            "left -20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#10",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "right 10px",
+          "expected": [
+            "right 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#11",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "-20%, 10px",
+          "expected": [
+            "-20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#12",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "center, left, right",
+          "expected": [
+            "center, left, right"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#13",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "0.5em, x-start, x-end",
+          "expected": [
+            "0.5em, x-start, x-end"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-x-valid.html#14",
+          "kind": "valid",
+          "property": "background-position-x",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), left -20%, right 10px",
+          "expected": [
+            "calc(-0.5em + 10px), left -20%, right 10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-y-computed.html",
+      "source_sha256": "e6df09c3e95229693dd8336f39e3e4b0ac3b9b3e8b6d03b027bbc81fd2dd1e5f",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#0",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#1",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "top",
+          "expected": [
+            "0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#2",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "bottom",
+          "expected": [
+            "100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#3",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "y-start",
+          "expected": [
+            "y-start"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#4",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "y-end",
+          "expected": [
+            "y-end"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#5",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#6",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#7",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#8",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#9",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "top -20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#10",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "bottom -10px",
+          "expected": [
+            "calc(100% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#11",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "-20%, 10px",
+          "expected": [
+            "-20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#12",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center, top, bottom",
+          "expected": [
+            "50%, 0%, 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#13",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "0.5em, y-start, y-end",
+          "expected": [
+            "20px, 0%, 100%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#14",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), -20%, 10px",
+          "expected": [
+            "-10px, -20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#15",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), top -20%, bottom 10px",
+          "expected": [
+            "-10px, -20%, calc(100% - 10px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#16",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "50%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#17",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center, top",
+          "expected": [
+            "50%, 0%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-computed.html#18",
+          "kind": "computed",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center, top, bottom",
+          "expected": [
+            "50%, 0%, 100%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-y-invalid.html",
+      "source_sha256": "57d9aa0f6346b17625e34da2b33f95884bead88c04424a4b548501b3301846ce",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "left"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "right"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "x-start"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "x-end"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#4",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center 10px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#5",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "20% top"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#6",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "bottom top"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#7",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "y-start center"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-invalid.html#8",
+          "kind": "invalid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "top, center bottom"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-position-y-valid.html",
+      "source_sha256": "d1c35674bab29a913ad6975ae2f16b22a36487a87c184d60894f2b9af8d56430",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#0",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#1",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "top",
+          "expected": [
+            "top"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#2",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "bottom",
+          "expected": [
+            "bottom"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#3",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "y-start",
+          "expected": [
+            "y-start"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#4",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "y-end",
+          "expected": [
+            "y-end"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#5",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#6",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#7",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "0.5em",
+          "expected": [
+            "0.5em"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#8",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "calc(-0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#9",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "top -20%",
+          "expected": [
+            "top -20%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#10",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "bottom 10px",
+          "expected": [
+            "bottom 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#11",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "-20%, 10px",
+          "expected": [
+            "-20%, 10px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#12",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "center, top, bottom",
+          "expected": [
+            "center, top, bottom"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#13",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "0.5em, y-start, y-end",
+          "expected": [
+            "0.5em, y-start, y-end"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-position-y-valid.html#14",
+          "kind": "valid",
+          "property": "background-position-y",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em), top -20%, bottom 10px",
+          "expected": [
+            "calc(-0.5em + 10px), top -20%, bottom 10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-repeat-computed.html",
+      "source_sha256": "66d6d3ea952fbee079b286f84059ef23f2c7dd3e26454a0c09e84f622215656c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#0",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#1",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-y",
+          "expected": [
+            "repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#2",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#3",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#4",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#5",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "no-repeat",
+          "expected": [
+            "no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#6",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat space",
+          "expected": [
+            "repeat space"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#7",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "round no-repeat",
+          "expected": [
+            "round no-repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#8",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#9",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x, repeat-y, repeat",
+          "expected": [
+            "repeat-x, repeat-y, repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#10",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x",
+          "expected": [
+            "repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#11",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x, repeat-y",
+          "expected": [
+            "repeat-x, repeat-y"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-computed.html#12",
+          "kind": "computed",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x, repeat-y, repeat",
+          "expected": [
+            "repeat-x, repeat-y, repeat"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-repeat-invalid.html",
+      "source_sha256": "1f4ad80a0f41304d2745533b7c2547eb036ca417ffa3165d7e8cb001474892c3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat repeat-x"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-y round"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat space round"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-invalid.html#3",
+          "kind": "invalid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "45"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-repeat-valid.html",
+      "source_sha256": "9db26619d3131ddefd5440f5044de859dbb92f4eae77d8b1b4901b14c3aeca57",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#0",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat",
+          "expected": [
+            "repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#1",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat-x, repeat-y, repeat",
+          "expected": [
+            "repeat-x, repeat-y, repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#2",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat space, round no-repeat, repeat-x",
+          "expected": [
+            "repeat space, round no-repeat, repeat-x"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#3",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "repeat repeat",
+          "expected": [
+            "repeat",
+            "repeat repeat"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#4",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "no-repeat space",
+          "expected": [
+            "no-repeat space"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#5",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "round round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-repeat-valid.html#6",
+          "kind": "valid",
+          "property": "background-repeat",
+          "tier": "implemented",
+          "value": "space repeat",
+          "expected": [
+            "space repeat"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-size-computed.html",
+      "source_sha256": "f3fe0cca58905c090ebeb8ea656a367e655d36779e6e178d5ab4c5f993e69db9",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#0",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#1",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "1px auto",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#2",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "2% 3%",
+          "expected": [
+            "2% 3%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#3",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#4",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#5",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 4%",
+          "expected": [
+            "auto 4%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#6",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#7",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "cover",
+          "expected": [
+            "cover"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#8",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em) calc(10px - 0.5em)",
+          "expected": [
+            "30px 0px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#9",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) calc(10px + 0.5em)",
+          "expected": [
+            "0px 30px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#10",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%, contain",
+          "expected": [
+            "auto 1px, 2% 3%, contain"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#11",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#12",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto, auto",
+          "expected": [
+            "auto, auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#13",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto, auto, auto",
+          "expected": [
+            "auto, auto, auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#14",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto, 100%",
+          "expected": [
+            "auto, 100% auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-computed.html#15",
+          "kind": "computed",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "100%",
+          "expected": [
+            "100% auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-size-invalid.html",
+      "source_sha256": "ffcd2b2d0755c043619e1c350e18e657376b084f121eaf22cf59344f0a0c6b8f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "-1px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "2% -3%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-size-valid.html",
+      "source_sha256": "af921838162ed0f39a31cde28c163441ac0c9203716c5e821eaec57f57ce20db",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#0",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#1",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "1px auto",
+          "expected": [
+            "1px auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#2",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "2% 3%",
+          "expected": [
+            "2% 3%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#3",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#4",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#5",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 4%",
+          "expected": [
+            "auto 4%"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#6",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "contain",
+          "expected": [
+            "contain"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#7",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "cover",
+          "expected": [
+            "cover"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/background-size-valid.html#8",
+          "kind": "valid",
+          "property": "background-size",
+          "tier": "implemented",
+          "value": "auto 1px, 2% 3%, contain",
+          "expected": [
+            "auto 1px, 2% 3%, contain"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/background-valid.html",
+      "source_sha256": "34d3b05cbe8b1313a2b5c1d55b339fbe296c32c1062fe9bc42f2e94c34c03414",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/background-valid.html#0",
+          "kind": "valid",
+          "property": "background",
+          "tier": "implemented",
+          "value": "url(\"https://example.com/\") 1px 2px / 3px 4px space round local padding-box content-box, rgb(5, 6, 7) url(\"https://example.com/\") 1px 2px / 3px 4px space round local padding-box content-box",
+          "expected": [
+            "url(\"https://example.com/\") 1px 2px / 3px 4px space round local padding-box content-box, rgb(5, 6, 7) url(\"https://example.com/\") 1px 2px / 3px 4px space round local padding-box content-box",
+            "url(\"https://example.com/\") local space round 1px 2px / 3px 4px padding-box content-box, url(\"https://example.com/\") local space round 1px 2px / 3px 4px padding-box content-box rgb(5, 6, 7)",
+            "url(\"https://example.com/\") space round local 1px 2px / 3px 4px padding-box content-box, rgb(5, 6, 7) url(\"https://example.com/\") space round local 1px 2px / 3px 4px padding-box content-box",
+            "url(\"https://example.com/\") 1px 2px / 3px 4px space round local padding-box content-box, url(\"https://example.com/\") 1px 2px / 3px 4px space round local padding-box content-box rgb(5, 6, 7)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/box-shadow-computed.html",
+      "source_sha256": "ec7d536883340b969fdd4d52f2136a36ea3e74868b32689fceb94761c7d4e9b4",
+      "setup_css": "#target {\n    color: blue;\n    font-size: 20px;\n  }",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-computed.html#0",
+          "kind": "computed",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-computed.html#1",
+          "kind": "computed",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "rgb(0, 255, 0) 1px 2px 3px 4px inset",
+          "expected": [
+            "rgb(0, 255, 0) 1px 2px 3px 4px inset"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/box-shadow-invalid.html",
+      "source_sha256": "abb072db51f4f7355fbbba67ceb87dd0bf3b8b2c35c68d4170f981e99199541c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#0",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#1",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1 2"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#2",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1% 2%"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#3",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px calc(2px + 2%)"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#4",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#5",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px 5px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#6",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red 1px 2px blue"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#7",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#8",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#9",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#10",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px red 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#11",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red -4px 4px red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#12",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px red 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#13",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 0 red 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#14",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px red green"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#15",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px inset inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#16",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px inset 8px -8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#17",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px inset 8px -8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#18",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px 2px inset 8px -8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#19",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px 2px inset 8px -8px 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#20",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px 2px inset 8px -8px 2px 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#21",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px red 8px -8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#22",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px red 8px -8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#23",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px 2px red 8px -8px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#24",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px 2px red 8px -8px 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#25",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 2px 2px red 8px -8px 2px 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#26",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#27",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#28",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#29",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px inset -4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#30",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#31",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px inset 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#32",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 inset 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#33",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#34",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#35",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px red inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#36",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red inset 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#37",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px inset red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#38",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset red 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#39",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px red inset -4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#40",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px inset red -4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#41",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px red -4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#42",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px red 4px inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#43",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red 4px inset -4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#44",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px inset -4px red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#45",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px red inset 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#46",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px inset red 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#47",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px red 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#48",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset inset -4px 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#49",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset inset -4px 4px red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#50",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset -4px 4px inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#51",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset green -4px 4px inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#52",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset -4px 4px 8px 8px 2px 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#53",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px red 0 inset"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#54",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red 4px -4px inset 0"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#55",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red green -4px 4px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#56",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red -4px 4px green"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#57",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red inset -4px 4px red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#58",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red -4px 4px 8px 8px 2px 2px"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#59",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px inset 0 red"
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-invalid.html#60",
+          "kind": "invalid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px 1px -1px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-backgrounds/parsing/box-shadow-valid.html",
+      "source_sha256": "a7c6df2ef58696d1f7982daefa60abdbefc44706ab9d975e8be4ec92a264178e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#0",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#1",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px 2px",
+          "expected": [
+            "1px 2px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#2",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "red 1px 2px 3px -4px inset",
+          "expected": [
+            "red 1px 2px 3px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#3",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 1px 2px red",
+          "expected": [
+            "red 1px 2px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#4",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px -2px inset, red -3px 4px",
+          "expected": [
+            "1px -2px inset, red -3px 4px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#5",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 1px -2px, -3px 4px red",
+          "expected": [
+            "1px -2px inset, red -3px 4px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#6",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px 4px green",
+          "expected": [
+            "green 4px 4px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#7",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green -4px 4px",
+          "expected": [
+            "green -4px 4px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#8",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 0 green",
+          "expected": [
+            "green -4px 4px 0px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#9",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green -4px 4px 0",
+          "expected": [
+            "green -4px 4px 0px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#10",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "-4px 4px 0 0 green",
+          "expected": [
+            "green -4px 4px 0px 0px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#11",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green -4px 4px 0 0",
+          "expected": [
+            "green -4px 4px 0px 0px"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#12",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px inset",
+          "expected": [
+            "4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#13",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px",
+          "expected": [
+            "4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#14",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 inset",
+          "expected": [
+            "4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#15",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px 0",
+          "expected": [
+            "4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#16",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 0 inset",
+          "expected": [
+            "4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#17",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px 0 0",
+          "expected": [
+            "4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#18",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px green inset",
+          "expected": [
+            "green 4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#19",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px inset green",
+          "expected": [
+            "green 4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#20",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset green 4px -4px",
+          "expected": [
+            "green 4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#21",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green inset 4px -4px",
+          "expected": [
+            "green 4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#22",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green 4px -4px inset",
+          "expected": [
+            "green 4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#23",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px green",
+          "expected": [
+            "green 4px -4px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#24",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset green 4px -4px 0",
+          "expected": [
+            "green 4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#25",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green inset 4px -4px 0",
+          "expected": [
+            "green 4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#26",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 green inset",
+          "expected": [
+            "green 4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#27",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 inset green",
+          "expected": [
+            "green 4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#28",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green 4px -4px 0 inset",
+          "expected": [
+            "green 4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#29",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px 0 green",
+          "expected": [
+            "green 4px -4px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#30",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset green 4px -4px 0 0",
+          "expected": [
+            "green 4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#31",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green inset 4px -4px 0 0",
+          "expected": [
+            "green 4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#32",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 0 green inset",
+          "expected": [
+            "green 4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#33",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "4px -4px 0 0 inset green",
+          "expected": [
+            "green 4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#34",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "green 4px -4px 0 0 inset",
+          "expected": [
+            "green 4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#35",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "inset 4px -4px 0 0 green",
+          "expected": [
+            "green 4px -4px 0px 0px inset"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#36",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px 1px calc(-1px)",
+          "expected": [
+            "1px 1px calc(-1px)"
+          ]
+        },
+        {
+          "id": "css/css-backgrounds/parsing/box-shadow-valid.html#37",
+          "kind": "valid",
+          "property": "box-shadow",
+          "tier": "implemented",
+          "value": "1px 1px calc(1em - 2px)",
+          "expected": [
+            "1px 1px calc(1em - 2px)"
+          ]
+        }
+      ]
+    }
+  ]
+}

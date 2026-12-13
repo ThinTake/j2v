@@ -1,0 +1,541 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-transitions",
+  "files": [
+    {
+      "wpt_path": "css/css-transitions/animations/text-shadow-interpolation.html",
+      "source_sha256": "a07527d5afc6de26ab2415a62f6eed6cccbddf279aaaa852032626207dbdbe88",
+      "setup_css": ".parent {\n  text-shadow: 30px 10px 30px orange;\n}\n\n.target {\n  display: inline-block;\n  font-size: 60pt;\n  margin-right: 20px;\n  margin-bottom: 30px;\n  color: green;\n  text-shadow: 10px 30px 10px orange;\n}\n\n.expected {\n  margin-right: 40px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transitions/animations/text-shadow-interpolation.html#0",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "green 20px 20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgba(0, 0, 0, 0) -6px -6px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgba(0, 0, 0, 0) 0px 0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgba(0, 128, 0, 0.3) 6px 6px 6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgba(0, 128, 0, 0.6) 12px 12px 12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0) 20px 20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0) 30px 30px 30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/text-shadow-interpolation.html#1",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "green 20px 20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(255, 176, 0) 33px 7px 33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(255, 165, 0) 30px 10px 30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(179, 154, 0) 27px 13px 27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(102, 143, 0) 24px 16px 24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0) 20px 20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 110, 0) 15px 25px 15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/text-shadow-interpolation.html#2",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "green 20px 20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(255, 176, 0) 33px 7px 33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(255, 165, 0) 30px 10px 30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(179, 154, 0) 27px 13px 27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(102, 143, 0) 24px 16px 24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0) 20px 20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 110, 0) 15px 25px 15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/text-shadow-interpolation.html#3",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "from": "black 15px 10px 5px",
+          "to": "orange -15px -10px 25px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 24px 16px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 15px 10px 5px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0) 6px 4px 11px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0) -3px -2px 17px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0) -15px -10px 25px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0) -30px -20px 35px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/text-shadow-interpolation.html#4",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "from": "black 10px 10px 10px",
+          "to": "currentColor 10px 10px 10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) 10px 10px 10px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 10px 10px 10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 0) 10px 10px 10px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 0) 10px 10px 10px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0) 10px 10px 10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0) 10px 10px 10px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/text-shadow-interpolation.html#5",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "from": "black 0px 0px 0px",
+          "to": "black 1px 1px 1px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0) -0.3px -0.3px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0) 0px 0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 0, 0) 0.3px 0.3px 0.3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 0, 0) 0.6px 0.6px 0.6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 0, 0) 1px 1px 1px"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 0, 0) 1.5px 1.5px 1.5px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/animations/vertical-align-interpolation.html",
+      "source_sha256": "bb044bdc7076492d9601e485e7fb77de0def2e0f147bb554a6811608ac90b1be",
+      "setup_css": ".parent {\n  vertical-align: 100px;\n}\n.target {\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  vertical-align: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transitions/animations/vertical-align-interpolation.html#0",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "-50px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/vertical-align-interpolation.html#1",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "40px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "130px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px"
+            },
+            {
+              "at": 0.3,
+              "expect": "82px"
+            },
+            {
+              "at": 0.6,
+              "expect": "64px"
+            },
+            {
+              "at": 1.0,
+              "expect": "40px"
+            },
+            {
+              "at": 1.5,
+              "expect": "10px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/vertical-align-interpolation.html#2",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "-50px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/vertical-align-interpolation.html#3",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "-50px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/vertical-align-interpolation.html#4",
+          "property": "vertical-align",
+          "tier": "implemented",
+          "from": "40px",
+          "to": "40%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "calc(60px - 20%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "calc(40px + 0%)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(28px + 12%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "40%"
+            },
+            {
+              "at": 1.5,
+              "expect": "calc(-20px + 60%)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transitions/animations/z-index-interpolation.html",
+      "source_sha256": "fd1a15fd485038dea944d10fb0763b123fa6108aa28a538147b67e100023ffe6",
+      "setup_css": "body {\n  margin-top: 20px;\n}\n.layer-reference {\n  position: fixed;\n  top: 0px;\n  height: 100vh;\n  width: 50px;\n  background-color: rgba(255, 255, 255, 0.75);\n  font-family: sans-serif;\n  text-align: center;\n  padding-top: 5px;\n  border: 1px solid;\n}\n.parent {\n  z-index: 15;\n}\n.target {\n  position: relative;\n  width: 350px;\n  height: 10px;\n  z-index: -2;\n}\n.actual {\n  background-color: black;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transitions/animations/z-index-interpolation.html#0",
+          "property": "z-index",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "5",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "18"
+            },
+            {
+              "at": 0.0,
+              "expect": "15"
+            },
+            {
+              "at": 0.3,
+              "expect": "12"
+            },
+            {
+              "at": 0.6,
+              "expect": "9"
+            },
+            {
+              "at": 1.0,
+              "expect": "5"
+            },
+            {
+              "at": 1.5,
+              "expect": "0"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/z-index-interpolation.html#1",
+          "property": "z-index",
+          "tier": "implemented",
+          "from": "-5",
+          "to": "5",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-8"
+            },
+            {
+              "at": 0.0,
+              "expect": "-5"
+            },
+            {
+              "at": 0.3,
+              "expect": "-2"
+            },
+            {
+              "at": 0.6,
+              "expect": "1"
+            },
+            {
+              "at": 1.0,
+              "expect": "5"
+            },
+            {
+              "at": 1.5,
+              "expect": "10"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/z-index-interpolation.html#2",
+          "property": "z-index",
+          "tier": "implemented",
+          "from": "2",
+          "to": "4",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "1"
+            },
+            {
+              "at": 0.0,
+              "expect": "2"
+            },
+            {
+              "at": 0.3,
+              "expect": "3"
+            },
+            {
+              "at": 0.6,
+              "expect": "3"
+            },
+            {
+              "at": 1.0,
+              "expect": "4"
+            },
+            {
+              "at": 1.5,
+              "expect": "5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transitions/animations/z-index-interpolation.html#3",
+          "property": "z-index",
+          "tier": "implemented",
+          "from": "-2",
+          "to": "-4",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-1"
+            },
+            {
+              "at": 0.0,
+              "expect": "-2"
+            },
+            {
+              "at": 0.1,
+              "expect": "-2"
+            },
+            {
+              "at": 0.3,
+              "expect": "-3"
+            },
+            {
+              "at": 0.6,
+              "expect": "-3"
+            },
+            {
+              "at": 1.0,
+              "expect": "-4"
+            },
+            {
+              "at": 1.5,
+              "expect": "-5"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

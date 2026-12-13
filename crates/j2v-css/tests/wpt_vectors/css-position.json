@@ -1,0 +1,970 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-position",
+  "files": [
+    {
+      "wpt_path": "css/css-position/inheritance.html",
+      "source_sha256": "ab0979e227dc781709823738dec287abe0c5e42394633541e6db6de84a691d1d",
+      "setup_css": "#container, #target {\n  position: sticky;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "position",
+          "tier": "implemented",
+          "initial": "static",
+          "value": "absolute"
+        },
+        {
+          "id": "css/css-position/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "top",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-position/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "right",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-position/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "bottom",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-position/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "left",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-position/inheritance.html#5",
+          "kind": "not_inherited",
+          "property": "z-index",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "123"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/overlay/overlay-transition-property.html",
+      "source_sha256": "09444991af6dd3fda670531d1aa7b95c3006cd8f87dcde30df96e611e006c6bd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/overlay/overlay-transition-property.html#0",
+          "kind": "valid",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "overlay",
+          "expected": [
+            "overlay"
+          ]
+        },
+        {
+          "id": "css/css-position/overlay/overlay-transition-property.html#1",
+          "kind": "valid",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "overlay 2s",
+          "expected": [
+            "overlay 2s"
+          ]
+        },
+        {
+          "id": "css/css-position/overlay/overlay-transition-property.html#2",
+          "kind": "computed",
+          "property": "transition-property",
+          "tier": "roadmap",
+          "value": "overlay",
+          "expected": [
+            "overlay"
+          ]
+        },
+        {
+          "id": "css/css-position/overlay/overlay-transition-property.html#3",
+          "kind": "computed",
+          "property": "transition",
+          "tier": "roadmap",
+          "value": "overlay 1s",
+          "expected": [
+            "overlay 1s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/bottom-computed.html",
+      "source_sha256": "78d9ae3f8b52d97870e43c0ebe0c140b25c19fb7c90d1ea842a82a352ff1556a",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/bottom-computed.html#0",
+          "kind": "computed",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-computed.html#1",
+          "kind": "computed",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-computed.html#2",
+          "kind": "computed",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-computed.html#3",
+          "kind": "computed",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "-40%",
+          "expected": [
+            "-40%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-computed.html#4",
+          "kind": "computed",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/bottom-invalid.html",
+      "source_sha256": "ca16274482775ec96424d1b2bd6da64e830cef27bc30d0038d5514239063e933",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/bottom-invalid.html#0",
+          "kind": "invalid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "min-content"
+        },
+        {
+          "id": "css/css-position/parsing/bottom-invalid.html#1",
+          "kind": "invalid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-position/parsing/bottom-invalid.html#2",
+          "kind": "invalid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "10px 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/bottom-valid.html",
+      "source_sha256": "1cb1f7bc8847ab126cd81033573fbaa46b5af30ed3aeacafdc8e64cd6ca191c9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/bottom-valid.html#0",
+          "kind": "valid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-valid.html#1",
+          "kind": "valid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-valid.html#2",
+          "kind": "valid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/bottom-valid.html#3",
+          "kind": "valid",
+          "property": "bottom",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/inset-computed.html",
+      "source_sha256": "13a0d5e96aeded8b38cd47121104b9aea5e3d3c208bcb943fb524cf1c8fd5c03",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-position/parsing/inset-invalid.html",
+      "source_sha256": "8caf25bedc5975cce819762d0b2a247ba795a1f260e285ac4a331c8190c599e7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 3,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-position/parsing/inset-valid.html",
+      "source_sha256": "9a9d37bc5171a86e1e7bbce5d5e999877a5f1862f4d7a155fc130712e12c8bd0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 6,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-position/parsing/left-computed.html",
+      "source_sha256": "21b9ca9bd6654b4b0ba28cda9ce9f01838c1cdbf6f23e00308fa5e82f3c07d6a",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/left-computed.html#0",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-computed.html#1",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-computed.html#2",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-computed.html#3",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "-40%",
+          "expected": [
+            "-40%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-computed.html#4",
+          "kind": "computed",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/left-invalid.html",
+      "source_sha256": "3bdf3b89e5ea7a0bb60f025b39a02333ab21a05b7c2ae7e6ad36947346f57658",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/left-invalid.html#0",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "min-content"
+        },
+        {
+          "id": "css/css-position/parsing/left-invalid.html#1",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-position/parsing/left-invalid.html#2",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "10px 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/left-valid.html",
+      "source_sha256": "5e33eaddaf66921332ad67cd77d4748c79b2030f826808509864ba45d46a316e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/left-valid.html#0",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-valid.html#1",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-valid.html#2",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/left-valid.html#3",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/position-computed.html",
+      "source_sha256": "9905b1db2bd66773fdfbdc6f963e0fa6c91304fcf602e3a13d7d4f3090df83c9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/position-computed.html#0",
+          "kind": "computed",
+          "property": "position",
+          "tier": "implemented",
+          "value": "static",
+          "expected": [
+            "static"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-computed.html#1",
+          "kind": "computed",
+          "property": "position",
+          "tier": "implemented",
+          "value": "relative",
+          "expected": [
+            "relative"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-computed.html#2",
+          "kind": "computed",
+          "property": "position",
+          "tier": "implemented",
+          "value": "absolute",
+          "expected": [
+            "absolute"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-computed.html#3",
+          "kind": "computed",
+          "property": "position",
+          "tier": "implemented",
+          "value": "sticky",
+          "expected": [
+            "sticky"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-computed.html#4",
+          "kind": "computed",
+          "property": "position",
+          "tier": "implemented",
+          "value": "fixed",
+          "expected": [
+            "fixed"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/position-invalid.html",
+      "source_sha256": "117dc0fb656d948fe9b440f4a37defd5860cdad78577247ec71c77e360511fd4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/position-invalid.html#0",
+          "kind": "invalid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-position/parsing/position-invalid.html#1",
+          "kind": "invalid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "static relative"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/position-valid.html",
+      "source_sha256": "d6a708e3411e8a697280a62c6f2dbc2f43449544195f8189e0784bccac5f67d9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/position-valid.html#0",
+          "kind": "valid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "static",
+          "expected": [
+            "static"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-valid.html#1",
+          "kind": "valid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "relative",
+          "expected": [
+            "relative"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-valid.html#2",
+          "kind": "valid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "absolute",
+          "expected": [
+            "absolute"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-valid.html#3",
+          "kind": "valid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "sticky",
+          "expected": [
+            "sticky"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/position-valid.html#4",
+          "kind": "valid",
+          "property": "position",
+          "tier": "implemented",
+          "value": "fixed",
+          "expected": [
+            "fixed"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/right-computed.html",
+      "source_sha256": "1b20c3b83f63de4db1f35940c78094b3e68fef461ee29cf361af06fd0c13b7ba",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/right-computed.html#0",
+          "kind": "computed",
+          "property": "right",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-computed.html#1",
+          "kind": "computed",
+          "property": "right",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-computed.html#2",
+          "kind": "computed",
+          "property": "right",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-computed.html#3",
+          "kind": "computed",
+          "property": "right",
+          "tier": "implemented",
+          "value": "-40%",
+          "expected": [
+            "-40%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-computed.html#4",
+          "kind": "computed",
+          "property": "right",
+          "tier": "implemented",
+          "value": "calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/right-invalid.html",
+      "source_sha256": "11eda01c79d0a2739677c8f66d98f5e564644cf2338a8c5ec53e14bcf34abc22",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/right-invalid.html#0",
+          "kind": "invalid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "min-content"
+        },
+        {
+          "id": "css/css-position/parsing/right-invalid.html#1",
+          "kind": "invalid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-position/parsing/right-invalid.html#2",
+          "kind": "invalid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "10px 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/right-valid.html",
+      "source_sha256": "d1c7bc74b0e7c2a5ad3b9f5418792d27e7b1b6a6f734d439611838aa91c04ef4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/right-valid.html#0",
+          "kind": "valid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-valid.html#1",
+          "kind": "valid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-valid.html#2",
+          "kind": "valid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/right-valid.html#3",
+          "kind": "valid",
+          "property": "right",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/top-computed.html",
+      "source_sha256": "f7ddc1b9f9b9cca91700cb8980674bab1357e8e60094d18482a4da218ebe0622",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/top-computed.html#0",
+          "kind": "computed",
+          "property": "top",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-computed.html#1",
+          "kind": "computed",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-computed.html#2",
+          "kind": "computed",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-computed.html#3",
+          "kind": "computed",
+          "property": "top",
+          "tier": "implemented",
+          "value": "-40%",
+          "expected": [
+            "-40%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-computed.html#4",
+          "kind": "computed",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/top-invalid.html",
+      "source_sha256": "08596afda56a6cd00a4ae34e6bc96a4482a47a959f06bc2ae948ab27b3593f48",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/top-invalid.html#0",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "min-content"
+        },
+        {
+          "id": "css/css-position/parsing/top-invalid.html#1",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-position/parsing/top-invalid.html#2",
+          "kind": "invalid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "10px 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/top-valid.html",
+      "source_sha256": "fef7886138abba5c38aa6482e7a0e1c182b78b81159010af3ca990a3489af36d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/top-valid.html#0",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-valid.html#1",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-valid.html#2",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/top-valid.html#3",
+          "kind": "valid",
+          "property": "top",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/z-index-computed.html",
+      "source_sha256": "eb17f700dbf63d01d60c1996b054cab3b9ec6dcb70543c76f899c5390ddcd964",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/z-index-computed.html#0",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-computed.html#1",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "-1",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-computed.html#2",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "calc(3 - 2)",
+          "expected": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/z-index-invalid.html",
+      "source_sha256": "7aeeb15e15c7b3a48b8c70c295e44b682cdfe5e10ed00396207da6d352f563bb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/z-index-invalid.html#0",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-position/parsing/z-index-invalid.html#1",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-position/parsing/z-index-invalid.html#2",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "0.5"
+        },
+        {
+          "id": "css/css-position/parsing/z-index-invalid.html#3",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "auto 123"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/z-index-positioned-computed.html",
+      "source_sha256": "5120f9963a6e28cdd35a7f681aa669e0aac48aab4862aa8f6e9d6e7873de64f9",
+      "setup_css": "#target {\n    position: absolute;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/z-index-positioned-computed.html#0",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-positioned-computed.html#1",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "-1",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-positioned-computed.html#2",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "calc(3 - 2)",
+          "expected": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-position/parsing/z-index-valid.html",
+      "source_sha256": "e00fb86bdd57eaf147c23b2f923aba3a2841b68b59663f1c702fed3247e35e5a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-position/parsing/z-index-valid.html#0",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-valid.html#1",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "-789",
+          "expected": [
+            "-789"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-valid.html#2",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-position/parsing/z-index-valid.html#3",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "123",
+          "expected": [
+            "123"
+          ]
+        }
+      ]
+    }
+  ]
+}

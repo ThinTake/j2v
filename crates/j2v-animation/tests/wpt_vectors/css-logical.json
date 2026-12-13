@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-logical",
+  "files": [
+    {
+      "wpt_path": "css/css-logical/animations/margin-block-interpolation.html",
+      "source_sha256": "3984d67594533843bd28f466682f2e847b5db6bf680fcceb998a4f2b0d3a4d1e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/animations/margin-block-interpolation.html#0",
+          "property": "margin-block",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/animations/margin-inline-interpolation.html",
+      "source_sha256": "b9252d1bdb1123d8c27f9b679327fe16f2e360ee65a63bf79dec67ad60fda0b0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/animations/margin-inline-interpolation.html#0",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/animations/padding-block-interpolation.html",
+      "source_sha256": "aec0f4ba986884b11fcc8bfb37f0b77fca052cdd06ff2ae47a37755bc4b41cfb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/animations/padding-block-interpolation.html#0",
+          "property": "padding-block",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/animations/padding-inline-interpolation.html",
+      "source_sha256": "82ef894d4075a35284422f847212955fc2ca953db9f8d1c48346d7b81a9a65f4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/animations/padding-inline-interpolation.html#0",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

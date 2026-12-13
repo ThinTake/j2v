@@ -1,0 +1,560 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-contain",
+  "files": [
+    {
+      "wpt_path": "css/css-contain/content-visibility/inheritance.html",
+      "source_sha256": "e98b18ac0e8c2f39a302b889c21967eb68f1d602e224b5f25810c5db8899c7f3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/content-visibility/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "initial": "visible",
+          "value": "auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/content-visibility/parsing/content-visibility-computed.html",
+      "source_sha256": "aaa28ce36634150d0b830147e5037c3bef59fae06d331d0efcc6f32a65982201",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-computed.html#0",
+          "kind": "computed",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-computed.html#1",
+          "kind": "computed",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-computed.html#2",
+          "kind": "computed",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/content-visibility/parsing/content-visibility-invalid.html",
+      "source_sha256": "857f4f7b486d2f2e6d45035fcd3db36d8d66cc9e6bc46abaaa5318eb641ecdbf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-invalid.html#0",
+          "kind": "invalid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "visible auto"
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-invalid.html#1",
+          "kind": "invalid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "foo-bar"
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-invalid.html#2",
+          "kind": "invalid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "foo bar baz"
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-invalid.html#3",
+          "kind": "invalid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "hidden visible"
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-invalid.html#4",
+          "kind": "invalid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "invisible invisible invisible"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/content-visibility/parsing/content-visibility-valid.html",
+      "source_sha256": "26fb039a4f39809becbf32631a4a7f64fe666fef27f8083da906de6fc98a8746",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-valid.html#0",
+          "kind": "valid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-valid.html#1",
+          "kind": "valid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-contain/content-visibility/parsing/content-visibility-valid.html#2",
+          "kind": "valid",
+          "property": "content-visibility",
+          "tier": "roadmap",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/inheritance.html",
+      "source_sha256": "ba024380f5ae0d1584f04eb0e513d68b632215cb56f7bf73cbcc252944ab26b0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "contain",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "paint"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/parsing/contain-computed.html",
+      "source_sha256": "45d2cc7b5d552e6ae252b38f03955561dee62f610e932047506fc126b600b5e2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#0",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#1",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "strict",
+          "expected": [
+            "strict"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#2",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "content",
+          "expected": [
+            "content"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#3",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size",
+          "expected": [
+            "size"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#4",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout",
+          "expected": [
+            "layout"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#5",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "style",
+          "expected": [
+            "style"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#6",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "paint",
+          "expected": [
+            "paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#7",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size layout",
+          "expected": [
+            "size layout"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#8",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "style paint",
+          "expected": [
+            "style paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#9",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "style layout paint",
+          "expected": [
+            "content"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#10",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size style layout paint",
+          "expected": [
+            "strict"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#11",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size layout paint",
+          "expected": [
+            "size layout paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#12",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout paint",
+          "expected": [
+            "layout paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#13",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "inline-size",
+          "expected": [
+            "inline-size"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-computed.html#14",
+          "kind": "computed",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "inline-size layout style paint",
+          "expected": [
+            "inline-size layout style paint"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/parsing/contain-invalid.html",
+      "source_sha256": "266790948783ee0f4d0745ec08b11931eacf2b427f5f31a4b3e0b2cd7d0fffee",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#0",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#1",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout layout"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#2",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "strict layout"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#3",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "paint strict"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#4",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "paint layout style paint"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#5",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "none none"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#6",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "none strict"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#7",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "strict strict"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#8",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "strict none"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#9",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "strict content"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#10",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size layout size"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#11",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "paint content"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#12",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size inline-size"
+        },
+        {
+          "id": "css/css-contain/parsing/contain-invalid.html#13",
+          "kind": "invalid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "inline-size inline-size"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-contain/parsing/contain-valid.html",
+      "source_sha256": "e714ba8e9ae4a19eb7a7c30b250b076d88659965c88a3470c2cbc088498c82fa",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#0",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#1",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "strict",
+          "expected": [
+            "strict"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#2",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "content",
+          "expected": [
+            "content"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#3",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "size",
+          "expected": [
+            "size"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#4",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout",
+          "expected": [
+            "layout"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#5",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "style",
+          "expected": [
+            "style"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#6",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "paint",
+          "expected": [
+            "paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#7",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout size",
+          "expected": [
+            "size layout"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#8",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "paint style",
+          "expected": [
+            "style paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#9",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout style paint",
+          "expected": [
+            "layout style paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#10",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout paint style size",
+          "expected": [
+            "size layout style paint"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#11",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "inline-size",
+          "expected": [
+            "inline-size"
+          ]
+        },
+        {
+          "id": "css/css-contain/parsing/contain-valid.html#12",
+          "kind": "valid",
+          "property": "contain",
+          "tier": "roadmap",
+          "value": "layout inline-size",
+          "expected": [
+            "inline-size layout"
+          ]
+        }
+      ]
+    }
+  ]
+}

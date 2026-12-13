@@ -1,0 +1,6283 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-text",
+  "files": [
+    {
+      "wpt_path": "css/css-text/inheritance.html",
+      "source_sha256": "21a6516b61073ec5974c107bfd3203a43ac61ed9c61e87d4593acfc1603502ad",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/inheritance.html#0",
+          "kind": "inherited",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "first last"
+        },
+        {
+          "id": "css/css-text/inheritance.html#1",
+          "kind": "inherited",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "initial": "manual",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/inheritance.html#2",
+          "kind": "inherited",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-text/inheritance.html#3",
+          "kind": "inherited",
+          "property": "line-break",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "strict"
+        },
+        {
+          "id": "css/css-text/inheritance.html#4",
+          "kind": "inherited",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "break-word"
+        },
+        {
+          "id": "css/css-text/inheritance.html#5",
+          "kind": "inherited",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "initial": "8",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-text/inheritance.html#6",
+          "kind": "inherited",
+          "property": "text-align",
+          "tier": "implemented",
+          "initial": "start",
+          "value": "right"
+        },
+        {
+          "id": "css/css-text/inheritance.html#7",
+          "kind": "inherited",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "right"
+        },
+        {
+          "id": "css/css-text/inheritance.html#8",
+          "kind": "inherited",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-text/inheritance.html#9",
+          "kind": "inherited",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "inter-character"
+        },
+        {
+          "id": "css/css-text/inheritance.html#10",
+          "kind": "inherited",
+          "property": "text-transform",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "uppercase"
+        },
+        {
+          "id": "css/css-text/inheritance.html#11",
+          "kind": "inherited",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "initial": "wrap",
+          "value": "nowrap"
+        },
+        {
+          "id": "css/css-text/inheritance.html#12",
+          "kind": "inherited",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "initial": "wrap",
+          "value": "nowrap"
+        },
+        {
+          "id": "css/css-text/inheritance.html#13",
+          "kind": "inherited",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "balance"
+        },
+        {
+          "id": "css/css-text/inheritance.html#14",
+          "kind": "inherited",
+          "property": "white-space",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "pre-wrap"
+        },
+        {
+          "id": "css/css-text/inheritance.html#15",
+          "kind": "inherited",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "initial": "collapse",
+          "value": "preserve"
+        },
+        {
+          "id": "css/css-text/inheritance.html#16",
+          "kind": "inherited",
+          "property": "word-break",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "break-all"
+        },
+        {
+          "id": "css/css-text/inheritance.html#17",
+          "kind": "inherited",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-text/inheritance.html#18",
+          "kind": "inherited",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "initial": "normal",
+          "value": "break-word"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hanging-punctuation-invalid.html",
+      "source_sha256": "5bdbd48dfd007c6f3fc24f030f43d216eb9829eb4e89dc5a7806eb49b583958d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#0",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "none first"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#1",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last none"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#2",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first first"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#3",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "force-end allow-end"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#4",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "allow-end last force-end"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#5",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first allow-end last allow-end"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#6",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last force-end last"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#7",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "nonsense"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#8",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last last"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#9",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "20px"
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-invalid.html#10",
+          "kind": "invalid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first allow-end force-end last"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hanging-punctuation-valid.html",
+      "source_sha256": "09e9cb7a2866d5abfb19b58ac2c3c20bab8d341159afbecde83fc422a45a712a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#0",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#1",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first",
+          "expected": [
+            "first"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#2",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "force-end",
+          "expected": [
+            "force-end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#3",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "allow-end",
+          "expected": [
+            "allow-end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#4",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last",
+          "expected": [
+            "last"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#5",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first force-end",
+          "expected": [
+            "first force-end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#6",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first last",
+          "expected": [
+            "first last"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#7",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "allow-end first",
+          "expected": [
+            "allow-end first"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#8",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "force-end last",
+          "expected": [
+            "force-end last"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#9",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last first",
+          "expected": [
+            "last first"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#10",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last allow-end",
+          "expected": [
+            "last allow-end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#11",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first allow-end last",
+          "expected": [
+            "first allow-end last"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#12",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first last force-end",
+          "expected": [
+            "first last force-end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#13",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "force-end first last",
+          "expected": [
+            "force-end first last"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#14",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "allow-end last first",
+          "expected": [
+            "allow-end last first"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#15",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last first force-end",
+          "expected": [
+            "last first force-end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#16",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "last allow-end first",
+          "expected": [
+            "last allow-end first"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hanging-punctuation-valid.html#17",
+          "kind": "valid",
+          "property": "hanging-punctuation",
+          "tier": "roadmap",
+          "value": "first allow-end",
+          "expected": [
+            "first allow-end"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-character-computed.html",
+      "source_sha256": "e6009676f9bf1c51dc43f8f1fcc638daff7e3da433192dad63ce3d667e773bcc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-character-computed.html#0",
+          "kind": "computed",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-computed.html#1",
+          "kind": "computed",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"=\"",
+          "expected": [
+            "\"=\""
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-computed.html#2",
+          "kind": "computed",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"/-/\"",
+          "expected": [
+            "\"/-/\""
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-computed.html#3",
+          "kind": "computed",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"\\1400\"",
+          "expected": [
+            "\"᐀\""
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-computed.html#4",
+          "kind": "computed",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"\"",
+          "expected": [
+            "\"\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-character-invalid.html",
+      "source_sha256": "901a25fe7a2c67777fd2b94b0016567597d2f2389fb575495737a95e51262d60",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#0",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#1",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "manual"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#2",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#3",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "auto auto"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#4",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"-\" \"=\""
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#5",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "1400"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-invalid.html#6",
+          "kind": "invalid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "U+1400"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-character-valid.html",
+      "source_sha256": "36a0960333c159ea7bc4f0a19b3fee4242d1b4d4dfc86ade3ded1295b06adc78",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-character-valid.html#0",
+          "kind": "valid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-valid.html#1",
+          "kind": "valid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"=\"",
+          "expected": [
+            "\"=\""
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-valid.html#2",
+          "kind": "valid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"/-/\"",
+          "expected": [
+            "\"/-/\""
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-valid.html#3",
+          "kind": "valid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"\\1400\"",
+          "expected": [
+            "\"᐀\""
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-character-valid.html#4",
+          "kind": "valid",
+          "property": "hyphenate-character",
+          "tier": "roadmap",
+          "value": "\"\"",
+          "expected": [
+            "\"\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-limit-chars-computed.html",
+      "source_sha256": "da08679b511107e73a40f16254f7550867d062daf9a8da9c1610d984b64ea9e3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#0",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#1",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#2",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#3",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5",
+          "expected": [
+            "5"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#4",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5 2",
+          "expected": [
+            "5 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#5",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5 2 3",
+          "expected": [
+            "5 2 3"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#6",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5 2 calc(3.1)",
+          "expected": [
+            "5 2 3"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#7",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto 2",
+          "expected": [
+            "auto 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#8",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto 2 2",
+          "expected": [
+            "auto 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#9",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto 2 auto",
+          "expected": [
+            "auto 2 auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-computed.html#10",
+          "kind": "computed",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto auto 2",
+          "expected": [
+            "auto auto 2"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-limit-chars-invalid.html",
+      "source_sha256": "435650731ce87d36d2d2ae4e3fc09455c20635d231a3b14e16a1ca9401409907",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#0",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#1",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "1 normal"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#2",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#3",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "1 none"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#4",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "1.2"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#5",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "1 1.2"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#6",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "1 2 1.2"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-invalid.html#7",
+          "kind": "invalid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "1 2 3 4"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-limit-chars-valid.html",
+      "source_sha256": "61433d06ec4f76c963f8e1b78c68fbbefe46334c9afa21a77af95ea677658e42",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#0",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#1",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#2",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#3",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5",
+          "expected": [
+            "5"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#4",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5 2",
+          "expected": [
+            "5 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#5",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5 2 2",
+          "expected": [
+            "5 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#6",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "5 2 3",
+          "expected": [
+            "5 2 3"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#7",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto 2",
+          "expected": [
+            "auto 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#8",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto 2 2",
+          "expected": [
+            "auto 2"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#9",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto 2 auto",
+          "expected": [
+            "auto 2 auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-chars-valid.html#10",
+          "kind": "valid",
+          "property": "hyphenate-limit-chars",
+          "tier": "roadmap",
+          "value": "auto auto 2",
+          "expected": [
+            "auto auto 2"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-limit-lines-computed.html",
+      "source_sha256": "5e7af6def7d175e324455740d46b8399c627a8584d9163c52cdc088a82d83e94",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-computed.html#0",
+          "kind": "computed",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "no-limit",
+          "expected": [
+            "no-limit"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-computed.html#1",
+          "kind": "computed",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-computed.html#2",
+          "kind": "computed",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "4",
+          "expected": [
+            "4"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-computed.html#3",
+          "kind": "computed",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "calc(2 + 2)",
+          "expected": [
+            "4"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-computed.html#4",
+          "kind": "computed",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "calc(4.1)",
+          "expected": [
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-limit-lines-invalid.html",
+      "source_sha256": "a996ba6c2366c609e45fc740bd6244d7ab3921d071af62dd61defa9af94ddd60",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#0",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#1",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#2",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "-1"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#3",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "1.2"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#4",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "1px"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#5",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "\"1\""
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#6",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "no-limit 2"
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-invalid.html#7",
+          "kind": "invalid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "1 2"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphenate-limit-lines-valid.html",
+      "source_sha256": "c8d0c3fc02037c6349416252f9ba0f394f142cafff54e1ec4e4097bd7ce4c64b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-valid.html#0",
+          "kind": "valid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "no-limit",
+          "expected": [
+            "no-limit"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-valid.html#1",
+          "kind": "valid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphenate-limit-lines-valid.html#2",
+          "kind": "valid",
+          "property": "hyphenate-limit-lines",
+          "tier": "roadmap",
+          "value": "4",
+          "expected": [
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphens-computed.html",
+      "source_sha256": "432bd1c0a89123603d2c359109a87aaacbcc77db13149bc27d3c89d58b331e58",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphens-computed.html#0",
+          "kind": "computed",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphens-computed.html#1",
+          "kind": "computed",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "manual",
+          "expected": [
+            "manual"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphens-computed.html#2",
+          "kind": "computed",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphens-invalid.html",
+      "source_sha256": "d0c8635faf4119e2814917766f8f99f5e94f1010846b257ba0405ecf05ef36df",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphens-invalid.html#0",
+          "kind": "invalid",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/hyphens-invalid.html#1",
+          "kind": "invalid",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "none manual"
+        },
+        {
+          "id": "css/css-text/parsing/hyphens-invalid.html#2",
+          "kind": "invalid",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "auto auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/hyphens-valid.html",
+      "source_sha256": "1c9936358c382087b9c86d294c0ff5ba8a62827aa6dd47b689c430c5c67d4b31",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/hyphens-valid.html#0",
+          "kind": "valid",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphens-valid.html#1",
+          "kind": "valid",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "manual",
+          "expected": [
+            "manual"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/hyphens-valid.html#2",
+          "kind": "valid",
+          "property": "hyphens",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/letter-spacing-computed.html",
+      "source_sha256": "fd9102e761a10640c9fb176f307e71917a830be8b5ae45b086c958098176f8dd",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#0",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#1",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#2",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#3",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "-20px",
+          "expected": [
+            "-20px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#4",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#5",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "110%",
+          "expected": [
+            "110%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#6",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "-5%",
+          "expected": [
+            "-5%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#7",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "calc(10% - 20%)",
+          "expected": [
+            "-10%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-computed.html#8",
+          "kind": "computed",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "calc(10px - (5% + 10%)",
+          "expected": [
+            "calc(-15% + 10px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/letter-spacing-invalid.html",
+      "source_sha256": "6b7b2efb60f9f7c02311a8fd4d566a88758daf2f6c5c31ee068e9713cd377784",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/letter-spacing-invalid.html#0",
+          "kind": "invalid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-invalid.html#1",
+          "kind": "invalid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "20"
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-invalid.html#2",
+          "kind": "invalid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "normal 10px"
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-invalid.html#3",
+          "kind": "invalid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "10% 10px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/letter-spacing-valid.html",
+      "source_sha256": "c61d8361f4d20a687849ea78519e59160bf8a0996c8926d9d08f7cbf50501d30",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#0",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#1",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#2",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#3",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "20px",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#4",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#5",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "120%",
+          "expected": [
+            "120%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#6",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "-10%",
+          "expected": [
+            "-10%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#7",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "calc(2ch - 30%)",
+          "expected": [
+            "calc(-30% + 2ch)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/letter-spacing-valid.html#8",
+          "kind": "valid",
+          "property": "letter-spacing",
+          "tier": "implemented",
+          "value": "calc(40% + 50px)",
+          "expected": [
+            "calc(40% + 50px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/line-break-computed.html",
+      "source_sha256": "04a9f9c78f9a3f38ee889fa61f2cd33b59ab2441304725ae5693878da83d3364",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/line-break-computed.html#0",
+          "kind": "computed",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-computed.html#1",
+          "kind": "computed",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "loose",
+          "expected": [
+            "loose"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-computed.html#2",
+          "kind": "computed",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-computed.html#3",
+          "kind": "computed",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "strict",
+          "expected": [
+            "strict"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-computed.html#4",
+          "kind": "computed",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "anywhere",
+          "expected": [
+            "anywhere"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/line-break-invalid.html",
+      "source_sha256": "53df2ba087c43552acf146afd45f8de5efe7dcd86aafeed5447ad8ef07f2139b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/line-break-invalid.html#0",
+          "kind": "invalid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/line-break-invalid.html#1",
+          "kind": "invalid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "auto loose"
+        },
+        {
+          "id": "css/css-text/parsing/line-break-invalid.html#2",
+          "kind": "invalid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "strict normal"
+        },
+        {
+          "id": "css/css-text/parsing/line-break-invalid.html#3",
+          "kind": "invalid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "anywhere anywhere"
+        },
+        {
+          "id": "css/css-text/parsing/line-break-invalid.html#4",
+          "kind": "invalid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "after-white-space"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/line-break-valid.html",
+      "source_sha256": "e07c0cbb374b5a76db06eea2f3ce2e8f6edef5433f6a7890f1a28e977f012ed2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/line-break-valid.html#0",
+          "kind": "valid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-valid.html#1",
+          "kind": "valid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "loose",
+          "expected": [
+            "loose"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-valid.html#2",
+          "kind": "valid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-valid.html#3",
+          "kind": "valid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "strict",
+          "expected": [
+            "strict"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/line-break-valid.html#4",
+          "kind": "valid",
+          "property": "line-break",
+          "tier": "roadmap",
+          "value": "anywhere",
+          "expected": [
+            "anywhere"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/overflow-wrap-computed.html",
+      "source_sha256": "91a770526836b895ae73279e05c5d49f8e1134dabb28e91aa4ad01effceaf7b5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/overflow-wrap-computed.html#0",
+          "kind": "computed",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/overflow-wrap-computed.html#1",
+          "kind": "computed",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "break-word",
+          "expected": [
+            "break-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/overflow-wrap-computed.html#2",
+          "kind": "computed",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "anywhere",
+          "expected": [
+            "anywhere"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/overflow-wrap-invalid.html",
+      "source_sha256": "ce07a9e0ed5c12f41a59cb8f906c7a7d995b7afcef5e6d76f4ce33d034efd764",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/overflow-wrap-invalid.html#0",
+          "kind": "invalid",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/overflow-wrap-invalid.html#1",
+          "kind": "invalid",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "normal break-word"
+        },
+        {
+          "id": "css/css-text/parsing/overflow-wrap-invalid.html#2",
+          "kind": "invalid",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "anywhere anywhere"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/overflow-wrap-valid.html",
+      "source_sha256": "55fa4faccce638a5d185647d78179d64eee6da0196e2d450a227684266413a1c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/overflow-wrap-valid.html#0",
+          "kind": "valid",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/overflow-wrap-valid.html#1",
+          "kind": "valid",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "break-word",
+          "expected": [
+            "break-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/overflow-wrap-valid.html#2",
+          "kind": "valid",
+          "property": "overflow-wrap",
+          "tier": "implemented",
+          "value": "anywhere",
+          "expected": [
+            "anywhere"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/tab-size-computed.html",
+      "source_sha256": "c0fccc2cf13d0ca8d23137b4d34578e7bf028040cf426b0e3309cde724668a4f",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }\n  #target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#0",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#1",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "16",
+          "expected": [
+            "16"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#2",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "4",
+          "expected": [
+            "4"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#3",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "2.5",
+          "expected": [
+            "2.5"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#4",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "5"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#5",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#6",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#7",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#8",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-computed.html#9",
+          "kind": "computed",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "calc(10px + (sign(2cqw - 10px) * 5px))",
+          "expected": [
+            "5px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/tab-size-invalid.html",
+      "source_sha256": "4c66bd2f152d21a4eadeb17bf1ac07d5dad73ed08dedd45dde5ccf5a7372811f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/tab-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "-20"
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "30%"
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "calc(40% + 50px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/tab-size-valid.html",
+      "source_sha256": "3fa83dd9b4f4643e0a915be6d6428f1915f3a8ff49705747bff6fabb8576d3d8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/tab-size-valid.html#0",
+          "kind": "valid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-valid.html#1",
+          "kind": "valid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "2.5",
+          "expected": [
+            "2.5"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-valid.html#2",
+          "kind": "valid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-valid.html#3",
+          "kind": "valid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/tab-size-valid.html#4",
+          "kind": "valid",
+          "property": "tab-size",
+          "tier": "roadmap",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-align-computed.html",
+      "source_sha256": "071b09e2b4d8cad730b38fe7cbbcf55704666e1aef9b8560389a93fb5cff9429",
+      "setup_css": "#container {\n    text-align: center;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#0",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#1",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "end",
+          "expected": [
+            "end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#2",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#3",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#4",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#5",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "justify",
+          "expected": [
+            "justify"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-computed.html#6",
+          "kind": "computed",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "match-parent",
+          "expected": [
+            "center"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-align-invalid.html",
+      "source_sha256": "c8d7c208f12550d8358983faec56cebdd7914478f92e8bcfb2506adf6b98a5ca",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-align-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "start end"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "left right"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "center justify"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "justify-all match-parent"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-align-last-computed.html",
+      "source_sha256": "ed784aec73750d037cb47834ca18a52fafa358b4912d1a02abe6032de43c575c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#0",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#1",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#2",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "end",
+          "expected": [
+            "end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#3",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#4",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#5",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#6",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "justify",
+          "expected": [
+            "justify"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-computed.html#7",
+          "kind": "computed",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-align-last-invalid.html",
+      "source_sha256": "90cf5ce6f41a9dd8c3e8ef374eec7af4a64ef9accccaf35f52556fd0a962c8ff",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-align-last-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "auto start"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "end left"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "right center"
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "justify match-parent"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-align-last-valid.html",
+      "source_sha256": "fc21d35582f9e82373654cb8f04e2de18e3af5a5172961efe9687a3f03d9534c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#0",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#1",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#2",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "end",
+          "expected": [
+            "end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#3",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#4",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#5",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#6",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "justify",
+          "expected": [
+            "justify"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-last-valid.html#7",
+          "kind": "valid",
+          "property": "text-align-last",
+          "tier": "roadmap",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-align-valid.html",
+      "source_sha256": "0ce54fde2aaa90c129e6c918317790dc2abb1d8fb9876f78c667496e7d8ff8e0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#0",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "start",
+          "expected": [
+            "start"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#1",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "end",
+          "expected": [
+            "end"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#2",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#3",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#4",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "center",
+          "expected": [
+            "center"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#5",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "justify",
+          "expected": [
+            "justify"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#6",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "match-parent",
+          "expected": [
+            "match-parent"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-align-valid.html#7",
+          "kind": "valid",
+          "property": "text-align",
+          "tier": "implemented",
+          "value": "justify-all",
+          "expected": [
+            "justify-all"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-autospace-computed.html",
+      "source_sha256": "aef616e535409fb9a24afe696c04c8893a90517d225ff071cac6c3dd52643a50",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#0",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#1",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#2",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "no-autospace",
+          "expected": [
+            "no-autospace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#3",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#4",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha",
+          "expected": [
+            "ideograph-alpha"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#5",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-numeric",
+          "expected": [
+            "ideograph-numeric"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#6",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#7",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation",
+          "expected": [
+            "punctuation"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#8",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha",
+          "expected": [
+            "ideograph-alpha punctuation"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#9",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric punctuation"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#10",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha insert",
+          "expected": [
+            "ideograph-alpha insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#11",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-numeric insert",
+          "expected": [
+            "ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#12",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha ideograph-numeric insert",
+          "expected": [
+            "ideograph-alpha ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#13",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation insert",
+          "expected": [
+            "punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#14",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha insert",
+          "expected": [
+            "ideograph-alpha punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#15",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert ideograph-alpha",
+          "expected": [
+            "ideograph-alpha insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#16",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert ideograph-numeric",
+          "expected": [
+            "ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#17",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#18",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation",
+          "expected": [
+            "punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#19",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation ideograph-alpha",
+          "expected": [
+            "ideograph-alpha punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#20",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#21",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha replace",
+          "expected": [
+            "ideograph-alpha replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#22",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-numeric replace",
+          "expected": [
+            "ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#23",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha ideograph-numeric replace",
+          "expected": [
+            "ideograph-alpha ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#24",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation replace",
+          "expected": [
+            "punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#25",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha replace",
+          "expected": [
+            "ideograph-alpha punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#26",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace ideograph-alpha",
+          "expected": [
+            "ideograph-alpha replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#27",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace ideograph-numeric",
+          "expected": [
+            "ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#28",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#29",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation",
+          "expected": [
+            "punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#30",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation ideograph-alpha",
+          "expected": [
+            "ideograph-alpha punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-computed.html#31",
+          "kind": "computed",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric punctuation replace"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-autospace-invalid.html",
+      "source_sha256": "5ffead7f66aa0292efd514f5ef1e1cd09e4ca2d66ccb03f05e3a0fcaf2c9ddfa",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation normal insert"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation normal replace"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal ideograph-alpha"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal ideograph-alpha ideograph-numeric"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal punctuation"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto ideograph-alpha"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto ideograph-alpha ideograph-numeric"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto punctuation"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal insert"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal replace"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#13",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto insert"
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-invalid.html#14",
+          "kind": "invalid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto replace"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-autospace-valid.html",
+      "source_sha256": "2758ddb16e42258e903fec9d4dee4973d08dcbf8cc054ccfdfda26031a7eef57",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#0",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#1",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "no-autospace",
+          "expected": [
+            "no-autospace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#2",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#3",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha",
+          "expected": [
+            "ideograph-alpha"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#4",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-numeric",
+          "expected": [
+            "ideograph-numeric"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#5",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#6",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation",
+          "expected": [
+            "punctuation"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#7",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha",
+          "expected": [
+            "ideograph-alpha punctuation"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#8",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric punctuation"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#9",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha insert",
+          "expected": [
+            "ideograph-alpha insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#10",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-numeric insert",
+          "expected": [
+            "ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#11",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha ideograph-numeric insert",
+          "expected": [
+            "ideograph-alpha ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#12",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation insert",
+          "expected": [
+            "punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#13",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha insert",
+          "expected": [
+            "ideograph-alpha punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#14",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert ideograph-alpha",
+          "expected": [
+            "ideograph-alpha insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#15",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert ideograph-numeric",
+          "expected": [
+            "ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#16",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#17",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation",
+          "expected": [
+            "punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#18",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation ideograph-alpha",
+          "expected": [
+            "ideograph-alpha punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#19",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "insert punctuation ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric punctuation insert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#20",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha replace",
+          "expected": [
+            "ideograph-alpha replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#21",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-numeric replace",
+          "expected": [
+            "ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#22",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "ideograph-alpha ideograph-numeric replace",
+          "expected": [
+            "ideograph-alpha ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#23",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation replace",
+          "expected": [
+            "punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#24",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "punctuation ideograph-alpha replace",
+          "expected": [
+            "ideograph-alpha punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#25",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace ideograph-alpha",
+          "expected": [
+            "ideograph-alpha replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#26",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace ideograph-numeric",
+          "expected": [
+            "ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#27",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#28",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation",
+          "expected": [
+            "punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#29",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation ideograph-alpha",
+          "expected": [
+            "ideograph-alpha punctuation replace"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-autospace-valid.html#30",
+          "kind": "valid",
+          "property": "text-autospace",
+          "tier": "roadmap",
+          "value": "replace punctuation ideograph-alpha ideograph-numeric",
+          "expected": [
+            "ideograph-alpha ideograph-numeric punctuation replace"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-indent-computed.html",
+      "source_sha256": "23a2584053e7da4bbd5c26e998749dbc6554a762cb61703af3702aa55ad930fa",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#0",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#1",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#2",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#3",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "-30px",
+          "expected": [
+            "-30px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#4",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "-40%",
+          "expected": [
+            "-40%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#5",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#6",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "10px hanging",
+          "expected": [
+            "10px hanging"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#7",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "20% each-line",
+          "expected": [
+            "20% each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#8",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(50% + 60px) hanging each-line",
+          "expected": [
+            "calc(50% + 60px) hanging each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-computed.html#9",
+          "kind": "computed",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "each-line hanging calc(10px + 0.5em)",
+          "expected": [
+            "30px hanging each-line"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-indent-invalid.html",
+      "source_sha256": "ac8427b3b0cd3be235ac6069b5a141f4bb7d485e5a0924aaa4181a051007a7fd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "hanging"
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "each-line"
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "10"
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "10px hanging 20px"
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "hanging 20% hanging"
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "each-line each-line"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-indent-valid.html",
+      "source_sha256": "3afcd9ac5567a3d089a43056426d04e0cb2001b398b3329dad1e20d0674f2211",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#0",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#1",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#2",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#3",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#4",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "-30px",
+          "expected": [
+            "-30px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#5",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "-40%",
+          "expected": [
+            "-40%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#6",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "10px hanging",
+          "expected": [
+            "10px hanging"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#7",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "20% each-line",
+          "expected": [
+            "20% each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#8",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(2em + 3ex) hanging each-line",
+          "expected": [
+            "calc(2em + 3ex) hanging each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#9",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "hanging calc(50% + 60px)",
+          "expected": [
+            "calc(50% + 60px) hanging"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#10",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "each-line 10px",
+          "expected": [
+            "10px each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#11",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "hanging 20% each-line",
+          "expected": [
+            "20% hanging each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#12",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "each-line hanging calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex) hanging each-line"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-indent-valid.html#13",
+          "kind": "valid",
+          "property": "text-indent",
+          "tier": "roadmap",
+          "value": "calc(50% + 60px) each-line hanging",
+          "expected": [
+            "calc(50% + 60px) hanging each-line"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-justify-computed-legacy.html",
+      "source_sha256": "7ec5f9634e7fe7942171c0dc5a8f79024f51eea91cebaec1271785fa418b4957",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-justify-computed-legacy.html#0",
+          "kind": "computed",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "distribute",
+          "expected": [
+            "inter-character"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-justify-computed.html",
+      "source_sha256": "3028b5bff7700d1c7738300db3fc7715d240c272bc349dfcce12afa4a324b77a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-justify-computed.html#0",
+          "kind": "computed",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-computed.html#1",
+          "kind": "computed",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-computed.html#2",
+          "kind": "computed",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "inter-word",
+          "expected": [
+            "inter-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-computed.html#3",
+          "kind": "computed",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "inter-character",
+          "expected": [
+            "inter-character"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-justify-invalid.html",
+      "source_sha256": "34fe5d318d50593035fd8f2585c3f822c71755cb56026c200abbcc1fdc6f78da",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-justify-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "auto none"
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "inter-character inter-word"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-justify-valid.html",
+      "source_sha256": "0e7210b150d09e1c4d3907f90eaa8414f829cdc2b148964477992ee93af90b33",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-justify-valid.html#0",
+          "kind": "valid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-valid.html#1",
+          "kind": "valid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-valid.html#2",
+          "kind": "valid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "inter-word",
+          "expected": [
+            "inter-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-justify-valid.html#3",
+          "kind": "valid",
+          "property": "text-justify",
+          "tier": "roadmap",
+          "value": "inter-character",
+          "expected": [
+            "inter-character"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-spacing-trim-computed.html",
+      "source_sha256": "5c55f7f11e53b84a60614971abdfbd44359ce0c785f5b4bb2cf097c62b277024",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#0",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#1",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#2",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "space-all",
+          "expected": [
+            "space-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#3",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#4",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-all",
+          "expected": [
+            "trim-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#5",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-start",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-computed.html#6",
+          "kind": "computed",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "space-first",
+          "expected": [
+            "space-first"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-spacing-trim-invalid.html",
+      "source_sha256": "a713908bf49e0613e8f1eee929442c862c90203826521d094b7733168593318a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "normal space-all"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "normal space-first"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "auto space-all"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "auto space-first"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "allow-end"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "allow-end space-first"
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "space-first allow-end"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-spacing-trim-valid.html",
+      "source_sha256": "c10b4894e398ab80ad80ab8b0b8afb6b718e2ccc12fd88dec2b0b320196ceee8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#0",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#1",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#2",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "space-all",
+          "expected": [
+            "space-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#3",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-both",
+          "expected": [
+            "trim-both"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#4",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-all",
+          "expected": [
+            "trim-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#5",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "trim-start",
+          "expected": [
+            "trim-start"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-spacing-trim-valid.html#6",
+          "kind": "valid",
+          "property": "text-spacing-trim",
+          "tier": "roadmap",
+          "value": "space-first",
+          "expected": [
+            "space-first"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-transform-computed.html",
+      "source_sha256": "e04d497f6cb3e9a75a9538b74e02235abc3d150420ee92330217b617824f5a46",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#0",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#1",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize",
+          "expected": [
+            "capitalize"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#2",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "uppercase",
+          "expected": [
+            "uppercase"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#3",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "lowercase",
+          "expected": [
+            "lowercase"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#4",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width",
+          "expected": [
+            "full-width"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#5",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana",
+          "expected": [
+            "full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#6",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto",
+          "expected": [
+            "math-auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#7",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize full-width",
+          "expected": [
+            "capitalize full-width"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#8",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width full-size-kana",
+          "expected": [
+            "full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-computed.html#9",
+          "kind": "computed",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "uppercase full-width full-size-kana",
+          "expected": [
+            "uppercase full-width full-size-kana"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-transform-invalid.html",
+      "source_sha256": "69fffd631cabba4d4ee3c52d1adf353fa94808c7db0eb4745ed21497bb7104c8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "none full-width"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize none"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize full-width lowercase"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "uppercase full-size-kana uppercase"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width full-size-kana full-width"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana capitalize full-size-kana"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "none math-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto none"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "uppercase math-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto uppercase"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "lowercase math-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto lowercase"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize math-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#13",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto capitalize"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#14",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width math-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#15",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto full-width"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#16",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana math-auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#17",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto full-size-kana"
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-invalid.html#18",
+          "kind": "invalid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto math-auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-transform-valid.html",
+      "source_sha256": "632bdc034e95cba220475757855fed41d004b2ecb4ae132c331fbc79fa7ed379",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#0",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#1",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize",
+          "expected": [
+            "capitalize"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#2",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "uppercase",
+          "expected": [
+            "uppercase"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#3",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "lowercase",
+          "expected": [
+            "lowercase"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#4",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width",
+          "expected": [
+            "full-width"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#5",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana",
+          "expected": [
+            "full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#6",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "math-auto",
+          "expected": [
+            "math-auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#7",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize full-width",
+          "expected": [
+            "capitalize full-width"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#8",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "uppercase full-size-kana",
+          "expected": [
+            "uppercase full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#9",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width full-size-kana",
+          "expected": [
+            "full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#10",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width lowercase",
+          "expected": [
+            "lowercase full-width"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#11",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana capitalize",
+          "expected": [
+            "capitalize full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#12",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana full-width",
+          "expected": [
+            "full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#13",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "capitalize full-width full-size-kana",
+          "expected": [
+            "capitalize full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#14",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width full-size-kana uppercase",
+          "expected": [
+            "uppercase full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#15",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana lowercase full-width",
+          "expected": [
+            "lowercase full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#16",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "lowercase full-size-kana full-width",
+          "expected": [
+            "lowercase full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#17",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-width uppercase full-size-kana",
+          "expected": [
+            "uppercase full-width full-size-kana"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-transform-valid.html#18",
+          "kind": "valid",
+          "property": "text-transform",
+          "tier": "implemented",
+          "value": "full-size-kana full-width capitalize",
+          "expected": [
+            "capitalize full-width full-size-kana"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-computed.html",
+      "source_sha256": "ca70c824a5258e4743cbe731b1cc643a81c24ac14614c3fdd5399efce61a1214",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#0",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#1",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#2",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#3",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#4",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#5",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap auto",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#6",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#7",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap stable",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#8",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "auto wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#9",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance wrap",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#10",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable wrap",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#11",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap auto",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#12",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap balance",
+          "expected": [
+            "nowrap balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#13",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap stable",
+          "expected": [
+            "nowrap stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#14",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "auto nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#15",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance nowrap",
+          "expected": [
+            "nowrap balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-computed.html#16",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable nowrap",
+          "expected": [
+            "nowrap stable"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-invalid.html",
+      "source_sha256": "ea5fbb1e93fb1d0c42f7ce1e8a204095092e16c4edeb8ee933b84f8f174caad9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap nowrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty balance"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable pretty"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "delicious wrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "5px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-mode-computed.html",
+      "source_sha256": "8b3b3ce7f04d5dc6d999211829ce266c5af6e611e8b6434ed274ddbfaa61ee9b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-computed.html#0",
+          "kind": "computed",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-computed.html#1",
+          "kind": "computed",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-mode-invalid.html",
+      "source_sha256": "70868df1b455835876307fccbd710d63947f6599082970519993402d936ad7b6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "balance"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "pretty"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "wrap stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "nowrap stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "wrap auto"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "balance balance"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "pretty pretty"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "stable stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "wrap nowrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#13",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "pretty balance"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#14",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "balance stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#15",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "stable pretty"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#16",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "delicious wrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-invalid.html#17",
+          "kind": "invalid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "5px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-mode-valid.html",
+      "source_sha256": "4bf830bc844d9c4774c8695b3d94172151ceb044594616d2e5aae09584b87a74",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#0",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#1",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#2",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#3",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#4",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#5",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-mode-valid.html#6",
+          "kind": "valid",
+          "property": "text-wrap-mode",
+          "tier": "roadmap",
+          "value": "revert-layer",
+          "expected": [
+            "revert-layer"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-pretty.html",
+      "source_sha256": "4c741d02348abfaee1e6869cec1176d08772130affedd238ae2fcda48d27dc78",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#0",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#1",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap pretty",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#2",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty wrap",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#3",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable wrap",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#4",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap pretty",
+          "expected": [
+            "nowrap pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#5",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty nowrap",
+          "expected": [
+            "nowrap pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#6",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "pretty",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#7",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#8",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap pretty",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#9",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty wrap",
+          "expected": [
+            "pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#10",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable wrap",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#11",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap pretty",
+          "expected": [
+            "nowrap pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#12",
+          "kind": "computed",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "pretty nowrap",
+          "expected": [
+            "nowrap pretty"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-pretty.html#13",
+          "kind": "computed",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "pretty",
+          "expected": [
+            "pretty"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-style-computed.html",
+      "source_sha256": "1028a9c2c734edbddf1968d2a33a2fe0910c67a997fed7cdf779d58b632b4b7e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-style-computed.html#0",
+          "kind": "computed",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-computed.html#1",
+          "kind": "computed",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-computed.html#2",
+          "kind": "computed",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "stable",
+          "expected": [
+            "stable"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-style-invalid.html",
+      "source_sha256": "718c2f5a7411cacfbddabea89ffdd71a75bf2a46b072c38e602b77335ff65acb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "normal"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "wrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "nowrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "wrap wrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "nowrap nowrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "wrap nowrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "pretty balance"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "balance stable"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "stable pretty"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "delicious wrap"
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "5px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-style-valid.html",
+      "source_sha256": "0369b60ca58f97747da4117fbfe14e49b78e3b6a6b803d966fdb9ed941582a11",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#0",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#1",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#2",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "stable",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#3",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#4",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#5",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#6",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-style-valid.html#7",
+          "kind": "valid",
+          "property": "text-wrap-style",
+          "tier": "roadmap",
+          "value": "revert-layer",
+          "expected": [
+            "revert-layer"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/text-wrap-valid.html",
+      "source_sha256": "ac18cb90c7265ab0c797d134bd7faabb0bd98a091a19e16b3c6011f12c8022c6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#0",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#1",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#2",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#3",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#4",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#5",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap auto",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#6",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#7",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "wrap stable",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#8",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "auto wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#9",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance wrap",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#10",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable wrap",
+          "expected": [
+            "stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#11",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap auto",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#12",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap balance",
+          "expected": [
+            "nowrap balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#13",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "nowrap stable",
+          "expected": [
+            "nowrap stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#14",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "auto nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#15",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "balance nowrap",
+          "expected": [
+            "nowrap balance"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#16",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "stable nowrap",
+          "expected": [
+            "nowrap stable"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#17",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#18",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#19",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#20",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/text-wrap-valid.html#21",
+          "kind": "valid",
+          "property": "text-wrap",
+          "tier": "implemented",
+          "value": "revert-layer",
+          "expected": [
+            "revert-layer"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-collapse-computed.html",
+      "source_sha256": "31b4c9491ad96944497b87ce41ca5d5268879564664f738a4bba64f29a031824",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-collapse-computed.html#0",
+          "kind": "computed",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "collapse",
+          "expected": [
+            "collapse"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-computed.html#1",
+          "kind": "computed",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "preserve",
+          "expected": [
+            "preserve"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-computed.html#2",
+          "kind": "computed",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "preserve-breaks",
+          "expected": [
+            "preserve-breaks"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-computed.html#3",
+          "kind": "computed",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "break-spaces",
+          "expected": [
+            "break-spaces"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-collapse-invalid.html",
+      "source_sha256": "5e76bf637d880532cb895d0db8606d112870d7608f3432528355549e9a4c5b4a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-collapse-invalid.html#0",
+          "kind": "invalid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-invalid.html#1",
+          "kind": "invalid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-invalid.html#2",
+          "kind": "invalid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "collapse preserve"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-invalid.html#3",
+          "kind": "invalid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "preserve preserve-breaks"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-invalid.html#4",
+          "kind": "invalid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "delicious collapse"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-invalid.html#5",
+          "kind": "invalid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "5px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-collapse-valid.html",
+      "source_sha256": "67f04dee81a65baed8baabc331d2782c315a73e5f2df6329512cb2ff52d5e6de",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#0",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "collapse",
+          "expected": [
+            "collapse"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#1",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "preserve",
+          "expected": [
+            "preserve"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#2",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "preserve-breaks",
+          "expected": [
+            "preserve-breaks"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#3",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "break-spaces",
+          "expected": [
+            "break-spaces"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#4",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#5",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#6",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#7",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-collapse-valid.html#8",
+          "kind": "valid",
+          "property": "white-space-collapse",
+          "tier": "roadmap",
+          "value": "revert-layer",
+          "expected": [
+            "revert-layer"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-computed.html",
+      "source_sha256": "329926c86dcd4ed962c46cff0205afde0c6f41393f9dde482513434ae38162b5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-computed.html#0",
+          "kind": "computed",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-computed.html#1",
+          "kind": "computed",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre",
+          "expected": [
+            "pre"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-computed.html#2",
+          "kind": "computed",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-computed.html#3",
+          "kind": "computed",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-wrap",
+          "expected": [
+            "pre-wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-computed.html#4",
+          "kind": "computed",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "break-spaces",
+          "expected": [
+            "break-spaces"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-computed.html#5",
+          "kind": "computed",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-line",
+          "expected": [
+            "pre-line"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-invalid.html",
+      "source_sha256": "82fb19e02690862afb1f5fda202a2c63186d405a1e83179661f3bb8297c2edf5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-invalid.html#0",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-invalid.html#1",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "normal pre"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-invalid.html#2",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "nowrap pre-wrap"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-invalid.html#3",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-line break-spaces"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-invalid.html#4",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "balance"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-invalid.html#5",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pretty"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-shorthand.html",
+      "source_sha256": "123f06c9d363f30a0b5ee2d970d74c22b9bbe3e4a48efe331cecef04ece8673d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#0",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "balance"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#1",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "collapse balance"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#2",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "balance collapse"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#3",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "preserve balance"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#4",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "balance preserve"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#5",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "normal discard-before"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#6",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "discard-before normal"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#7",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre discard-before"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#8",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-wrap discard-before"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#9",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-line discard-before"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#10",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "discard-before discard-before"
+        },
+        {
+          "id": "css/css-text/parsing/white-space-shorthand.html#11",
+          "kind": "invalid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "discard-before discard-after discard-inner discard-before"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/white-space-valid.html",
+      "source_sha256": "cdd95df88b5d93364d73fa1deaa3d1f9f029eb6adbe97018f7a38a2f97c9dca7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/white-space-valid.html#0",
+          "kind": "valid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-valid.html#1",
+          "kind": "valid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre",
+          "expected": [
+            "pre"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-valid.html#2",
+          "kind": "valid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-valid.html#3",
+          "kind": "valid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-wrap",
+          "expected": [
+            "pre-wrap"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-valid.html#4",
+          "kind": "valid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "break-spaces",
+          "expected": [
+            "break-spaces"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/white-space-valid.html#5",
+          "kind": "valid",
+          "property": "white-space",
+          "tier": "implemented",
+          "value": "pre-line",
+          "expected": [
+            "pre-line"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-break-computed.html",
+      "source_sha256": "60de4f0c64c09838990948e709c9486cd6114d8b81fd425c7e0da7a8ff80c71f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-break-computed.html#0",
+          "kind": "computed",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-computed.html#1",
+          "kind": "computed",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "keep-all",
+          "expected": [
+            "keep-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-computed.html#2",
+          "kind": "computed",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "keep-hangul",
+          "expected": [
+            "keep-hangul"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-computed.html#3",
+          "kind": "computed",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-all",
+          "expected": [
+            "break-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-computed.html#4",
+          "kind": "computed",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-word",
+          "expected": [
+            "break-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-computed.html#5",
+          "kind": "computed",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "auto-phrase",
+          "expected": [
+            "auto-phrase"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-break-invalid.html",
+      "source_sha256": "832b14d9f7bcb518b927caa409b869cbdba6dd02170fdfaca8cd0c3a110dee20",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#0",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#1",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "normal keep-all"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#2",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-all break-all"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#3",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "normal break-word"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#4",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-word normal"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#5",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "keep-all break-word"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#6",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-all break-word"
+        },
+        {
+          "id": "css/css-text/parsing/word-break-invalid.html#7",
+          "kind": "invalid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "word-break"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-break-valid.html",
+      "source_sha256": "bd01f1ae366a59b487486a148c6f04ea2009bd5b347feaa31ec94ae6800c7c66",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#0",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#1",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-all",
+          "expected": [
+            "break-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#2",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "keep-all",
+          "expected": [
+            "keep-all"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#3",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "keep-hangul",
+          "expected": [
+            "keep-hangul"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#4",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "manual",
+          "expected": [
+            "manual"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#5",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "auto-phrase",
+          "expected": [
+            "auto-phrase"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-break-valid.html#6",
+          "kind": "valid",
+          "property": "word-break",
+          "tier": "implemented",
+          "value": "break-word",
+          "expected": [
+            "break-word"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-spacing-computed.html",
+      "source_sha256": "5d2949edec3fb8f738e0cfb7945a0975261434371b0adae6487459f9b1b6b995",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#0",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#1",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#2",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#3",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "-20px",
+          "expected": [
+            "-20px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#4",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#5",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "110%",
+          "expected": [
+            "110%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#6",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "-5%",
+          "expected": [
+            "-5%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#7",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "calc(10% - 20%)",
+          "expected": [
+            "-10%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-computed.html#8",
+          "kind": "computed",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "calc(10px - (5% + 10%)",
+          "expected": [
+            "calc(-15% + 10px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-spacing-invalid.html",
+      "source_sha256": "642ff958d59fa188e6f7033b4f34dbdbd6ce849c6c1fab84926310c01f10297a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-spacing-invalid.html#0",
+          "kind": "invalid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-invalid.html#1",
+          "kind": "invalid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "normal 10px"
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-invalid.html#2",
+          "kind": "invalid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "10% 10px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-spacing-valid.html",
+      "source_sha256": "75d6b45ed7c7c17e60a7ffbddc680ef82673ca321f3aa64ddb3ddeff73616d8a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#0",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#1",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#2",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#3",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "-20px",
+          "expected": [
+            "-20px"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#4",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#5",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "120%",
+          "expected": [
+            "120%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#6",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "-10%",
+          "expected": [
+            "-10%"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#7",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "calc(2ch - 30%)",
+          "expected": [
+            "calc(-30% + 2ch)"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-spacing-valid.html#8",
+          "kind": "valid",
+          "property": "word-spacing",
+          "tier": "implemented",
+          "value": "calc(40% + 50px)",
+          "expected": [
+            "calc(40% + 50px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-wrap-computed.html",
+      "source_sha256": "0a33654319f88d47a070252a138edbc8c3095235e71d9842fcb9f41e12b14d6e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-wrap-computed.html#0",
+          "kind": "computed",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-wrap-computed.html#1",
+          "kind": "computed",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "break-word",
+          "expected": [
+            "break-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-wrap-computed.html#2",
+          "kind": "computed",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "anywhere",
+          "expected": [
+            "anywhere"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-wrap-invalid.html",
+      "source_sha256": "87acad96bc1963dcf7abf10031295574d9e7e91536d679be0ffa97f3eabe957d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-wrap-invalid.html#0",
+          "kind": "invalid",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text/parsing/word-wrap-invalid.html#1",
+          "kind": "invalid",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "normal break-word"
+        },
+        {
+          "id": "css/css-text/parsing/word-wrap-invalid.html#2",
+          "kind": "invalid",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "anywhere anywhere"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text/parsing/word-wrap-valid.html",
+      "source_sha256": "2fea0abcb11b53969b64c5c695189714e704a05a85e90eb28a50499a4d8d702a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text/parsing/word-wrap-valid.html#0",
+          "kind": "valid",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-wrap-valid.html#1",
+          "kind": "valid",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "break-word",
+          "expected": [
+            "break-word"
+          ]
+        },
+        {
+          "id": "css/css-text/parsing/word-wrap-valid.html#2",
+          "kind": "valid",
+          "property": "word-wrap",
+          "tier": "roadmap",
+          "value": "anywhere",
+          "expected": [
+            "anywhere"
+          ]
+        }
+      ]
+    }
+  ]
+}

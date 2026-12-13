@@ -1,0 +1,2482 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-lists",
+  "files": [
+    {
+      "wpt_path": "css/css-lists/inheritance.html",
+      "source_sha256": "3dc1db9f4340e7dcb6935263ee666761f91533a3ae2f556d8cd83d2e90e5a6d4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "foo 123"
+        },
+        {
+          "id": "css/css-lists/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "foo 123"
+        },
+        {
+          "id": "css/css-lists/inheritance.html#2",
+          "kind": "inherited",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "url(\"data:,a\")"
+        },
+        {
+          "id": "css/css-lists/inheritance.html#3",
+          "kind": "inherited",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "initial": "outside",
+          "value": "inside"
+        },
+        {
+          "id": "css/css-lists/inheritance.html#4",
+          "kind": "inherited",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "initial": "disc",
+          "value": "square"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/content-invalid.html",
+      "source_sha256": "fe469d8f236c98e3a0cb3f72b2fe94e79cec6b2bd228b4c852d117acddb979ab",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#0",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, none)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#1",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", none)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#2",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, unset)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#3",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", unset)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#4",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, initial)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#5",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", initial)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#6",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, inherit)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#7",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", inherit)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#8",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counter(foo, none)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#9",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counters(foo, \"\", none)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#10",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counter(foo, unset)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#11",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counters(foo, \"\", unset)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#12",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counter(foo, initial)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#13",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counters(foo, \"\", initial)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#14",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counter(foo, inherit)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#15",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "\"z\" counters(foo, \"\", inherit)"
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#16",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, none) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#17",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", none) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#18",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, unset) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#19",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", unset) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#20",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, initial) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#21",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", initial) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#22",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counter(foo, inherit) \"z\""
+        },
+        {
+          "id": "css/css-lists/parsing/content-invalid.html#23",
+          "kind": "invalid",
+          "property": "content",
+          "tier": "implemented",
+          "value": "counters(foo, \"\", inherit) \"z\""
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-increment-computed.html",
+      "source_sha256": "7d16e5ef6758a33095e282fcc874cd6c4c3ad0605a2edc7cbcfc345159cee65c",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#0",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#1",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter",
+          "expected": [
+            "myCounter 1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#2",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter 5",
+          "expected": [
+            "myCounter 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#3",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter 7 otherCounter 8",
+          "expected": [
+            "myCounter 7 otherCounter 8"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#4",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter otherCounter -8",
+          "expected": [
+            "myCounter 1 otherCounter -8"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#5",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter 7 otherCounter",
+          "expected": [
+            "myCounter 7 otherCounter 1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#6",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "myCounter 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#7",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "myCounter calc(10 + (sign(2cqw - 10px) * 10)) otherCounter calc(15 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "myCounter 0 otherCounter 10"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#8",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 d 4 e 5",
+          "expected": [
+            "a 1 b 2 c 3 d 4 e 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-computed.html#9",
+          "kind": "computed",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 a 4 b 5",
+          "expected": [
+            "a 1 b 2 c 3 a 4 b 5"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-increment-invalid.html",
+      "source_sha256": "c6d605abcd7968ee559c3316459b43f15f5710d72a466f7061bcac1cff18ea4c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#0",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "none chapter"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#1",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "reversed(none)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#2",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "reversed(chapter)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#3",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "3"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#4",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "99 imagenum"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#5",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "section -1, imagenum 99"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#6",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "section 3.14"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#7",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "inherit 1"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#8",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "initial 1"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#9",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "unset 1"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#10",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "default 1"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#11",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "revert 1"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-invalid.html#12",
+          "kind": "invalid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "revert-layer 1"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-increment-valid.html",
+      "source_sha256": "9e9f443ec935e9bc40f91993f36124c00efa8bfc8cb87451aae56d90b442a4b6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#0",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#1",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "chapter",
+          "expected": [
+            "chapter 1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#2",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "section -1",
+          "expected": [
+            "section -1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#3",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "first -1 second third 99",
+          "expected": [
+            "first -1 second 1 third 99"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#4",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "section calc(1)",
+          "expected": [
+            "section calc(1)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#5",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "section calc(-2.5)",
+          "expected": [
+            "section calc(-2.5)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#6",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "section calc(10 + (5 * sign(2cqw - 10px)))",
+          "expected": [
+            "section calc(10 + (5 * sign(2cqw - 10px)))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#7",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 d 4 e 5",
+          "expected": [
+            "a 1 b 2 c 3 d 4 e 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#8",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 a 4 b 5",
+          "expected": [
+            "a 1 b 2 c 3 a 4 b 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-increment-valid.html#9",
+          "kind": "valid",
+          "property": "counter-increment",
+          "tier": "roadmap",
+          "value": "a\\ 8 9",
+          "expected": [
+            "a\\ 8 9"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-reset-computed.html",
+      "source_sha256": "af4ffee4daf24d556b9a1a9ab82acfcd57d55130892503fe11c18d3eb05873f6",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#0",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#1",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter",
+          "expected": [
+            "myCounter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#2",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter 5",
+          "expected": [
+            "myCounter 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#3",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter 7 otherCounter 8",
+          "expected": [
+            "myCounter 7 otherCounter 8"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#4",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter otherCounter -8",
+          "expected": [
+            "myCounter 0 otherCounter -8"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#5",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter 7 otherCounter",
+          "expected": [
+            "myCounter 7 otherCounter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#6",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "myCounter 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#7",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "myCounter calc(10 + (sign(2cqw - 10px) * 5)) otherCounter calc(15 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "myCounter 5 otherCounter 10"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#8",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 d 4 e 5",
+          "expected": [
+            "a 1 b 2 c 3 d 4 e 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-computed.html#9",
+          "kind": "computed",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 a 4 b 5",
+          "expected": [
+            "a 1 b 2 c 3 a 4 b 5"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-reset-invalid.html",
+      "source_sha256": "9b64ca0438aff8e4173052f7ba5a1d6da80fdd548d3dd4cc655eb581044f19ac",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#0",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "none chapter"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#1",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(none)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#2",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(chapter) none"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#3",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "3"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#4",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(3)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#5",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "99 imagenum"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#6",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "99 reversed(imagenum)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#7",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "section -1, imagenum 99"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#8",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "section 3.14"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#9",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "inherit 0"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#10",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "initial 0"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#11",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "unset 0"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#12",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "default 0"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#13",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "revert 0"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-invalid.html#14",
+          "kind": "invalid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "revert-layer 0"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-reset-valid.html",
+      "source_sha256": "f132b77d59032c1d0652a98714243d7d3cffe5f89f37aa021a692fd0aa8ffcd9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#0",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#1",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "chapter",
+          "expected": [
+            "chapter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#2",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "chapter chapter 9",
+          "expected": [
+            "chapter 0 chapter 9"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#3",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(chapter)",
+          "expected": [
+            "reversed(chapter)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#4",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "chapter reversed(chapter)",
+          "expected": [
+            "chapter 0 reversed(chapter)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#5",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(chapter) 9 chapter",
+          "expected": [
+            "reversed(chapter) 9 chapter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#6",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "section -1",
+          "expected": [
+            "section -1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#7",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(section) -1",
+          "expected": [
+            "reversed(section) -1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#8",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "first -1 second third 99",
+          "expected": [
+            "first -1 second 0 third 99"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#9",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "reversed(first) -1 reversed(second) third 99",
+          "expected": [
+            "reversed(first) -1 reversed(second) third 99"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#10",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "section calc(1)",
+          "expected": [
+            "section calc(1)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#11",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "section calc(-2.5)",
+          "expected": [
+            "section calc(-2.5)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#12",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "section calc(10 + (5 * sign(2cqw - 10px)))",
+          "expected": [
+            "section calc(10 + (5 * sign(2cqw - 10px)))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#13",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 d 4 e 5",
+          "expected": [
+            "a 1 b 2 c 3 d 4 e 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#14",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 a 4 b 5",
+          "expected": [
+            "a 1 b 2 c 3 a 4 b 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-reset-valid.html#15",
+          "kind": "valid",
+          "property": "counter-reset",
+          "tier": "roadmap",
+          "value": "a\\ 8 9",
+          "expected": [
+            "a\\ 8 9"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-set-computed.html",
+      "source_sha256": "58de0eb988517a860db47da65e7861dec4bce56082523c2c61bd91ce2c7309ab",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#0",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#1",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter",
+          "expected": [
+            "myCounter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#2",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter 5",
+          "expected": [
+            "myCounter 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#3",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter 7 otherCounter 8",
+          "expected": [
+            "myCounter 7 otherCounter 8"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#4",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter otherCounter 8",
+          "expected": [
+            "myCounter 0 otherCounter 8"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#5",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter 7 otherCounter",
+          "expected": [
+            "myCounter 7 otherCounter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#6",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "myCounter 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#7",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "myCounter calc(10 + (sign(2cqw - 10px) * 5)) otherCounter calc(15 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "myCounter 5 otherCounter 10"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#8",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 d 4 e 5",
+          "expected": [
+            "a 1 b 2 c 3 d 4 e 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-computed.html#9",
+          "kind": "computed",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 a 4 b 5",
+          "expected": [
+            "a 1 b 2 c 3 a 4 b 5"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-set-invalid.html",
+      "source_sha256": "8053e924a110abf1675d47e19f72e71de0db00e7a3650079f698e635531b449b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#0",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "none chapter"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#1",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "reversed(none)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#2",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "reversed(chapter)"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#3",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "3"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#4",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "99 imagenum"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#5",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "section -1, imagenum 99"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#6",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "section 3.14"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#7",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "inherit 2"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#8",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "initial 2"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#9",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "unset 2"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#10",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "default 2"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#11",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "revert 2"
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-invalid.html#12",
+          "kind": "invalid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "revert-layer 2"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/counter-set-valid.html",
+      "source_sha256": "6f3d7087afc344df7783405c35bef1fbb35213560a41a6781266bcd323605a81",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#0",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#1",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "chapter",
+          "expected": [
+            "chapter 0"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#2",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "section -1",
+          "expected": [
+            "section -1"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#3",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "first -1 second third 99",
+          "expected": [
+            "first -1 second 0 third 99"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#4",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "section calc(1)",
+          "expected": [
+            "section calc(1)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#5",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "section calc(-2.5)",
+          "expected": [
+            "section calc(-2.5)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#6",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "section calc(10 + (5 * sign(2cqw - 10px)))",
+          "expected": [
+            "section calc(10 + (5 * sign(2cqw - 10px)))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#7",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 d 4 e 5",
+          "expected": [
+            "a 1 b 2 c 3 d 4 e 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#8",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "a 1 b 2 c 3 a 4 b 5",
+          "expected": [
+            "a 1 b 2 c 3 a 4 b 5"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/counter-set-valid.html#9",
+          "kind": "valid",
+          "property": "counter-set",
+          "tier": "roadmap",
+          "value": "a\\ 8 9",
+          "expected": [
+            "a\\ 8 9"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-computed.sub.html",
+      "source_sha256": "626f9fc368f45fdc585ab545ba7b4a13a5601a03f1e9c9ba7f29be9266d96678",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-computed.sub.html#0",
+          "kind": "computed",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "outside none none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-computed.sub.html#1",
+          "kind": "computed",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside none disc",
+          "expected": [
+            "inside"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-computed.sub.html#2",
+          "kind": "computed",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "outside url(\"https://{{host}}/\") disc",
+          "expected": [
+            "url(\"https://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-computed.sub.html#3",
+          "kind": "computed",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "outside none square",
+          "expected": [
+            "square"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-computed.sub.html#4",
+          "kind": "computed",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside url(\"https://{{host}}/\") square",
+          "expected": [
+            "inside url(\"https://{{host}}/\") square"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-image-computed.sub.html",
+      "source_sha256": "51e7742816ab485ef2d1973d54b81573c10963178d0f6815e08b747d84e0b9e3",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#0",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#1",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "url(\"https://{{host}}/\")",
+          "expected": [
+            "url(\"https://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#2",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "linear-gradient(to left bottom, red , blue )",
+          "expected": [
+            "linear-gradient(to left bottom, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#3",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "linear-gradient(calc(90deg - 45deg), rgb(0, 128, 0), rgb(0, 0, 255)",
+          "expected": [
+            "linear-gradient(45deg, rgb(0, 128, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#4",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "radial-gradient(10px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(10px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#5",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "radial-gradient(circle calc(-0.5em + 10px) at calc(-1em + 10px) calc(-2em + 10px), rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(0px at -30px -70px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#6",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "radial-gradient(ellipse calc(-0.5em + 10px) calc(0.5em + 10px) at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(0px 30px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#7",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "radial-gradient(ellipse calc(0.5em + 10px) calc(-0.5em + 10px) at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))",
+          "expected": [
+            "radial-gradient(30px 0px at 20px 30px, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#8",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "radial-gradient(black 0% 0.5em, 25%, green 30% 60%, calc(100% * 3 / 4), white calc(100% - 20%) 100%",
+          "expected": [
+            "radial-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 20px, 25%, rgb(0, 128, 0) 30%, rgb(0, 128, 0) 60%, 75%, rgb(255, 255, 255) 80%, rgb(255, 255, 255) 100%)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#9",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "conic-gradient(gold calc(100% / 2), #f06 calc(360deg * 4 / 5))",
+          "expected": [
+            "conic-gradient(rgb(255, 215, 0) 50%, rgb(255, 0, 102) 288deg)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-computed.sub.html#10",
+          "kind": "computed",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "conic-gradient(black 1turn, white",
+          "expected": [
+            "conic-gradient(rgb(0, 0, 0) 360deg, rgb(255, 255, 255))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-image-invalid.html",
+      "source_sha256": "c507e92f9cd3f68701f7f6b0a39996689da72eb5908f689a7c55d8550923463e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-image-invalid.html#0",
+          "kind": "invalid",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-invalid.html#1",
+          "kind": "invalid",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "url(\"https://example.com/\") none"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-image-valid.html",
+      "source_sha256": "e91c0179408a9351b4373acabeb04bfa26b01fd980f57e4c68e69b0d6702e529",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-image-valid.html#0",
+          "kind": "valid",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-valid.html#1",
+          "kind": "valid",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "url(\"https://example.com/\")",
+          "expected": [
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-image-valid.html#2",
+          "kind": "valid",
+          "property": "list-style-image",
+          "tier": "roadmap",
+          "value": "linear-gradient(to left bottom, red, blue)",
+          "expected": [
+            "linear-gradient(to left bottom, red, blue)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-invalid.html",
+      "source_sha256": "a93436f254721f3f2f4279e5ced835d149a63438e1f3cb455758ad9ba1ea7b8e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside disc outside"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "square circle"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-invalid.html#2",
+          "kind": "invalid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(numeric \"a\")"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-invalid.html#3",
+          "kind": "invalid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(fixed)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-position-computed.html",
+      "source_sha256": "caeac4e60aad76336bd15af9a553c0c822b9c2284de58c9e479b5262d37b3677",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-position-computed.html#0",
+          "kind": "computed",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "value": "inside",
+          "expected": [
+            "inside"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-position-computed.html#1",
+          "kind": "computed",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "value": "outside",
+          "expected": [
+            "outside"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-position-invalid.html",
+      "source_sha256": "29cf66f417225f58fea2b7f082e895b3478a245268a7cca0d1ebdca7790baf8d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "value": "inside outside"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-position-valid.html",
+      "source_sha256": "23d0b5106dd55d9b2aaaaa8e5d8089c9b56899d12b65e32583a61d4efb0e1935",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-position-valid.html#0",
+          "kind": "valid",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "value": "inside",
+          "expected": [
+            "inside"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-position-valid.html#1",
+          "kind": "valid",
+          "property": "list-style-position",
+          "tier": "roadmap",
+          "value": "outside",
+          "expected": [
+            "outside"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-type-computed.html",
+      "source_sha256": "8ecc3a8136d5ab51e10df91759b463036aa74dcca8b5804283fda3860985dc33",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#0",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#1",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "disc",
+          "expected": [
+            "disc"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#2",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "circle",
+          "expected": [
+            "circle"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#3",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "square",
+          "expected": [
+            "square"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#4",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "disclosure-open",
+          "expected": [
+            "disclosure-open"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#5",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "disclosure-closed",
+          "expected": [
+            "disclosure-closed"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#6",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "decimal",
+          "expected": [
+            "decimal"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#7",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "decimal-leading-zero",
+          "expected": [
+            "decimal-leading-zero"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#8",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-roman",
+          "expected": [
+            "lower-roman"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#9",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "upper-roman",
+          "expected": [
+            "upper-roman"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#10",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-greek",
+          "expected": [
+            "lower-greek"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#11",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-latin",
+          "expected": [
+            "lower-latin"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#12",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "upper-latin",
+          "expected": [
+            "upper-latin"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#13",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "armenian",
+          "expected": [
+            "armenian"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#14",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "georgian",
+          "expected": [
+            "georgian"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#15",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-alpha",
+          "expected": [
+            "lower-alpha"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#16",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "upper-alpha",
+          "expected": [
+            "upper-alpha"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#17",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "\"marker string\"",
+          "expected": [
+            "\"marker string\""
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#18",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "\"Note: \"",
+          "expected": [
+            "\"Note: \""
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#19",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "counter-Style-Name",
+          "expected": [
+            "counter-Style-Name"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#20",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "CounterStyleName",
+          "expected": [
+            "CounterStyleName"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#21",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(cyclic \"string\")",
+          "expected": [
+            "symbols(cyclic \"string\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#22",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(cyclic \"○\" \"●\")",
+          "expected": [
+            "symbols(cyclic \"○\" \"●\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#23",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(fixed \"1\")",
+          "expected": [
+            "symbols(fixed \"1\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#24",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(\"string\")",
+          "expected": [
+            "symbols(\"string\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#25",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(alphabetic \"first\" \"second\")",
+          "expected": [
+            "symbols(alphabetic \"first\" \"second\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-computed.html#26",
+          "kind": "computed",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(numeric \"first\" \"second\")",
+          "expected": [
+            "symbols(numeric \"first\" \"second\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-type-invalid.html",
+      "source_sha256": "5aabd6cf020464973f77dfa7495524d68b720147836dd37d3b127e18b2fdcc23",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#0",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "\"marker string\" none"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#1",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "counter-Style-Name \"marker string\""
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#2",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(cyclic)"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#3",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(numeric \"n\")"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#4",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(alphabetic \"a\")"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#5",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(\"s\" symbolic)"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#6",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(fixed url(\"https://example.com\"))"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#7",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(\"a\") extra"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#8",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(cyclic \"a\") disc"
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-invalid.html#9",
+          "kind": "invalid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(repeating '○' '●')"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-type-valid.html",
+      "source_sha256": "4c4b5819c07d9e54dd41e511b742252b6796212af4b2544fe8d4985f5d43c457",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#0",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#1",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "disc",
+          "expected": [
+            "disc"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#2",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "circle",
+          "expected": [
+            "circle"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#3",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "square",
+          "expected": [
+            "square"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#4",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "disclosure-open",
+          "expected": [
+            "disclosure-open"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#5",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "disclosure-closed",
+          "expected": [
+            "disclosure-closed"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#6",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "decimal",
+          "expected": [
+            "decimal"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#7",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "decimal-leading-zero",
+          "expected": [
+            "decimal-leading-zero"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#8",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-roman",
+          "expected": [
+            "lower-roman"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#9",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "upper-roman",
+          "expected": [
+            "upper-roman"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#10",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-greek",
+          "expected": [
+            "lower-greek"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#11",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-latin",
+          "expected": [
+            "lower-latin"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#12",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "upper-latin",
+          "expected": [
+            "upper-latin"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#13",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "armenian",
+          "expected": [
+            "armenian"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#14",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "georgian",
+          "expected": [
+            "georgian"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#15",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "lower-alpha",
+          "expected": [
+            "lower-alpha"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#16",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "upper-alpha",
+          "expected": [
+            "upper-alpha"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#17",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "\"marker string\"",
+          "expected": [
+            "\"marker string\""
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#18",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "\"Note: \"",
+          "expected": [
+            "\"Note: \""
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#19",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "counter-Style-Name",
+          "expected": [
+            "counter-Style-Name"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#20",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "CounterStyleName",
+          "expected": [
+            "CounterStyleName"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#21",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(cyclic \"string\")",
+          "expected": [
+            "symbols(cyclic \"string\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#22",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(cyclic \"○\" \"●\")",
+          "expected": [
+            "symbols(cyclic \"○\" \"●\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#23",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(fixed \"1\")",
+          "expected": [
+            "symbols(fixed \"1\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#24",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(symbolic \"string\")",
+          "expected": [
+            "symbols(\"string\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#25",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(alphabetic \"first\" \"second\")",
+          "expected": [
+            "symbols(alphabetic \"first\" \"second\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-type-valid.html#26",
+          "kind": "valid",
+          "property": "list-style-type",
+          "tier": "roadmap",
+          "value": "symbols(numeric \"first\" \"second\")",
+          "expected": [
+            "symbols(numeric \"first\" \"second\")"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-lists/parsing/list-style-valid.html",
+      "source_sha256": "8d7638b2d51b109612fead7aee1c10ae4e669a4cae2703f85a2a80a54c590733",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#0",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#1",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "disc outside none",
+          "expected": [
+            "outside"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#2",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside",
+          "expected": [
+            "inside"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#3",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside disc",
+          "expected": [
+            "inside"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#4",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside none",
+          "expected": [
+            "inside none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#5",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside none none",
+          "expected": [
+            "inside none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#6",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "none inside none",
+          "expected": [
+            "inside none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#7",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "none none inside",
+          "expected": [
+            "inside none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#8",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "none inside",
+          "expected": [
+            "inside none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#9",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "url(\"https://example.com/\")",
+          "expected": [
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#10",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "none url(\"https://example.com/\")",
+          "expected": [
+            "url(\"https://example.com/\") none"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#11",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "url(\"https://example.com/\") disc",
+          "expected": [
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#12",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "url(\"https://example.com/\") disc outside",
+          "expected": [
+            "url(\"https://example.com/\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#13",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "square",
+          "expected": [
+            "square"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#14",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(\"a\")",
+          "expected": [
+            "symbols(\"a\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#15",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(cyclic \"a\")",
+          "expected": [
+            "symbols(cyclic \"a\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#16",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(numeric \"a\" \"b\")",
+          "expected": [
+            "symbols(numeric \"a\" \"b\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#17",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(symbolic \"a\")",
+          "expected": [
+            "symbols(\"a\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#18",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "inside symbols(\"a\")",
+          "expected": [
+            "inside symbols(\"a\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#19",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "symbols(\"a\") inside",
+          "expected": [
+            "inside symbols(\"a\")"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#20",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "square url(\"https://example.com/\") inside",
+          "expected": [
+            "inside url(\"https://example.com/\") square"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#21",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "square linear-gradient(red,blue) inside",
+          "expected": [
+            "inside linear-gradient(red, blue) square"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#22",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "disc radial-gradient(circle, #006, #00a 90%, #0000af 100%,white 100%) inside",
+          "expected": [
+            "inside radial-gradient(circle, rgb(0, 0, 102), rgb(0, 0, 170) 90%, rgb(0, 0, 175) 100%, white 100%)"
+          ]
+        },
+        {
+          "id": "css/css-lists/parsing/list-style-valid.html#23",
+          "kind": "valid",
+          "property": "list-style",
+          "tier": "roadmap",
+          "value": "outside outside",
+          "expected": [
+            "outside outside"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-variables",
+  "files": [
+    {
+      "wpt_path": "css/css-variables/var-fallback-braces.html",
+      "source_sha256": "d6aedb579f698703b1a584be0641d2344a6dd5cbe78d29dbe971e4cd904d597a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-variables/var-fallback-braces.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "var(--missing, {rgb(1, 2, 3)})",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-fallback-braces.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "var(--missing, { rgb(1, 2, 3) })",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-fallback-braces.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "var(--missing, {rgb(1, 2, 3)} )",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-fallback-braces.html#3",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "var(--missing, {Arial, sans-serif})",
+          "expected": [
+            "Arial, sans-serif"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-fallback-braces.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "var(--missing, {rgb(1, 2, 3)} rgb(4, 5, 6))"
+        },
+        {
+          "id": "css/css-variables/var-fallback-braces.html#5",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "var(--missing, {Arial}, sans-serif)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-variables/var-parsing.html",
+      "source_sha256": "0d0399e71df2139ba0bf1114227982be1cb2c523e5f58a45a77d8bd4322bf02f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-variables/var-parsing.html#0",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x)",
+          "expected": [
+            "var(--x)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#1",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x,)",
+          "expected": [
+            "var(--x,)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#2",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x, )",
+          "expected": [
+            "var(--x, )"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#3",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x ())",
+          "expected": [
+            "var(--x ())"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#4",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x () )",
+          "expected": [
+            "var(--x () )"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#5",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x() )",
+          "expected": [
+            "var(--x() )"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#6",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x (),)",
+          "expected": [
+            "var(--x (),)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#7",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x(),)",
+          "expected": [
+            "var(--x(),)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#8",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var({--x})",
+          "expected": [
+            "var({--x})"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#9",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var({--x}, 10px)",
+          "expected": [
+            "var({--x}, 10px)"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#10",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var({--x, --y})",
+          "expected": [
+            "var({--x, --y})"
+          ]
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#11",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x {--y})"
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#12",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var({--x} --y)"
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#13",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(--x {--y}, 10px)"
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#14",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var()"
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#15",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var({})"
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#16",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var({}, 10px)"
+        },
+        {
+          "id": "css/css-variables/var-parsing.html#17",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "var(, 10px)"
+        }
+      ]
+    }
+  ]
+}

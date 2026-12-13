@@ -1,0 +1,3361 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-text-decor",
+  "files": [
+    {
+      "wpt_path": "css/css-text-decor/inheritance.html",
+      "source_sha256": "905809d96a83ddf1f7adcc09552784fcacfbc91e2fb3f5f24fd23c3e07e2e0b9",
+      "setup_css": "#container {\n  color: rgba(2, 3, 4, 0.5);\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "initial": "rgba(2, 3, 4, 0.5)",
+          "value": "rgba(42, 53, 64, 0.75)"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "line-through"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "initial": "solid",
+          "value": "dashed"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#3",
+          "kind": "inherited",
+          "property": "text-emphasis-color",
+          "tier": "roadmap",
+          "initial": "rgba(2, 3, 4, 0.5)",
+          "value": "rgba(42, 53, 64, 0.75)"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#4",
+          "kind": "inherited",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "under left"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#5",
+          "kind": "inherited",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "triangle"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#6",
+          "kind": "inherited",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "rgba(42, 53, 64, 0.75) 10px 20px 0px"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#7",
+          "kind": "inherited",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "under"
+        },
+        {
+          "id": "css/css-text-decor/inheritance.html#8",
+          "kind": "inherited",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-color-computed.html",
+      "source_sha256": "7b466cd8d4c1108feda4da8e44a5abfc7411c25cd9d4732e9bc186d496f9ee14",
+      "setup_css": "#container {\n    color: rgb(255, 0, 0);\n    text-decoration-color: currentcolor;\n  }\n  #target {\n    color: rgb(0, 255, 0);\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-computed.html#0",
+          "kind": "computed",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "rgb(0, 0, 255)",
+          "expected": [
+            "rgb(0, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-computed.html#1",
+          "kind": "computed",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-computed.html#2",
+          "kind": "computed",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "inherit",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-color-invalid.html",
+      "source_sha256": "7eceb22aba484e6f9d6c2dfdbfb942d10ecf7562a59e08754defa5e22529a4f2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "invert"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "50%"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "red green"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-color-valid.html",
+      "source_sha256": "bd0fd0223c26ec233b9ea0b971438426a6c0948efd46b907f3e0d50e81981434",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-valid.html#0",
+          "kind": "valid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-valid.html#1",
+          "kind": "valid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "red"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-color-valid.html#2",
+          "kind": "valid",
+          "property": "text-decoration-color",
+          "tier": "implemented",
+          "value": "rgba(10, 20, 30, 0.4)",
+          "expected": [
+            "rgba(10, 20, 30, 0.4)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-computed.html",
+      "source_sha256": "0be799cc26734d60616d9a41e9254465e6223ac5379b9445f85aeb5dd40fc53a",
+      "setup_css": "#target {\n    color: blue;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#0",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#1",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "line-through",
+          "expected": [
+            "line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#2",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#3",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#4",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "double overline underline",
+          "expected": [
+            "underline overline double"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#5",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline overline line-through red",
+          "expected": [
+            "underline overline line-through rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#6",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "rgba(10, 20, 30, 0.4) dotted",
+          "expected": [
+            "dotted rgba(10, 20, 30, 0.4)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#7",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline dashed rgb(0, 255, 0)",
+          "expected": [
+            "underline dashed rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#8",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline overline line-through blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#9",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline overline line-through blink red",
+          "expected": [
+            "underline overline line-through blink rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#10",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#11",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "from-font",
+          "expected": [
+            "from-font"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#12",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-computed.html#13",
+          "kind": "computed",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline red from-font",
+          "expected": [
+            "underline from-font rgb(255, 0, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-invalid.html",
+      "source_sha256": "1da8e67bf205b2bbc2e3207de937ac28530938cc67e66d4695506630f1dc4313",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "double overline underline dotted"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "red line-through green"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "overline blue underline"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-line-computed.html",
+      "source_sha256": "739caddd93acead16a0749e57cf2887747120d3cd95cd415fe5cdc40beae8444",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#0",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#1",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline",
+          "expected": [
+            "underline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#2",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline",
+          "expected": [
+            "overline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#3",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through",
+          "expected": [
+            "line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#4",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink",
+          "expected": [
+            "blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#5",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline",
+          "expected": [
+            "underline overline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#6",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through",
+          "expected": [
+            "underline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#7",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline blink",
+          "expected": [
+            "underline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#8",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through",
+          "expected": [
+            "overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#9",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline blink",
+          "expected": [
+            "overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#10",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through blink",
+          "expected": [
+            "line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#11",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline line-through",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#12",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline blink",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#13",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through blink",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#14",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through blink",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#15",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline line-through blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#16",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "spelling-error",
+          "expected": [
+            "spelling-error"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-computed.html#17",
+          "kind": "computed",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "grammar-error",
+          "expected": [
+            "grammar-error"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-line-invalid.html",
+      "source_sha256": "81e206125ff43b9842d128536ff601fc9ee87283d195a54ed3c93357c170629d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "null"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "noone"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "under-line"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "over-line"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "linethrough"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "none underline"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "none spelling-error"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline underline"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline none overline"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink line-through blink"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "spelling-error overline"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "spelling-error grammar-error"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-invalid.html#13",
+          "kind": "invalid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink underline line-through grammar-error"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-line-valid.html",
+      "source_sha256": "88b62e6257f78712b34e7c27893bc1ca88c7bae8e06cec983ad49ab5131c04dd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#0",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#1",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline",
+          "expected": [
+            "underline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#2",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline",
+          "expected": [
+            "overline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#3",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through",
+          "expected": [
+            "line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#4",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink",
+          "expected": [
+            "blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#5",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline",
+          "expected": [
+            "underline overline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#6",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline underline",
+          "expected": [
+            "underline overline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#7",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through",
+          "expected": [
+            "underline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#8",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through underline",
+          "expected": [
+            "underline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#9",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline blink",
+          "expected": [
+            "underline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#10",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink underline",
+          "expected": [
+            "underline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#11",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through",
+          "expected": [
+            "overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#12",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through overline",
+          "expected": [
+            "overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#13",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline blink",
+          "expected": [
+            "overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#14",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink overline",
+          "expected": [
+            "overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#15",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through blink",
+          "expected": [
+            "line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#16",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink line-through",
+          "expected": [
+            "line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#17",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline line-through",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#18",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through overline",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#19",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline underline line-through",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#20",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through underline",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#21",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through underline overline",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#22",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through overline underline",
+          "expected": [
+            "underline overline line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#23",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline blink",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#24",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline blink overline",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#25",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline underline blink",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#26",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline blink underline",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#27",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink underline overline",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#28",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink overline underline",
+          "expected": [
+            "underline overline blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#29",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through blink",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#30",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline blink line-through",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#31",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through underline blink",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#32",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through blink underline",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#33",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink underline line-through",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#34",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink line-through underline",
+          "expected": [
+            "underline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#35",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through blink",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#36",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline blink line-through",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#37",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through overline blink",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#38",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through blink overline",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#39",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink overline line-through",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#40",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink line-through overline",
+          "expected": [
+            "overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#41",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline line-through blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#42",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline overline blink line-through",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#43",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through overline blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#44",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline line-through blink overline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#45",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline blink overline line-through",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#46",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "underline blink line-through overline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#47",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline underline line-through blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#48",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline underline blink line-through",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#49",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through underline blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#50",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline line-through blink underline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#51",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline blink underline line-through",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#52",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "overline blink line-through underline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#53",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through underline overline blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#54",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through underline blink overline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#55",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through overline underline blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#56",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through overline blink underline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#57",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through blink underline overline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#58",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "line-through blink overline underline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#59",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink underline overline line-through",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#60",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink underline line-through overline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#61",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink overline underline line-through",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#62",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink overline line-through underline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#63",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink line-through underline overline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#64",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "blink line-through overline underline",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#65",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "spelling-error",
+          "expected": [
+            "spelling-error"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-line-valid.html#66",
+          "kind": "valid",
+          "property": "text-decoration-line",
+          "tier": "roadmap",
+          "value": "grammar-error",
+          "expected": [
+            "grammar-error"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-skip-ink-computed.html",
+      "source_sha256": "9c37ff1f231e4694414044894cd631e90ce9aef907b63532b1786338c436d131",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-computed.html#0",
+          "kind": "computed",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-computed.html#1",
+          "kind": "computed",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-computed.html#2",
+          "kind": "computed",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html",
+      "source_sha256": "5b003d00b692fb51e68f1d5d33bd341f470e7112f24e373ba2013e30430c25c8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "edges"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "auto none"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "auto all"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "none all"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "-5em"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "otto"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "20%"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#8",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "-13%"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#9",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "0"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#10",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "non"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#11",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "al"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html#12",
+          "kind": "invalid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "invalid"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-skip-ink-valid.html",
+      "source_sha256": "5826c1ead6604c92960aa21a40e32162ce1cb14926a46dda49c95ecbf2bf784d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-valid.html#0",
+          "kind": "valid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-valid.html#1",
+          "kind": "valid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-skip-ink-valid.html#2",
+          "kind": "valid",
+          "property": "text-decoration-skip-ink",
+          "tier": "roadmap",
+          "value": "all",
+          "expected": [
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-style-computed.html",
+      "source_sha256": "48c369ae869b9b1858c5e1e9a036af16fb2c4498e194bc57a501a265b4b91257",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-computed.html#0",
+          "kind": "computed",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-computed.html#1",
+          "kind": "computed",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-computed.html#2",
+          "kind": "computed",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-computed.html#3",
+          "kind": "computed",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-computed.html#4",
+          "kind": "computed",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "wavy",
+          "expected": [
+            "wavy"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-style-invalid.html",
+      "source_sha256": "9f3583e88f83a98ee283f7ed466d95e0ea9b5c7b5432289621ee80af39c6625b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "groove"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "solid wavy"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-style-valid.html",
+      "source_sha256": "62b808863b3a589b1a440bc67b120b3020f1622b9a27e266ee298ff21d6269f5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-valid.html#0",
+          "kind": "valid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-valid.html#1",
+          "kind": "valid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-valid.html#2",
+          "kind": "valid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-valid.html#3",
+          "kind": "valid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-style-valid.html#4",
+          "kind": "valid",
+          "property": "text-decoration-style",
+          "tier": "implemented",
+          "value": "wavy",
+          "expected": [
+            "wavy"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-decoration-valid.html",
+      "source_sha256": "85442f429900cc78e542c7988f40929e434949ecb5c5561687ac50d53a556a9f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#0",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#1",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "line-through",
+          "expected": [
+            "line-through"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#2",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#3",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#4",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#5",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "from-font",
+          "expected": [
+            "from-font"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#6",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#7",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "double overline underline",
+          "expected": [
+            "underline overline double"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#8",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline overline line-through red",
+          "expected": [
+            "underline overline line-through red"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#9",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline overline line-through blink",
+          "expected": [
+            "underline overline line-through blink"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#10",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline overline line-through blink red",
+          "expected": [
+            "underline overline line-through blink red"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#11",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "rgba(10, 20, 30, 0.4) dotted",
+          "expected": [
+            "dotted rgba(10, 20, 30, 0.4)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#12",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "overline green from-font",
+          "expected": [
+            "overline from-font green"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#13",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline dashed green",
+          "expected": [
+            "underline dashed green"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#14",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "underline auto",
+          "expected": [
+            "underline"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#15",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "line-through 20px",
+          "expected": [
+            "line-through 20px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-decoration-valid.html#16",
+          "kind": "valid",
+          "property": "text-decoration",
+          "tier": "implemented",
+          "value": "overline 3em",
+          "expected": [
+            "overline 3em"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-emphasis-computed.html",
+      "source_sha256": "a66976182a45b0daae520985834274162e64e22adeceffff78708403f1f0593a",
+      "setup_css": "#target {\n  color: blue;\n}",
+      "skipped_dynamic_calls": 5,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-computed.html#0",
+          "kind": "computed",
+          "property": "text-emphasis",
+          "tier": "roadmap",
+          "value": "black",
+          "expected": [
+            "none rgb(0, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-computed.html#1",
+          "kind": "computed",
+          "property": "text-emphasis",
+          "tier": "roadmap",
+          "value": "dot red",
+          "expected": [
+            "dot rgb(255, 0, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-emphasis-position-computed.html",
+      "source_sha256": "cc9675a0cb023a6714e786f66b5114f45e2901ee9d2498175607cb6680a3f986",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#0",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#1",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "over",
+          "expected": [
+            "over"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#2",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "under",
+          "expected": [
+            "under"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#3",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "over right",
+          "expected": [
+            "over"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#4",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "over left",
+          "expected": [
+            "over left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#5",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "under right",
+          "expected": [
+            "under"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-computed.html#6",
+          "kind": "computed",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "under left",
+          "expected": [
+            "under left"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-emphasis-position-invalid.html",
+      "source_sha256": "b0079bd7fd63efd54b0e37b61b7bf5a9fc9f7769915081cf1b5a2edc59ed507a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "auto auto"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "auto left"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "over auto"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "left over right"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "under right over"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-emphasis-position-valid.html",
+      "source_sha256": "0b21cebac59f5078ca385ac0aac6315f5376e90d99b1f63389a84d6288f2ada6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-valid.html#0",
+          "kind": "valid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-valid.html#1",
+          "kind": "valid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "over left",
+          "expected": [
+            "over left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-valid.html#2",
+          "kind": "valid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "right under",
+          "expected": [
+            "under"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-valid.html#3",
+          "kind": "valid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "over",
+          "expected": [
+            "over"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-position-valid.html#4",
+          "kind": "valid",
+          "property": "text-emphasis-position",
+          "tier": "roadmap",
+          "value": "under",
+          "expected": [
+            "under"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html",
+      "source_sha256": "26927e078d30336aeceef4cba6d802c4b89b42dbd93bbe0e7aacef58d97ff180",
+      "setup_css": "#target {\n        writing-mode: vertical-lr;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#0",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#1",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "dot",
+          "expected": [
+            "dot"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#2",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "filled circle",
+          "expected": [
+            "circle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#3",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "filled",
+          "expected": [
+            "sesame"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#4",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "open",
+          "expected": [
+            "open sesame"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#5",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "double-circle",
+          "expected": [
+            "double-circle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#6",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "triangle",
+          "expected": [
+            "triangle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#7",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "open sesame",
+          "expected": [
+            "open sesame"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html#8",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "\"*\"",
+          "expected": [
+            "\"*\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-emphasis-style-computed.html",
+      "source_sha256": "b70644dd96935b80dfd6f469c3486cfa2fb5ae5358ba99aa2a59f816b868dc58",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#0",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#1",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "dot",
+          "expected": [
+            "dot"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#2",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "filled circle",
+          "expected": [
+            "circle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#3",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "filled",
+          "expected": [
+            "circle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#4",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "open",
+          "expected": [
+            "open circle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#5",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "double-circle",
+          "expected": [
+            "double-circle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#6",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "triangle",
+          "expected": [
+            "triangle"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#7",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "open sesame",
+          "expected": [
+            "open sesame"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-emphasis-style-computed.html#8",
+          "kind": "computed",
+          "property": "text-emphasis-style",
+          "tier": "roadmap",
+          "value": "\"*\"",
+          "expected": [
+            "\"*\""
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-underline-position-computed.html",
+      "source_sha256": "12a16ce6c9ad9624648dc05ad6d14d35d524ec5f0c1c02564e85fc180e01ab3e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#0",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#1",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "under",
+          "expected": [
+            "under"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#2",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "from-font",
+          "expected": [
+            "from-font"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#3",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#4",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#5",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "under left",
+          "expected": [
+            "under left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-computed.html#6",
+          "kind": "computed",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "from-font left",
+          "expected": [
+            "from-font left"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-underline-position-invalid.html",
+      "source_sha256": "4b0f4062e0698b34a3a6d54367faa63c25768912d78a9063f1debd43ea198945",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "auto under"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "auto from-font"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "left auto"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "left right"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "right under left"
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "under from-font"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/parsing/text-underline-position-valid.html",
+      "source_sha256": "c95b557f50e61e9bea37dd9baab3c9e6f9eea9b731dec6c2166e23b6b332b7b6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#0",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#1",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "under",
+          "expected": [
+            "under"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#2",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "from-font",
+          "expected": [
+            "from-font"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#3",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#4",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#5",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "under left",
+          "expected": [
+            "under left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#6",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "from-font left",
+          "expected": [
+            "from-font left"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#7",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "right under",
+          "expected": [
+            "under right"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/parsing/text-underline-position-valid.html#8",
+          "kind": "valid",
+          "property": "text-underline-position",
+          "tier": "roadmap",
+          "value": "right from-font",
+          "expected": [
+            "from-font right"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-decoration-thickness-computed.html",
+      "source_sha256": "6faf3159f07b75c83d2cf9bea25286a00de2a7ed522f029072db679453494a0e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#0",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#1",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "from-font",
+          "expected": [
+            "from-font"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#2",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(10px - 8px)",
+          "expected": [
+            "2px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#3",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "32px",
+          "expected": [
+            "32px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#4",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "2em",
+          "expected": [
+            "32px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#5",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "200%",
+          "expected": [
+            "200%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#6",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(2em - 0px)",
+          "expected": [
+            "32px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#7",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(200% - 0px)",
+          "expected": [
+            "200%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#8",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(0.5em - 0px)",
+          "expected": [
+            "8px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#9",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(50% - 0px)",
+          "expected": [
+            "50%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#10",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(2em - 8px)",
+          "expected": [
+            "24px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#11",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(2em - 0.5em)",
+          "expected": [
+            "24px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#12",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(2em - 50%)",
+          "expected": [
+            "calc(-50% + 32px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#13",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(200% - 8px)",
+          "expected": [
+            "calc(200% - 8px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#14",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(200% - 0.5em)",
+          "expected": [
+            "calc(200% - 8px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-computed.html#15",
+          "kind": "computed",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(200% - 50%)",
+          "expected": [
+            "150%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-decoration-thickness-invalid.html",
+      "source_sha256": "b812eb69f44b5664c5ceece8f2e88d822c23f7ad4cc2c84780f2d0208652ee02",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "otto"
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "asdlflj"
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "-10"
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "60002020"
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "!@#$%^&"
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "10e2"
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "from font"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-decoration-thickness-valid.html",
+      "source_sha256": "685eac475f00b6749d2ea052ad5b928928ae6fce109d2634db83911cdaa5010b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#0",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#1",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "from-font",
+          "expected": [
+            "from-font"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#2",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#3",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "2001em",
+          "expected": [
+            "2001em"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#4",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "-49em",
+          "expected": [
+            "-49em"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#5",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "53px",
+          "expected": [
+            "53px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#6",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(40em - 10px)",
+          "expected": [
+            "calc(40em - 10px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#7",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(-50em + 13px)",
+          "expected": [
+            "calc(-50em + 13px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#8",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "10%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#9",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "-27%",
+          "expected": [
+            "-27%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#10",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(40% - 20px)",
+          "expected": [
+            "calc(40% - 20px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-decoration-thickness-valid.html#11",
+          "kind": "valid",
+          "property": "text-decoration-thickness",
+          "tier": "implemented",
+          "value": "calc(100% - 40em)",
+          "expected": [
+            "calc(100% - 40em)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-shadow/parsing/text-shadow-computed.html",
+      "source_sha256": "7846dae4b1208ab01afb5a147307dafae45164beef98f0d34bb5ba6672fc33e7",
+      "setup_css": "#target {\n    font-size: 40px;\n    color: blue;\n  }",
+      "skipped_dynamic_calls": 6,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-computed.html#0",
+          "kind": "computed",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html",
+      "source_sha256": "8826a16764ad30fd7a66d2fd2ec2ea24074dca86ed25fd3dfdb1e08436eaf8d3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20px -30px"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20px 30px 40px"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "red 10px 20px blue"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10% 20px"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20% 30px"
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "lime 10px 20px 30%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html",
+      "source_sha256": "235a18bfc890518351dd2b54573c94acf9774a5885d33468b941a91afd1f3288",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#0",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#1",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#2",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20px 30px",
+          "expected": [
+            "10px 20px 30px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#3",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "calc(1em + 2px) calc(3em + 4px) calc(5em + 6px)",
+          "expected": [
+            "calc(1em + 2px) calc(3em + 4px) calc(5em + 6px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#4",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "-10px 20px 30px",
+          "expected": [
+            "-10px 20px 30px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#5",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px -20px 30px",
+          "expected": [
+            "10px -20px 30px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#6",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "rgb(255, 0, 0) 10px 20px",
+          "expected": [
+            "rgb(255, 0, 0) 10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#7",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20px 30px lime",
+          "expected": [
+            "lime 10px 20px 30px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#8",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "10px 20px, 30px 40px",
+          "expected": [
+            "10px 20px, 30px 40px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#9",
+          "kind": "valid",
+          "property": "text-shadow",
+          "tier": "implemented",
+          "value": "lime 10px 20px 30px, blue 40px 50px",
+          "expected": [
+            "lime 10px 20px 30px, blue 40px 50px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-underline-offset-computed.html",
+      "source_sha256": "037643ba77effad51883c96810c828986441353d3ba4bdfba8203082a34366ea",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#0",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#1",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(10px - 8px)",
+          "expected": [
+            "2px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#2",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "32px",
+          "expected": [
+            "32px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#3",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "2em",
+          "expected": [
+            "32px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#4",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "200%",
+          "expected": [
+            "200%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#5",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(2em - 0px)",
+          "expected": [
+            "32px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#6",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(200% - 0px)",
+          "expected": [
+            "200%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#7",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(0.5em - 0px)",
+          "expected": [
+            "8px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#8",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(50% - 0px)",
+          "expected": [
+            "50%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#9",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(2em - 8px)",
+          "expected": [
+            "24px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#10",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(2em - 0.5em)",
+          "expected": [
+            "24px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#11",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(2em - 50%)",
+          "expected": [
+            "calc(-50% + 32px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#12",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(200% - 8px)",
+          "expected": [
+            "calc(200% - 8px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#13",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(200% - 0.5em)",
+          "expected": [
+            "calc(200% - 8px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-computed.html#14",
+          "kind": "computed",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(200% - 50%)",
+          "expected": [
+            "150%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-underline-offset-invalid.html",
+      "source_sha256": "64a1510cd3d0efce2e31b6b95aa625c0d57a5c17b7221bdb3eceb30c64abda8a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#0",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "from-font"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#1",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "otto"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#2",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "asdlflj"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#3",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "-10"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#4",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "60002020"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#5",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "!@#$%^&"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#6",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "10e2"
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-invalid.html#7",
+          "kind": "invalid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "from font"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-text-decor/text-underline-offset-valid.html",
+      "source_sha256": "ebb9304e7aece041b8e84bd76c3fe932fe293ea95dd92c8d5132da68e6858174",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#0",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#1",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#2",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "2001em",
+          "expected": [
+            "2001em"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#3",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "-49em",
+          "expected": [
+            "-49em"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#4",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "53px",
+          "expected": [
+            "53px"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#5",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "5%",
+          "expected": [
+            "5%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#6",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "89%",
+          "expected": [
+            "89%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#7",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "-30%",
+          "expected": [
+            "-30%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#8",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "187%",
+          "expected": [
+            "187%"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#9",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(45% - 0.3em)",
+          "expected": [
+            "calc(45% - 0.3em)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#10",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(40em - 10px)",
+          "expected": [
+            "calc(40em - 10px)"
+          ]
+        },
+        {
+          "id": "css/css-text-decor/text-underline-offset-valid.html#11",
+          "kind": "valid",
+          "property": "text-underline-offset",
+          "tier": "roadmap",
+          "value": "calc(-13em + 50px)",
+          "expected": [
+            "calc(-13em + 50px)"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-images",
+  "files": [
+    {
+      "wpt_path": "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html",
+      "source_sha256": "cac849ba94851ed4dad4a8c3449f99b6065a073fa12b36b1f84d2e14a0d6b7e1",
+      "setup_css": ":root {\n      font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html#0",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "100",
+          "to": "calc(sign(20rem - 20px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html#1",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "100%",
+          "to": "calc(sign(20rem - 20px) * 180%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.125,
+              "expect": "110%"
+            },
+            {
+              "at": 0.875,
+              "expect": "170%"
+            },
+            {
+              "at": 1.0,
+              "expect": "180%"
+            },
+            {
+              "at": 2.0,
+              "expect": "260%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html#2",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "calc(sign(20rem - 20px) * 100%)",
+          "to": "calc(progress(10rem, 20px, 100px) * 180%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.125,
+              "expect": "110%"
+            },
+            {
+              "at": 0.875,
+              "expect": "170%"
+            },
+            {
+              "at": 1.0,
+              "expect": "180%"
+            },
+            {
+              "at": 2.0,
+              "expect": "260%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/animation/object-position-interpolation.html",
+      "source_sha256": "833e32d293b2b7f5eb0ffeba58cfe3f3cde1dcad220006a8a459e1fbd9215e3a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-images/animation/object-position-interpolation.html#0",
+          "property": "object-position",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "center top",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "50% 62.5%"
+            },
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "50% 37.5%"
+            },
+            {
+              "at": 0.5,
+              "expect": "50% 25%"
+            },
+            {
+              "at": 0.75,
+              "expect": "50% 12.5%"
+            },
+            {
+              "at": 1.0,
+              "expect": "50% 0%"
+            },
+            {
+              "at": 1.25,
+              "expect": "50% -12.5%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/object-position-interpolation.html#1",
+          "property": "object-position",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "left center",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "62.5% 50%"
+            },
+            {
+              "at": 0.0,
+              "expect": "50% 50%"
+            },
+            {
+              "at": 0.25,
+              "expect": "37.5% 50%"
+            },
+            {
+              "at": 0.5,
+              "expect": "25% 50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "12.5% 50%"
+            },
+            {
+              "at": 1.0,
+              "expect": "0% 50%"
+            },
+            {
+              "at": 1.25,
+              "expect": "-12.5% 50%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/object-position-interpolation.html#2",
+          "property": "object-position",
+          "tier": "implemented",
+          "from": "20px 20px",
+          "to": "100px 100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.25,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 0.25,
+              "expect": "40px 40px"
+            },
+            {
+              "at": 0.5,
+              "expect": "60px 60px"
+            },
+            {
+              "at": 0.75,
+              "expect": "80px 80px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px 100px"
+            },
+            {
+              "at": 1.25,
+              "expect": "120px 120px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-images/animation/object-view-box-interpolation.html",
+      "source_sha256": "82c6e8cd9c3569902346736985b82c5c79d0a5f2032519ee018192050706f769",
+      "setup_css": ".target {\n  width: 100px;\n  height: 100px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-images/animation/object-view-box-interpolation.html#0",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "from": "inset(0px)",
+          "to": "inset(20px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "inset(0px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "inset(10px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "inset(20px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/object-view-box-interpolation.html#1",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "from": "inset(0%)",
+          "to": "inset(20%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "inset(0%)"
+            },
+            {
+              "at": 0.5,
+              "expect": "inset(10%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "inset(20%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/object-view-box-interpolation.html#2",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "from": "rect(0px 10px 20px 30px)",
+          "to": "rect(10px 20px 30px 40px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "rect(0px 10px 20px 30px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "rect(5px 15px 25px 35px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rect(10px 20px 30px 40px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-images/animation/object-view-box-interpolation.html#3",
+          "property": "object-view-box",
+          "tier": "roadmap",
+          "from": "xywh(0px 10px 20px 30px)",
+          "to": "xywh(10px 20px 30px 40px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.0,
+              "expect": "xywh(0px 10px 20px 30px)"
+            },
+            {
+              "at": 0.5,
+              "expect": "xywh(5px 15px 25px 35px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "xywh(10px 20px 30px 40px)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

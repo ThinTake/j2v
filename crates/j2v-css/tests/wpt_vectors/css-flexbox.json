@@ -1,0 +1,2808 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-flexbox",
+  "files": [
+    {
+      "wpt_path": "css/css-flexbox/balance/flex-flow-invalid.html",
+      "source_sha256": "50482c30ec9cebc36879bfeb6990029306fa48cf77eee51ace374bfe234b16c8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/balance/flex-flow-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "wrap row balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance column wrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-invalid.html#2",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-invalid.html#3",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "nowrap balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-invalid.html#4",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance nowrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-invalid.html#5",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "row balance column"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/balance/flex-flow-valid.html",
+      "source_sha256": "494e7aaf0d1f3dd1be5f03d8bcaa3453b043f286d8456aa474a5aaaf7167f433",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#0",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#1",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "row balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#2",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "row wrap balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#3",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance wrap row",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#4",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "column balance",
+          "expected": [
+            "column balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#5",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance column",
+          "expected": [
+            "column balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#6",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "wrap-reverse balance",
+          "expected": [
+            "wrap-reverse balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#7",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "column wrap-reverse balance",
+          "expected": [
+            "column wrap-reverse balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-flow-valid.html#8",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "balance wrap-reverse row-reverse",
+          "expected": [
+            "row-reverse wrap-reverse balance"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/balance/flex-wrap-computed.html",
+      "source_sha256": "be96c1460158960372abc16592639ab9f6961956bd1079c8c009ba6a917cd252",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#0",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#1",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#2",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap-reverse",
+          "expected": [
+            "wrap-reverse"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#3",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#4",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#5",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap-reverse balance",
+          "expected": [
+            "wrap-reverse balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#6",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance wrap",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-computed.html#7",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance wrap-reverse",
+          "expected": [
+            "wrap-reverse balance"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/balance/flex-wrap-invalid.html",
+      "source_sha256": "6824c117b7dcd1a51efcdbf17f6ebb5f17a370a1533af2ab0bfc120ba13670a2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap wrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#2",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap wrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#3",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#4",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance nowrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#5",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#6",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap balance wrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#7",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance wrap balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#8",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap 2 balance"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#9",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "2 balance wrap"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#10",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance 0"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#11",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance 1.5"
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-invalid.html#12",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance -1"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/balance/flex-wrap-valid.html",
+      "source_sha256": "df20943971cd08c5c988032e33736b5a8f60a3e40a2ea75441db5c26cdc3326f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#0",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#1",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#2",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap-reverse",
+          "expected": [
+            "wrap-reverse"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#3",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#4",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap balance",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#5",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap-reverse balance",
+          "expected": [
+            "wrap-reverse balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#6",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance wrap",
+          "expected": [
+            "balance"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/balance/flex-wrap-valid.html#7",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "balance wrap-reverse",
+          "expected": [
+            "wrap-reverse balance"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/inheritance.html",
+      "source_sha256": "b8c7ddb404a32673cea04ffbbd16f2f703dd4160776ad9fb2f57040d9f332537",
+      "setup_css": "#container, #target {\n    display: flex;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "align-content",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "center"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "align-items",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "center"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "align-self",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "stretch"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "initial": "row",
+          "value": "column"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#5",
+          "kind": "not_inherited",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "initial": "0",
+          "value": "2"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#6",
+          "kind": "not_inherited",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "initial": "1",
+          "value": "3"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#7",
+          "kind": "not_inherited",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "initial": "nowrap",
+          "value": "wrap-reverse"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#8",
+          "kind": "not_inherited",
+          "property": "justify-content",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "center"
+        },
+        {
+          "id": "css/css-flexbox/inheritance.html#9",
+          "kind": "not_inherited",
+          "property": "order",
+          "tier": "implemented",
+          "initial": "0",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-basis-computed.html",
+      "source_sha256": "5fef40aedb193048807ae54cb6022d1421e4595803af6f935eccf9236f670935",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#0",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#1",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "400%",
+          "expected": [
+            "400%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#2",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#3",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "content",
+          "expected": [
+            "content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#4",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content",
+          "expected": [
+            "fit-content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#5",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#6",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#7",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#8",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#9",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc(10%)",
+          "expected": [
+            "10%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#10",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc(0% + 10px)",
+          "expected": [
+            "calc(0% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-computed.html#11",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc(10% + 0px)",
+          "expected": [
+            "10%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-basis-fit-content-function.html",
+      "source_sha256": "f361614546228710235d1bdebe2ac99cab71158b3e2d2419937cb315ec806269",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#0",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(10px)",
+          "expected": [
+            "fit-content(10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#1",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(10%)",
+          "expected": [
+            "fit-content(10%)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#2",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(calc(10% - 0.5em))",
+          "expected": [
+            "fit-content(calc(10% - 0.5em))"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#3",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(-10px)"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#4",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(auto)"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#5",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content()"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#6",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(10px)",
+          "expected": [
+            "fit-content(10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#7",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(20%)",
+          "expected": [
+            "fit-content(20%)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-fit-content-function.html#8",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content(calc(10px + 0.5em))",
+          "expected": [
+            "fit-content(20px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-basis-invalid.html",
+      "source_sha256": "88737a191caeb2c79ee1c7c7d60686352933d5845f09bfc953b948d24cdac54e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "auto content"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#2",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "-1px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#3",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "-2%"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#4",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "3px 4%"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#5",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "anchor-size(--a width)"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-invalid.html#6",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "anchor-size(--a width, 10px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-basis-stretch-function.html",
+      "source_sha256": "adcd9253af05d1ef49d565d90d2f2e69e67c03193a0c2794f77f6afc22a5798c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#0",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(10px)",
+          "expected": [
+            "stretch(10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#1",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(10%)",
+          "expected": [
+            "stretch(10%)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#2",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(calc(10% - 0.5em))",
+          "expected": [
+            "stretch(calc(10% - 0.5em))"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#3",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(-10px)"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#4",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(auto)"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#5",
+          "kind": "invalid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch()"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#6",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(10px)",
+          "expected": [
+            "stretch(10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#7",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(20%)",
+          "expected": [
+            "stretch(20%)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-stretch-function.html#8",
+          "kind": "computed",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "stretch(calc(10px + 0.5em))",
+          "expected": [
+            "stretch(20px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-basis-valid.html",
+      "source_sha256": "65f306ad53ebf9f7445a72015847aa84d2b15989023767da7ef203ff31598c2a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#0",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#1",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#2",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "400%",
+          "expected": [
+            "400%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#3",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#4",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "fit-content",
+          "expected": [
+            "fit-content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#5",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#6",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-basis-valid.html#7",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "content",
+          "expected": [
+            "content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-computed.html",
+      "source_sha256": "505dcee2907ab6f931d4663501d4aa11367af66e23d4e95ed412497260aceaec",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 10px;\n  }\n  #target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#0",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "0 0 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#1",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#2",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2 3",
+          "expected": [
+            "2 3 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#3",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "4 5 6px",
+          "expected": [
+            "4 5 6px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#4",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "7% 8",
+          "expected": [
+            "8 1 7%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#5",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "8 auto",
+          "expected": [
+            "8 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#6",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2",
+          "expected": [
+            "2 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#7",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#8",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1.5",
+          "expected": [
+            "1.5 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#9",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "1 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#10",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1 1 1px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#11",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "1 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#12",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2em",
+          "expected": [
+            "1 1 80px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#13",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2 auto",
+          "expected": [
+            "2 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#14",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "4 0px",
+          "expected": [
+            "4 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#15",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 0",
+          "expected": [
+            "1 0 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#16",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0",
+          "expected": [
+            "0 0 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#17",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 1",
+          "expected": [
+            "0 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#18",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0px",
+          "expected": [
+            "0 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#19",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 5.25",
+          "expected": [
+            "5.25 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#20",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 0",
+          "expected": [
+            "0 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#21",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 3",
+          "expected": [
+            "3 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#22",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0px 0",
+          "expected": [
+            "0 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#23",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "3 4px",
+          "expected": [
+            "3 1 4px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#24",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "6em 4",
+          "expected": [
+            "4 1 240px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#25",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 0",
+          "expected": [
+            "1 2 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#26",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 auto",
+          "expected": [
+            "1 2 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#27",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0 0",
+          "expected": [
+            "0 0 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#28",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 0 0",
+          "expected": [
+            "0 0 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#29",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1.75 2 3px",
+          "expected": [
+            "1.75 2 3px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#30",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "3px 1 2",
+          "expected": [
+            "1 2 3px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#31",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "1 1 30px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#32",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "1 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#33",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 calc(10em)",
+          "expected": [
+            "1 1 400px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#34",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 calc(-10em)",
+          "expected": [
+            "1 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#35",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(10 + (sign(20cqw - 10px) * 5)) calc(10 + (sign(20cqw - 10px) * 5)) 1px",
+          "expected": [
+            "5 5 1px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#36",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 calc(10px + (sign(20cqw - 10px) * 5px))",
+          "expected": [
+            "1 1 5px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#37",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(1) calc(2 + 1) calc(3px)",
+          "expected": [
+            "1 3 3px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#38",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(-1) calc(-1) 0",
+          "expected": [
+            "0 0 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#39",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 calc(10px + 50%)",
+          "expected": [
+            "1 2 calc(50% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-computed.html#40",
+          "kind": "computed",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(20px + 40%) 4 3",
+          "expected": [
+            "4 3 calc(40% + 20px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-direction-computed.html",
+      "source_sha256": "82aa4819fe3948c3063d129b69ab69cbf650a850ad382c6f82024dbe39ebf265",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-computed.html#0",
+          "kind": "computed",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "row",
+          "expected": [
+            "row"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-computed.html#1",
+          "kind": "computed",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "row-reverse",
+          "expected": [
+            "row-reverse"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-computed.html#2",
+          "kind": "computed",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "column",
+          "expected": [
+            "column"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-computed.html#3",
+          "kind": "computed",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "column-reverse",
+          "expected": [
+            "column-reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-direction-invalid.html",
+      "source_sha256": "903879c5d0bb7386cc5e801866485030cfa741bd94ca2fcc57b9a7335c46b63c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "column row-reverse"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-direction-valid.html",
+      "source_sha256": "7e36311e01e8b05c82710ae6382e3df311924d4514f72d1d3de28135945b8be8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-valid.html#0",
+          "kind": "valid",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "row",
+          "expected": [
+            "row"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-valid.html#1",
+          "kind": "valid",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "row-reverse",
+          "expected": [
+            "row-reverse"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-valid.html#2",
+          "kind": "valid",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "column",
+          "expected": [
+            "column"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-direction-valid.html#3",
+          "kind": "valid",
+          "property": "flex-direction",
+          "tier": "implemented",
+          "value": "column-reverse",
+          "expected": [
+            "column-reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-flow-computed.html",
+      "source_sha256": "eef8e4f0ed41ff2fc876bb63411548075d6cd834406aa155dd87606fa9a5f993",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-computed.html#0",
+          "kind": "computed",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "column wrap-reverse",
+          "expected": [
+            "column wrap-reverse"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-computed.html#1",
+          "kind": "computed",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "row-reverse wrap",
+          "expected": [
+            "row-reverse wrap"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-flow-invalid.html",
+      "source_sha256": "e25fcc0408dbedebb60e0fcb1434291c56cfa6e49a637bcfa2a7875c98043ccf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "nowrap row nowrap"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "column wrap column"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-flow-valid.html",
+      "source_sha256": "af3df354e79807a419aa61c267db486459fcf0aa0c054765434db9ea5d8554d0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#0",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "column nowrap",
+          "expected": [
+            "column"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#1",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "nowrap column",
+          "expected": [
+            "column"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#2",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "wrap row-reverse",
+          "expected": [
+            "row-reverse wrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#3",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "nowrap",
+          "expected": [
+            "row"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#4",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "row nowrap",
+          "expected": [
+            "row"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#5",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-flow-valid.html#6",
+          "kind": "valid",
+          "property": "flex-flow",
+          "tier": "roadmap",
+          "value": "row wrap",
+          "expected": [
+            "wrap"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-grow-computed.html",
+      "source_sha256": "37df485cbf2653cd2c186e96aa3184853ccaa00ff964ef14f11a9d7322ede924",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-computed.html#0",
+          "kind": "computed",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-computed.html#1",
+          "kind": "computed",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "2.34e+06",
+          "expected": [
+            "2.34e+06",
+            "2340000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-computed.html#2",
+          "kind": "computed",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "6.78e+08",
+          "expected": [
+            "6.78e+08",
+            "678000000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-computed.html#3",
+          "kind": "computed",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-grow-invalid.html",
+      "source_sha256": "78767371b250c3dba6a5781a75cf38cb8c50b45322f3348625b5acebea0fd3e3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "2e3.4"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "-+5"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-invalid.html#2",
+          "kind": "invalid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "6 7"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-invalid.html#3",
+          "kind": "invalid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "1."
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-grow-valid.html",
+      "source_sha256": "2657cdab3d79719107375f502fb152a355c292b2b3b9cc30f770cb142d9afc87",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-valid.html#0",
+          "kind": "valid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-valid.html#1",
+          "kind": "valid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "23.4e5",
+          "expected": [
+            "2.34e+06",
+            "2.34e+006",
+            "2340000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-valid.html#2",
+          "kind": "valid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": "+.678E9",
+          "expected": [
+            "6.78e+08",
+            "6.78e+008",
+            "678000000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-grow-valid.html#3",
+          "kind": "valid",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "value": ".0",
+          "expected": [
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-invalid.html",
+      "source_sha256": "b7cd3ecf7f88941cc8ab1461a4dab596a34bd4feed7f0c1b440e643af4a903e9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "none 1"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2 3 4"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#2",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "5px 7%"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#3",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "9 none"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#4",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "junk"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#5",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "-2"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#6",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 -1"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#7",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1,"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#8",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "-1 5"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#9",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "-1 -1"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#10",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 2em"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#11",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2px 4px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#12",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0px 0px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#13",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 3px 2"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#14",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 auto 1"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#15",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 3"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#16",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 0 3"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#17",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 -2 3px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#18",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2px 3px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#19",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2px auto"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#20",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0px 0px 0"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#21",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0px 0"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#22",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 2 3"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#23",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0 1"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#24",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0 0 0"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#25",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0 0px 0"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#26",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0 0px 0px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#27",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1, 2, 3px"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#28",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 calc(0)"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-invalid.html#29",
+          "kind": "invalid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 calc(3 - 3)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-shrink-computed.html",
+      "source_sha256": "706d130c9c5378dcc956fbc8eaadab4ea47f32be7b8d0b4720a1e40737413532",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-computed.html#0",
+          "kind": "computed",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-computed.html#1",
+          "kind": "computed",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "2.34e+06",
+          "expected": [
+            "2.34e+06",
+            "2340000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-computed.html#2",
+          "kind": "computed",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "6.78e+08",
+          "expected": [
+            "6.78e+08",
+            "678000000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-computed.html#3",
+          "kind": "computed",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-shrink-invalid.html",
+      "source_sha256": "b5fdeb7fafd82e7db1a3d8ab046d6722ff02618cf8f8c9f1e87337e7b88c4cf2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "2e3.4"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "-+5"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-invalid.html#2",
+          "kind": "invalid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "6 7"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-invalid.html#3",
+          "kind": "invalid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "1."
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-shrink-valid.html",
+      "source_sha256": "80b23e9da6688b46e4939ebd2cacef790e8851d12945e1799850dfbc34bc284c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-valid.html#0",
+          "kind": "valid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-valid.html#1",
+          "kind": "valid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "23.4e5",
+          "expected": [
+            "2.34e+06",
+            "2.34e+006",
+            "2340000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-valid.html#2",
+          "kind": "valid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": "+.678E9",
+          "expected": [
+            "6.78e+08",
+            "6.78e+008",
+            "678000000"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-shrink-valid.html#3",
+          "kind": "valid",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "value": ".0",
+          "expected": [
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-valid.html",
+      "source_sha256": "dd42046f07119c2ed1df66097f33ca69de5febd5c3f48711b615538143359422",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 10px;\n  }\n  #target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#0",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "0 0 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#1",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#2",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2 3",
+          "expected": [
+            "2 3 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#3",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "4 5 6px",
+          "expected": [
+            "4 5 6px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#4",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "6px 4 5",
+          "expected": [
+            "4 5 6px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#5",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "6px 4",
+          "expected": [
+            "4 1 6px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#6",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "6px",
+          "expected": [
+            "1 1 6px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#7",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "7% 8",
+          "expected": [
+            "8 1 7%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#8",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "8 auto",
+          "expected": [
+            "8 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#9",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2",
+          "expected": [
+            "2 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#10",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#11",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1.5",
+          "expected": [
+            "1.5 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#12",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "1 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#13",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1 1 1px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#14",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2em",
+          "expected": [
+            "1 1 2em"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#15",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "1 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#16",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "2 auto",
+          "expected": [
+            "2 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#17",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "4 0px",
+          "expected": [
+            "4 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#18",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 0",
+          "expected": [
+            "1 0 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#19",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0",
+          "expected": [
+            "0 0 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#20",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 1",
+          "expected": [
+            "0 1 0%"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#21",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0px",
+          "expected": [
+            "0 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#22",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 5.25",
+          "expected": [
+            "5.25 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#23",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 0",
+          "expected": [
+            "0 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#24",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 3",
+          "expected": [
+            "3 1 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#25",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0px 0",
+          "expected": [
+            "0 1 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#26",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "3 4px",
+          "expected": [
+            "3 1 4px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#27",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "6em 4",
+          "expected": [
+            "4 1 6em"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#28",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 0",
+          "expected": [
+            "1 2 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#29",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 auto",
+          "expected": [
+            "1 2 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#30",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "0 0 0",
+          "expected": [
+            "0 0 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#31",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "auto 0 0",
+          "expected": [
+            "0 0 auto"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#32",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1.75 2 3px",
+          "expected": [
+            "1.75 2 3px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#33",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "3px 1 2",
+          "expected": [
+            "1 2 3px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#34",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 10em",
+          "expected": [
+            "1 1 10em"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#35",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 calc(10em)",
+          "expected": [
+            "1 1 calc(10em)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#36",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 calc(-10em)",
+          "expected": [
+            "1 1 calc(-10em)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#37",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(10 + (sign(20cqw - 10px) * 5)) calc(10 + (sign(20cqw - 10px) * 5)) 1px",
+          "expected": [
+            "calc(10 + (5 * sign(20cqw - 10px))) calc(10 + (5 * sign(20cqw - 10px))) 1px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#38",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 1 calc(10px + (sign(20cqw - 10px) * 5px))",
+          "expected": [
+            "1 1 calc(10px + (5px * sign(20cqw - 10px)))"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#39",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(1) calc(2 + 1) calc(3px)",
+          "expected": [
+            "calc(1) calc(3) calc(3px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#40",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(-1) calc(-1) 0",
+          "expected": [
+            "calc(-1) calc(-1) 0px"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#41",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "1 2 calc(10px + 50%)",
+          "expected": [
+            "1 2 calc(50% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-valid.html#42",
+          "kind": "valid",
+          "property": "flex",
+          "tier": "implemented",
+          "value": "calc(20px + 40%) 4 3",
+          "expected": [
+            "4 3 calc(40% + 20px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-wrap-computed.html",
+      "source_sha256": "2f92dc697522a01addb317509375b7cd2c0f9dbad48ff7481e6569e81ac39a40",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-computed.html#0",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-computed.html#1",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-computed.html#2",
+          "kind": "computed",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap-reverse",
+          "expected": [
+            "wrap-reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-wrap-invalid.html",
+      "source_sha256": "5e58df5228f192c26fb78607b0e996755f06089e726a57dbbeba21557933a15c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-invalid.html#0",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-invalid.html#1",
+          "kind": "invalid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap wrap"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/flex-wrap-valid.html",
+      "source_sha256": "2cb703d12112ee6d0de7b32e142ac0f226af8632a0bec54c3dc51b673ac43e56",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-valid.html#0",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "nowrap",
+          "expected": [
+            "nowrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-valid.html#1",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap",
+          "expected": [
+            "wrap"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/flex-wrap-valid.html#2",
+          "kind": "valid",
+          "property": "flex-wrap",
+          "tier": "implemented",
+          "value": "wrap-reverse",
+          "expected": [
+            "wrap-reverse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/order-computed.html",
+      "source_sha256": "7d2c40c1472e5cb2a3e18047731b6e9106490456b04134dc4b617d2c2c83c65a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#0",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#1",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "123",
+          "expected": [
+            "123"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#2",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "-45",
+          "expected": [
+            "-45"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#3",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "1234567",
+          "expected": [
+            "1234567"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#4",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "999999999",
+          "expected": [
+            "999999999"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#5",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "2147483647",
+          "expected": [
+            "2147483647"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-computed.html#6",
+          "kind": "computed",
+          "property": "order",
+          "tier": "implemented",
+          "value": "-1234567",
+          "expected": [
+            "-1234567"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/order-invalid.html",
+      "source_sha256": "8cf56a42e92e06ec3b894319a9b02eb29d51fb1960089d9914f24cebf138b0f1",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/order-invalid.html#0",
+          "kind": "invalid",
+          "property": "order",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-invalid.html#1",
+          "kind": "invalid",
+          "property": "order",
+          "tier": "implemented",
+          "value": "123.45"
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-invalid.html#2",
+          "kind": "invalid",
+          "property": "order",
+          "tier": "implemented",
+          "value": "123 45"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/parsing/order-valid.html",
+      "source_sha256": "7eb000f1a7309d0e17f311793027e704c50f43d18183e752cac03cf049dd03bf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-flexbox/parsing/order-valid.html#0",
+          "kind": "valid",
+          "property": "order",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-valid.html#1",
+          "kind": "valid",
+          "property": "order",
+          "tier": "implemented",
+          "value": "123",
+          "expected": [
+            "123"
+          ]
+        },
+        {
+          "id": "css/css-flexbox/parsing/order-valid.html#2",
+          "kind": "valid",
+          "property": "order",
+          "tier": "implemented",
+          "value": "-45",
+          "expected": [
+            "-45"
+          ]
+        }
+      ]
+    }
+  ]
+}

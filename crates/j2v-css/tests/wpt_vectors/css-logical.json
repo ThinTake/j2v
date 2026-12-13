@@ -1,0 +1,4681 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-logical",
+  "files": [
+    {
+      "wpt_path": "css/css-logical/inheritance.html",
+      "source_sha256": "1614cdc78f679444e6fb26ae90100842ff47607162c22a4449caeb6b3f50268f",
+      "setup_css": "#reference-container {\n  width: 300px;\n}\n#reference-container, #reference {\n  border-style: solid; /* Avoid border-top-width computed style 0 */\n  border-top-width: medium;\n}\n\n#container, #target {\n  border-block-end-style: solid; /* Avoid border-block-end-width computed style 0 */\n  border-block-start-style: solid;\n  border-inline-end-style: solid;\n  border-inline-start-style: solid;\n}\n\n#container {\n  color: blue;\n  width: 300px;\n}",
+      "skipped_dynamic_calls": 9,
+      "cases": [
+        {
+          "id": "css/css-logical/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "block-size",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dotted"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dotted"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "border-end-end-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "border-end-start-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#5",
+          "kind": "not_inherited",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dotted"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#6",
+          "kind": "not_inherited",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "dotted"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#7",
+          "kind": "not_inherited",
+          "property": "border-start-end-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#8",
+          "kind": "not_inherited",
+          "property": "border-start-start-radius",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px 20px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#9",
+          "kind": "not_inherited",
+          "property": "inset-block-end",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#10",
+          "kind": "not_inherited",
+          "property": "inset-block-start",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#11",
+          "kind": "not_inherited",
+          "property": "inset-inline-end",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#12",
+          "kind": "not_inherited",
+          "property": "inset-inline-start",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#13",
+          "kind": "not_inherited",
+          "property": "margin-block-end",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#14",
+          "kind": "not_inherited",
+          "property": "margin-block-start",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#15",
+          "kind": "not_inherited",
+          "property": "margin-inline-end",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#16",
+          "kind": "not_inherited",
+          "property": "margin-inline-start",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#17",
+          "kind": "not_inherited",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#18",
+          "kind": "not_inherited",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "initial": "none",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#19",
+          "kind": "not_inherited",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#20",
+          "kind": "not_inherited",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#21",
+          "kind": "not_inherited",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#22",
+          "kind": "not_inherited",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#23",
+          "kind": "not_inherited",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-logical/inheritance.html#24",
+          "kind": "not_inherited",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/block-size-computed.html",
+      "source_sha256": "16dffc49b155f8385ba2d5526e7a088ac574ca058565a30088e9604a21b5129b",
+      "setup_css": "#parent {\n    height: 300px;\n  }\n  #target {\n    width: 0px;\n    height: 0px;\n    font-size: 40px;\n  }\n  #child {\n    height: 80px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#0",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "80px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#1",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#2",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#3",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "calc(0.5em + 10px)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#4",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "calc(-0.5em + 10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#5",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "80px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-computed.html#6",
+          "kind": "computed",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "80px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/block-size-invalid.html",
+      "source_sha256": "c2c74f3a6492b6af42977d5dd44534c7d1f817e37363968b3d607f98daba0f49",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#4",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#5",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#6",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#7",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#8",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-invalid.html#9",
+          "kind": "invalid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/block-size-valid.html",
+      "source_sha256": "096547cb543b89d43d55ff0125a3524bc3d8dc1193ba41d88b0d14a7d2d92515",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/block-size-valid.html#0",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-valid.html#1",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-valid.html#2",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-valid.html#3",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-valid.html#4",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/block-size-valid.html#5",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-color-computed.html",
+      "source_sha256": "e9be83983c04e381b1c7a2a1f7e8f6c5322a5afc298378ffdd7c250e7eba55b7",
+      "setup_css": "#target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#0",
+          "kind": "computed",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#1",
+          "kind": "computed",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#2",
+          "kind": "computed",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "rgb(34, 51, 68)",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#3",
+          "kind": "computed",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "rgba(0, 0, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#4",
+          "kind": "computed",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "rgb(34, 51, 68)",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#5",
+          "kind": "computed",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "transparent rgb(2, 3, 4)",
+          "expected": [
+            "rgba(0, 0, 0, 0) rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#6",
+          "kind": "computed",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4) rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-computed.html#7",
+          "kind": "computed",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "currentcolor lime",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-color-invalid.html",
+      "source_sha256": "608f331623f9a03d10eff61bdd6ec17e7aec13f18f8d623ea2d7c96c7303f100",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "#12"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "red green"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "rgb"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "rgb(1,2,3,4,5)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "rgb(10%, 20, 30%)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#6",
+          "kind": "invalid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "#123456789"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#7",
+          "kind": "invalid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "123"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#8",
+          "kind": "invalid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "hsla(1,2,3,4,5)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#9",
+          "kind": "invalid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "red, green"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#10",
+          "kind": "invalid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "rgb(1)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#11",
+          "kind": "invalid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "rgba(-2, 300, 400%, -0.5)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#12",
+          "kind": "invalid",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#13",
+          "kind": "invalid",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "lime, transparent"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-invalid.html#14",
+          "kind": "invalid",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "red green blue"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-color-valid.html",
+      "source_sha256": "05c627751f5af318faaa734f85781b890bce2f585fa47968dc583aaa2a07a5be",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#0",
+          "kind": "valid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#1",
+          "kind": "valid",
+          "property": "border-block-start-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#2",
+          "kind": "valid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "#234",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#3",
+          "kind": "valid",
+          "property": "border-block-end-color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "transparent"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#4",
+          "kind": "valid",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "#234",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#5",
+          "kind": "valid",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "transparent rgb(2, 3, 4)",
+          "expected": [
+            "transparent rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-color-valid.html#6",
+          "kind": "valid",
+          "property": "border-block-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4) rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-style-computed.html",
+      "source_sha256": "bff4c2178be421d60f634168afb0f49f2f9b4d26f7a56ce4279d089750eb72a6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#0",
+          "kind": "computed",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#1",
+          "kind": "computed",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#2",
+          "kind": "computed",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#3",
+          "kind": "computed",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#4",
+          "kind": "computed",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#5",
+          "kind": "computed",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#6",
+          "kind": "computed",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#7",
+          "kind": "computed",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#8",
+          "kind": "computed",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#9",
+          "kind": "computed",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#10",
+          "kind": "computed",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#11",
+          "kind": "computed",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "double groove",
+          "expected": [
+            "double groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-computed.html#12",
+          "kind": "computed",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "hidden hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-style-invalid.html",
+      "source_sha256": "317fe7df21efd8821fbc90a8e3303df23b381c0cf30076a5e0b92d0c4af2c18b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "hidden, outset"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "solid double"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "groove, ridge"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "hidden inset dashed"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-style-valid.html",
+      "source_sha256": "2670a512cc637458732b6ecf08c17f1a90636b327852fb5b1a72623f0d275abb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#0",
+          "kind": "valid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#1",
+          "kind": "valid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#2",
+          "kind": "valid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#3",
+          "kind": "valid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#4",
+          "kind": "valid",
+          "property": "border-block-start-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#5",
+          "kind": "valid",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#6",
+          "kind": "valid",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#7",
+          "kind": "valid",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#8",
+          "kind": "valid",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#9",
+          "kind": "valid",
+          "property": "border-block-end-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#10",
+          "kind": "valid",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#11",
+          "kind": "valid",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "double groove",
+          "expected": [
+            "double groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-style-valid.html#12",
+          "kind": "valid",
+          "property": "border-block-style",
+          "tier": "implemented",
+          "value": "hidden hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-valid.html",
+      "source_sha256": "ed906f22f9da05ab957a8c262eec64fe9d76279eda95b5cbb195ee350d5ea620",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-valid.html#0",
+          "kind": "valid",
+          "property": "border-block",
+          "tier": "implemented",
+          "value": "1px dotted red",
+          "expected": [
+            "1px dotted red"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-valid.html#1",
+          "kind": "valid",
+          "property": "border-block",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double",
+            "medium double"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-valid.html#2",
+          "kind": "valid",
+          "property": "border-block-start",
+          "tier": "implemented",
+          "value": "green double thin",
+          "expected": [
+            "thin double green"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-valid.html#3",
+          "kind": "valid",
+          "property": "border-block-start",
+          "tier": "implemented",
+          "value": "green",
+          "expected": [
+            "green",
+            "medium none green"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-valid.html#4",
+          "kind": "valid",
+          "property": "border-block-end",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin",
+            "thin none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-valid.html#5",
+          "kind": "valid",
+          "property": "border-block-end",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) dotted red",
+          "expected": [
+            "calc(-0.5em + 10px) dotted red"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-width-computed.html",
+      "source_sha256": "5ba813c1b9dedf0935261154ea7c3a5fa7300bf8f2ee0472ec3d1baffc901d69",
+      "setup_css": "#box {\n    border-style: dotted; /* Avoid border-*-width computed style 0 */\n    border-top-width: thin;\n    border-right-width: medium;\n    border-bottom-width: thick;\n  }\n  #target {\n    font-size: 40px;\n    border-block-style: dotted; /* Avoid border-block-*-width computed style 0 */\n  }",
+      "skipped_dynamic_calls": 3,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#0",
+          "kind": "computed",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#1",
+          "kind": "computed",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#2",
+          "kind": "computed",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#3",
+          "kind": "computed",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#4",
+          "kind": "computed",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#5",
+          "kind": "computed",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-computed.html#6",
+          "kind": "computed",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "10px 10px",
+          "expected": [
+            "10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-width-invalid.html",
+      "source_sha256": "c8f7f07a71a1cfcb9262242cd208dfb430b153b8010376d84352e931c233b6bc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "-20px"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "medium 40px"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "10"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "30%"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "thick, thin"
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-invalid.html#6",
+          "kind": "invalid",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "10px 20px 30px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-block-width-valid.html",
+      "source_sha256": "4323060025d6b3241675488ee748ba66aee6c056bfe58366deb3a443008e1326",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#0",
+          "kind": "valid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#1",
+          "kind": "valid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "calc(0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#2",
+          "kind": "valid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "thick",
+          "expected": [
+            "thick"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#3",
+          "kind": "valid",
+          "property": "border-block-start-width",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#4",
+          "kind": "valid",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#5",
+          "kind": "valid",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "calc(-0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#6",
+          "kind": "valid",
+          "property": "border-block-end-width",
+          "tier": "implemented",
+          "value": "medium",
+          "expected": [
+            "medium"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#7",
+          "kind": "valid",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#8",
+          "kind": "valid",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "medium calc(10px + 0.5em)",
+          "expected": [
+            "medium calc(0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-block-width-valid.html#9",
+          "kind": "valid",
+          "property": "border-block-width",
+          "tier": "implemented",
+          "value": "10px 10px",
+          "expected": [
+            "10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-color-computed.html",
+      "source_sha256": "c9935d7174fa2619b5432622ccdf341351516c4f8b707aa95f1d27c7fce83a8b",
+      "setup_css": "#target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#0",
+          "kind": "computed",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#1",
+          "kind": "computed",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#2",
+          "kind": "computed",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "rgb(34, 51, 68)",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#3",
+          "kind": "computed",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "rgba(0, 0, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#4",
+          "kind": "computed",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "rgb(34, 51, 68)",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#5",
+          "kind": "computed",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "transparent rgb(2, 3, 4)",
+          "expected": [
+            "rgba(0, 0, 0, 0) rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#6",
+          "kind": "computed",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4) rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-computed.html#7",
+          "kind": "computed",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "currentcolor lime",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-color-invalid.html",
+      "source_sha256": "e6b03afa919e832b931d80b626e37effc331669fc27500435b9bc3b6b82ae663",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "#12"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "red green"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "rgb"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "rgb(1,2,3,4,5)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "rgb(10%, 20, 30%)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#6",
+          "kind": "invalid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "#123456789"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#7",
+          "kind": "invalid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "123"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#8",
+          "kind": "invalid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "hsla(1,2,3,4,5)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#9",
+          "kind": "invalid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "red, green"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#10",
+          "kind": "invalid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "rgb(1)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#11",
+          "kind": "invalid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "rgba(-2, 300, 400%, -0.5)"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#12",
+          "kind": "invalid",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#13",
+          "kind": "invalid",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "lime, transparent"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-invalid.html#14",
+          "kind": "invalid",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "red green blue"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-color-valid.html",
+      "source_sha256": "9e68c888da0ef769dcc6ab4c2cb1f0ec11ec88b1eec3055937b6e84c831c1b9c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#0",
+          "kind": "valid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#1",
+          "kind": "valid",
+          "property": "border-inline-start-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#2",
+          "kind": "valid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "#234",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#3",
+          "kind": "valid",
+          "property": "border-inline-end-color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "transparent"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#4",
+          "kind": "valid",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "#234",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#5",
+          "kind": "valid",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "transparent rgb(2, 3, 4)",
+          "expected": [
+            "transparent rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-color-valid.html#6",
+          "kind": "valid",
+          "property": "border-inline-color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4) rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-style-computed.html",
+      "source_sha256": "f78218bfdcc4310b9e3c6b7274b06ddf44af13f876dc682452c9583b1291a5f2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#0",
+          "kind": "computed",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#1",
+          "kind": "computed",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#2",
+          "kind": "computed",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#3",
+          "kind": "computed",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#4",
+          "kind": "computed",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#5",
+          "kind": "computed",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#6",
+          "kind": "computed",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#7",
+          "kind": "computed",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#8",
+          "kind": "computed",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#9",
+          "kind": "computed",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#10",
+          "kind": "computed",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#11",
+          "kind": "computed",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "double groove",
+          "expected": [
+            "double groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-computed.html#12",
+          "kind": "computed",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "hidden hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-style-invalid.html",
+      "source_sha256": "adf88e3d0f9354f137ad7b27e6b23116f9aea0321c71e6527952b8d8823a4f0a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "hidden, outset"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "solid double"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "groove, ridge"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "hidden inset dashed"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-style-valid.html",
+      "source_sha256": "2f4014d1e769837eb8a746c9e59a17349c8e353bdeb600c3249eda328834ba22",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#0",
+          "kind": "valid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#1",
+          "kind": "valid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#2",
+          "kind": "valid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "inset",
+          "expected": [
+            "inset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#3",
+          "kind": "valid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#4",
+          "kind": "valid",
+          "property": "border-inline-start-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#5",
+          "kind": "valid",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "dashed",
+          "expected": [
+            "dashed"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#6",
+          "kind": "valid",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#7",
+          "kind": "valid",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#8",
+          "kind": "valid",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "outset",
+          "expected": [
+            "outset"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#9",
+          "kind": "valid",
+          "property": "border-inline-end-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#10",
+          "kind": "valid",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "dotted",
+          "expected": [
+            "dotted"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#11",
+          "kind": "valid",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "double groove",
+          "expected": [
+            "double groove"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-style-valid.html#12",
+          "kind": "valid",
+          "property": "border-inline-style",
+          "tier": "implemented",
+          "value": "hidden hidden",
+          "expected": [
+            "hidden"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-valid.html",
+      "source_sha256": "a9439cb14660bf5e0f35e9a03b33643822f4840ec073d228de54fe990e9aa24f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-valid.html#0",
+          "kind": "valid",
+          "property": "border-inline",
+          "tier": "implemented",
+          "value": "1px dotted red",
+          "expected": [
+            "1px dotted red"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-valid.html#1",
+          "kind": "valid",
+          "property": "border-inline",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double",
+            "medium double"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-valid.html#2",
+          "kind": "valid",
+          "property": "border-inline-start",
+          "tier": "implemented",
+          "value": "green double thin",
+          "expected": [
+            "thin double green"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-valid.html#3",
+          "kind": "valid",
+          "property": "border-inline-start",
+          "tier": "implemented",
+          "value": "green",
+          "expected": [
+            "green",
+            "medium none green"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-valid.html#4",
+          "kind": "valid",
+          "property": "border-inline-end",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin",
+            "thin none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-valid.html#5",
+          "kind": "valid",
+          "property": "border-inline-end",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) dotted red",
+          "expected": [
+            "calc(-0.5em + 10px) dotted red"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-width-computed.html",
+      "source_sha256": "0564b7ad6f32f1032576dd6067096824b61f3c03a9b8809b3580ffa9afe71b6e",
+      "setup_css": "#box {\n    border-style: dotted; /* Avoid border-*-width computed style 0 */\n    border-top-width: thin;\n    border-right-width: medium;\n    border-bottom-width: thick;\n  }\n  #target {\n    font-size: 40px;\n    border-inline-style: dotted; /* Avoid border-inline-*-width computed style 0 */\n  }",
+      "skipped_dynamic_calls": 3,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#0",
+          "kind": "computed",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#1",
+          "kind": "computed",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#2",
+          "kind": "computed",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#3",
+          "kind": "computed",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#4",
+          "kind": "computed",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#5",
+          "kind": "computed",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-computed.html#6",
+          "kind": "computed",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "10px 10px",
+          "expected": [
+            "10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-width-invalid.html",
+      "source_sha256": "2f32decd90d63a0ad920795a6053e4bcd1cabe1e7ca9c4dc599f9871e8bf946f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "-20px"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "medium 40px"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "10"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "30%"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "thick, thin"
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-invalid.html#6",
+          "kind": "invalid",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "10px 20px 30px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/border-inline-width-valid.html",
+      "source_sha256": "4c697a0e7f3010a499d774b408d4c4aad4169b0056995696018e52ac9d811801",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#0",
+          "kind": "valid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#1",
+          "kind": "valid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "calc(0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#2",
+          "kind": "valid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "thick",
+          "expected": [
+            "thick"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#3",
+          "kind": "valid",
+          "property": "border-inline-start-width",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#4",
+          "kind": "valid",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#5",
+          "kind": "valid",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "calc(-0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#6",
+          "kind": "valid",
+          "property": "border-inline-end-width",
+          "tier": "implemented",
+          "value": "medium",
+          "expected": [
+            "medium"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#7",
+          "kind": "valid",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#8",
+          "kind": "valid",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "medium calc(10px + 0.5em)",
+          "expected": [
+            "medium calc(0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/border-inline-width-valid.html#9",
+          "kind": "valid",
+          "property": "border-inline-width",
+          "tier": "implemented",
+          "value": "10px 10px",
+          "expected": [
+            "10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inline-size-computed.html",
+      "source_sha256": "4e5a2bf0983a92572662ae8a962913b1a5932d4adda090835ee0eb262bf9a963",
+      "setup_css": "#parent {\n    width: 200px;\n  }\n  #target {\n    width: 0px;\n    height: 0px;\n    font-size: 40px;\n  }\n  #child {\n    width: 60px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#0",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "200px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#1",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#2",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#3",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "calc(0.5em + 10px)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#4",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "calc(-0.5em + 10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#5",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-computed.html#6",
+          "kind": "computed",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "60px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inline-size-invalid.html",
+      "source_sha256": "9b0f4010dcd6383755a42d349856d2085ab063063aed478183885d213b9b1a72",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#4",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#5",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#6",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#7",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#8",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-invalid.html#9",
+          "kind": "invalid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inline-size-valid.html",
+      "source_sha256": "37d4835a490d1ce12c1ae6adf659e5fd4866143cb7570a83c475c530adbec4ae",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inline-size-valid.html#0",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-valid.html#1",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-valid.html#2",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-valid.html#3",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-valid.html#4",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inline-size-valid.html#5",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inset-block-inline-computed.html",
+      "source_sha256": "648d33a33d2718394e32003d6edf750c3d126a51ac914462080f43b0f441e7a4",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#0",
+          "kind": "computed",
+          "property": "inset-block-start",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#1",
+          "kind": "computed",
+          "property": "inset-block-end",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#2",
+          "kind": "computed",
+          "property": "inset-inline-start",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#3",
+          "kind": "computed",
+          "property": "inset-inline-end",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#4",
+          "kind": "computed",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#5",
+          "kind": "computed",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#6",
+          "kind": "computed",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) -20%",
+          "expected": [
+            "-10px -20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#7",
+          "kind": "computed",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#8",
+          "kind": "computed",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#9",
+          "kind": "computed",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#10",
+          "kind": "computed",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "-10px auto",
+          "expected": [
+            "-10px auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-computed.html#11",
+          "kind": "computed",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "auto calc(10px + 0.5em)",
+          "expected": [
+            "auto 30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inset-block-inline-invalid.html",
+      "source_sha256": "381ded26e471ca2fd91b78087fbab8bdf411bed8591759a27761ce655d76d196",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#0",
+          "kind": "invalid",
+          "property": "inset-block-start",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#1",
+          "kind": "invalid",
+          "property": "inset-block-end",
+          "tier": "implemented",
+          "value": "10"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#2",
+          "kind": "invalid",
+          "property": "inset-inline-start",
+          "tier": "implemented",
+          "value": "20% calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#3",
+          "kind": "invalid",
+          "property": "inset-inline-end",
+          "tier": "implemented",
+          "value": "10px, auto"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#4",
+          "kind": "invalid",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#5",
+          "kind": "invalid",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "20%, calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-invalid.html#6",
+          "kind": "invalid",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "10px auto 20px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inset-block-inline-valid.html",
+      "source_sha256": "1999cee9154762e2ad7f8b596fc788e09d727e78382dbfa76c908ac0066b0b18",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#0",
+          "kind": "valid",
+          "property": "inset-block-start",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#1",
+          "kind": "valid",
+          "property": "inset-block-end",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#2",
+          "kind": "valid",
+          "property": "inset-inline-start",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#3",
+          "kind": "valid",
+          "property": "inset-inline-end",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "calc(-0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#4",
+          "kind": "valid",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#5",
+          "kind": "valid",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#6",
+          "kind": "valid",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) -20%",
+          "expected": [
+            "calc(-0.5em + 10px) -20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#7",
+          "kind": "valid",
+          "property": "inset-block",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#8",
+          "kind": "valid",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#9",
+          "kind": "valid",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "calc(-0.5em + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#10",
+          "kind": "valid",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "-10px auto",
+          "expected": [
+            "-10px auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-block-inline-valid.html#11",
+          "kind": "valid",
+          "property": "inset-inline",
+          "tier": "implemented",
+          "value": "auto calc(10px + 0.5em)",
+          "expected": [
+            "auto calc(0.5em + 10px)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inset-computed.html",
+      "source_sha256": "e7c24e7bc0aadb57be64d667c4824656eb5fb555ed1ccb26277cd0e66ad21563",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#0",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#1",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#2",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em) -20%",
+          "expected": [
+            "-10px -20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#3",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#4",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "10px calc(10px - 0.5em) -30px",
+          "expected": [
+            "10px -10px -30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#5",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#6",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "10px 20px auto -30px",
+          "expected": [
+            "10px 20px auto -30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-computed.html#7",
+          "kind": "computed",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto auto auto auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inset-invalid.html",
+      "source_sha256": "c03a41eedd7828e005d1bcbd30993cf7d7eb13faf4f40a5ea1e7853289d79dfb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inset-invalid.html#0",
+          "kind": "invalid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-invalid.html#1",
+          "kind": "invalid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "20%, calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/inset-invalid.html#2",
+          "kind": "invalid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "10px auto 20px auto 30px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/inset-valid.html",
+      "source_sha256": "c5170b0450c51609725feea9014fee152038800071d145cf5d8ff99d5cdb107e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#0",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#1",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#2",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "calc(-0.5em + 10px) -20%",
+          "expected": [
+            "calc(-0.5em + 10px) -20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#3",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#4",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "10px calc(-0.5em + 10px) -30px",
+          "expected": [
+            "10px calc(-0.5em + 10px) -30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#5",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#6",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "10px calc(-0.5em + 10px) auto -30px",
+          "expected": [
+            "10px calc(-0.5em + 10px) auto -30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/inset-valid.html#7",
+          "kind": "valid",
+          "property": "inset",
+          "tier": "implemented",
+          "value": "auto auto auto auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/margin-block-inline-computed.html",
+      "source_sha256": "8ecaa1295c95cf431859e3dca45b5352b28f2f4d238cb57c286c4d48873c7784",
+      "setup_css": "#container {\n    will-change: transform; /* containing block for #target */\n    width: 200px;\n  }\n  #parent {\n    width: 0px;\n  }\n  #target {\n    position: absolute;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#0",
+          "kind": "computed",
+          "property": "margin-block-start",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#1",
+          "kind": "computed",
+          "property": "margin-block-end",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#2",
+          "kind": "computed",
+          "property": "margin-inline-start",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#3",
+          "kind": "computed",
+          "property": "margin-inline-end",
+          "tier": "implemented",
+          "value": "1em",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#4",
+          "kind": "computed",
+          "property": "margin-block-start",
+          "tier": "implemented",
+          "value": "calc(10% + 40px)",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#5",
+          "kind": "computed",
+          "property": "margin-block-end",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#6",
+          "kind": "computed",
+          "property": "margin-inline-start",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#7",
+          "kind": "computed",
+          "property": "margin-inline-end",
+          "tier": "implemented",
+          "value": "calc(10% + 40px)",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#8",
+          "kind": "computed",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#9",
+          "kind": "computed",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#10",
+          "kind": "computed",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-computed.html#11",
+          "kind": "computed",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "30px 40px",
+          "expected": [
+            "30px 40px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/margin-block-inline-invalid.html",
+      "source_sha256": "1b45bb92d8a43fa8a84b4aafbc0677b02057e317bcdb724a39c4c4429dd1a099",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#0",
+          "kind": "invalid",
+          "property": "margin-block-start",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#1",
+          "kind": "invalid",
+          "property": "margin-block-end",
+          "tier": "implemented",
+          "value": "10"
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#2",
+          "kind": "invalid",
+          "property": "margin-inline-start",
+          "tier": "implemented",
+          "value": "20% calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#3",
+          "kind": "invalid",
+          "property": "margin-inline-end",
+          "tier": "implemented",
+          "value": "10px, auto"
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#4",
+          "kind": "invalid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#5",
+          "kind": "invalid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "20%, calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-invalid.html#6",
+          "kind": "invalid",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "10px auto 20px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/margin-block-inline-valid.html",
+      "source_sha256": "063d41496bb65aaab308f67fda0fca7b85101065f84f529c7c1424bbb26acdd9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#0",
+          "kind": "valid",
+          "property": "margin-block-start",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#1",
+          "kind": "valid",
+          "property": "margin-block-start",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#2",
+          "kind": "valid",
+          "property": "margin-block-end",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#3",
+          "kind": "valid",
+          "property": "margin-inline-start",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#4",
+          "kind": "valid",
+          "property": "margin-inline-end",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#5",
+          "kind": "valid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#6",
+          "kind": "valid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#7",
+          "kind": "valid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex) -20%",
+          "expected": [
+            "calc(2em + 3ex) -20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#8",
+          "kind": "valid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "auto auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#9",
+          "kind": "valid",
+          "property": "margin-block",
+          "tier": "implemented",
+          "value": "-20% calc(20% + 10px)",
+          "expected": [
+            "-20% calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#10",
+          "kind": "valid",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#11",
+          "kind": "valid",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#12",
+          "kind": "valid",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "-10px auto",
+          "expected": [
+            "-10px auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/margin-block-inline-valid.html#13",
+          "kind": "valid",
+          "property": "margin-inline",
+          "tier": "implemented",
+          "value": "auto calc(2em + 3ex)",
+          "expected": [
+            "auto calc(2em + 3ex)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/max-block-size-computed.html",
+      "source_sha256": "e6f8211b76514b0463fa41ed2406502ab95ee5a7794bb5eb602487e688281697",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#0",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#1",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#2",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#3",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#4",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#5",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#6",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-computed.html#7",
+          "kind": "computed",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/max-block-size-invalid.html",
+      "source_sha256": "cb1e494d7d794f7a4612781b967e3d5f6c6ea680e2b007ca51b1362e933e79d8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#4",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#5",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#6",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#7",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#8",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-invalid.html#9",
+          "kind": "invalid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/max-block-size-valid.html",
+      "source_sha256": "b446a4aaf75c0b66b209972f3978580200fd82e250c97ee2f551535e38a4fb60",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/max-block-size-valid.html#0",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-valid.html#1",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-valid.html#2",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-valid.html#3",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-valid.html#4",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-block-size-valid.html#5",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/max-inline-size-computed.html",
+      "source_sha256": "7c357d0476720a44be9312ba0e0419ee39948075d936a60e62749b1368f21557",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#0",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#1",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#2",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#3",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#4",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#5",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#6",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-computed.html#7",
+          "kind": "computed",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/max-inline-size-invalid.html",
+      "source_sha256": "22e10c297d816ae9198974f66b0c168f3444a88759f41ffc625549ffa3e88955",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#4",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#5",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#6",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#7",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#8",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-invalid.html#9",
+          "kind": "invalid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/max-inline-size-valid.html",
+      "source_sha256": "b878eb6f37dd200d476654c6bb6d165b55c5b4fda1367b00056371fd8a822c53",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/max-inline-size-valid.html#0",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-valid.html#1",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-valid.html#2",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-valid.html#3",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-valid.html#4",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/max-inline-size-valid.html#5",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/min-block-size-computed.html",
+      "source_sha256": "4259fac834bf0bf6f75fcfcb1636ce209703b9ec47ca7c8ab6c4a6e24619323b",
+      "setup_css": "#target {\n    font-size: 40px;\n  }\n  #container {\n    display: flex;\n  }\n  #box {\n    min-block-size: auto;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#0",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#1",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#2",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#3",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#4",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#5",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#6",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-computed.html#7",
+          "kind": "computed",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/min-block-size-invalid.html",
+      "source_sha256": "e2b992a19ecb88e42fe96bc57a287a465910d0501370983311e297413550e4e9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#4",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#5",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#6",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#7",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#8",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-invalid.html#9",
+          "kind": "invalid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/min-block-size-valid.html",
+      "source_sha256": "dd5f37dd70929ca410434026d3bb3c161dcaeed1cdd1c75ffa928dcecb9785ba",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/min-block-size-valid.html#0",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-valid.html#1",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-valid.html#2",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-valid.html#3",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-valid.html#4",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-block-size-valid.html#5",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/min-inline-size-computed.html",
+      "source_sha256": "813afd796606e691f94dea1c50ebf5042850d2eef137a0e3d7593465f466d0b5",
+      "setup_css": "#target {\n    font-size: 40px;\n  }\n  #container {\n    display: flex;\n  }\n  #box {\n    min-inline-size: auto;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#0",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#1",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#2",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#3",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#4",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#5",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#6",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-computed.html#7",
+          "kind": "computed",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/min-inline-size-invalid.html",
+      "source_sha256": "b8d472793ff19fab17d6183d0b14d4860762a897787a67ecedd49212914d7e06",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#0",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#1",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#2",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#3",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#4",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#5",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#6",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#7",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#8",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-invalid.html#9",
+          "kind": "invalid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/min-inline-size-valid.html",
+      "source_sha256": "190e8886a8bdad6d63e4d07687df1c51af93403abb03c2e620c2c404c4b2e34a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/min-inline-size-valid.html#0",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-valid.html#1",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-valid.html#2",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-valid.html#3",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-valid.html#4",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/min-inline-size-valid.html#5",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/padding-block-inline-computed.html",
+      "source_sha256": "e7919d56527ba3c8286b70bf722b8bf571f0d3a361be8f14ac5690046b4761ee",
+      "setup_css": "#container {\n    will-change: transform; /* containing block for #target */\n    width: 200px;\n  }\n  #parent {\n    width: 0px;\n  }\n  #target {\n    position: absolute;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#0",
+          "kind": "computed",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#1",
+          "kind": "computed",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "10%",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#2",
+          "kind": "computed",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#3",
+          "kind": "computed",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "value": "1em",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#4",
+          "kind": "computed",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "calc(10% + 40px)",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#5",
+          "kind": "computed",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "calc(10% - 40px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#6",
+          "kind": "computed",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "value": "calc(10% - 40px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#7",
+          "kind": "computed",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "value": "calc(10% + 40px)",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#8",
+          "kind": "computed",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#9",
+          "kind": "computed",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#10",
+          "kind": "computed",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#11",
+          "kind": "computed",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#12",
+          "kind": "computed",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#13",
+          "kind": "computed",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "10px 20px",
+          "expected": [
+            "10px 20px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#14",
+          "kind": "computed",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-computed.html#15",
+          "kind": "computed",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "30px 40px",
+          "expected": [
+            "30px 40px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/padding-block-inline-invalid.html",
+      "source_sha256": "9771556c0f34dfb5469db01130d0692c596f22f296aa4b2213d1edc2f34e5aad",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#0",
+          "kind": "invalid",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#1",
+          "kind": "invalid",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#2",
+          "kind": "invalid",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "1px 2px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#3",
+          "kind": "invalid",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#4",
+          "kind": "invalid",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "10"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#5",
+          "kind": "invalid",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "1px, 2px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#6",
+          "kind": "invalid",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "value": "20% calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#7",
+          "kind": "invalid",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "value": "2px auto"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#8",
+          "kind": "invalid",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#9",
+          "kind": "invalid",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "value": "10px, auto"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#10",
+          "kind": "invalid",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#11",
+          "kind": "invalid",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "20% -10px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#12",
+          "kind": "invalid",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "auto, -10px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#13",
+          "kind": "invalid",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "20%, calc(10px - 0.5em)"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#14",
+          "kind": "invalid",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "10px auto 20px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#15",
+          "kind": "invalid",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "1px 2px 3px"
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-invalid.html#16",
+          "kind": "invalid",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "-20% calc(20% + 10px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-logical/parsing/padding-block-inline-valid.html",
+      "source_sha256": "f906aaba8413f094b7d5be91d1df868afd05adf9f40872e70cc40d3019566cef",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#0",
+          "kind": "valid",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#1",
+          "kind": "valid",
+          "property": "padding-block-start",
+          "tier": "implemented",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#2",
+          "kind": "valid",
+          "property": "padding-block-end",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#3",
+          "kind": "valid",
+          "property": "padding-inline-start",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#4",
+          "kind": "valid",
+          "property": "padding-inline-end",
+          "tier": "implemented",
+          "value": "calc(2em + 2ex)",
+          "expected": [
+            "calc(2em + 2ex)"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#5",
+          "kind": "valid",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#6",
+          "kind": "valid",
+          "property": "padding-block",
+          "tier": "implemented",
+          "value": "10px 20%",
+          "expected": [
+            "10px 20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#7",
+          "kind": "valid",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-logical/parsing/padding-block-inline-valid.html#8",
+          "kind": "valid",
+          "property": "padding-inline",
+          "tier": "implemented",
+          "value": "20% calc(20% + 10px)",
+          "expected": [
+            "20% calc(20% + 10px)"
+          ]
+        }
+      ]
+    }
+  ]
+}

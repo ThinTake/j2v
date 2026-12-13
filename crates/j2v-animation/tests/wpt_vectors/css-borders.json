@@ -1,0 +1,1673 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-borders",
+  "files": [
+    {
+      "wpt_path": "css/css-borders/animations/border-color-interpolation.html",
+      "source_sha256": "1445490f095260325eb30b3c705457a7a87342e222abc93526cf576e8a19ac25",
+      "setup_css": ".parent {\n  border-color: white;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: blue;\n  display: inline-block;\n  border: 12px solid;\n  border-color: darkblue;\n}\n.expected {\n  background-color: green;\n  margin-right: 2px;\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-borders/animations/border-color-interpolation.html#0",
+          "property": "border-top-color",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-color-interpolation.html#1",
+          "property": "border-top-color",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(255, 255, 255)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(255, 255, 255)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(255, 228, 179)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(255, 201, 102)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 120, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-color-interpolation.html#2",
+          "property": "border-top-color",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-color-interpolation.html#3",
+          "property": "border-top-color",
+          "tier": "implemented",
+          "from": "white",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "white"
+            },
+            {
+              "at": 0.0,
+              "expect": "white"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(255, 228, 179)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(255, 201, 102)"
+            },
+            {
+              "at": 1.0,
+              "expect": "orange"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 120, 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/animations/border-image-outset-interpolation.html",
+      "source_sha256": "19a7320cbf888ac00741ae010a863af0e43e955ccd3ddd9c0cb7b8b1cb819fbb",
+      "setup_css": ".parent {\n  border-image-outset: 10px;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  border: 25px;\n  margin-right: 50px;\n  border-image-slice: 30%;\n  background-clip: content-box;\n  border-image-source: linear-gradient(45deg, pink, blue, white, black, green);\n  border-image-outset: 1px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-borders/animations/border-image-outset-interpolation.html#0",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.6"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.2"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-outset-interpolation.html#1",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "2px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "12.4px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "7.6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "5.2px"
+            },
+            {
+              "at": 1.0,
+              "expect": "2px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-outset-interpolation.html#2",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.6"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.2"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-outset-interpolation.html#3",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "from": "0px",
+          "to": "5px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "1.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "3px"
+            },
+            {
+              "at": 1.0,
+              "expect": "5px"
+            },
+            {
+              "at": 1.5,
+              "expect": "7.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-outset-interpolation.html#4",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "from": "0",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-outset-interpolation.html#5",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "from": "1 2 3px 4px",
+          "to": "101 102 103px 104px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0 0 0px 0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "1 2 3px 4px"
+            },
+            {
+              "at": 0.3,
+              "expect": "31 32 33px 34px"
+            },
+            {
+              "at": 0.6,
+              "expect": "61 62 63px 64px"
+            },
+            {
+              "at": 1.0,
+              "expect": "101 102 103px 104px"
+            },
+            {
+              "at": 1.5,
+              "expect": "151 152 153px 154px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/animations/border-image-slice-interpolation.html",
+      "source_sha256": "60a72fdffa7758883a7b83102e7fecbfd11d7a0d6c94e21e045087dd760b34a2",
+      "setup_css": ".parent {\n  border-image-slice: 50%;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  border: 25px;\n  border-image-source: linear-gradient(45deg, red, blue, green);\n  border-image-slice: 20%;\n}\n.expected {\n  background-color: green;\n  margin-right: 2px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#0",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "10%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "127%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "73%"
+            },
+            {
+              "at": 0.5,
+              "expect": "55%"
+            },
+            {
+              "at": 0.6,
+              "expect": "46%"
+            },
+            {
+              "at": 1.0,
+              "expect": "10%"
+            },
+            {
+              "at": 1.5,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#1",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "10%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "62%"
+            },
+            {
+              "at": 0.0,
+              "expect": "50%"
+            },
+            {
+              "at": 0.3,
+              "expect": "38%"
+            },
+            {
+              "at": 0.5,
+              "expect": "30%"
+            },
+            {
+              "at": 0.6,
+              "expect": "26%"
+            },
+            {
+              "at": 1.0,
+              "expect": "10%"
+            },
+            {
+              "at": 1.5,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#2",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "10%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "127%"
+            },
+            {
+              "at": 0.0,
+              "expect": "100%"
+            },
+            {
+              "at": 0.3,
+              "expect": "73%"
+            },
+            {
+              "at": 0.5,
+              "expect": "55%"
+            },
+            {
+              "at": 0.6,
+              "expect": "46%"
+            },
+            {
+              "at": 1.0,
+              "expect": "10%"
+            },
+            {
+              "at": 1.5,
+              "expect": "0%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#3",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "0%",
+          "to": "50%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0%"
+            },
+            {
+              "at": 0.3,
+              "expect": "15%"
+            },
+            {
+              "at": 0.5,
+              "expect": "25%"
+            },
+            {
+              "at": 0.6,
+              "expect": "30%"
+            },
+            {
+              "at": 1.0,
+              "expect": "50%"
+            },
+            {
+              "at": 1.5,
+              "expect": "75%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#4",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "0% 10% 20% 30%",
+          "to": "40% 50% 60% 70%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0% 0% 0% 10%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0% 10% 20% 30%"
+            },
+            {
+              "at": 0.3,
+              "expect": "12% 22% 32% 42%"
+            },
+            {
+              "at": 0.5,
+              "expect": "20% 30% 40% 50%"
+            },
+            {
+              "at": 0.6,
+              "expect": "24% 34% 44% 54%"
+            },
+            {
+              "at": 1.0,
+              "expect": "40% 50% 60% 70%"
+            },
+            {
+              "at": 1.5,
+              "expect": "60% 70% 80% 90%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#5",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "0 10 20 30 fill",
+          "to": "40 50 60 70 fill",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0 0 0 10 fill"
+            },
+            {
+              "at": 0.0,
+              "expect": "0 10 20 30 fill"
+            },
+            {
+              "at": 0.3,
+              "expect": "12 22 32 42 fill"
+            },
+            {
+              "at": 0.5,
+              "expect": "20 30 40 50 fill"
+            },
+            {
+              "at": 0.6,
+              "expect": "24 34 44 54 fill"
+            },
+            {
+              "at": 1.0,
+              "expect": "40 50 60 70 fill"
+            },
+            {
+              "at": 1.5,
+              "expect": "60 70 80 90 fill"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-slice-interpolation.html#6",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "from": "0% 10 20% 30 fill",
+          "to": "40% 50 60% 70 fill",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.5,
+              "expect": "0% 0 0% 10 fill"
+            },
+            {
+              "at": 0.0,
+              "expect": "0% 10 20% 30 fill"
+            },
+            {
+              "at": 0.3,
+              "expect": "12% 22 32% 42 fill"
+            },
+            {
+              "at": 0.5,
+              "expect": "20% 30 40% 50 fill"
+            },
+            {
+              "at": 0.6,
+              "expect": "24% 34 44% 54 fill"
+            },
+            {
+              "at": 1.0,
+              "expect": "40% 50 60% 70 fill"
+            },
+            {
+              "at": 1.5,
+              "expect": "60% 70 80% 90 fill"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/animations/border-image-width-interpolation.html",
+      "source_sha256": "7f53e53cb2e314e97a9b7a106a751cd4bf8044224504c8b527a45f28dd377c1e",
+      "setup_css": ".parent {\n  border-image-width: 100px;\n}\n.target {\n  width: 80px;\n  height: 80px;\n  background-color: black;\n  display: inline-block;\n  border: 10px;\n  border-image-source: linear-gradient(45deg, red, blue, green);\n  border-image-width: 10px;\n}\n.expected {\n  background-color: green;\n  margin-right: 2px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#0",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "124px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px"
+            },
+            {
+              "at": 0.3,
+              "expect": "76px"
+            },
+            {
+              "at": 0.6,
+              "expect": "52px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            },
+            {
+              "at": 5.0,
+              "expect": "0px"
+            },
+            {
+              "at": 10.0,
+              "expect": "0px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#1",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "0px",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            },
+            {
+              "at": 5.0,
+              "expect": "100px"
+            },
+            {
+              "at": 10.0,
+              "expect": "200px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#2",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "0%",
+          "to": "20%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0%"
+            },
+            {
+              "at": 0.3,
+              "expect": "6%"
+            },
+            {
+              "at": 0.6,
+              "expect": "12%"
+            },
+            {
+              "at": 1.0,
+              "expect": "20%"
+            },
+            {
+              "at": 1.5,
+              "expect": "30%"
+            },
+            {
+              "at": 5.0,
+              "expect": "100%"
+            },
+            {
+              "at": 10.0,
+              "expect": "200%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#3",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "0",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "6"
+            },
+            {
+              "at": 0.6,
+              "expect": "12"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "30"
+            },
+            {
+              "at": 5.0,
+              "expect": "100"
+            },
+            {
+              "at": 10.0,
+              "expect": "200"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#4",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "10px 20% 30 40px",
+          "to": "80px 70% 60 50px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px   5%  21  37px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px  20%  30  40px"
+            },
+            {
+              "at": 0.3,
+              "expect": "31px  35%  39  43px"
+            },
+            {
+              "at": 0.6,
+              "expect": "52px  50%  48  46px"
+            },
+            {
+              "at": 1.0,
+              "expect": "80px  70%  60  50px"
+            },
+            {
+              "at": 1.5,
+              "expect": "115px  95%  75  55px"
+            },
+            {
+              "at": 5.0,
+              "expect": "360px 270% 180  90px"
+            },
+            {
+              "at": 10.0,
+              "expect": "710px 520% 330 140px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#5",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "10%",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "calc(13% + -6px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "10%"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(7% + 6px)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(4% + 12px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "calc(0% + 20px)"
+            },
+            {
+              "at": 1.5,
+              "expect": "calc(-5% + 30px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#6",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "10px",
+          "to": "20%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "calc(13px + -6%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 10px)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(7px + 6%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(4px + 12%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "20%"
+            },
+            {
+              "at": 1.5,
+              "expect": "calc(-5px + 30%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-image-width-interpolation.html#7",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "10px auto auto 20",
+          "to": "110px auto auto 120",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "  0px auto auto   0"
+            },
+            {
+              "at": 0.0,
+              "expect": " 10px auto auto  20"
+            },
+            {
+              "at": 0.3,
+              "expect": " 40px auto auto  50"
+            },
+            {
+              "at": 0.6,
+              "expect": " 70px auto auto  80"
+            },
+            {
+              "at": 1.0,
+              "expect": "110px auto auto 120"
+            },
+            {
+              "at": 1.5,
+              "expect": "160px auto auto 170"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/animations/border-radius-interpolation.html",
+      "source_sha256": "20e32961dab0ae1939137e95837390f8e235caba0c9e813cd1da5a2e218efa98",
+      "setup_css": ".parent {\n  border-radius: 30px;\n}\n.target {\n  width: 80px;\n  height: 80px;\n  display: inline-block;\n  background-color: black;\n  margin-right: 5px;\n  border-radius: 10px;\n}\n.expected {\n  background-color: green;\n  margin-right: 15px;\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-borders/animations/border-radius-interpolation.html#0",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-radius-interpolation.html#1",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-radius-interpolation.html#2",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-radius-interpolation.html#3",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "50px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "22px"
+            },
+            {
+              "at": 0.6,
+              "expect": "34px"
+            },
+            {
+              "at": 1.0,
+              "expect": "50px"
+            },
+            {
+              "at": 1.5,
+              "expect": "70px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-radius-interpolation.html#4",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "from": "10px",
+          "to": "100%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "calc(13px + -30%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "calc(10px + 0%)"
+            },
+            {
+              "at": 0.3,
+              "expect": "calc(7px + 30%)"
+            },
+            {
+              "at": 0.6,
+              "expect": "calc(4px + 60%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "100%"
+            },
+            {
+              "at": 1.5,
+              "expect": "calc(-5px + 150%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-radius-interpolation.html#5",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "from": "20px",
+          "to": "10px 30px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "40px 0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "23px 17px"
+            },
+            {
+              "at": 0.0,
+              "expect": "20px"
+            },
+            {
+              "at": 0.3,
+              "expect": "17px 23px"
+            },
+            {
+              "at": 0.6,
+              "expect": "14px 26px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px 30px"
+            },
+            {
+              "at": 1.5,
+              "expect": "5px 35px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/animations/border-width-interpolation.html",
+      "source_sha256": "6cd0bc7c542a7a4b31c216124000c18668ddb7c50480cf4098246fefcad3cba2",
+      "setup_css": ".parent {\n  border-width: 30px;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  border: 2px solid orange;\n  margin: 18px;\n  border-width: 10px;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#0",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "23px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "9px"
+            },
+            {
+              "at": 0.6,
+              "expect": "15px"
+            },
+            {
+              "at": 1.0,
+              "expect": "23px"
+            },
+            {
+              "at": 1.5,
+              "expect": "33px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#1",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#2",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "23px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "9px"
+            },
+            {
+              "at": 0.6,
+              "expect": "15px"
+            },
+            {
+              "at": 1.0,
+              "expect": "23px"
+            },
+            {
+              "at": 1.5,
+              "expect": "33px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#3",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#4",
+          "property": "border-bottom-width",
+          "tier": "implemented",
+          "from": "thick",
+          "to": "15px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "2px"
+            },
+            {
+              "at": 0.0,
+              "expect": "5px"
+            },
+            {
+              "at": 0.3,
+              "expect": "8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "11px"
+            },
+            {
+              "at": 1.0,
+              "expect": "15px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#5",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "from": "medium",
+          "to": "13px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.25,
+              "expect": "0.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "9px"
+            },
+            {
+              "at": 1.0,
+              "expect": "13px"
+            },
+            {
+              "at": 1.5,
+              "expect": "18px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#6",
+          "property": "border-right-width",
+          "tier": "implemented",
+          "from": "thin",
+          "to": "11px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "1px"
+            },
+            {
+              "at": 0.3,
+              "expect": "4px"
+            },
+            {
+              "at": 0.6,
+              "expect": "7px"
+            },
+            {
+              "at": 1.0,
+              "expect": "11px"
+            },
+            {
+              "at": 1.5,
+              "expect": "16px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/animations/border-width-interpolation.html#7",
+          "property": "border-top-width",
+          "tier": "implemented",
+          "from": "15px",
+          "to": "thick",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "35px"
+            },
+            {
+              "at": -0.3,
+              "expect": "18px"
+            },
+            {
+              "at": 0.0,
+              "expect": "15px"
+            },
+            {
+              "at": 0.3,
+              "expect": "12px"
+            },
+            {
+              "at": 0.6,
+              "expect": "9px"
+            },
+            {
+              "at": 1.0,
+              "expect": "5px"
+            },
+            {
+              "at": 1.5,
+              "expect": "0px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/border-image-width-interpolation-math-functions.html",
+      "source_sha256": "f315a06bb0ec6a557bd6b7162b8c0f53a4912a5c98dfbe5330d0fdee18106bd9",
+      "setup_css": ":root {\n      font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/border-image-width-interpolation-math-functions.html#0",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "100",
+          "to": "calc(sign(20rem - 20px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/border-image-width-interpolation-math-functions.html#1",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "from": "calc(sign(20rem - 20px) * 100)",
+          "to": "calc(sign(20rem - 20px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/corner-shape/corner-shape-interpolation.html",
+      "source_sha256": "c974b95141e8d8186cd8174227fabdb4e00a040b7a66189222102f6696e5fd46",
+      "setup_css": ".parent {\n  corner-shape: bevel;\n  padding: 10px;\n}\n\n.target {\n  display: inline-block;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  corner-shape: bevel superellipse(3) superellipse(-2.5) square;\n}\n\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 2,
+      "cases": [
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-interpolation.html#0",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "squircle",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "superellipse(-0.45)"
+            },
+            {
+              "at": 0.0,
+              "expect": "superellipse(0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "superellipse(0.98)"
+            },
+            {
+              "at": 1.0,
+              "expect": "superellipse(2)"
+            },
+            {
+              "at": 1.5,
+              "expect": "superellipse(infinity)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-interpolation.html#1",
+          "property": "corner-top-right-shape",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "square",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "superellipse(-0.69)"
+            },
+            {
+              "at": 0.0,
+              "expect": "bevel"
+            },
+            {
+              "at": 0.6,
+              "expect": "superellipse(1.64)"
+            },
+            {
+              "at": 1.0,
+              "expect": "square"
+            },
+            {
+              "at": 1.5,
+              "expect": "square"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-interpolation.html#2",
+          "property": "corner-bottom-right-shape",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "scoop",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "superellipse(0.27)"
+            },
+            {
+              "at": 0.0,
+              "expect": "bevel"
+            },
+            {
+              "at": 0.6,
+              "expect": "superellipse(-0.56)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scoop"
+            },
+            {
+              "at": 1.5,
+              "expect": "superellipse(-1.72)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-interpolation.html#3",
+          "property": "corner-bottom-left-shape",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "notch",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "superellipse(0.69)"
+            },
+            {
+              "at": 0.0,
+              "expect": "bevel"
+            },
+            {
+              "at": 0.6,
+              "expect": "superellipse(-1.64)"
+            },
+            {
+              "at": 1.0,
+              "expect": "notch"
+            },
+            {
+              "at": 1.5,
+              "expect": "notch"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

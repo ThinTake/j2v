@@ -1,0 +1,3357 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "motion",
+  "files": [
+    {
+      "wpt_path": "css/motion/inheritance.html",
+      "source_sha256": "b21a1c79d7886680861fcb0687d2045b8adc00b4f725c8510d4df621d9453e66",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/motion/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "initial": "auto",
+          "value": "2px 3px"
+        },
+        {
+          "id": "css/motion/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "initial": "0px",
+          "value": "4px"
+        },
+        {
+          "id": "css/motion/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "path(\"M 5 6 H 7\")"
+        },
+        {
+          "id": "css/motion/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "initial": "normal",
+          "value": "8px 9px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-anchor-computed.html",
+      "source_sha256": "96aa0a92c579e0da77f37cfc55b09c1fdf84ea9df2af30cce27871c21e3ddc21",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#0",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#1",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "left bottom",
+          "expected": [
+            "0% 100%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#2",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "center center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#3",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "right center",
+          "expected": [
+            "100% 50%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#4",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "center top",
+          "expected": [
+            "50% 0%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#5",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "center bottom",
+          "expected": [
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#6",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "calc(20% - 5em) center",
+          "expected": [
+            "calc(20% - 200px) 50%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#7",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "right 4em",
+          "expected": [
+            "100% 160px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#8",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "10px 20%",
+          "expected": [
+            "10px 20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#9",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "left -10px top -20%",
+          "expected": [
+            "-10px -20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#10",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "right 10% bottom 20em",
+          "expected": [
+            "90% calc(100% - 800px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#11",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "top 10px right -20%",
+          "expected": [
+            "120% 10px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#12",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "left 10% bottom 20em",
+          "expected": [
+            "10% calc(100% - 800px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-computed.html#13",
+          "kind": "computed",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em) calc(10px + 0.5em)",
+          "expected": [
+            "-10px 30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-anchor-parsing-invalid.html",
+      "source_sha256": "3e5bab2af96970d21dc8d6f22133664c5d2bb72bf2db7a6a4aef9df8450600da",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "30deg"
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "left 10% top"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-anchor-parsing-valid.html",
+      "source_sha256": "f83e34c736f4dbf1c35a738a4ba756f63c5ac8171d7446e0bb469e09cb684f02",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "left bottom",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "center center",
+          "expected": [
+            "center center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "right center",
+          "expected": [
+            "right center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "center top",
+          "expected": [
+            "center top"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "center bottom",
+          "expected": [
+            "center bottom"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "calc(20% + 10px) center",
+          "expected": [
+            "calc(20% + 10px) center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "right 30em",
+          "expected": [
+            "right 30em"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "10px 20%",
+          "expected": [
+            "10px 20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "left -10px top -20%",
+          "expected": [
+            "left -10px top -20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-anchor-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "offset-anchor",
+          "tier": "roadmap",
+          "value": "right 10% bottom 20em",
+          "expected": [
+            "right 10% bottom 20em"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-distance-computed.html",
+      "source_sha256": "c062d8901b457665419310b7ef056c2a314293c6efc24869cdf006862917fb34",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-distance-computed.html#0",
+          "kind": "computed",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-computed.html#1",
+          "kind": "computed",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-computed.html#2",
+          "kind": "computed",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "calc(40% - 30px)",
+          "expected": [
+            "calc(40% - 30px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-computed.html#3",
+          "kind": "computed",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-computed.html#4",
+          "kind": "computed",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-computed.html#5",
+          "kind": "computed",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-distance-parsing-invalid.html",
+      "source_sha256": "5a1ea05907c8992a72b72ff9840e4dfc85e6bff93ee6a85ea2a0b98c754739f0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-distance-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "30deg"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-distance-parsing-valid.html",
+      "source_sha256": "5e6332c188cb7e4921e7a90d48a19aca5846ca3eeebeac5323ec6b9ba4b2eec7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-distance-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "calc(40% + 30px)",
+          "expected": [
+            "calc(40% + 30px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-distance-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "offset-distance",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-parsing-invalid.html",
+      "source_sha256": "04d74d4ef8bdd092fba5e073154ae043a6e573b3398bf0d2b5bb7e18d9a47ac9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "100px 0deg path('m 0 0 h 100')"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "30deg path('M 20 30 A 60 70 80')"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "30deg"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "auto 30deg 90px"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "none / 10px 20px 30deg"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "none /"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('M 20 30 A 60 70 80') bottom"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 0 h 100') 100px 0"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#8",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 0 h 100') 100px 200px"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#9",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 0 h 100') 200% auto 100px"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#10",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 0 h 100') auto reverse"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#11",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 0 h 100') reverse 100px 30deg"
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-invalid.html#12",
+          "kind": "invalid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "ray(sides 0) 50% 90deg auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-parsing-valid.html",
+      "source_sha256": "4d9152988dfc7400401025ec9bb2fed60829eb926f42d743be452e01bf910aeb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "100px none auto 90deg",
+          "expected": [
+            "100px center none auto 90deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "100px",
+          "expected": [
+            "100px center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "normal none reverse",
+          "expected": [
+            "none reverse"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "center bottom path(\"M 1 2 V 3 Z\")",
+          "expected": [
+            "center bottom path(\"M 1 2 V 3 Z\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "center center path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 300 300 Z\") 100% 90deg / left bottom",
+          "expected": [
+            "center center path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 300 300 Z\") 100% 90deg / left bottom"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "left bottom ray(0rad closest-corner) 10px auto 30deg / right bottom",
+          "expected": [
+            "left bottom ray(0rad closest-corner) 10px auto 30deg / right bottom"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "left top",
+          "expected": [
+            "left top"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "none 30deg reverse",
+          "expected": [
+            "none reverse 30deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "none 50px reverse 30deg",
+          "expected": [
+            "none 50px reverse 30deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "none calc(20% + 10px) auto",
+          "expected": [
+            "none calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "none reverse",
+          "expected": [
+            "none reverse"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\") -200% auto",
+          "expected": [
+            "path(\"M 0 0 H 1\") -200%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\") -200%",
+          "expected": [
+            "path(\"M 0 0 H 1\") -200%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('M 0 0 H 1') 50px",
+          "expected": [
+            "path(\"M 0 0 H 1\") 50px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\") auto",
+          "expected": [
+            "path(\"M 0 0 H 1\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\") auto 0deg",
+          "expected": [
+            "path(\"M 0 0 H 1\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\") auto 0rad",
+          "expected": [
+            "path(\"M 0 0 H 1\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\") auto 0.5turn",
+          "expected": [
+            "path(\"M 0 0 H 1\") auto 0.5turn"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('M 0 0 H 1') reverse 30deg 50px",
+          "expected": [
+            "path(\"M 0 0 H 1\") 50px reverse 30deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 1\")",
+          "expected": [
+            "path(\"M 0 0 H 1\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 20 0 h 100') -7rad 8px / auto",
+          "expected": [
+            "path(\"m 20 0 h 100\") 8px -7rad"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 30 v 100') -7rad 8px / left top",
+          "expected": [
+            "path(\"m 0 30 v 100\") 8px -7rad / left top"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#23",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path('m 0 0 h 100') -7rad 8px",
+          "expected": [
+            "path(\"m 0 0 h 100\") 8px -7rad"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#24",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 H 100\") 100px 0deg",
+          "expected": [
+            "path(\"M 0 0 H 100\") 100px 0deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#25",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "path(  'm 1 2   v 3.00 z')",
+          "expected": [
+            "path(\"m 1 2 v 3 Z\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#26",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "ray(farthest-corner 90deg) 1%",
+          "expected": [
+            "ray(90deg farthest-corner) 1%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#27",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "ray(sides 0deg) 50% 90deg auto",
+          "expected": [
+            "ray(0deg sides) 50% auto 90deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-parsing-valid.html#28",
+          "kind": "valid",
+          "property": "offset",
+          "tier": "roadmap",
+          "value": "right bottom / left top",
+          "expected": [
+            "right bottom / left top"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-path-computed.html",
+      "source_sha256": "b92cdf7d488a6744fb8e1866b596404bb708d713a6c1641aca9b8e8e708aea30",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#0",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#1",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg)",
+          "expected": [
+            "ray(0deg)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#2",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0rad closest-side)",
+          "expected": [
+            "ray(0deg)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#3",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0.25turn closest-corner contain)",
+          "expected": [
+            "ray(90deg closest-corner contain)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#4",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(200grad farthest-side)",
+          "expected": [
+            "ray(180deg farthest-side)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#5",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(270deg farthest-corner contain)",
+          "expected": [
+            "ray(270deg farthest-corner contain)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#6",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(-720deg sides)",
+          "expected": [
+            "ray(-720deg sides)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#7",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(calc(180deg - 45deg) farthest-side)",
+          "expected": [
+            "ray(135deg farthest-side)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#8",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg at 100px 100px)",
+          "expected": [
+            "ray(0deg at 100px 100px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#9",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg sides at center center)",
+          "expected": [
+            "ray(0deg sides at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#10",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg at center center sides)",
+          "expected": [
+            "ray(0deg sides at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#11",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg at center center contain)",
+          "expected": [
+            "ray(0deg contain at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#12",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(at 10px 10px 0deg contain)",
+          "expected": [
+            "ray(0deg contain at 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#13",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 20 0 h -100\")",
+          "expected": [
+            "path(\"M 20 0 H -80\")",
+            "path(\"m 20 0 h -100\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#14",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 300 300 Z\")",
+          "expected": [
+            "path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 300 300 Z\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#15",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20 q 30 60 40 50 q 100 70 90 80\")",
+          "expected": [
+            "path(\"M 10 20 Q 40 80 50 70 Q 150 140 140 150\")",
+            "path(\"m 10 20 q 30 60 40 50 q 100 70 90 80\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#16",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 L 100 100 m 0 100 l 100 0 Z l 160 20 Z\")",
+          "expected": [
+            "path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 260 220 Z\")",
+            "path(\"M 0 0 L 100 100 m 0 100 l 100 0 Z l 160 20 Z\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#17",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20 l 20 30 Z l 50 60 Z m 70 80 l 90 60 Z t 70 120\")",
+          "expected": [
+            "path(\"M 10 20 L 30 50 Z L 60 80 Z M 80 100 L 170 160 Z T 150 220\")",
+            "path(\"m 10 20 l 20 30 Z l 50 60 Z m 70 80 l 90 60 Z t 70 120\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#18",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 170 h 90 v 30 m 0 0 s 1 2 3 4 z c 9 8 7 6 5 4\")",
+          "expected": [
+            "path(\"M 10 170 H 100 V 200 M 100 200 S 101 202 103 204 Z C 109 208 107 206 105 204\")",
+            "path(\"m 10 170 h 90 v 30 m 0 0 s 1 2 3 4 Z c 9 8 7 6 5 4\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#19",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20 a 10 20 30 1 0 40 50 a 110 120 30 1 1 140 50\")",
+          "expected": [
+            "path(\"M 10 20 A 10 20 30 1 0 50 70 A 110 120 30 1 1 190 120\")",
+            "path(\"m 10 20 a 10 20 30 1 0 40 50 a 110 120 30 1 1 140 50\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#20",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(100%)",
+          "expected": [
+            "inset(100%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#21",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0 1px)",
+          "expected": [
+            "inset(0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#22",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2%)",
+          "expected": [
+            "inset(0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#23",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px 1px 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#24",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 100%)",
+          "expected": [
+            "inset(0px round 100%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#25",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 0 1px)",
+          "expected": [
+            "inset(0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#26",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2%)",
+          "expected": [
+            "inset(0px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#27",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px round 0px 1px 2% 48px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#28",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(10px round 20% / 0px 1px 2% 3px)",
+          "expected": [
+            "inset(10px round 20% / 0px 1px 2% 3px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#29",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle()",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#30",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(100px)",
+          "expected": [
+            "circle(100px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#31",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(closest-side)",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#32",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(at 50% 50%)",
+          "expected": [
+            "circle(at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#33",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(100px at 50% 50%)",
+          "expected": [
+            "circle(100px at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#34",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(farthest-side at center top)",
+          "expected": [
+            "circle(farthest-side at 50% 0%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#35",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(4% at top right)",
+          "expected": [
+            "circle(4% at 100% 0%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#36",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse()",
+          "expected": [
+            "ellipse()"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#37",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(1px closest-side)",
+          "expected": [
+            "ellipse(1px closest-side)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#38",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(at 50% 50%)",
+          "expected": [
+            "ellipse(at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#39",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(closest-side closest-side at 10% 20%)",
+          "expected": [
+            "ellipse(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#40",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side 4% at bottom left)",
+          "expected": [
+            "ellipse(farthest-side 4% at 0% 100%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#41",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(1% 2%)",
+          "expected": [
+            "polygon(1% 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#42",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(1px 2px, 3% 4%)",
+          "expected": [
+            "polygon(1px 2px, 3% 4%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#43",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 1em, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(round 16px, 1px 2px, 48px 64px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#44",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(evenodd round 6pt, 1px 2px, 3em 4em, 6pt 6%)",
+          "expected": [
+            "polygon(evenodd round 8px, 1px 2px, 48px 64px, 8px 6%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#45",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 0px, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#46",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(round 18px, 1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#47",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0 1% 2px 3em)",
+          "expected": [
+            "inset(1% calc(100% - 2px) calc(99% - 48px) 0px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#48",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3em round 0)",
+          "expected": [
+            "inset(1% calc(100% - 2px) calc(99% - 48px) 0px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#49",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3em round 0 1px)",
+          "expected": [
+            "inset(1% calc(100% - 2px) calc(99% - 48px) 0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#50",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3% round 0px 1px 2em)",
+          "expected": [
+            "inset(1% calc(100% - 2px) 96% 0px round 0px 1px 32px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#51",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3% round 0px 1px 2% 3px)",
+          "expected": [
+            "inset(1% calc(100% - 2px) 96% 0px round 0px 1px 2% 3px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#52",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "inset(0%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#53",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0 1% 2px 3em)",
+          "expected": [
+            "inset(0px 99% calc(100% - 2px) 48px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#54",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 1% auto 3em round 0)",
+          "expected": [
+            "inset(0px 99% 0% 48px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#55",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 1% auto 3% round 0 1px)",
+          "expected": [
+            "inset(0px 99% 0% 3% round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#56",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 1% auto 3% round 0px 1px 2em)",
+          "expected": [
+            "inset(0px 99% 0% 3% round 0px 1px 32px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#57",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 1% auto 3% round 0px 1px 2% 3px)",
+          "expected": [
+            "inset(0px 99% 0% 3% round 0px 1px 2% 3px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#58",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#59",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#60",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#61",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(10% 20% 30% 40%) border-box",
+          "expected": [
+            "inset(10% 20% 30% 40%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#62",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "fill-box ellipse(at 50% 60%)",
+          "expected": [
+            "ellipse(at 50% 60%) fill-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#63",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg) stroke-box",
+          "expected": [
+            "ray(0deg) stroke-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-computed.html#64",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 20 0 h -100\") view-box",
+          "expected": [
+            "path(\"M 20 0 H -80\") view-box",
+            "path(\"m 20 0 h -100\") view-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-path-parsing-invalid.html",
+      "source_sha256": "c400cf93843c86cf5c0c404216a1d7f301e498b9043c1850f3af739fb3d3de7d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"M 20 30 A 60 70 80\")"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"\")"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\" \")"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(nonzero, \"M 0 0 H 100\")"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(evenodd, \"M 0 0 H 100\")"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0 sides)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(closest-side)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(closest-side 0deg closest-side)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#8",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg closest-side 0deg)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#9",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(contain 0deg closest-side contain)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#10",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#11",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1%)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#12",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2em)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#13",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#14",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 1%)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#15",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 1% auto)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#16",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round, 1px 2px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#17",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round -1px, 1px 2px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#18",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 1%, 1px 2px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#19",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 45deg, 1px 2px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#20",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 1px 1px 2px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#21",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(1px 2px, round 1px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#22",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 1px round 2px, 1px 2px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-invalid.html#23",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 1px nonzero, 1px 2px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-path-parsing-valid.html",
+      "source_sha256": "0a1a7572bb59b933eef372edc2d6a55fcaf2d2fbb41bb76aba36add89029949e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg)",
+          "expected": [
+            "ray(0deg)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0rad closest-side)",
+          "expected": [
+            "ray(0rad)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0.25turn closest-corner contain)",
+          "expected": [
+            "ray(0.25turn closest-corner contain)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(200grad farthest-side)",
+          "expected": [
+            "ray(200grad farthest-side)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(270deg farthest-corner contain)",
+          "expected": [
+            "ray(270deg farthest-corner contain)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(-720deg sides)",
+          "expected": [
+            "ray(-720deg sides)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(calc(180deg - 45deg) farthest-side)",
+          "expected": [
+            "ray(calc(135deg) farthest-side)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg at 100px 100px)",
+          "expected": [
+            "ray(0deg at 100px 100px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg sides at center center)",
+          "expected": [
+            "ray(0deg sides at center center)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg at center center sides)",
+          "expected": [
+            "ray(0deg sides at center center)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg at center center contain)",
+          "expected": [
+            "ray(0deg contain at center center)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(at 10px 10px 0deg contain)",
+          "expected": [
+            "ray(0deg contain at 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 20 0 h -100\")",
+          "expected": [
+            "path(\"m 20 0 h -100\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 300 300 Z\")",
+          "expected": [
+            "path(\"M 0 0 L 100 100 M 100 200 L 200 200 Z L 300 300 Z\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20 q 30 60 40 50 q 100 70 90 80\")",
+          "expected": [
+            "path(\"m 10 20 q 30 60 40 50 q 100 70 90 80\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"M 0 0 L 100 100 m 0 100 l 100 0 Z l 160 20 Z\")",
+          "expected": [
+            "path(\"M 0 0 L 100 100 m 0 100 l 100 0 Z l 160 20 Z\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20 l 20 30 Z l 50 60 Z m 70 80 l 90 60 Z t 70 120\")",
+          "expected": [
+            "path(\"m 10 20 l 20 30 Z l 50 60 Z m 70 80 l 90 60 Z t 70 120\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 170 h 90 v 30 m 0 0 s 1 2 3 4 z c 9 8 7 6 5 4\")",
+          "expected": [
+            "path(\"m 10 170 h 90 v 30 m 0 0 s 1 2 3 4 Z c 9 8 7 6 5 4\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20 a 10 20 30 1 0 40 50 a 110 120 30 1 1 140 50\")",
+          "expected": [
+            "path(\"m 10 20 a 10 20 30 1 0 40 50 a 110 120 30 1 1 140 50\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10 20   l 20 30   Z   l 50 60   Z   m 70 80   l 90 60   Z   t 70 120\")",
+          "expected": [
+            "path(\"m 10 20 l 20 30 Z l 50 60 Z m 70 80 l 90 60 Z t 70 120\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 10.0 170.0 h 90.00 v 30.00 m 0 0 s 1 2 3 4 z c 9 8 7 6 5 4\")",
+          "expected": [
+            "path(\"m 10 170 h 90 v 30 m 0 0 s 1 2 3 4 Z c 9 8 7 6 5 4\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "  path(  \"m 10 20 a 10 20 30 1 0 40 50 a 110 120 30 1 1 140 50\"  )  ",
+          "expected": [
+            "path(\"m 10 20 a 10 20 30 1 0 40 50 a 110 120 30 1 1 140 50\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#23",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/index.html#polyline1\")",
+          "expected": [
+            "url(\"http://www.example.com/index.html#polyline1\")"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#24",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(100%)",
+          "expected": [
+            "inset(100%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#25",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0 1px)",
+          "expected": [
+            "inset(0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#26",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2%)",
+          "expected": [
+            "inset(0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#27",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#28",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 100%)",
+          "expected": [
+            "inset(0px round 100%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#29",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 0 1px)",
+          "expected": [
+            "inset(0px round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#30",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2%)",
+          "expected": [
+            "inset(0px round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#31",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(0px round 0px 1px 2% 3em)",
+          "expected": [
+            "inset(0px round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#32",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(10px round 20% / 0px 1px 2% 3em)",
+          "expected": [
+            "inset(10px round 20% / 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#33",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle()",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#34",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(100px)",
+          "expected": [
+            "circle(100px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#35",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(closest-side)",
+          "expected": [
+            "circle()"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#36",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(at 50% 50%)",
+          "expected": [
+            "circle(at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#37",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(100px at 50% 50%)",
+          "expected": [
+            "circle(100px at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#38",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "circle(farthest-side at 0% 0%)",
+          "expected": [
+            "circle(farthest-side at 0% 0%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#39",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse()",
+          "expected": [
+            "ellipse()"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#40",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(1px closest-side)",
+          "expected": [
+            "ellipse(1px closest-side)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#41",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(at 50% 50%)",
+          "expected": [
+            "ellipse(at 50% 50%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#42",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(closest-side closest-side at 10% 20%)",
+          "expected": [
+            "ellipse(at 10% 20%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#43",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ellipse(farthest-side 4% at 0% 100%)",
+          "expected": [
+            "ellipse(farthest-side 4% at 0% 100%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#44",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(1% 2%)",
+          "expected": [
+            "polygon(1% 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#45",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(1px 2px, 3em 4em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#46",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 0px, 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#47",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round 1px, 1% 2%)",
+          "expected": [
+            "polygon(round 1px, 1% 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#48",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(nonzero round 1px, 1px 2px, 3em 4em)",
+          "expected": [
+            "polygon(round 1px, 1px 2px, 3em 4em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#49",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)",
+          "expected": [
+            "polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#50",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)",
+          "expected": [
+            "polygon(round calc(1em + 2px), 1px 2px, 3px 4px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#51",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0 1% 2px 3em)",
+          "expected": [
+            "xywh(0px 1% 2px 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#52",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3em round 0)",
+          "expected": [
+            "xywh(0px 1% 2px 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#53",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3em round 0 1px)",
+          "expected": [
+            "xywh(0px 1% 2px 3em round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#54",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3em round 0px 1px 2%)",
+          "expected": [
+            "xywh(0px 1% 2px 3em round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#55",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "xywh(0px 1% 2px 3em round 0px 1px 2% 3em)",
+          "expected": [
+            "xywh(0px 1% 2px 3em round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#56",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0 100% 200px 4em)",
+          "expected": [
+            "rect(0px 100% 200px 4em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#57",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(auto auto auto auto)",
+          "expected": [
+            "rect(auto auto auto auto)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#58",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 100% auto 4em round 0)",
+          "expected": [
+            "rect(0px 100% auto 4em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#59",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 100% auto 4em round 0 1px)",
+          "expected": [
+            "rect(0px 100% auto 4em round 0px 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#60",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 100% auto 4em round 0px 1px 2%)",
+          "expected": [
+            "rect(0px 100% auto 4em round 0px 1px 2%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#61",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "rect(0px 100% auto 4em round 0px 1px 2% 3em)",
+          "expected": [
+            "rect(0px 100% auto 4em round 0px 1px 2% 3em)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#62",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "content-box",
+          "expected": [
+            "content-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#63",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "border-box",
+          "expected": [
+            "border-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#64",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "view-box",
+          "expected": [
+            "view-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#65",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "inset(10% 20% 30% 40%) border-box",
+          "expected": [
+            "inset(10% 20% 30% 40%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#66",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "fill-box ellipse(50% 60%)",
+          "expected": [
+            "ellipse(50% 60%) fill-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#67",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "content-box ellipse(50% 60% at 50% 50%)",
+          "expected": [
+            "ellipse(50% 60% at 50% 50%) content-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#68",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(0deg) stroke-box",
+          "expected": [
+            "ray(0deg) stroke-box"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-parsing-valid.html#69",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "path(\"m 20 0 h -100\") view-box",
+          "expected": [
+            "path(\"m 20 0 h -100\") view-box"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-path-shape-computed.html",
+      "source_sha256": "cbcc499da8e5569b3f63bcf763910fbf0bc10059fa88ae9f937f7d4c101be418",
+      "setup_css": "html {\n  font-size: 16px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#0",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#1",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 1em 50px, line to 10rem 10%)",
+          "expected": [
+            "shape(from 16px 50px, line to 160px 10%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#2",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, move by 10px 5px, line by 20px 40%, close)",
+          "expected": [
+            "shape(from 10px 10px, move by 10px 5px, line by 20px 40%, close)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#3",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, hline by 10px, vline to 5rem)",
+          "expected": [
+            "shape(from 10px 10px, hline by 10px, vline to 80px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#4",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, vline by 5%, hline to 1px)",
+          "expected": [
+            "shape(from 10px 10px, vline by 5%, hline to 1px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#5",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve to 50px 20px with 10rem 1%)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 160px 1%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#6",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve to 50px 20px with 10rem 1px / 20% 1em)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 160px 1px / 20% 16px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#7",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, smooth to 50px 20px with 10rem 1%)",
+          "expected": [
+            "shape(from 10px 10px, smooth to 50px 20px with 160px 1%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#8",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, smooth to 50px 3pt)",
+          "expected": [
+            "shape(from 10px 10px, smooth to 50px 4px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#9",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, arc to 50px 3pt of 10px 10px)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 4px of 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#10",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, arc to 50px 3pt of 10px small rotate 0deg)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 4px of 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-computed.html#11",
+          "kind": "computed",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10% 1rem, arc to 50px 3pt of 20% cw large rotate 25deg)",
+          "expected": [
+            "shape(from 10% 16px, arc to 50px 4px of 20% cw large rotate 25deg)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-path-shape-parsing.html",
+      "source_sha256": "dcfa7134b40020fbf43d54705e83e43c33f0c118673c6c0d3647b8ee381ba3d4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#0",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#1",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(  from 0px    0px, line  to 10px  10px     )",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#2",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 1em 50%, line to 10px 10px)",
+          "expected": [
+            "shape(from 1em 50%, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#3",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 1ch 50px, line to 10rem 10vh)",
+          "expected": [
+            "shape(from 1ch 50px, line to 10rem 10vh)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#4",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 1ch -50px, line to -10% 12px)",
+          "expected": [
+            "shape(from 1ch -50px, line to -10% 12px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#5",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, move by 10px 5px, line by 20px 40%, close)",
+          "expected": [
+            "shape(from 10px 10px, move by 10px 5px, line by 20px 40%, close)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#6",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, hline by 10px, vline to 5rem)",
+          "expected": [
+            "shape(from 10px 10px, hline by 10px, vline to 5rem)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#7",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, vline by 5%, hline to 1vw)",
+          "expected": [
+            "shape(from 10px 10px, vline by 5%, hline to 1vw)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#8",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve to 50px 20px with 10rem 1%)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 10rem 1%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#9",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve to 50px 20px with 10rem 1px / 20vh 1ch)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 10rem 1px / 20vh 1ch)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#10",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve by 50px 20px with 10rem 1px / 20vh 1ch)",
+          "expected": [
+            "shape(from 10px 10px, curve by 50px 20px with 10rem 1px / 20vh 1ch)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#11",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, smooth to 50px 20px with 10rem 1%)",
+          "expected": [
+            "shape(from 10px 10px, smooth to 50px 20px with 10rem 1%)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#12",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, smooth to 50px 1pt)",
+          "expected": [
+            "shape(from 10px 10px, smooth to 50px 1pt)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#13",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, arc to 50px 1pt of 10px 10px)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 1pt of 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#14",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, arc to 50px 1pt of 10px 10px small rotate 0deg)",
+          "expected": [
+            "shape(from 10px 10px, arc to 50px 1pt of 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#15",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10% 1rem, arc to 50px 1pt of 20% cw large rotate 25deg)",
+          "expected": [
+            "shape(from 10% 1rem, arc to 50px 1pt of 20% cw large rotate 25deg)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#16",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(evenodd from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(evenodd from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#17",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(nonzero from 0px 0px, line to 10px 10px)",
+          "expected": [
+            "shape(from 0px 0px, line to 10px 10px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#18",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(evenodd from 0px 0px, close)",
+          "expected": [
+            "shape(evenodd from 0px 0px, close)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#19",
+          "kind": "valid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve to 50px 20px with  10rem center)",
+          "expected": [
+            "shape(from 10px 10px, curve to 50px 20px with 10rem center)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#20",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 0px 0px, close path)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#21",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, curve to 50px 20px with  10rem 1% 12px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#22",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, hline byy 10px, vline to 5rem)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#23",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, vline by 5% hline by 1vw"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#24",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, smooth to 50px 20px via  10rem)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#25",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 10px 10px, smooth to 50px 20px via  10rem 2px 2pt)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#26",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape()"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#27",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#28",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 0px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#29",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 0px 20px,)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#30",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(close)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#31",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(nonzero close)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#32",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(from 0px 10px)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#33",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(allkindsofnonsense)"
+        },
+        {
+          "id": "css/motion/parsing/offset-path-shape-parsing.html#34",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "shape(arc)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-position-computed.html",
+      "source_sha256": "76f3fe2d81f8c98d1b737590fe9bfd76e7a490a2c079b1e02f917adf5dd50847",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#0",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#1",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#2",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "left bottom",
+          "expected": [
+            "0% 100%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#3",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "center center",
+          "expected": [
+            "50% 50%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#4",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "right center",
+          "expected": [
+            "100% 50%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#5",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "center top",
+          "expected": [
+            "50% 0%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#6",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "center bottom",
+          "expected": [
+            "50% 100%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#7",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "calc(5em + 20%) center",
+          "expected": [
+            "calc(20% + 200px) 50%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#8",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "right 3em",
+          "expected": [
+            "100% 120px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#9",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "10px 20%",
+          "expected": [
+            "10px 20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#10",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "left -10px top -20%",
+          "expected": [
+            "-10px -20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#11",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "right 10% bottom 5em",
+          "expected": [
+            "90% calc(100% - 200px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#12",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "top 10px right -20%",
+          "expected": [
+            "120% 10px"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#13",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "left 10% bottom 2em",
+          "expected": [
+            "10% calc(100% - 80px)"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-computed.html#14",
+          "kind": "computed",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "calc(10px - 0.5em) calc(10px + 0.5em)",
+          "expected": [
+            "-10px 30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-position-parsing-invalid.html",
+      "source_sha256": "58ad95bce33a872366371ea1a89b2c7f367dac6a722ba0ee2d717c659eff6dde",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-position-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "30deg"
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "left 10% top"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-position-parsing-valid.html",
+      "source_sha256": "4c43db66754085cb4481fb8ab62b75d6c53938eddc06986c8c20724fe937190d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "left bottom",
+          "expected": [
+            "left bottom"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "center center",
+          "expected": [
+            "center center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "right center",
+          "expected": [
+            "right center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "center top",
+          "expected": [
+            "center top"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "center bottom",
+          "expected": [
+            "center bottom"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "calc(20% + 10px) center",
+          "expected": [
+            "calc(20% + 10px) center"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "right 30em",
+          "expected": [
+            "right 30em"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "10px 20%",
+          "expected": [
+            "10px 20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "left -10px top -20%",
+          "expected": [
+            "left -10px top -20%"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-position-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "offset-position",
+          "tier": "roadmap",
+          "value": "right 10% bottom 20em",
+          "expected": [
+            "right 10% bottom 20em"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-rotate-computed.html",
+      "source_sha256": "696bf7aea9929ab3d7775db2da83ad4980f798f2b7807d59d3b281fce7c0dc78",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-rotate-computed.html#0",
+          "kind": "computed",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto 0deg",
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-computed.html#1",
+          "kind": "computed",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "reverse",
+          "expected": [
+            "auto 180deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-computed.html#2",
+          "kind": "computed",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "calc(90deg - 0.5turn - 300grad + 0rad)",
+          "expected": [
+            "-360deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-computed.html#3",
+          "kind": "computed",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "auto 5turn",
+          "expected": [
+            "auto 1800deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-computed.html#4",
+          "kind": "computed",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "reverse -50grad",
+          "expected": [
+            "auto 135deg"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-rotate-parsing-invalid.html",
+      "source_sha256": "137bee1802544bfe3be45aa01042401ae2543eb7d5dee27f951d9b43aa5c07ac",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "0"
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "auto reverse"
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "reverse 30deg auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/motion/parsing/offset-rotate-parsing-valid.html",
+      "source_sha256": "fc94b038962ec47483bf513c198265fdd74a39eea484c27cc04d623cf85c63ab",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "reverse",
+          "expected": [
+            "reverse"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "-400deg",
+          "expected": [
+            "-400deg"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "auto 5turn",
+          "expected": [
+            "auto 5turn"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "reverse 0rad",
+          "expected": [
+            "reverse 0rad",
+            "reverse"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "5turn auto",
+          "expected": [
+            "auto 5turn"
+          ]
+        },
+        {
+          "id": "css/motion/parsing/offset-rotate-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "0rad reverse",
+          "expected": [
+            "reverse 0rad",
+            "reverse"
+          ]
+        }
+      ]
+    }
+  ]
+}

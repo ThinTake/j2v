@@ -1,0 +1,3072 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-borders",
+  "files": [
+    {
+      "wpt_path": "css/css-borders/border-width-hairline.html",
+      "source_sha256": "f44555c6fee595aa5b7ef2aebb3bbec2c8b165d711c6b73e4189de4465d838a6",
+      "setup_css": "#t {\n        border-left-style: solid;\n        border-left-width: hairline;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/border-width-hairline.html#0",
+          "kind": "valid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "hairline dotted green",
+          "expected": [
+            "hairline dotted green"
+          ]
+        },
+        {
+          "id": "css/css-borders/border-width-hairline.html#1",
+          "kind": "valid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "5px hairline",
+          "expected": [
+            "5px hairline"
+          ]
+        },
+        {
+          "id": "css/css-borders/border-width-hairline.html#2",
+          "kind": "valid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "hairline",
+          "expected": [
+            "hairline"
+          ]
+        },
+        {
+          "id": "css/css-borders/border-width-hairline.html#3",
+          "kind": "valid",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "value": "hairline",
+          "expected": [
+            "hairline"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/corner-shape/corner-shape-computed.html",
+      "source_sha256": "85602bfb1573924d2b0d2c7b49c67733289a8c7bab20539eff15aa8302c6a508",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#0",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "round",
+          "expected": [
+            "superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#1",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "scoop",
+          "expected": [
+            "superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#2",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(5)",
+          "expected": [
+            "superellipse(5)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#3",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(0.2)",
+          "expected": [
+            "superellipse(0.2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#4",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-infinity)",
+          "expected": [
+            "superellipse(-infinity)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#5",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(infinity)",
+          "expected": [
+            "superellipse(infinity)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#6",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(1)",
+          "expected": [
+            "superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#7",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(0)",
+          "expected": [
+            "superellipse(0)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#8",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(2)",
+          "expected": [
+            "superellipse(2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#9",
+          "kind": "computed",
+          "property": "corner-top-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse( -1)",
+          "expected": [
+            "superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#10",
+          "kind": "computed",
+          "property": "corner-top-right-shape",
+          "tier": "roadmap",
+          "value": "round",
+          "expected": [
+            "superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#11",
+          "kind": "computed",
+          "property": "corner-top-right-shape",
+          "tier": "roadmap",
+          "value": "superellipse(5)",
+          "expected": [
+            "superellipse(5)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#12",
+          "kind": "computed",
+          "property": "corner-bottom-right-shape",
+          "tier": "roadmap",
+          "value": "scoop",
+          "expected": [
+            "superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#13",
+          "kind": "computed",
+          "property": "corner-bottom-left-shape",
+          "tier": "roadmap",
+          "value": "superellipse(5)",
+          "expected": [
+            "superellipse(5)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#14",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(5) round",
+          "expected": [
+            "superellipse(5) superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#15",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round",
+          "expected": [
+            "superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#16",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "bevel superellipse(0.1) round squircle",
+          "expected": [
+            "superellipse(0) superellipse(0.1) superellipse(1) superellipse(2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#17",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-5) superellipse(3) superellipse(7) superellipse(-5.5)",
+          "expected": [
+            "superellipse(-5) superellipse(3) superellipse(7) superellipse(-5.5)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#18",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round round round round",
+          "expected": [
+            "superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#19",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round scoop",
+          "expected": [
+            "superellipse(1) superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#20",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round scoop round scoop",
+          "expected": [
+            "superellipse(1) superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#21",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "bevel superellipse(1)",
+          "expected": [
+            "superellipse(0) superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#22",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1) superellipse(3) square",
+          "expected": [
+            "superellipse(-1) superellipse(3) superellipse(infinity)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#23",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1) superellipse(3) superellipse(0)",
+          "expected": [
+            "superellipse(-1) superellipse(3) superellipse(0)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#24",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "bevel superellipse(1) squircle     round",
+          "expected": [
+            "superellipse(0) superellipse(1) superellipse(2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#25",
+          "kind": "computed",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1) superellipse(3) superellipse(0) superellipse(infinity)",
+          "expected": [
+            "superellipse(-1) superellipse(3) superellipse(0) superellipse(infinity)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#26",
+          "kind": "computed",
+          "property": "corner-left-shape",
+          "tier": "roadmap",
+          "value": "round scoop",
+          "expected": [
+            "superellipse(1) superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#27",
+          "kind": "computed",
+          "property": "corner-top-shape",
+          "tier": "roadmap",
+          "value": "round scoop",
+          "expected": [
+            "superellipse(1) superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#28",
+          "kind": "computed",
+          "property": "corner-top-shape",
+          "tier": "roadmap",
+          "value": "superellipse(4)",
+          "expected": [
+            "superellipse(4)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#29",
+          "kind": "computed",
+          "property": "corner-right-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1.5) superellipse(3)",
+          "expected": [
+            "superellipse(-1.5) superellipse(3)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#30",
+          "kind": "computed",
+          "property": "corner-right-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1) superellipse(2)",
+          "expected": [
+            "superellipse(-1) superellipse(2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#31",
+          "kind": "computed",
+          "property": "corner-bottom-shape",
+          "tier": "roadmap",
+          "value": "scoop scoop",
+          "expected": [
+            "superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#32",
+          "kind": "computed",
+          "property": "corner-inline-start-shape",
+          "tier": "roadmap",
+          "value": "round scoop",
+          "expected": [
+            "superellipse(1) superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#33",
+          "kind": "computed",
+          "property": "corner-block-start-shape",
+          "tier": "roadmap",
+          "value": "round scoop",
+          "expected": [
+            "superellipse(1) superellipse(-1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#34",
+          "kind": "computed",
+          "property": "corner-block-end-shape",
+          "tier": "roadmap",
+          "value": "superellipse(4)",
+          "expected": [
+            "superellipse(4)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#35",
+          "kind": "computed",
+          "property": "corner-inline-end-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1.5) superellipse(3)",
+          "expected": [
+            "superellipse(-1.5) superellipse(3)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#36",
+          "kind": "computed",
+          "property": "corner-inline-start-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-1) superellipse(2)",
+          "expected": [
+            "superellipse(-1) superellipse(2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-computed.html#37",
+          "kind": "computed",
+          "property": "corner-block-end-shape",
+          "tier": "roadmap",
+          "value": "scoop scoop",
+          "expected": [
+            "superellipse(-1)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/corner-shape/corner-shape-invalid.html",
+      "source_sha256": "1a861d82affacb872408b55442e84c0fc9c2ea6d2009daaad0edbf7bd2e6e24c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 7,
+      "cases": [
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#0",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#1",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#2",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#3",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "10%"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#4",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round round round round round"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#5",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(8 8)"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#6",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(,)"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#7",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(4,0.1)"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#8",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "straight"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#9",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "nonsense"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#10",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(foo)"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#11",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(1 abc)"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#12",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(1) / bevel"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#13",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(1) / superellipse(3)"
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-invalid.html#14",
+          "kind": "invalid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(1), superellipse(3)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/corner-shape/corner-shape-valid.html",
+      "source_sha256": "fcb0073133c92ed807a30b6094e58173cb2a62e7b7b4a22c04775c25b0a424e2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 17,
+      "cases": [
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#0",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round round round round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#1",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round scoop",
+          "expected": [
+            "round scoop"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#2",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "round scoop round scoop",
+          "expected": [
+            "round scoop"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#3",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "bevel superellipse(2)",
+          "expected": [
+            "bevel superellipse(2)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#4",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(0.5) superellipse(3) square",
+          "expected": [
+            "superellipse(0.5) superellipse(3) square"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#5",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(-0.5) superellipse(3) square superellipse(-30)",
+          "expected": [
+            "superellipse(-0.5) superellipse(3) square superellipse(-30)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#6",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(0.5) superellipse(3) superellipse(1)",
+          "expected": [
+            "superellipse(0.5) superellipse(3) superellipse(1)"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#7",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "bevel superellipse(2) squircle     round",
+          "expected": [
+            "bevel superellipse(2) squircle round"
+          ]
+        },
+        {
+          "id": "css/css-borders/corner-shape/corner-shape-valid.html#8",
+          "kind": "valid",
+          "property": "corner-shape",
+          "tier": "roadmap",
+          "value": "superellipse(0.5) superellipse(3) superellipse(1) superellipse(infinity)",
+          "expected": [
+            "superellipse(0.5) superellipse(3) superellipse(1) superellipse(infinity)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-color-computed.html",
+      "source_sha256": "62aa498aa2f521a73e863ea246add644ecc46f7b3fd1ec972adfd67f3bbfffcb",
+      "setup_css": "#target {\n    color: lime;\n  }",
+      "skipped_dynamic_calls": 8,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-color-invalid.html",
+      "source_sha256": "95e2b87260e855e05fbadca8a01fc8d452f65d768eb4b95eca2ebab1d4654d87",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-color",
+          "tier": "implemented",
+          "value": "black, white"
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-color",
+          "tier": "implemented",
+          "value": "black white red green blue"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-color-valid.html",
+      "source_sha256": "8eecd4e3c01b08cf56ec98b26d6de5ad8fe01a7647f9a50dd98bde98b4b9196f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#0",
+          "kind": "valid",
+          "property": "border-color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#1",
+          "kind": "valid",
+          "property": "border-color",
+          "tier": "implemented",
+          "value": "currentColor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#2",
+          "kind": "valid",
+          "property": "border-color",
+          "tier": "implemented",
+          "value": "red yellow green blue",
+          "expected": [
+            "red yellow green blue"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#3",
+          "kind": "valid",
+          "property": "border-top-color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "red"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#4",
+          "kind": "valid",
+          "property": "border-right-color",
+          "tier": "implemented",
+          "value": "yellow",
+          "expected": [
+            "yellow"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#5",
+          "kind": "valid",
+          "property": "border-bottom-color",
+          "tier": "implemented",
+          "value": "green",
+          "expected": [
+            "green"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-color-valid.html#6",
+          "kind": "valid",
+          "property": "border-left-color",
+          "tier": "implemented",
+          "value": "blue",
+          "expected": [
+            "blue"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-invalid.html",
+      "source_sha256": "0e5b1fc51ee9893c3657c4cbcd5e8394190fd78d1828a5f869d76aa813f47195",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none, url(\"http://www.example.com/\")"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "stretch repeat round"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "fill"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2 3 4 5"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1% fill 2%"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#6",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / -2px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#7",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "-1 / 2px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#8",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / 1 2 3 4 5"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#9",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2 3 4 5 / / 1px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#10",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / / auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#11",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% / / 1%"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#12",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% fill / / 1 2 3 4 5"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#13",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / none / 1px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#14",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% / 1 2 3 4 5 / 2"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#15",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2 3 4 5 / 1px / 1px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-invalid.html#16",
+          "kind": "invalid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / 1px / auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-outset-computed.html",
+      "source_sha256": "fad5eaee3020c3c0514fbb04808f40cb25215a0ba19606d9ef5cd08f0171ec78",
+      "setup_css": "#container {\n    font-size: 40px;\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#0",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#1",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1px 2",
+          "expected": [
+            "1px 2"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#2",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1px 2 3px",
+          "expected": [
+            "1px 2 3px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#3",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1px 2 3px 4",
+          "expected": [
+            "1px 2 3px 4"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#4",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "0 calc(0.5em + 10px) 3 calc(-0.5em + 10px)",
+          "expected": [
+            "0 30px 3 0px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#5",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "5"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-computed.html#6",
+          "kind": "computed",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5)) calc(20px + (sign(2cqw - 10px) * 5px)",
+          "expected": [
+            "5 15px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-outset-invalid.html",
+      "source_sha256": "6274b8be83686678e2fe9791f385d1cf8ac32f8382cdb4f1a25e7a855829dd64",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-outset-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "-1"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "-2px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1%"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1 2 3 4 5"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-outset-valid.html",
+      "source_sha256": "83d5e46a2ba542b74693c851417850dd80b8bfc0148be722c4e943a086b38173",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-outset-valid.html#0",
+          "kind": "valid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-valid.html#1",
+          "kind": "valid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "2",
+          "expected": [
+            "2"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-outset-valid.html#2",
+          "kind": "valid",
+          "property": "border-image-outset",
+          "tier": "roadmap",
+          "value": "1px 2 3px 4",
+          "expected": [
+            "1px 2 3px 4"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-repeat-computed.html",
+      "source_sha256": "e974f12b6aeb394e3455c9bf1034d9c3a6467694beb4309fe7595022b61858ab",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-computed.html#0",
+          "kind": "computed",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "round",
+          "expected": [
+            "round"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-computed.html#1",
+          "kind": "computed",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "stretch repeat",
+          "expected": [
+            "stretch repeat"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-computed.html#2",
+          "kind": "computed",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "round space",
+          "expected": [
+            "round space"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-repeat-invalid.html",
+      "source_sha256": "c7514155c05afb577d5058fadf5193c6438408af11440aa7d42dd3bbf6e461e0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "stretch repeat round"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-repeat-valid.html",
+      "source_sha256": "a5a6ef637423eee8f5c31888a289bed0cbf11e194e7a6008b77c0744a659bd0a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-valid.html#0",
+          "kind": "valid",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "stretch",
+          "expected": [
+            "stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-valid.html#1",
+          "kind": "valid",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "space space",
+          "expected": [
+            "space"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-repeat-valid.html#2",
+          "kind": "valid",
+          "property": "border-image-repeat",
+          "tier": "roadmap",
+          "value": "repeat round",
+          "expected": [
+            "repeat round"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-slice-computed.html",
+      "source_sha256": "eda19da84246bc4b7379df4235aea42d522fb8ddf81516a72610f220ffdb4e50",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#0",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#1",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 2%",
+          "expected": [
+            "1 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#2",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 2% 3",
+          "expected": [
+            "1 2% 3"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#3",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 2% 3 4%",
+          "expected": [
+            "1 2% 3 4%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#4",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1% 2 3% 4 fill",
+          "expected": [
+            "1% 2 3% 4 fill"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#5",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5))",
+          "expected": [
+            "5"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-computed.html#6",
+          "kind": "computed",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "calc(10 + (sign(2cqw - 10px) * 5)) calc(20% + (sign(2cqw - 10px) * 5%))",
+          "expected": [
+            "5 15%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-slice-invalid.html",
+      "source_sha256": "30f184ce89d25f56298f6a18b503a01b8321d852ee8539256db8fee1952e14b4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-slice-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "fill"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 -2% fill"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "-1 2% fill"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 2 3 4 5"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1% fill 2%"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "-10"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-slice-valid.html",
+      "source_sha256": "df0eb0c0b491ecf8b7fe59c49eff4e7375d9ed4db86a983e8617c82a4279726e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-slice-valid.html#0",
+          "kind": "valid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-valid.html#1",
+          "kind": "valid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 2% 3 4%",
+          "expected": [
+            "1 2% 3 4%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-valid.html#2",
+          "kind": "valid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% fill",
+          "expected": [
+            "1 2% 3 4% fill"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-slice-valid.html#3",
+          "kind": "valid",
+          "property": "border-image-slice",
+          "tier": "roadmap",
+          "value": "fill 1 2% 3 4%",
+          "expected": [
+            "1 2% 3 4% fill"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-source-computed.sub.html",
+      "source_sha256": "04d9eb009814b838161b6cf789f6d91521d2ec6a0ab52c9f1ce009f3f62f8283",
+      "setup_css": "#target {\n    color: blue;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#0",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#1",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "url(\"http://{{host}}/\")",
+          "expected": [
+            "url(\"http://{{host}}/\")"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#2",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "linear-gradient(-45deg, red, currentcolor)",
+          "expected": [
+            "linear-gradient(-45deg, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#3",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "linear-gradient(45deg, red calc(10% + 5px), blue 90%)",
+          "expected": [
+            "linear-gradient(45deg, rgb(255, 0, 0) calc(10% + 5px), rgb(0, 0, 255) 90%)"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#4",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "repeating-linear-gradient(-45deg, red, 30%, currentcolor 70%, lime)",
+          "expected": [
+            "repeating-linear-gradient(-45deg, rgb(255, 0, 0), 30%, rgb(0, 0, 255) 70%, rgb(0, 255, 0))"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#5",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "radial-gradient(10px at 20px 30px, currentcolor, lime)",
+          "expected": [
+            "radial-gradient(10px at 20px 30px, rgb(0, 0, 255), rgb(0, 255, 0))"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#6",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "radial-gradient(circle at calc(50% * 2 / 4) 40%, red, blue)",
+          "expected": [
+            "radial-gradient(circle at 25% 40%, rgb(255, 0, 0), rgb(0, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#7",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "conic-gradient(from 90deg at 80% 90%, lime, black)",
+          "expected": [
+            "conic-gradient(from 90deg at 80% 90%, rgb(0, 255, 0), rgb(0, 0, 0))"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-computed.sub.html#8",
+          "kind": "computed",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "conic-gradient(from 2rad at 50% 50%, red, blue calc(270deg - 20deg))",
+          "expected": [
+            "conic-gradient(from 114.592deg, rgb(255, 0, 0), rgb(0, 0, 255) 250deg)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-source-invalid.html",
+      "source_sha256": "136ffd045f6191e4f56bf6d900af131c1f220d8e3e7a445f9252c237853cc4d6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-source-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "none, url(\"http://www.example.com/\")"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-source-valid.html",
+      "source_sha256": "58132197881e450e7bcdd4088737b9e22e66e19344a6a7d2b552642e86a2205c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-source-valid.html#0",
+          "kind": "valid",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-source-valid.html#1",
+          "kind": "valid",
+          "property": "border-image-source",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\")",
+          "expected": [
+            "url(\"http://www.example.com/\")",
+            "url(http://www.example.com/)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-valid.html",
+      "source_sha256": "9a36f742588db56ac9d388e751f301f224e2dd4a69d5e6674040c8940aad1d3c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#0",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none",
+            "none 100% / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#1",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "stretch",
+          "expected": [
+            "stretch",
+            "none",
+            "none 100% / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#2",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none 100% / 1 / 0 stretch",
+          "expected": [
+            "none",
+            "none 100% / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#3",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\") 1 2 3 4 fill",
+          "expected": [
+            "url(\"http://www.example.com/\") 1 2 3 4 fill",
+            "url(\"http://www.example.com/\") 1 2 3 4 fill / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#4",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\") 1 2 3 4 fill / 1 / 0 stretch",
+          "expected": [
+            "url(\"http://www.example.com/\") 1 2 3 4 fill",
+            "url(\"http://www.example.com/\") 1 2 3 4 fill / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#5",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\")",
+          "expected": [
+            "url(\"http://www.example.com/\")",
+            "url(\"http://www.example.com/\") 100% / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#6",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "repeat round",
+          "expected": [
+            "repeat round",
+            "none repeat round",
+            "none 100% / 1 / 0 repeat round"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#7",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none repeat round",
+          "expected": [
+            "repeat round",
+            "none repeat round",
+            "none 100% / 1 / 0 repeat round"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#8",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "space",
+          "expected": [
+            "space",
+            "none space space",
+            "none 100% / 1 / 0 space"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#9",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none space space",
+          "expected": [
+            "space",
+            "none space space",
+            "none space",
+            "none 100% / 1 / 0 space"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#10",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none 100% / 1 / 0 space",
+          "expected": [
+            "space",
+            "none space space",
+            "none 100% / 1 / 0 space"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#11",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1",
+          "expected": [
+            "1",
+            "none 1 1 1 1",
+            "none 1 / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#12",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none 1 1 1 1",
+          "expected": [
+            "1",
+            "none 1 1 1 1",
+            "none 1",
+            "none 1 / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#13",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "none 1 / 1 / 0 stretch",
+          "expected": [
+            "1",
+            "none 1 1 1 1",
+            "none 1 / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#14",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\") 1 2% 3 4%",
+          "expected": [
+            "url(\"http://www.example.com/\") 1 2% 3 4%",
+            "url(\"http://www.example.com/\") 1 2% 3 4% / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#15",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\") 1 2% 3 4% fill",
+          "expected": [
+            "url(\"http://www.example.com/\") 1 2% 3 4% fill",
+            "url(\"http://www.example.com/\") 1 2% 3 4% fill / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#16",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\") fill 1 2% 3 4%",
+          "expected": [
+            "url(\"http://www.example.com/\") 1 2% 3 4% fill",
+            "url(\"http://www.example.com/\") 1 2% 3 4% fill / 1 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#17",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / 1px",
+          "expected": [
+            "1 / 1px",
+            "none 1 / 1px / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#18",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% / 2%",
+          "expected": [
+            "1 2% 3 4% / 2%",
+            "none 1 2% 3 4% / 2% 2% 2% 2%",
+            "none 1 2% 3 4% / 2% / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#19",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% fill / 3",
+          "expected": [
+            "1 2% 3 4% fill / 3",
+            "none 1 2% 3 4% fill / 3 3 3 3",
+            "none 1 2% 3 4% fill / 3 / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#20",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "fill 1 2% 3 4% / auto",
+          "expected": [
+            "1 2% 3 4% fill / auto",
+            "none 1 2% 3 4% fill / auto / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#21",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / 1px 2% 3 auto",
+          "expected": [
+            "1 / 1px 2% 3 auto",
+            "none 1 / 1px 2% 3 auto / 0 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#22",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / / 1px",
+          "expected": [
+            "1 / / 1px",
+            "none 1 / 1 / 1px stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#23",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% / / 2",
+          "expected": [
+            "1 2% 3 4% / / 2",
+            "none 1 2% 3 4% / 1 / 2 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#24",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "url(\"http://www.example.com/\") 1 2% 3 4% fill / / 1px 2 3px 4",
+          "expected": [
+            "url(\"http://www.example.com/\") 1 2% 3 4% fill / / 1px 2 3px 4",
+            "url(\"http://www.example.com/\") 1 2% 3 4% fill / 1 / 1px 2 3px 4 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#25",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / 1px / 1px",
+          "expected": [
+            "1 / 1px / 1px",
+            "none 1 / 1px / 1px stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#26",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% / 2% / 2",
+          "expected": [
+            "1 2% 3 4% / 2% / 2",
+            "none 1 2% 3 4% / 2% / 2 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#27",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% fill / 3 / 1px 2 3px 4",
+          "expected": [
+            "1 2% 3 4% fill / 3 / 1px 2 3px 4",
+            "none 1 2% 3 4% fill / 3 / 1px 2 3px 4 stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#28",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 / auto / 1px",
+          "expected": [
+            "1 / auto / 1px",
+            "none 1 / auto / 1px stretch"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-valid.html#29",
+          "kind": "valid",
+          "property": "border-image",
+          "tier": "roadmap",
+          "value": "1 2% 3 4% / 1px 2% 3 auto / 2",
+          "expected": [
+            "1 2% 3 4% / 1px 2% 3 auto / 2",
+            "none 1 2% 3 4% / 1px 2% 3 auto / 2 2 2 2",
+            "none 1 2% 3 4% / 1px 2% 3 auto / 2 stretch"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-width-computed.html",
+      "source_sha256": "452b0c4e3bbe17a35e231564c799243aa72b1032a51feabdbac33ff6618382e1",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#0",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#1",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#2",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#3",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#4",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#5",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "calc(20% + 10px)",
+          "expected": [
+            "calc(20% + 10px)"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#6",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "calc(-0.5em + 10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#7",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "calc(0.5em + 10px)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#8",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1 auto",
+          "expected": [
+            "1 auto"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#9",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1 auto 10px",
+          "expected": [
+            "1 auto 10px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#10",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1 auto 10px 20%",
+          "expected": [
+            "1 auto 10px 20%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-computed.html#11",
+          "kind": "computed",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "20% 10px auto 1",
+          "expected": [
+            "20% 10px auto 1"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-width-invalid.html",
+      "source_sha256": "052ead94a6c8672ac3d3a2add72bae80777a461a7dfb966d4fe06a6102772ac7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-width-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "none"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "-1px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "-2%"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "-3"
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1 2 3 4 5"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-image-width-valid.html",
+      "source_sha256": "6e2452ddd8995be5a21f6f0fb1c8357e31f277ca9472d729660bb7dc0accd7c6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-image-width-valid.html#0",
+          "kind": "valid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-valid.html#1",
+          "kind": "valid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "2%",
+          "expected": [
+            "2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-valid.html#2",
+          "kind": "valid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "3",
+          "expected": [
+            "3"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-valid.html#3",
+          "kind": "valid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-image-width-valid.html#4",
+          "kind": "valid",
+          "property": "border-image-width",
+          "tier": "roadmap",
+          "value": "1px 2% 3 auto",
+          "expected": [
+            "1px 2% 3 auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-invalid.html",
+      "source_sha256": "4aaa3d437a2be195a2196d16db4e7c249e63d895454dad8a98483ee8324f913b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-invalid.html#0",
+          "kind": "invalid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-invalid.html#1",
+          "kind": "invalid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "thin double green 1px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-invalid.html#2",
+          "kind": "invalid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "-2em"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-radius-computed.html",
+      "source_sha256": "e749eb2b261af965dcaaf06d408fa6a583f3ab9c8c14b2b685e660309dc2bbc4",
+      "setup_css": "#target {\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#0",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#1",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 3px 4%",
+          "expected": [
+            "1px 2% 3px 4%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#2",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "5em / 1px 2% 3px 4%",
+          "expected": [
+            "200px / 1px 2% 3px 4%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#3",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 3px 4% / 5em",
+          "expected": [
+            "1px 2% 3px 4% / 200px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#4",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 1px 1px 2% / 1px 2% 1px 2%",
+          "expected": [
+            "1px 1px 1px 2% / 1px 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#5",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 1px 1px 1px / 1px 1px 2% 1px",
+          "expected": [
+            "1px / 1px 1px 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#6",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 1px 2% 2%",
+          "expected": [
+            "1px 1px 2% 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#7",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 1px 1px",
+          "expected": [
+            "1px 2% 1px 1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#8",
+          "kind": "computed",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 2% 2% / 1px 2% 3px 2%",
+          "expected": [
+            "1px 2% 2% / 1px 2% 3px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#9",
+          "kind": "computed",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "value": "calc(-0.5em + 10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#10",
+          "kind": "computed",
+          "property": "border-top-right-radius",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#11",
+          "kind": "computed",
+          "property": "border-bottom-right-radius",
+          "tier": "implemented",
+          "value": "calc(0.5em + 10px) 40%",
+          "expected": [
+            "30px 40%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#12",
+          "kind": "computed",
+          "property": "border-bottom-left-radius",
+          "tier": "implemented",
+          "value": "50% 60px",
+          "expected": [
+            "50% 60px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-computed.html#13",
+          "kind": "computed",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "value": "40px 0px",
+          "expected": [
+            "40px 0px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-radius-invalid.html",
+      "source_sha256": "7748fc6b0edf446f17bc47ad907377b6e6159d788c2e072a9ec7c29be7cf5a2a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px 5px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#3",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "-1px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#4",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px -2px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#5",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1em /"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#6",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px / 2px / 3px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#7",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "4 / 5"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#8",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "5em 1px 5em 2% 5em 3px 5em 4%"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#9",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 5em 2% 5em 3px 5em 4% 5em"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#10",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px / 5px 6px 7px 8px 9px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#11",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px / 5px 6px 7px 8px /"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#12",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px / / 5px 6px 7px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#13",
+          "kind": "invalid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "/ 1px 2px 3px 4px"
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-invalid.html#14",
+          "kind": "invalid",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "value": "10px 20px 30px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-radius-valid.html",
+      "source_sha256": "c9741a4430568903ce0db1bce7c65ea456adbb16c8e01f4551cda66f38729533",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#0",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "initial",
+          "expected": [
+            "initial"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#1",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "inherit",
+          "expected": [
+            "inherit"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#2",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "unset",
+          "expected": [
+            "unset"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#3",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "revert",
+          "expected": [
+            "revert"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#4",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#5",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 5%",
+          "expected": [
+            "1px 5%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#6",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 3px",
+          "expected": [
+            "1px 2% 3px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#7",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 3px 4%",
+          "expected": [
+            "1px 2% 3px 4%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#8",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px / 2px",
+          "expected": [
+            "1px / 2px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#9",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "5em / 1px 2% 3px 4%",
+          "expected": [
+            "5em / 1px 2% 3px 4%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#10",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% / 3px 4px",
+          "expected": [
+            "1px 2% / 3px 4px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#11",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2px 3em / 1px 2px 3%",
+          "expected": [
+            "1px 2px 3em / 1px 2px 3%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#12",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% / 2px 3em 4px 5em",
+          "expected": [
+            "1px 2% / 2px 3em 4px 5em"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#13",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 3px 4% / 5em",
+          "expected": [
+            "1px 2% 3px 4% / 5em"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#14",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 1px 1px 2% / 1px 2% 1px 2%",
+          "expected": [
+            "1px 1px 1px 2% / 1px 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#15",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 1px 1px 1px / 1px 1px 2% 1px",
+          "expected": [
+            "1px / 1px 1px 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#16",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 1px 2% 2%",
+          "expected": [
+            "1px 1px 2% 2%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#17",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 1px 1px",
+          "expected": [
+            "1px 2% 1px 1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#18",
+          "kind": "valid",
+          "property": "border-radius",
+          "tier": "implemented",
+          "value": "1px 2% 2% 2% / 1px 2% 3px 2%",
+          "expected": [
+            "1px 2% 2% / 1px 2% 3px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#19",
+          "kind": "valid",
+          "property": "border-top-left-radius",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#20",
+          "kind": "valid",
+          "property": "border-top-right-radius",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#21",
+          "kind": "valid",
+          "property": "border-bottom-right-radius",
+          "tier": "implemented",
+          "value": "30px 40%",
+          "expected": [
+            "30px 40%"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-radius-valid.html#22",
+          "kind": "valid",
+          "property": "border-bottom-left-radius",
+          "tier": "implemented",
+          "value": "50% 60px",
+          "expected": [
+            "50% 60px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-shorthand.html",
+      "source_sha256": "f40c09075d0fe5e6c85d70dd4a203bfe18cf242f7901d7507912af1bc1388ea0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-shorthand.html#0",
+          "kind": "invalid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "2px solid color-mix(42deg)"
+        },
+        {
+          "id": "css/css-borders/parsing/border-shorthand.html#1",
+          "kind": "invalid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "2px solid color-contrast(42deg)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-style-computed.html",
+      "source_sha256": "0cdb2bfaeade96049ce8fdc29b8cec26d3540bc68ca504c198a87ca4203e8766",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#0",
+          "kind": "computed",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#1",
+          "kind": "computed",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "inset outset",
+          "expected": [
+            "inset outset"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#2",
+          "kind": "computed",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "hidden dotted dashed",
+          "expected": [
+            "hidden dotted dashed"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#3",
+          "kind": "computed",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "solid double groove ridge",
+          "expected": [
+            "solid double groove ridge"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#4",
+          "kind": "computed",
+          "property": "border-top-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#5",
+          "kind": "computed",
+          "property": "border-right-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#6",
+          "kind": "computed",
+          "property": "border-bottom-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-computed.html#7",
+          "kind": "computed",
+          "property": "border-left-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-style-invalid.html",
+      "source_sha256": "29f47d8a96f072bb6a6e8275d996520990ee49fc15e24dcd4a2c229db3b1f4e6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-style-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "solid double groove ridge none"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-style-valid.html",
+      "source_sha256": "adefcd8327521da92c485429341eaa6cd80348c657883cbc3c4aea7c5d6b36ca",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#0",
+          "kind": "valid",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#1",
+          "kind": "valid",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "none hidden dotted dashed",
+          "expected": [
+            "none hidden dotted dashed"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#2",
+          "kind": "valid",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "solid double groove ridge",
+          "expected": [
+            "solid double groove ridge"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#3",
+          "kind": "valid",
+          "property": "border-style",
+          "tier": "implemented",
+          "value": "inset outset",
+          "expected": [
+            "inset outset"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#4",
+          "kind": "valid",
+          "property": "border-top-style",
+          "tier": "implemented",
+          "value": "solid",
+          "expected": [
+            "solid"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#5",
+          "kind": "valid",
+          "property": "border-right-style",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#6",
+          "kind": "valid",
+          "property": "border-bottom-style",
+          "tier": "implemented",
+          "value": "groove",
+          "expected": [
+            "groove"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-style-valid.html#7",
+          "kind": "valid",
+          "property": "border-left-style",
+          "tier": "implemented",
+          "value": "ridge",
+          "expected": [
+            "ridge"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-valid.html",
+      "source_sha256": "aca87100cd5185e8df7a9b0875e883016d0a5714323d584a32d813720d5f8611",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-valid.html#0",
+          "kind": "valid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "1px dotted red",
+          "expected": [
+            "1px dotted red"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-valid.html#1",
+          "kind": "valid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "green double thin",
+          "expected": [
+            "thin double green"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-valid.html#2",
+          "kind": "valid",
+          "property": "border-top",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin",
+            "thin none"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-valid.html#3",
+          "kind": "valid",
+          "property": "border-right",
+          "tier": "implemented",
+          "value": "double",
+          "expected": [
+            "double",
+            "medium double"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-valid.html#4",
+          "kind": "valid",
+          "property": "border-bottom",
+          "tier": "implemented",
+          "value": "green",
+          "expected": [
+            "green",
+            "medium none green"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-valid.html#5",
+          "kind": "valid",
+          "property": "border-left",
+          "tier": "implemented",
+          "value": "1px dotted red",
+          "expected": [
+            "1px dotted red"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-width-computed.html",
+      "source_sha256": "fb8ab14984f94380e3063cd94b889df78b8c009881d5aa67aee93f68f438a370",
+      "setup_css": "#box {\n    border-style: dotted; /* Avoid border-*-width computed style 0 */\n    border-top-width: thin;\n    border-right-width: medium;\n    border-bottom-width: thick;\n  }\n  #target {\n    border-style: dotted; /* Avoid border-*-width computed style 0 */\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#0",
+          "kind": "computed",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "1px",
+          "expected": [
+            "1px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#1",
+          "kind": "computed",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "1px 2px",
+          "expected": [
+            "1px 2px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#2",
+          "kind": "computed",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "1px 2px 3px",
+          "expected": [
+            "1px 2px 3px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#3",
+          "kind": "computed",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "1px 2px 3px 4px",
+          "expected": [
+            "1px 2px 3px 4px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#4",
+          "kind": "computed",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "0.5em",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#5",
+          "kind": "computed",
+          "property": "border-top-width",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#6",
+          "kind": "computed",
+          "property": "border-right-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#7",
+          "kind": "computed",
+          "property": "border-bottom-width",
+          "tier": "implemented",
+          "value": "calc(-0.5em + 10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-computed.html#8",
+          "kind": "computed",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "value": "calc(0.5em + 10px)",
+          "expected": [
+            "30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-width-invalid.html",
+      "source_sha256": "2413cfd68d685f2dfe4d70882ecea1dc81ab3a5f4891559a1c1f84e5c6dff21a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-width-invalid.html#0",
+          "kind": "invalid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-invalid.html#1",
+          "kind": "invalid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "thin medium thick medium thin"
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-invalid.html#2",
+          "kind": "invalid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "-1px"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-borders/parsing/border-width-valid.html",
+      "source_sha256": "393c29f549b3092033affcea5c608bb49400ceae2c14b716291fe797ec460807",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-borders/parsing/border-width-valid.html#0",
+          "kind": "valid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "1em",
+          "expected": [
+            "1em"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-valid.html#1",
+          "kind": "valid",
+          "property": "border-width",
+          "tier": "implemented",
+          "value": "2px thin medium thick",
+          "expected": [
+            "2px thin medium thick"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-valid.html#2",
+          "kind": "valid",
+          "property": "border-top-width",
+          "tier": "implemented",
+          "value": "0px",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-valid.html#3",
+          "kind": "valid",
+          "property": "border-right-width",
+          "tier": "implemented",
+          "value": "thin",
+          "expected": [
+            "thin"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-valid.html#4",
+          "kind": "valid",
+          "property": "border-bottom-width",
+          "tier": "implemented",
+          "value": "medium",
+          "expected": [
+            "medium"
+          ]
+        },
+        {
+          "id": "css/css-borders/parsing/border-width-valid.html#5",
+          "kind": "valid",
+          "property": "border-left-width",
+          "tier": "implemented",
+          "value": "thick",
+          "expected": [
+            "thick"
+          ]
+        }
+      ]
+    }
+  ]
+}

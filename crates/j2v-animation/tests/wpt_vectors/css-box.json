@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-box",
+  "files": [
+    {
+      "wpt_path": "css/css-box/animation/margin-interpolation.html",
+      "source_sha256": "1f6d3ebba40fbb8eef43e8f399dc1667e50fe77fa5a3022bb087af5985487ca0",
+      "setup_css": ".parent {\n  margin: 10px;\n  border: solid;\n  display: inline-block;\n}\n\n.target {\n  width: 40px;\n  height: 40px;\n  background-color: black;\n  display: inline-block;\n  margin: 30px;\n  opacity: 0.5;\n}\n\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-box/animation/margin-interpolation.html#0",
+          "property": "margin",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/margin-interpolation.html#1",
+          "property": "margin",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "25px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/margin-interpolation.html#2",
+          "property": "margin",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/margin-interpolation.html#3",
+          "property": "margin",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-3px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/margin-interpolation.html#4",
+          "property": "margin",
+          "tier": "implemented",
+          "from": "20px 40px 60px 80px",
+          "to": "30px 50px 70px 90px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "17px 37px 57px 77px"
+            },
+            {
+              "at": 0.0,
+              "expect": "20px 40px 60px 80px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23px 43px 63px 83px"
+            },
+            {
+              "at": 0.6,
+              "expect": "26px 46px 66px 86px"
+            },
+            {
+              "at": 1.0,
+              "expect": "30px 50px 70px 90px"
+            },
+            {
+              "at": 1.5,
+              "expect": "35px 55px 75px 95px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/animation/padding-interpolation.html",
+      "source_sha256": "35ce5b66e48717d13e8945c527dc7add1aa9738da426b5b085e7cf99bf24f10b",
+      "setup_css": ".parent {\n  padding: 30px;\n}\n.target {\n  width: 1px;\n  height: 1px;\n  background-color: black;\n  display: inline-block;\n  padding: 10px;\n}\n.expected {\n  background-color: green;\n  margin-right: 10px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-box/animation/padding-interpolation.html#0",
+          "property": "padding",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/padding-interpolation.html#1",
+          "property": "padding",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/padding-interpolation.html#2",
+          "property": "padding",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/padding-interpolation.html#3",
+          "property": "padding",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-box/animation/padding-interpolation.html#4",
+          "property": "padding",
+          "tier": "implemented",
+          "from": "20px 40px 60px 80px",
+          "to": "30px 50px 70px 90px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "17px 37px 57px 77px"
+            },
+            {
+              "at": 0.0,
+              "expect": "20px 40px 60px 80px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23px 43px 63px 83px"
+            },
+            {
+              "at": 0.6,
+              "expect": "26px 46px 66px 86px"
+            },
+            {
+              "at": 1.0,
+              "expect": "30px 50px 70px 90px"
+            },
+            {
+              "at": 1.5,
+              "expect": "35px 55px 75px 95px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

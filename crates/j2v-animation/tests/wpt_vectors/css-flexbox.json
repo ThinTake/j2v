@@ -1,0 +1,687 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-flexbox",
+  "files": [
+    {
+      "wpt_path": "css/css-flexbox/animation/flex-basis-interpolation.html",
+      "source_sha256": "706b8ca0303c30b65127bf968f1ebf72a38b8f6127693969106b5dccdd0a25f1",
+      "setup_css": ".parent {\n  flex-basis: 3%;\n}\n.target {\n  flex-basis: 1%;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-flexbox/animation/flex-basis-interpolation.html#0",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "2%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "3.3%"
+            },
+            {
+              "at": 0.0,
+              "expect": "3%"
+            },
+            {
+              "at": 0.3,
+              "expect": "2.7%"
+            },
+            {
+              "at": 0.6,
+              "expect": "2.4%"
+            },
+            {
+              "at": 1.0,
+              "expect": "2%"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-basis-interpolation.html#1",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.4,
+              "expect": "40px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-basis-interpolation.html#2",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "from": "0%",
+          "to": "100%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0%"
+            },
+            {
+              "at": 0.4,
+              "expect": "40%"
+            },
+            {
+              "at": 0.6,
+              "expect": "60%"
+            },
+            {
+              "at": 1.0,
+              "expect": "100%"
+            },
+            {
+              "at": 1.5,
+              "expect": "150%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/animation/flex-grow-interpolation.html",
+      "source_sha256": "ce0ebe63f38093a50142c47936832760c7dadf1762474623813d8455fb772f7b",
+      "setup_css": ".parent {\n  display: flex;\n  flex-grow: 3;\n}\n.target {\n  height: 10px;\n  background: black;\n  flex-grow: 1;\n}\n.filler {\n  height: 10px;\n  flex-grow: 1;\n}\n.expected {\n  background: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-flexbox/animation/flex-grow-interpolation.html#0",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.6"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.2"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-grow-interpolation.html#1",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "3.3"
+            },
+            {
+              "at": 0.0,
+              "expect": "3"
+            },
+            {
+              "at": 0.3,
+              "expect": "2.7"
+            },
+            {
+              "at": 0.6,
+              "expect": "2.4"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-grow-interpolation.html#2",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.6"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.2"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-grow-interpolation.html#3",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "from": "1",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -5.0,
+              "expect": "0"
+            },
+            {
+              "at": -0.3,
+              "expect": "0.7"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.3,
+              "expect": "1.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "2.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-grow-interpolation.html#4",
+          "property": "flex-grow",
+          "tier": "implemented",
+          "from": "0",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -5.0,
+              "expect": "0"
+            },
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/animation/flex-shrink-interpolation.html",
+      "source_sha256": "92d525a80c35985ece31829574f277b399eccfcee8ace77d2cb8dfa1cd102abf",
+      "setup_css": ".parent {\n  flex-shrink: 3;\n}\n.target {\n  flex-shrink: 1.5;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-flexbox/animation/flex-shrink-interpolation.html#0",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0.7"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.3,
+              "expect": "1.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "2.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-shrink-interpolation.html#1",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "3.3"
+            },
+            {
+              "at": 0.0,
+              "expect": "3"
+            },
+            {
+              "at": 0.3,
+              "expect": "2.7"
+            },
+            {
+              "at": 0.6,
+              "expect": "2.4"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-shrink-interpolation.html#2",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0.7"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.3,
+              "expect": "1.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "2.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-shrink-interpolation.html#3",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "from": "1",
+          "to": "2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -5.0,
+              "expect": "0"
+            },
+            {
+              "at": -0.3,
+              "expect": "0.7"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.3,
+              "expect": "1.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "1.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "2"
+            },
+            {
+              "at": 1.5,
+              "expect": "2.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/flex-shrink-interpolation.html#4",
+          "property": "flex-shrink",
+          "tier": "implemented",
+          "from": "0",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -5.0,
+              "expect": "0"
+            },
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 1.5,
+              "expect": "1.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-flexbox/animation/order-interpolation.html",
+      "source_sha256": "dd64e08dc8121ae0e7e192d0f379ee4c0eeca4d855eec395977a18ffbb7de76b",
+      "setup_css": ".parent {\n  order: 30;\n}\n\n.target {\n  order: 10;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-flexbox/animation/order-interpolation.html#0",
+          "property": "order",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -3.0,
+              "expect": "-60"
+            },
+            {
+              "at": -0.5,
+              "expect": "-10"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "6"
+            },
+            {
+              "at": 0.6,
+              "expect": "12"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "30"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/order-interpolation.html#1",
+          "property": "order",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -3.0,
+              "expect": "60"
+            },
+            {
+              "at": -0.5,
+              "expect": "35"
+            },
+            {
+              "at": 0.0,
+              "expect": "30"
+            },
+            {
+              "at": 0.3,
+              "expect": "27"
+            },
+            {
+              "at": 0.6,
+              "expect": "24"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "15"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/order-interpolation.html#2",
+          "property": "order",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -3.0,
+              "expect": "-60"
+            },
+            {
+              "at": -0.5,
+              "expect": "-10"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "6"
+            },
+            {
+              "at": 0.6,
+              "expect": "12"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "30"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/order-interpolation.html#3",
+          "property": "order",
+          "tier": "implemented",
+          "from": "10",
+          "to": "20",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -3.0,
+              "expect": "-20"
+            },
+            {
+              "at": -0.5,
+              "expect": "5"
+            },
+            {
+              "at": 0.0,
+              "expect": "10"
+            },
+            {
+              "at": 0.3,
+              "expect": "13"
+            },
+            {
+              "at": 0.6,
+              "expect": "16"
+            },
+            {
+              "at": 1.0,
+              "expect": "20"
+            },
+            {
+              "at": 1.5,
+              "expect": "25"
+            }
+          ]
+        },
+        {
+          "id": "css/css-flexbox/animation/order-interpolation.html#4",
+          "property": "order",
+          "tier": "implemented",
+          "from": "2",
+          "to": "4",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -3.0,
+              "expect": "-4"
+            },
+            {
+              "at": -0.5,
+              "expect": "1"
+            },
+            {
+              "at": 0.0,
+              "expect": "2"
+            },
+            {
+              "at": 0.3,
+              "expect": "3"
+            },
+            {
+              "at": 0.6,
+              "expect": "3"
+            },
+            {
+              "at": 1.0,
+              "expect": "4"
+            },
+            {
+              "at": 1.5,
+              "expect": "5"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

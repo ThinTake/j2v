@@ -1,0 +1,491 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-ui",
+  "files": [
+    {
+      "wpt_path": "css/css-ui/animation/accent-color-interpolation.html",
+      "source_sha256": "60903634ac65b23d3b0faffae6db7138a7f725ce0a517bbedcdf3fe69e6cff59",
+      "setup_css": ".parent {\n  accent-color: blue;\n}\n.target {\n  display: inline-block;\n  font-size: 60pt;\n  accent-color: yellow;\n}\n.expected {\n  margin-right: 15px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-ui/animation/caret-color-interpolation.html",
+      "source_sha256": "911744cdba5aedd657f4ed4792491534a07e957ab4d6aa031673d1608bb14731",
+      "setup_css": ".parent {\n  caret-color: blue;\n}\n.target {\n  display: inline-block;\n  font-size: 60pt;\n  caret-color: yellow;\n}\n.expected {\n  margin-right: 15px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-ui/animation/outline-color-interpolation.html",
+      "source_sha256": "7f63365cf86ba4a541990ae31feb8727f4753159c3283e492a3e876b671448be",
+      "setup_css": ".parent {\n  outline-color: yellow;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  outline: 12px solid white;\n  margin: 12px 12px;\n  outline-color: blue;\n}\n.expected {\n  background-color: lime;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-ui/animation/outline-color-interpolation.html#0",
+          "property": "outline-color",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-color-interpolation.html#1",
+          "property": "outline-color",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(255, 255, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(255, 255, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(179, 217, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(102, 179, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 65, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-color-interpolation.html#2",
+          "property": "outline-color",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-color-interpolation.html#3",
+          "property": "outline-color",
+          "tier": "implemented",
+          "from": "white",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "white"
+            },
+            {
+              "at": 0.0,
+              "expect": "white"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(255, 228, 179)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(255, 201, 102)"
+            },
+            {
+              "at": 1.0,
+              "expect": "orange"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 120, 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/animation/outline-offset-interpolation.html",
+      "source_sha256": "90fc74bae3f242e25c2d7fecbc01b82832e21c68c1aa9cd1b233c180adee1730",
+      "setup_css": ".parent {\n  outline: solid 0px;\n  outline-offset: 30px;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  margin: 40px 0px 0px 40px;\n  outline: 4px solid orange;\n  outline-offset: 10px;\n}\n.expected {\n  background-color: green;\n  margin-right: 18px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-ui/animation/outline-offset-interpolation.html#0",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-offset-interpolation.html#1",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-offset-interpolation.html#2",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-6px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "6px"
+            },
+            {
+              "at": 0.6,
+              "expect": "12px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "30px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-offset-interpolation.html#3",
+          "property": "outline-offset",
+          "tier": "implemented",
+          "from": "-5px",
+          "to": "5px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-8px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-5px"
+            },
+            {
+              "at": 0.3,
+              "expect": "-2px"
+            },
+            {
+              "at": 0.6,
+              "expect": "1px"
+            },
+            {
+              "at": 1.0,
+              "expect": "5px"
+            },
+            {
+              "at": 1.5,
+              "expect": "10px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-ui/animation/outline-width-interpolation.html",
+      "source_sha256": "84b09051853507c58c1d57170d1ca5423559675aead44cf8e5179febc5c0375e",
+      "setup_css": ".parent {\n  outline: solid transparent;\n  outline-width: 30px;\n}\n.target {\n  width: 50px;\n  height: 50px;\n  background-color: black;\n  display: inline-block;\n  margin: 18px;\n  outline: solid orange;\n  outline-width: 10px;\n  opacity: 0.5;\n}\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-ui/animation/outline-width-interpolation.html#0",
+          "property": "outline-width",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "23px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "9px"
+            },
+            {
+              "at": 0.6,
+              "expect": "15px"
+            },
+            {
+              "at": 1.0,
+              "expect": "23px"
+            },
+            {
+              "at": 1.5,
+              "expect": "33px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-width-interpolation.html#1",
+          "property": "outline-width",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-width-interpolation.html#2",
+          "property": "outline-width",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "23px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "3px"
+            },
+            {
+              "at": 0.3,
+              "expect": "9px"
+            },
+            {
+              "at": 0.6,
+              "expect": "15px"
+            },
+            {
+              "at": 1.0,
+              "expect": "23px"
+            },
+            {
+              "at": 1.5,
+              "expect": "33px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-width-interpolation.html#3",
+          "property": "outline-width",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-ui/animation/outline-width-interpolation.html#4",
+          "property": "outline-width",
+          "tier": "implemented",
+          "from": "thick",
+          "to": "15px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -2.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "2px"
+            },
+            {
+              "at": 0.0,
+              "expect": "5px"
+            },
+            {
+              "at": 0.3,
+              "expect": "8px"
+            },
+            {
+              "at": 0.6,
+              "expect": "11px"
+            },
+            {
+              "at": 1.0,
+              "expect": "15px"
+            },
+            {
+              "at": 1.5,
+              "expect": "20px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

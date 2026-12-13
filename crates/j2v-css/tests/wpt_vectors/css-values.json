@@ -1,0 +1,5110 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-values",
+  "files": [
+    {
+      "wpt_path": "css/css-values/acos-asin-atan-atan2-invalid.html",
+      "source_sha256": "38fcec6a61c058125d79c03c799c5de547759fc7d72333186ab5a8e1bf7fd1eb",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/attr-fallback-braces.html",
+      "source_sha256": "92764ec1ca8498267819c2c3a5edf7115c90d462e3963876832d47bc33c40ce3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/attr-fallback-braces.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "attr(data-missing type(<color>), {rgb(1, 2, 3)})",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-values/attr-fallback-braces.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "attr(data-missing type(<color>), { rgb(1, 2, 3) })",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-values/attr-fallback-braces.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "attr(data-missing type(<color>), {rgb(1, 2, 3)} )",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-values/attr-fallback-braces.html#3",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "attr(data-missing, {Arial, sans-serif})",
+          "expected": [
+            "Arial, sans-serif"
+          ]
+        },
+        {
+          "id": "css/css-values/attr-fallback-braces.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "attr(data-missing type(<color>), {rgb(1, 2, 3)} rgb(4, 5, 6))"
+        },
+        {
+          "id": "css/css-values/attr-fallback-braces.html#5",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "attr(data-missing, {Arial}, sans-serif)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/calc-infinity-nan-computed.html",
+      "source_sha256": "e27454638aff0f538a587446f5082ece46a693c9d18388778a04db61fae3357f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#0",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#1",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(NaN * 1%)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#2",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(NaN * 1rem)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#3",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(10.135262721212548pc - 199pt / NaN)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#4",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(15px, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#5",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(NaN * 1px, 15px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#6",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(-15px, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#7",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(NaN * 1px, -15px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#8",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(15px, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#9",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(NaN * 1px, 15px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#10",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(-15px, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#11",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(NaN * 1px, -15px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#12",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(50%, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#13",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(NaN * 1px, 50%)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#14",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(50%, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#15",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(NaN * 1px, 50%)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#16",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "clamp(50%, NaN * 1px, 100px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#17",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "clamp(10px, 50%, NaN * 1px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#18",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "clamp(NaN * 1px, 50%, 100px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#19",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(min(50%, NaN * 1px) + 10px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#20",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(infinity * 1px - infinity * 1%)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#21",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(min(NaN * 1px, infinity * 1px) + max(infinity * 1px, -infinity * 1px))",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#22",
+          "kind": "computed",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(infinity * 1px - max(infinity * 1%, 0%))",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-infinity-nan-computed.html#23",
+          "kind": "computed",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(NaN * 1s)",
+          "expected": [
+            "0s"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/calc-invalid-parsing.html",
+      "source_sha256": "57259302a680ac052b1e27a78be9d79789126a6dbb62c84b2e2737add4a23318",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/calc-invalid-parsing.html#0",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(calc((0.25turn error)))"
+        },
+        {
+          "id": "css/css-values/calc-invalid-parsing.html#1",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(7px * up)"
+        },
+        {
+          "id": "css/css-values/calc-invalid-parsing.html#2",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "round(nearest, 1px, 1px, 1px)"
+        },
+        {
+          "id": "css/css-values/calc-invalid-parsing.html#3",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "round(nearest, 1px)"
+        },
+        {
+          "id": "css/css-values/calc-invalid-parsing.html#4",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc([])"
+        },
+        {
+          "id": "css/css-values/calc-invalid-parsing.html#5",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc( [])"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/calc-mix-invalid.tentative.html",
+      "source_sha256": "4bb0eee13d675907757f8b06876dc3acabdd8e1bd7ee3447aa4379d9899ecf20",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/calc-nesting.html",
+      "source_sha256": "b16a2cbe41cc1bb1594e941b34defddfb65aa2497d0bc8c7271d60ebf195a430",
+      "setup_css": "#parent { width: 200px; }\n#div1 { width: calc(calc(50px)); }\n#div2 { width: calc(calc(60%) - 20px); }\n#div3 { width: calc(calc(3 * 25%)); }\n#div4 {\n    --width: calc(10% + 30px);\n    width: calc(2 * var(--width));\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/calc-nesting.html#0",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(20px + calc(80px))",
+          "expected": [
+            "calc(100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-nesting.html#1",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(calc(100px))",
+          "expected": [
+            "calc(100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-nesting.html#2",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(calc(2) * calc(50px))",
+          "expected": [
+            "calc(100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-nesting.html#3",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(calc(150px*2/3))",
+          "expected": [
+            "calc(100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-nesting.html#4",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(calc(2 * calc(calc(3)) + 4) * 10px)",
+          "expected": [
+            "calc(100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-nesting.html#5",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(50px + calc(40%))",
+          "expected": [
+            "calc(40% + 50px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-nesting.html#6",
+          "kind": "valid",
+          "property": "border",
+          "tier": "implemented",
+          "value": "calc(calc(10px)) solid pink",
+          "expected": [
+            "calc(10px) solid pink"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/calc-size/calc-size-parsing.html",
+      "source_sha256": "2a6d16010f78e29cdcbf8efc03a2e4543edfa8da031d98fffcb4f155c42fe8a0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#0",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)",
+          "expected": [
+            "calc-size(auto, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#1",
+          "kind": "valid",
+          "property": "min-width",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)",
+          "expected": [
+            "calc-size(auto, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#2",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)",
+          "expected": [
+            "calc-size(auto, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#3",
+          "kind": "valid",
+          "property": "min-height",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)",
+          "expected": [
+            "calc-size(auto, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#4",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#5",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#6",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc-size(none, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#7",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(none, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#8",
+          "kind": "invalid",
+          "property": "min-height",
+          "tier": "implemented",
+          "value": "calc-size(none, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#9",
+          "kind": "invalid",
+          "property": "min-width",
+          "tier": "implemented",
+          "value": "calc-size(none, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#10",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "calc-size(none, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#11",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "calc-size(none, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#12",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#13",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#14",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#15",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#16",
+          "kind": "valid",
+          "property": "min-width",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#17",
+          "kind": "valid",
+          "property": "min-height",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#18",
+          "kind": "valid",
+          "property": "block-size",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#19",
+          "kind": "valid",
+          "property": "inline-size",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#20",
+          "kind": "valid",
+          "property": "max-block-size",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#21",
+          "kind": "valid",
+          "property": "max-inline-size",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#22",
+          "kind": "valid",
+          "property": "min-block-size",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#23",
+          "kind": "valid",
+          "property": "min-inline-size",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#24",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(fit-content, size)",
+          "expected": [
+            "calc-size(fit-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#25",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc-size(min-content, size * 2)",
+          "expected": [
+            "calc-size(min-content, 2 * size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#26",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size / 2)",
+          "expected": [
+            "calc-size(max-content, 0.5 * size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#27",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "calc-size(fit-content, 30px + size / 2)",
+          "expected": [
+            "calc-size(fit-content, 30px + (0.5 * size))"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#28",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(fit-content, 50% + size / 2)",
+          "expected": [
+            "calc-size(fit-content, 50% + (0.5 * size))"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#29",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, 25em)",
+          "expected": [
+            "calc-size(any, 25em)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#30",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, 40%)",
+          "expected": [
+            "calc-size(any, 40%)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#31",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, 50px + 30%)",
+          "expected": [
+            "calc-size(any, 30% + 50px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#32",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(any, 30px), size)",
+          "expected": [
+            "calc-size(calc-size(any, 30px), size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#33",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#34",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, fit-content)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#35",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, max-content)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#36",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, min-content)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#37",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(10px, sign(size) * size)",
+          "expected": [
+            "calc-size(10px, sign(size) * size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#38",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "size"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#39",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "sign(size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#40",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(50px * sign(size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#41",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, calc-size(10px, sign(size) * size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#42",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any, calc-size(any, 10px))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#43",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(calc-size(auto, size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#44",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(50px * sign(calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#45",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(calc-size(auto, size) + calc-size(auto, size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#46",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(abs(calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#47",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(100px * progress(calc-size(auto, size) from calc-size(auto, 0px) to calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#48",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(100px * progress(calc-size(auto, size) from 0px to 100px))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#49",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(100px * progress(50px from calc-size(auto, 0px) to calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#50",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min(calc-size(auto, 0px), calc-size(auto, size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#51",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(min(calc-size(auto, 0px), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#52",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max(calc-size(auto, 0px), calc-size(auto, size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#53",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(max(calc-size(auto, 0px), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#54",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "clamp(calc-size(auto, 0px), calc-size(auto, 30px), calc-size(auto, size))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#55",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(clamp(calc-size(auto, 0px), calc-size(auto, 30px), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#56",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(cos(calc-size(auto, 0px)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#57",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(atan2(calc-size(auto, size), calc-size(auto, 50px)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#58",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(sqrt(calc-size(auto, 0px)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#59",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(hypot(calc-size(auto, size * 0.5), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#60",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(round(calc-size(auto, size * 0.5), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#61",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(round(calc-size(auto, size * 0.5)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#62",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(mod(calc-size(auto, size * 0.5), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#63",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(rem(calc-size(auto, size * 0.5), calc-size(auto, size)))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#64",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(30px, 25em)",
+          "expected": [
+            "calc-size(30px, 25em)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#65",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(any, 30px), 25em)",
+          "expected": [
+            "calc-size(calc-size(any, 30px), 25em)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#66",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(2in, 30px), 25em)",
+          "expected": [
+            "calc-size(calc-size(192px, 30px), 25em)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#67",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(min-content, 30px), 25em)",
+          "expected": [
+            "calc-size(calc-size(min-content, 30px), 25em)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#68",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(min-content, size), size)",
+          "expected": [
+            "calc-size(calc-size(min-content, size), size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#69",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc(12% + calc-size(any, 31%))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#70",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(30px)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#71",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(min(30px, 2em))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#72",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(any)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#73",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(any, 30px))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#74",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#75",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(fit-content)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#76",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(fit-content, size * 2))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#77",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(calc-size(30px))"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#78",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc-size(any, 50px)",
+          "expected": [
+            "calc-size(any, 50px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#79",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc-size(auto, size)",
+          "expected": [
+            "calc-size(auto, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#80",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc-size(min-content, size)",
+          "expected": [
+            "calc-size(min-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#81",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc-size(max-content, size)",
+          "expected": [
+            "calc-size(max-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#82",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc-size(fit-content, size)",
+          "expected": [
+            "calc-size(fit-content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#83",
+          "kind": "valid",
+          "property": "flex-basis",
+          "tier": "implemented",
+          "value": "calc-size(content, size)",
+          "expected": [
+            "calc-size(content, size)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#84",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(content, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#85",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc-size(content, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#86",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "calc-size(content, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#87",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "calc-size(content, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#88",
+          "kind": "invalid",
+          "property": "min-width",
+          "tier": "implemented",
+          "value": "calc-size(content, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#89",
+          "kind": "invalid",
+          "property": "min-height",
+          "tier": "implemented",
+          "value": "calc-size(content, size)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#90",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(0px, 0px)",
+          "expected": [
+            "calc-size(0px, 0px)"
+          ]
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#91",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(0, 0px)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#92",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(0px, 0)"
+        },
+        {
+          "id": "css/css-values/calc-size/calc-size-parsing.html#93",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc-size(0, 0)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/clamp-color-computed.html",
+      "source_sha256": "49781a88d3958d2018ef34be502fb27765de40308675d391c1c447e6e31f3a63",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/clamp-color-computed.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, 20, 30) 0 0)",
+          "expected": [
+            "rgb(20, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(none, 30, 33) 0 0)",
+          "expected": [
+            "rgb(30, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(none, 33, 30) 0 0)",
+          "expected": [
+            "rgb(30, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#3",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(30, 33, none) 0 0)",
+          "expected": [
+            "rgb(33, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#4",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(33, 30, none) 0 0)",
+          "expected": [
+            "rgb(33, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#5",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(none, 30, none) 0 0)",
+          "expected": [
+            "rgb(30, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#6",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(r, 30, 300) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#7",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(30, 300, r) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#8",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(3, r, 300) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#9",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(3, r, r + 30) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#10",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(r - 30, r, 300) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#11",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(3, r, none) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#12",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(r, 30, none) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#13",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(none, r, 300) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-color-computed.html#14",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from red clamp(none, r, r + 30) g b)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/clamp-color-invalid.html",
+      "source_sha256": "9681c52d4a10206c83dd43eddfb599f038288ac913dff0ce2d89576a3ec06b07",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/clamp-color-invalid.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, -none, 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, none, 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, 15 + none, 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(none + 10, 15, 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(none / 10, 15, 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#5",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(-none, 15, 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(-none, -none, -none) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#7",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, abs(none), 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#8",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, 15, abs(none)) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#9",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, abs(none + 15), 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#10",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, sign(none), 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#11",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, sign(none + 1), 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#12",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, progress(none, none, none), 20) 0 0)"
+        },
+        {
+          "id": "css/css-values/clamp-color-invalid.html#13",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(clamp(10, progress(none + 1, none + 1, none + 1), 20) 0 0)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/clamp-integer-computed.html",
+      "source_sha256": "11b8d11183ba35279917be8384e8cc686e62647911d28b8e2a4d09b9cbc1e9d4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/clamp-integer-computed.html#0",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, 20, 30)",
+          "expected": [
+            "20"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-integer-computed.html#1",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(none, 30, 33)",
+          "expected": [
+            "30"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-integer-computed.html#2",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(none, 33, 30)",
+          "expected": [
+            "30"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-integer-computed.html#3",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(30, 33, none)",
+          "expected": [
+            "33"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-integer-computed.html#4",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(33, 30, none)",
+          "expected": [
+            "33"
+          ]
+        },
+        {
+          "id": "css/css-values/clamp-integer-computed.html#5",
+          "kind": "computed",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(none, 30, none)",
+          "expected": [
+            "30"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/clamp-integer-invalid.html",
+      "source_sha256": "93feb579d3fd7055108c42c9414ac83ab7e81fe44f9cfc966f697ec25096a12e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#0",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, -none, 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#1",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, none, 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#2",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, 15 + none, 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#3",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(none + 10, 15, 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#4",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(none / 10, 15, 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#5",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(-none, 15, 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#6",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(-none, -none, -none)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#7",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, abs(none), 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#8",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, 15, abs(none))"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#9",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, abs(none + 15), 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#10",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, sign(none), 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#11",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, sign(none + 1), 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#12",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, progress(none, none, none), 20)"
+        },
+        {
+          "id": "css/css-values/clamp-integer-invalid.html#13",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "clamp(10, progress(none + 1, none + 1, none + 1), 20)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/clamp-length-computed.html",
+      "source_sha256": "b1c7e2670316f83761569042d012d9b48e761aa2a8bbb452788714dedc3c0bbf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/clamp-length-invalid.html",
+      "source_sha256": "dfb1db511e6a29792afd093ca3471530487edf8dfa767d0551ec99684518d0b8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/clamp-length-serialize.html",
+      "source_sha256": "ea0746492d57d6d4ae4946fef9ab7cc87d082832f83fe09d7a070abb9f6a169c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/clamp-partial-serialize.tentative.html",
+      "source_sha256": "4f18a90a234b15d0c556c4591076531142f15302a746b2d34c350e0463df72f5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/exp-log-invalid.html",
+      "source_sha256": "ae820f44a9592b6bf46d9642b4bc0eeaf8cc59e1169597e9b0a6ea730cc80617",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/hypot-pow-sqrt-invalid.html",
+      "source_sha256": "da854309cdbed96902b95300291b03a1013ff249d4ec44663daed0f0c66358f9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/ident-function-computed.html",
+      "source_sha256": "8637689499329fd85f8598c9de25e2d9c8ec9762cd8119872d0cc31f5b2cf27d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 14,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/ident-function-parsing.html",
+      "source_sha256": "de44f4873ca30fe829e05ecbc33d930d8431f0834ba2fe2e8f403eaffcfac794",
+      "setup_css": null,
+      "skipped_dynamic_calls": 22,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/inherit-function-fallback-braces.html",
+      "source_sha256": "a7eda64459b41460a6fbbc2d89846d860a004d1176301a83985457eab335a129",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "inherit(--missing, {rgb(1, 2, 3)})",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "inherit(--missing, { rgb(1, 2, 3) })",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "inherit(--missing, {rgb(1, 2, 3)} )",
+          "expected": [
+            "rgb(1, 2, 3)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#3",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "inherit(--missing, {Arial, sans-serif})",
+          "expected": [
+            "Arial, sans-serif"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "inherit(--missing, {rgb(1, 2, 3)} rgb(4, 5, 6))"
+        },
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#5",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "inherit(--missing, {Arial}, sans-serif)"
+        },
+        {
+          "id": "css/css-values/inherit-function-fallback-braces.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "inherit(--missing, rgb(1, 2, 3) {})"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/inherit-function-parsing.html",
+      "source_sha256": "f90e2ebbe7064475029cfae9f31453ee36acbde0d3667ba31457b0d026c74b9a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/inherit-function-parsing.html#0",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(--x)",
+          "expected": [
+            "inherit(--x)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#1",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(inherit(--x) + 1px)",
+          "expected": [
+            "calc(inherit(--x) + 1px)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#2",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(--x,)",
+          "expected": [
+            "inherit(--x,)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#3",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(--x, )",
+          "expected": [
+            "inherit(--x, )"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#4",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(--x , )",
+          "expected": [
+            "inherit(--x , )"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#5",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(--x, foo)",
+          "expected": [
+            "inherit(--x, foo)"
+          ]
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#6",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(!!, foo)"
+        },
+        {
+          "id": "css/css-values/inherit-function-parsing.html#7",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "inherit(, foo)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/minmax-angle-invalid.html",
+      "source_sha256": "c99aa7dcba78302b0f901ea057cb5d7d26579039f1d5a56fbac090003be75fa6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/minmax-length-invalid.html",
+      "source_sha256": "f8ae7c5ef376f4991fc11acf900ec312ed3915855806d7196ca72ef158935679",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/minmax-length-percent-invalid.html",
+      "source_sha256": "4d03650488281ba5692a8bf770d496239f17553baf8ba36b8deaa4fd1bdbf3ac",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/minmax-number-invalid.html",
+      "source_sha256": "e4306c9d9488d6348b307b40e701d9582969d4272e60a11cd00127d3e021ccd8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/minmax-percentage-invalid.html",
+      "source_sha256": "6dd2ba6ab4affa8a0b260afce585b1b79d8070848f60cfa1db6a93f67a55ecfc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/minmax-time-invalid.html",
+      "source_sha256": "d27eaefc3aa5c46f89c1f373993e516c99e57253749a449361522db858c61169",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/percentage-without-context.html",
+      "source_sha256": "d647d05cc859cbaa1c1a8ab43a875bf5eaa09d3967c23307daca6c29b9615405",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/percentage-without-context.html#0",
+          "kind": "invalid",
+          "property": "font-style",
+          "tier": "implemented",
+          "value": "oblique calc(sign(50%) * 1deg)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#1",
+          "kind": "invalid",
+          "property": "background",
+          "tier": "implemented",
+          "value": "linear-gradient(calc(sign(50%) * 1turn), #3f87a6, #ebf8e1, #f69d3c)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#2",
+          "kind": "invalid",
+          "property": "background",
+          "tier": "implemented",
+          "value": "conic-gradient(from calc(sign(50%) * 1rad) at 10% 50%, #e66465, #9198e5)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#3",
+          "kind": "invalid",
+          "property": "filter",
+          "tier": "implemented",
+          "value": "hue-rotate(calc(sign(50%) * 1deg))"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#4",
+          "kind": "invalid",
+          "property": "offset-rotate",
+          "tier": "roadmap",
+          "value": "calc(sign(50%) * 1deg)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#5",
+          "kind": "invalid",
+          "property": "offset-path",
+          "tier": "roadmap",
+          "value": "ray(calc(sign(50%) * 1deg))"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(calc(sign(50%) * 1deg) 82% 43%)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#7",
+          "kind": "invalid",
+          "property": "transform",
+          "tier": "implemented",
+          "value": "rotate(calc(sign(50%) * 1deg))"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#8",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(sign(50%) * 1s)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#9",
+          "kind": "invalid",
+          "property": "animation-delay",
+          "tier": "implemented",
+          "value": "calc(sign(50%) * 1s)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#10",
+          "kind": "invalid",
+          "property": "transition-duration",
+          "tier": "roadmap",
+          "value": "calc(sign(50%) * 1s)"
+        },
+        {
+          "id": "css/css-values/percentage-without-context.html#11",
+          "kind": "invalid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "calc(sign(50%) * 1s)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/position/position-computed.tentative.html",
+      "source_sha256": "72393c3f2ee3c1053e67e51ab3885bd87d81850a1d839dae246d02c7392c1ab2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 28,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/position/position-invalid.tentative.html",
+      "source_sha256": "790865c9def136c55306bd7b8c20eec53a6c03c31f8067aa363412989604e03f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 21,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/position/position-valid.tentative.html",
+      "source_sha256": "edd5818ee3c6441abfc9a558e00a9ae1c25b4ceb534b74003889c5a6253778d9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 34,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/progress-invalid.html",
+      "source_sha256": "43b4678e18c8453159b21af05228a1fe748c717d642c40a120f7983a0f1dd44b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 2,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/random-invalid.tentative.html",
+      "source_sha256": "45e56f451959991f4ee67c3bee40cf9ab6e1cf35f07f8d0726ffcbb881f2c946",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/random-invalid.tentative.html#0",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random()"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#1",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random( )"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#2",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(,)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#3",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(1px, )"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#4",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(,1px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#5",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(1px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#6",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(1px,2px,)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#7",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(1px,2px,1px,)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#8",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(1px,2px,1px foo)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#9",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(foo, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#10",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(\"foo\", 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#11",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(\"--foo\", 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#12",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-shared foo, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#13",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-shared 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#14",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(1px, 2px, 1px, element-shared)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#15",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo --bar, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#16",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5 element-shared, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#17",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5 auto, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#18",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5 --foo, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#19",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5px, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#20",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5%, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#21",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed -1, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#22",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(10deg, 20deg)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#23",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped --foo --bar, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#24",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped uawidth, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#25",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(foo element-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#26",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#27",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped element-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#28",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-scoped --foo ua-width, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#29",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-scoped ua-width-1, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#30",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped property-scoped element-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#31",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(foo property-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#32",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-scoped 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#33",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-scoped property-index-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#34",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped --foo property-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#35",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped ua-width-1, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#36",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(foo property-index-scoped, 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#37",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped 1px, 2px)"
+        },
+        {
+          "id": "css/css-values/random-invalid.tentative.html#38",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped property-scoped, 1px, 2px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/random-item-computed.html",
+      "source_sha256": "cf7e11ac89910c91b2ddfa1786aa684cbf751e20e794ee853ebb972c30b889a0",
+      "setup_css": "@property --length {\n    syntax: \"<length>\";\n    inherits: true;\n    initial-value: 0px;\n  }\n  @property --length2 {\n    syntax: \"<length>\";\n    inherits: true;\n    initial-value: 0px;\n  }\n  @property --number {\n    syntax: \"<number>\";\n    inherits: true;\n    initial-value: 0;\n  }\n  #container { --a: 10px; --b: 20px; --fixed-zero: fixed 0; }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/random-item-computed.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed 0, rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(1, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed 0.5, rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(0, 1, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed 0.999, rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(0, 0, 1)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#3",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed 1, rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(0, 0, 1)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#4",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed 0, rgb(1, 0, 0))",
+          "expected": [
+            "rgb(1, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#5",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(auto, rgb(1, 0, 0))",
+          "expected": [
+            "rgb(1, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#6",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(auto, rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(1, 0, 0)",
+            "rgb(0, 1, 0)",
+            "rgb(0, 0, 1)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#7",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(--key, rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(1, 0, 0)",
+            "rgb(0, 1, 0)",
+            "rgb(0, 0, 1)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#8",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(element-scoped, rgb(1, 0, 0), rgb(0, 1, 0))",
+          "expected": [
+            "rgb(1, 0, 0)",
+            "rgb(0, 1, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#9",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(--key element-scoped, rgb(1, 0, 0), rgb(0, 1, 0))",
+          "expected": [
+            "rgb(1, 0, 0)",
+            "rgb(0, 1, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#10",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0, {Times, serif}, {Arial, sans-serif})",
+          "expected": [
+            "Times, serif"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#11",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0.999, {Times, serif}, {Arial, sans-serif})",
+          "expected": [
+            "Arial, sans-serif"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#12",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0, { Times, serif }, { Arial, sans-serif })",
+          "expected": [
+            "Times, serif"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#13",
+          "kind": "computed",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0.999, { Times, serif }, { Arial, sans-serif })",
+          "expected": [
+            "Arial, sans-serif"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#14",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed calc(0.5), rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(0, 1, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#15",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed calc(1 / 4), rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1))",
+          "expected": [
+            "rgb(1, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#16",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(fixed 1, rgb(1, 0, 0))",
+          "expected": [
+            "rgb(1, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#17",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(element-scoped --key, rgb(1, 0, 0), rgb(0, 1, 0))",
+          "expected": [
+            "rgb(1, 0, 0)",
+            "rgb(0, 1, 0)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-computed.html#18",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(--, rgb(1, 0, 0), rgb(0, 1, 0))",
+          "expected": [
+            "rgb(1, 0, 0)",
+            "rgb(0, 1, 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/random-item-invalid.html",
+      "source_sha256": "33b1e238b17dd53f489f6d2e06232c7747d44185ba5bf9a3e98f527168aec82f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/random-item-invalid.html#0",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item()"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#1",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item( )"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#2",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#3",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(, serif, sans-serif)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#4",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, !)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#5",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, ;)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#6",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, })"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#7",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, ])"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#8",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {serif)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#9",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, serif})"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#10",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#11",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item({auto, serif, sans-serif)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#12",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif} extra)"
+        },
+        {
+          "id": "css/css-values/random-item-invalid.html#13",
+          "kind": "invalid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, extra {Times, serif})"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/random-item-serialize.html",
+      "source_sha256": "4385bca1424a8ec5b571663f66c1c5d08679dcb719b28cb173883e628c6daeb6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/random-item-serialize.html#0",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, serif, sans-serif)",
+          "expected": [
+            "random-item(auto, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#1",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(--x, serif, sans-serif)",
+          "expected": [
+            "random-item(--x, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#2",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(element-scoped, serif, sans-serif)",
+          "expected": [
+            "random-item(element-scoped, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#3",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(--x element-scoped, serif, sans-serif)",
+          "expected": [
+            "random-item(--x element-scoped, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#4",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(element-scoped --x, serif, sans-serif)",
+          "expected": [
+            "random-item(element-scoped --x, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#5",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0, serif, sans-serif)",
+          "expected": [
+            "random-item(fixed 0, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#6",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0.5, serif, sans-serif)",
+          "expected": [
+            "random-item(fixed 0.5, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#7",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 1, serif, sans-serif)",
+          "expected": [
+            "random-item(fixed 1, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#8",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, serif)",
+          "expected": [
+            "random-item(auto, serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#9",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif}, {Arial, sans-serif})",
+          "expected": [
+            "random-item(auto, {Times, serif}, {Arial, sans-serif})"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#10",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif}, sans-serif, {monospace})",
+          "expected": [
+            "random-item(auto, {Times, serif}, sans-serif, {monospace})"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#11",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, { Times, serif }, { Arial, sans-serif })",
+          "expected": [
+            "random-item(auto, { Times, serif }, { Arial, sans-serif })"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#12",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "random-item(auto, red, green, blue)",
+          "expected": [
+            "random-item(auto, red, green, blue)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#13",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random-item(auto, 1px, 2px, 3px)",
+          "expected": [
+            "random-item(auto, 1px, 2px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-serialize.html#14",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random-item(--x, var(--a), var(--b))",
+          "expected": [
+            "random-item(--x, var(--a), var(--b))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/random-item-valid.html",
+      "source_sha256": "518f39edc01338e58ccf183677b285ceb65d4883c0daa92e561d99b89234aa11",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/random-item-valid.html#0",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, serif)",
+          "expected": [
+            "random-item(auto, serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#1",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, serif, sans-serif, monospace)",
+          "expected": [
+            "random-item(auto, serif, sans-serif, monospace)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#2",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto ,serif ,sans-serif)",
+          "expected": [
+            "random-item(auto ,serif ,sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#3",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto , serif , sans-serif)",
+          "expected": [
+            "random-item(auto , serif , sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#4",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, )",
+          "expected": [
+            "random-item(auto, )"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#5",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, serif,)",
+          "expected": [
+            "random-item(auto, serif,)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#6",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, , serif)",
+          "expected": [
+            "random-item(auto, , serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#7",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, ,)",
+          "expected": [
+            "random-item(auto, ,)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#8",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif}, {Arial, sans-serif})",
+          "expected": [
+            "random-item(auto, {Times, serif}, {Arial, sans-serif})"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#9",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif}, sans-serif, {monospace})",
+          "expected": [
+            "random-item(auto, {Times, serif}, sans-serif, {monospace})"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#10",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif})",
+          "expected": [
+            "random-item(auto, {Times, serif})"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#11",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, { Times, serif }, { Arial, sans-serif })",
+          "expected": [
+            "random-item(auto, { Times, serif }, { Arial, sans-serif })"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#12",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif}, { Arial, sans-serif })",
+          "expected": [
+            "random-item(auto, {Times, serif}, { Arial, sans-serif })"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#13",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, { monospace })",
+          "expected": [
+            "random-item(auto, { monospace })"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#14",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif} , sans-serif)",
+          "expected": [
+            "random-item(auto, {Times, serif} , sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#15",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(auto, {Times, serif} )",
+          "expected": [
+            "random-item(auto, {Times, serif} )"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#16",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item({fixed 0}, serif, sans-serif)",
+          "expected": [
+            "random-item({fixed 0}, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#17",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item({ fixed 0 }, serif, sans-serif)",
+          "expected": [
+            "random-item({ fixed 0 }, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#18",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item({--x}, serif, sans-serif)",
+          "expected": [
+            "random-item({--x}, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#19",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(--x, serif, sans-serif)",
+          "expected": [
+            "random-item(--x, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#20",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed 0.5, serif, sans-serif)",
+          "expected": [
+            "random-item(fixed 0.5, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#21",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(serif, sans-serif)",
+          "expected": [
+            "random-item(serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#22",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(foo, serif, sans-serif)",
+          "expected": [
+            "random-item(foo, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#23",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(fixed -0.5, serif, sans-serif)",
+          "expected": [
+            "random-item(fixed -0.5, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#24",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(property-scoped, serif, sans-serif)",
+          "expected": [
+            "random-item(property-scoped, serif, sans-serif)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-item-valid.html#25",
+          "kind": "valid",
+          "property": "font-family",
+          "tier": "implemented",
+          "value": "random-item(var(--key), serif, sans-serif)",
+          "expected": [
+            "random-item(var(--key), serif, sans-serif)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/random-serialize.tentative.html",
+      "source_sha256": "6d7c4cc790bd2e734019970d923ce69299c15e375e29abc70a5545a68e369378",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/random-serialize.tentative.html#0",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(0px, 100px)",
+          "expected": [
+            "random(element-scoped ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#1",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5, 0px, 100px)",
+          "expected": [
+            "calc(50px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#2",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "random(auto, 0px, 100px)",
+          "expected": [
+            "random(element-scoped ua-height-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#3",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, 0px, 100px)",
+          "expected": [
+            "random(--foo, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#4",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped, 0px, 100px)",
+          "expected": [
+            "random(--foo element-scoped, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#5",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped, 0px, 100px)",
+          "expected": [
+            "random(element-scoped, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#6",
+          "kind": "valid",
+          "property": "font-size",
+          "tier": "implemented",
+          "value": "random(property-scoped, 0px, 100px)",
+          "expected": [
+            "random(ua-font-size, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#7",
+          "kind": "valid",
+          "property": "font-size",
+          "tier": "implemented",
+          "value": "random(--foo property-scoped, 0px, 100px)",
+          "expected": [
+            "random(--foo ua-font-size, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#8",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped, 0px, 100px)",
+          "expected": [
+            "random(ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#9",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo property-index-scoped, 0px, 100px)",
+          "expected": [
+            "random(--foo ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#10",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped property-scoped, 0px, 100px)",
+          "expected": [
+            "random(element-scoped ua-width, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#11",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped property-scoped, 0px, 100px)",
+          "expected": [
+            "random(--foo element-scoped ua-width, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#12",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "random(property-scoped element-scoped, 0px, 100px)",
+          "expected": [
+            "random(element-scoped ua-height, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#13",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "random(--foo property-scoped element-scoped, 0px, 100px)",
+          "expected": [
+            "random(--foo element-scoped ua-height, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#14",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped property-index-scoped, 0px, 100px)",
+          "expected": [
+            "random(element-scoped ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#15",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped property-index-scoped, 0px, 100px)",
+          "expected": [
+            "random(--foo element-scoped ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#16",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped element-scoped , 0px, 100px)",
+          "expected": [
+            "random(element-scoped ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#17",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo property-index-scoped element-scoped , 0px, 100px)",
+          "expected": [
+            "random(--foo element-scoped ua-width-1, 0px, 100px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#18",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "random(0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-height-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#19",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed 0.5, 0px, 100px, 3px)",
+          "expected": [
+            "calc(51px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#20",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(auto, 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#21",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#22",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#23",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo element-scoped, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#24",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(ua-width, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#25",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo property-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo ua-width, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#26",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#27",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo property-index-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#28",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped property-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-width, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#29",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped property-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo element-scoped ua-width, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#30",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-scoped element-scoped , 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-width, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#31",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo property-scoped element-scoped , 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo element-scoped ua-width, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#32",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped property-index-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#33",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped property-index-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo element-scoped ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#34",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(property-index-scoped element-scoped , 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#35",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo property-index-scoped element-scoped , 0px, 100px, 3px)",
+          "expected": [
+            "random(--foo element-scoped ua-width-1, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#36",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--\\{ element-scoped, 0px, 100px, 3px)",
+          "expected": [
+            "random(--\\{ element-scoped, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#37",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped ua-\\{, 0px, 100px, 3px)",
+          "expected": [
+            "random(element-scoped ua-\\{, 0px, 100px, 3px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#38",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, 10px, 20%)",
+          "expected": [
+            "random(--foo, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#39",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, 100px, 0px)",
+          "expected": [
+            "random(--foo, 100px, 0px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#40",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, -100px, -10px)",
+          "expected": [
+            "random(--foo, -100px, -10px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#41",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, -100px, -10px, -5px)",
+          "expected": [
+            "random(--foo, -100px, -10px, -5px)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#42",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, 1em, 200rem)",
+          "expected": [
+            "random(--foo, 1em, 200rem)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#43",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(10 * 100px, 200em / 2)",
+          "expected": [
+            "random(element-scoped ua-width-1, 1000px, 100em)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#44",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo, 10 * 100px, 200em / 2)",
+          "expected": [
+            "random(--foo, 1000px, 100em)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#45",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(fixed calc(2 / 4), 0%, 100%)",
+          "expected": [
+            "random(fixed calc(0.5), 0%, 100%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#46",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(2 * random(--foo, 0px, 100px))",
+          "expected": [
+            "calc(2 * random(--foo, 0px, 100px))"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#47",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(random(--foo, 0, 255) random(--foo, 0, 255) random(--foo, 0, 255))",
+          "expected": [
+            "rgb(random(--foo, 0, 255) random(--foo, 0, 255) random(--foo, 0, 255))"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#48",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from blue r g random(--foo, b, 150 + b))",
+          "expected": [
+            "rgb(from blue r g random(--foo, b, 150 + b))"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#49",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, rgb(random(--foo, 0, 255) 0 random(--foo, 0, 255)), rgb(0 random(--foo, 0, 255) 0))",
+          "expected": [
+            "color-mix(in srgb, rgb(random(--foo, 0, 255) 0 random(--foo, 0, 255)), rgb(0 random(--foo, 0, 255) 0))"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#50",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "random(--foo, 25, 50)",
+          "expected": [
+            "random(--foo, 25, 50)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#51",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "random(--foo, 25, 50, 5)",
+          "expected": [
+            "random(--foo, 25, 50, 5)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#52",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "random(--foo, 0.5, 2.5)",
+          "expected": [
+            "random(--foo, 0.5, 2.5)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#53",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "random(--foo, 0.5, 2.5, 0.1)",
+          "expected": [
+            "random(--foo, 0.5, 2.5, 0.1)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#54",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "random(25deg, 1turn)",
+          "expected": [
+            "random(element-scoped ua-rotate-1, 25deg, 360deg)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#55",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "random(--foo, 25deg, 1turn, 5deg)",
+          "expected": [
+            "random(--foo, 25deg, 360deg, 5deg)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#56",
+          "kind": "valid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "random(25ms, 50s)",
+          "expected": [
+            "random(element-scoped ua-transition-delay-1, 0.025s, 50s)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#57",
+          "kind": "valid",
+          "property": "transition-delay",
+          "tier": "roadmap",
+          "value": "random(--foo, 25ms, 50s, 5s)",
+          "expected": [
+            "random(--foo, 0.025s, 50s, 5s)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#58",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(ua-width, 10px, 20%)",
+          "expected": [
+            "random(ua-width, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#59",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo ua-width, 10px, 20%)",
+          "expected": [
+            "random(--foo ua-width, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#60",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(ua-width-1, 10px, 20%)",
+          "expected": [
+            "random(ua-width-1, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#61",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo ua-width-1, 10px, 20%)",
+          "expected": [
+            "random(--foo ua-width-1, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#62",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(element-scoped ua-height-1, 10px, 20%)",
+          "expected": [
+            "random(element-scoped ua-height-1, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#63",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo element-scoped ua-height-1, 10px, 20%)",
+          "expected": [
+            "random(--foo element-scoped ua-height-1, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#64",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(ua-height-1 element-scoped, 10px, 20%)",
+          "expected": [
+            "random(element-scoped ua-height-1, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#65",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo ua-height-1 element-scoped, 10px, 20%)",
+          "expected": [
+            "random(--foo element-scoped ua-height-1, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#66",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(ua-x, 10px, 20%)",
+          "expected": [
+            "random(ua-x, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#67",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo ua-x, 10px, 20%)",
+          "expected": [
+            "random(--foo ua-x, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#68",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(ua-x element-scoped, 10px, 20%)",
+          "expected": [
+            "random(element-scoped ua-x, 10px, 20%)"
+          ]
+        },
+        {
+          "id": "css/css-values/random-serialize.tentative.html#69",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "random(--foo ua-x element-scoped, 10px, 20%)",
+          "expected": [
+            "random(--foo element-scoped ua-x, 10px, 20%)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/round-mod-rem-invalid.html",
+      "source_sha256": "8c9c032f7f7ce3f24c0c4b09d30e832a386a907a290af4a648a4ffde3a74113c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 3,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/signs-abs-invalid.html",
+      "source_sha256": "8e793e73076569720ff8058f4ad14989e012e2b2bb07a1e59c285e54f06f5178",
+      "setup_css": null,
+      "skipped_dynamic_calls": 3,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/sin-cos-tan-invalid.html",
+      "source_sha256": "eff8f7d76e0a65ed19b78862feef31fa4578db5f61ad70c65fb20fc9ec6966b9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/tree-counting/calc-sibling-function-parsing.html",
+      "source_sha256": "ba666545b052c3adfa9b93164c6c2e42ca863dc6b3a685ec3c4b79893b0e758a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#0",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1px * sibling-index())",
+          "expected": [
+            "calc(1px * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#1",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1px * sibling-index( ))",
+          "expected": [
+            "calc(1px * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#2",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1em * sibling-index())",
+          "expected": [
+            "calc(1em * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#3",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1rem * sibling-count())",
+          "expected": [
+            "calc(1rem * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#4",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1vh * sibling-index())",
+          "expected": [
+            "calc(1vh * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#5",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1ch * sibling-count())",
+          "expected": [
+            "calc(1ch * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#6",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1% * sibling-index())",
+          "expected": [
+            "calc(1% * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#7",
+          "kind": "valid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(5% * sibling-count())",
+          "expected": [
+            "calc(5% * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#8",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1px * sibling-index(100px))"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#9",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(1px * sibling-index(1))"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#10",
+          "kind": "invalid",
+          "property": "left",
+          "tier": "implemented",
+          "value": "calc(10 * sibling-index())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#11",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "calc(10deg * sibling-index())",
+          "expected": [
+            "calc(10deg * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#12",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "calc(sibling-index() * 2rad * pi)",
+          "expected": [
+            "calc(360deg * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#13",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "calc(1turn * sibling-count())",
+          "expected": [
+            "calc(360deg * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#14",
+          "kind": "valid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "calc(sibling-count() * 1rad * pi)",
+          "expected": [
+            "calc(180deg * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#15",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "calc(1px * sibling-index())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#16",
+          "kind": "invalid",
+          "property": "rotate",
+          "tier": "roadmap",
+          "value": "calc(1s * sibling-index())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#17",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "sibling-index()",
+          "expected": [
+            "sibling-index()"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#18",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "sibling-count()",
+          "expected": [
+            "sibling-count()"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#19",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "calc(2 * sibling-index())",
+          "expected": [
+            "calc(2 * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#20",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "calc(sibling-index())",
+          "expected": [
+            "sibling-index()"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#21",
+          "kind": "valid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "calc(sibling-count())",
+          "expected": [
+            "sibling-count()"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#22",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "sibling-index(100px)"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#23",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "sibling-count(1)"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#24",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(0.1 * sibling-index())",
+          "expected": [
+            "calc(0.1 * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#25",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(0.5 * sibling-count())",
+          "expected": [
+            "calc(0.5 * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#26",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(2 * sibling-index())",
+          "expected": [
+            "calc(2 * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#27",
+          "kind": "valid",
+          "property": "scale",
+          "tier": "roadmap",
+          "value": "calc(0.5 * sibling-count())",
+          "expected": [
+            "calc(0.5 * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#28",
+          "kind": "invalid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(1ms * sibling-index())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#29",
+          "kind": "invalid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(1px * sibling-count())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#30",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(1s * sibling-index())",
+          "expected": [
+            "calc(1s * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#31",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(1s * sibling-count( ))",
+          "expected": [
+            "calc(1s * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#32",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(100ms * sibling-count())",
+          "expected": [
+            "calc(0.1s * sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#33",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(0.5s * sibling-index())",
+          "expected": [
+            "calc(0.5s * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#34",
+          "kind": "valid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(250ms * sibling-index())",
+          "expected": [
+            "calc(0.25s * sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#35",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(1px * sibling-index())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#36",
+          "kind": "invalid",
+          "property": "animation-duration",
+          "tier": "implemented",
+          "value": "calc(1deg * sibling-index())"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#37",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb calc(0.1 * sibling-index()) 0.5 0.5)",
+          "expected": [
+            "color(srgb calc(0.1 * sibling-index()) 0.5 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#38",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0 calc(0.1 * sibling-count()) 0.5)",
+          "expected": [
+            "color(srgb 0 calc(0.1 * sibling-count()) 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#39",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0 0 calc(0.1 * sibling-index()))",
+          "expected": [
+            "color(srgb 0 0 calc(0.1 * sibling-index()))"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#40",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0.5 0.5 0.5 / calc(0.1 * sibling-count()))",
+          "expected": [
+            "color(srgb 0.5 0.5 0.5 / calc(0.1 * sibling-count()))"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#41",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(calc(0.1 * sibling-index()) 0.2 180)",
+          "expected": [
+            "oklch(calc(0.1 * sibling-index()) 0.2 180)"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#42",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(0.5 calc(0.05 * sibling-count()) 180)",
+          "expected": [
+            "oklch(0.5 calc(0.05 * sibling-count()) 180)"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#43",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(0.5 0.2 calc(30deg * sibling-index()))",
+          "expected": [
+            "oklch(0.5 0.2 calc(30deg * sibling-index()))"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#44",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(0.5 0.2 180 / calc(0.1 * sibling-index()))",
+          "expected": [
+            "oklch(0.5 0.2 180 / calc(0.1 * sibling-index()))"
+          ]
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#45",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb calc(1px * sibling-index()) 0 0)"
+        },
+        {
+          "id": "css/css-values/tree-counting/calc-sibling-function-parsing.html#46",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(calc(1px * sibling-index()) 0 0)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/typed_arithmetic.html",
+      "source_sha256": "86e68bdd311f083f5cf09d1be18ef90df2f2fea630e3d0cfdaa42a321dfffc4d",
+      "setup_css": ":root {\n  font-size: 10px;\n}\n#parent {\n  container: my-container / inline-size;\n  width: 100px;\n  line-height: 20px;\n}\n#target {\n  font-size: 10px;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/typed_arithmetic.html#0",
+          "kind": "invalid",
+          "property": "z-index",
+          "tier": "implemented",
+          "value": "calc(10% / 20%)"
+        },
+        {
+          "id": "css/css-values/typed_arithmetic.html#1",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc((1% * 1deg) / 1px)"
+        },
+        {
+          "id": "css/css-values/typed_arithmetic.html#2",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc((1% * 1% * 1%) / 1px)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/urls/url-request-modifiers-computed.sub.html",
+      "source_sha256": "dde771c59032fdd1efe52df82522fff4bf5b9dc0e9d85ab9987eca6ad9cc32b2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#0",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#1",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#2",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(use-credentials))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(use-credentials))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#3",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#4",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#5",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#6",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer-when-downgrade))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer-when-downgrade))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#7",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(same-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(same-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#8",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#9",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#10",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin-when-cross-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin-when-cross-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#11",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin-when-cross-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin-when-cross-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#12",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(unsafe-url))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(unsafe-url))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#13",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#14",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#15",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#16",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#17",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#18",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#19",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#20",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer) cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#21",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) cross-origin(anonymous) integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-computed.sub.html#22",
+          "kind": "computed",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) integrity(\"sha384-foobar\") cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/urls/url-request-modifiers-invalid.sub.html",
+      "source_sha256": "f8a99d40792603532e26c24cec6374db28d6bab66e23b84699c0d415daba3ae3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#0",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin())"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#1",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(,))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#2",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous,))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#3",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(,anonymous))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#4",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous foobar))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#5",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) cross-origin(anonymous))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#6",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) cross-origin(use-credentials))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#7",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(cross-origin(anonymous) \"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#8",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous)"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#9",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity())"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#10",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(,))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#11",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\",))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#12",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(,\"sha384-foobar\"))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#13",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\" foobar))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#14",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(sha384-foobar))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#15",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") integrity(\"sha384-foobar\"))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#16",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") integrity(\"sha384-barbaz\"))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#17",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(integrity(\"sha384-foobar\") \"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#18",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\")"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#19",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy())"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#20",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(,))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#21",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer,))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#22",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(,no-referrer))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#23",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer foobar))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#24",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer same-origin))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#25",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) referrer-policy(no-referrer))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#26",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) referrer-policy(same-origin))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#27",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(referrer-policy(no-referrer) \"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#28",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer)"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#29",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" crossorigin(anonymous))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#30",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrerpolicy(no-referrer))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#31",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png cross-origin(anonymous))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#32",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png integrity(\"sha384-foobar\"))"
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-invalid.sub.html#33",
+          "kind": "invalid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png referrer-policy(no-referrer))"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/urls/url-request-modifiers-serialize.sub.html",
+      "source_sha256": "ffbabdced9e5c754c122916a76f59f4b0addac577cd8e92e97757ef86b6e5331",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#0",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\")"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#1",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#2",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(use-credentials))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(use-credentials))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#3",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#4",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#5",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#6",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer-when-downgrade))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer-when-downgrade))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#7",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(same-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(same-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#8",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#9",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#10",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin-when-cross-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(origin-when-cross-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#11",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin-when-cross-origin))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(strict-origin-when-cross-origin))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#12",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(unsafe-url))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(unsafe-url))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#13",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#14",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\"))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#15",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#16",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#17",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#18",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#19",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#20",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" integrity(\"sha384-foobar\") referrer-policy(no-referrer) cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#21",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) cross-origin(anonymous) integrity(\"sha384-foobar\"))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        },
+        {
+          "id": "css/css-values/urls/url-request-modifiers-serialize.sub.html#22",
+          "kind": "valid",
+          "property": "background-image",
+          "tier": "implemented",
+          "value": "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" referrer-policy(no-referrer) integrity(\"sha384-foobar\") cross-origin(anonymous))",
+          "expected": [
+            "url(\"http://{{hosts[][]}}:{{ports[http][0]}}/css/support/1x1-green.png\" cross-origin(anonymous) integrity(\"sha384-foobar\") referrer-policy(no-referrer))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/using-font-relative-units-in-font-properties.html",
+      "source_sha256": "19255e90fd9148d6b374ec8ab1b2b556464b20bdce928a4446c91a0270664562",
+      "setup_css": "#container {\n    font-size: 10px;\n  }\n  #target {\n    font-size: 100px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#0",
+          "kind": "computed",
+          "property": "font-feature-settings",
+          "tier": "implemented",
+          "value": "\"swsh\" calc(1em / 1px)",
+          "expected": [
+            "\"swsh\" 10"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#1",
+          "kind": "computed",
+          "property": "font-palette",
+          "tier": "roadmap",
+          "value": "ident(\"--test-\" calc(1em / 1px))",
+          "expected": [
+            "--test-10"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#2",
+          "kind": "computed",
+          "property": "font-size-adjust",
+          "tier": "roadmap",
+          "value": "calc(1em / 1px)",
+          "expected": [
+            "10"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#3",
+          "kind": "computed",
+          "property": "font-style",
+          "tier": "implemented",
+          "value": "oblique calc(1em / 1px * 1deg)",
+          "expected": [
+            "oblique 10deg"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#4",
+          "kind": "computed",
+          "property": "font-variant-alternates",
+          "tier": "roadmap",
+          "value": "stylistic(ident(\"test-\" calc(1em / 1px)))",
+          "expected": [
+            "stylistic(test-10)"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#5",
+          "kind": "computed",
+          "property": "font-variation-settings",
+          "tier": "roadmap",
+          "value": "\"xhgt\" calc(1em / 1px)",
+          "expected": [
+            "\"xhgt\" 10"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#6",
+          "kind": "computed",
+          "property": "font-weight",
+          "tier": "implemented",
+          "value": "calc(1em / 1px)",
+          "expected": [
+            "10"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#7",
+          "kind": "computed",
+          "property": "font-width",
+          "tier": "roadmap",
+          "value": "calc(1em / 1px * 1%)",
+          "expected": [
+            "10%"
+          ]
+        },
+        {
+          "id": "css/css-values/using-font-relative-units-in-font-properties.html#8",
+          "kind": "computed",
+          "property": "font-size",
+          "tier": "implemented",
+          "value": "calc(1em / 1)",
+          "expected": [
+            "10px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-values/viewport-units-compute.html",
+      "source_sha256": "804d55484162e7370a9892f3ab226b58711d3097cb4af87196008fbaf732eef4",
+      "setup_css": "iframe {\n    width: 200px;\n    height: 100px;\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/viewport-units-extreme-scale.html",
+      "source_sha256": "be339a7beadeb9875cb80eb81aef5d52ab822596dd6153784c63b2eb7812564b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/viewport-units-parsing.html",
+      "source_sha256": "30f0c0b0961a47fa8e758c719e7aaa6f6ddbd04b97ac4dbe4f5c508cbc35a857",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-values/viewport-units-scrollbars-compute.html",
+      "source_sha256": "c8dabeb2c472cbebbd5dd634b2bf38310e753865a4694b039194cdb8a354e651",
+      "setup_css": "iframe {\n    width: 200px;\n    height: 100px;\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    }
+  ]
+}

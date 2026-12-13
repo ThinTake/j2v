@@ -1,0 +1,397 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-color",
+  "files": [
+    {
+      "wpt_path": "css/css-color/animation/color-interpolation.html",
+      "source_sha256": "d1db118dabaa92e978afcdbf8254085249a5dee27ad4d8a5410c4bf5a6eecb82",
+      "setup_css": ".parent {\n  color: blue;\n}\n.target {\n  display: inline-block;\n  font-size: 60pt;\n  color: yellow;\n}\n.expected {\n  margin-right: 15px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-color/animation/color-interpolation.html#0",
+          "property": "color",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/color-interpolation.html#1",
+          "property": "color",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 255)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 255)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 179)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 102)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/color-interpolation.html#2",
+          "property": "color",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "green",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 255)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 255)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(0, 38, 179)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(0, 77, 102)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(0, 128, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(0, 192, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/color-interpolation.html#3",
+          "property": "color",
+          "tier": "implemented",
+          "from": "black",
+          "to": "orange",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rgb(0, 0, 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "rgb(77, 50, 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "rgb(153, 99, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rgb(255, 165, 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "rgb(255, 248, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/color-interpolation.html#4",
+          "property": "color",
+          "tier": "implemented",
+          "from": "rgb(0 0 0)",
+          "to": "color(srgb 1 1 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "oklab(0 0 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "oklab(0 0 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "oklab(0.3 0 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "oklab(0.6 0 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "oklab(1 0 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "oklab(1 0 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/color-interpolation.html#5",
+          "property": "color",
+          "tier": "implemented",
+          "from": "color(srgb 0 0 0)",
+          "to": "rgb(255 255 255)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "oklab(0 0 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "oklab(0 0 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "oklab(0.3 0 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "oklab(0.6 0 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "oklab(1 0 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "oklab(1 0 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/color-interpolation.html#6",
+          "property": "color",
+          "tier": "implemented",
+          "from": "color(srgb 0 0 0)",
+          "to": "color(srgb 1 1 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "oklab(0 0 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "oklab(0 0 0)"
+            },
+            {
+              "at": 0.3,
+              "expect": "oklab(0.3 0 0)"
+            },
+            {
+              "at": 0.6,
+              "expect": "oklab(0.6 0 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "oklab(1 0 0)"
+            },
+            {
+              "at": 1.5,
+              "expect": "oklab(1 0 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/animation/opacity-interpolation.html",
+      "source_sha256": "0e8fca153a5d72a6d4ce56d9507a29f86d1b2f52bb678526ab9852785120dd1b",
+      "setup_css": ".parent {\n  opacity: 0.8;\n}\n\n.target {\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  opacity: 0.1;\n}\n\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-color/animation/opacity-interpolation.html#0",
+          "property": "opacity",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "0.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "1"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.76"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.52"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "0"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/opacity-interpolation.html#1",
+          "property": "opacity",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "0.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0.98"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.8"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.62"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.44"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "0"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/opacity-interpolation.html#2",
+          "property": "opacity",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "0.2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "1"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.76"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.52"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.2"
+            },
+            {
+              "at": 1.5,
+              "expect": "0"
+            }
+          ]
+        },
+        {
+          "id": "css/css-color/animation/opacity-interpolation.html#3",
+          "property": "opacity",
+          "tier": "implemented",
+          "from": "0",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "0"
+            },
+            {
+              "at": 0.0,
+              "expect": "0"
+            },
+            {
+              "at": 0.3,
+              "expect": "0.3"
+            },
+            {
+              "at": 0.6,
+              "expect": "0.6"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 1.5,
+              "expect": "1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

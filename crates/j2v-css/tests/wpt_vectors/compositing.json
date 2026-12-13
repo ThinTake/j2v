@@ -1,0 +1,958 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "compositing",
+  "files": [
+    {
+      "wpt_path": "css/compositing/inheritance.html",
+      "source_sha256": "f2ba099d06038b6f8f74e0c42e8b09a22740676b6cdc60ab3cf05f3afe00584e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "multiply"
+        },
+        {
+          "id": "css/compositing/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "isolation",
+          "tier": "implemented",
+          "initial": "auto",
+          "value": "isolate"
+        },
+        {
+          "id": "css/compositing/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "initial": "normal",
+          "value": "overlay"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/background-blend-mode-computed-multiple.html",
+      "source_sha256": "151fe5f377de03125df61df3547966491c137ec2192697c369cd58269a64c5f0",
+      "setup_css": "#target {\n        background-image: linear-gradient(green, green), linear-gradient(green, green), linear-gradient(green, green);\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#0",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#1",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "multiply",
+          "expected": [
+            "multiply"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#2",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal, luminosity",
+          "expected": [
+            "normal, luminosity"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#3",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "screen, overlay",
+          "expected": [
+            "screen, overlay"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#4",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color, saturation",
+          "expected": [
+            "color, saturation"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#5",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal, luminosity, color",
+          "expected": [
+            "normal, luminosity, color"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed-multiple.html#6",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "screen, overlay, screen",
+          "expected": [
+            "screen, overlay, screen"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/background-blend-mode-computed.html",
+      "source_sha256": "6634aa3bf3c450b2ce41b4c2fd164bcb6d3f85b2c70526b80a4d4ce9d183f345",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#0",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#1",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "multiply",
+          "expected": [
+            "multiply"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#2",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "screen",
+          "expected": [
+            "screen"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#3",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "overlay",
+          "expected": [
+            "overlay"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#4",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "darken",
+          "expected": [
+            "darken"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#5",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "lighten",
+          "expected": [
+            "lighten"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#6",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color-dodge",
+          "expected": [
+            "color-dodge"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#7",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color-burn",
+          "expected": [
+            "color-burn"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#8",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "hard-light",
+          "expected": [
+            "hard-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#9",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "soft-light",
+          "expected": [
+            "soft-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#10",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "difference",
+          "expected": [
+            "difference"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#11",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "exclusion",
+          "expected": [
+            "exclusion"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#12",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "hue",
+          "expected": [
+            "hue"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#13",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "saturation",
+          "expected": [
+            "saturation"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#14",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color",
+          "expected": [
+            "color"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#15",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "luminosity",
+          "expected": [
+            "luminosity"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#16",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal, luminosity",
+          "expected": [
+            "normal, luminosity"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#17",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "screen, overlay",
+          "expected": [
+            "screen, overlay"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-computed.html#18",
+          "kind": "computed",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color, saturation",
+          "expected": [
+            "color, saturation"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/background-blend-mode-invalid.html",
+      "source_sha256": "4e52bc0af597e1509dca5686cc535a2a1214656b64d175150c55441ed2507aa0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/background-blend-mode-invalid.html#0",
+          "kind": "invalid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-invalid.html#1",
+          "kind": "invalid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal luminosity"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/background-blend-mode-valid.html",
+      "source_sha256": "effbdd8eb6427c6b14988a95c117d5d246cc604168c825fa8fac66bc932da807",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#0",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#1",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "multiply",
+          "expected": [
+            "multiply"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#2",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "screen",
+          "expected": [
+            "screen"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#3",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "overlay",
+          "expected": [
+            "overlay"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#4",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "darken",
+          "expected": [
+            "darken"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#5",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "lighten",
+          "expected": [
+            "lighten"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#6",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color-dodge",
+          "expected": [
+            "color-dodge"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#7",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color-burn",
+          "expected": [
+            "color-burn"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#8",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "hard-light",
+          "expected": [
+            "hard-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#9",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "soft-light",
+          "expected": [
+            "soft-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#10",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "difference",
+          "expected": [
+            "difference"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#11",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "exclusion",
+          "expected": [
+            "exclusion"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#12",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "hue",
+          "expected": [
+            "hue"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#13",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "saturation",
+          "expected": [
+            "saturation"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#14",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "color",
+          "expected": [
+            "color"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#15",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "luminosity",
+          "expected": [
+            "luminosity"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/background-blend-mode-valid.html#16",
+          "kind": "valid",
+          "property": "background-blend-mode",
+          "tier": "implemented",
+          "value": "normal, luminosity",
+          "expected": [
+            "normal, luminosity"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/isolation-computed.html",
+      "source_sha256": "285dfed38c62be021f3a24f6f37c508cedcd94018314c944f3f83b37664f5a34",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/isolation-computed.html#0",
+          "kind": "computed",
+          "property": "isolation",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/isolation-computed.html#1",
+          "kind": "computed",
+          "property": "isolation",
+          "tier": "implemented",
+          "value": "isolate",
+          "expected": [
+            "isolate"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/isolation-invalid.html",
+      "source_sha256": "23eb0a01a071c6f26d780877ec300f50bdc895804a40a9912d5efa38a6e8ea72",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/isolation-invalid.html#0",
+          "kind": "invalid",
+          "property": "isolation",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/compositing/parsing/isolation-invalid.html#1",
+          "kind": "invalid",
+          "property": "isolation",
+          "tier": "implemented",
+          "value": "auto isolate"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/isolation-valid.html",
+      "source_sha256": "f2ef6e02588118a378b64d49080532fc26cc6d48ffa5713ade0133ea9e9867a8",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/isolation-valid.html#0",
+          "kind": "valid",
+          "property": "isolation",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/isolation-valid.html#1",
+          "kind": "valid",
+          "property": "isolation",
+          "tier": "implemented",
+          "value": "isolate",
+          "expected": [
+            "isolate"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/mix-blend-mode-computed.html",
+      "source_sha256": "0ef1a19b8afd96bd966493325ccb9569a3742ee2b1e6b8c669e756bf7473301a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#0",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#1",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "multiply",
+          "expected": [
+            "multiply"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#2",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "screen",
+          "expected": [
+            "screen"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#3",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "overlay",
+          "expected": [
+            "overlay"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#4",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "darken",
+          "expected": [
+            "darken"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#5",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "lighten",
+          "expected": [
+            "lighten"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#6",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "color-dodge",
+          "expected": [
+            "color-dodge"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#7",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "color-burn",
+          "expected": [
+            "color-burn"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#8",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "hard-light",
+          "expected": [
+            "hard-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#9",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "soft-light",
+          "expected": [
+            "soft-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#10",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "difference",
+          "expected": [
+            "difference"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#11",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "exclusion",
+          "expected": [
+            "exclusion"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#12",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "hue",
+          "expected": [
+            "hue"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#13",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "saturation",
+          "expected": [
+            "saturation"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#14",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "color",
+          "expected": [
+            "color"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-computed.html#15",
+          "kind": "computed",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "luminosity",
+          "expected": [
+            "luminosity"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/mix-blend-mode-invalid.html",
+      "source_sha256": "7b50783149b1fc9c14f6f13e7cb5c79d24fe6c52aae2ea863e1fbd5d3ffdf239",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-invalid.html#0",
+          "kind": "invalid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-invalid.html#1",
+          "kind": "invalid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "normal luminosity"
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-invalid.html#2",
+          "kind": "invalid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "normal, luminosity"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/compositing/parsing/mix-blend-mode-valid.html",
+      "source_sha256": "f36e65babaaa8aa2e7dc8e8ea5c95d55c457973c4390ca80c05e00aaa9019258",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#0",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "normal",
+          "expected": [
+            "normal"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#1",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "multiply",
+          "expected": [
+            "multiply"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#2",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "screen",
+          "expected": [
+            "screen"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#3",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "overlay",
+          "expected": [
+            "overlay"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#4",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "darken",
+          "expected": [
+            "darken"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#5",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "lighten",
+          "expected": [
+            "lighten"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#6",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "color-dodge",
+          "expected": [
+            "color-dodge"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#7",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "color-burn",
+          "expected": [
+            "color-burn"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#8",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "hard-light",
+          "expected": [
+            "hard-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#9",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "soft-light",
+          "expected": [
+            "soft-light"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#10",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "difference",
+          "expected": [
+            "difference"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#11",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "exclusion",
+          "expected": [
+            "exclusion"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#12",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "hue",
+          "expected": [
+            "hue"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#13",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "saturation",
+          "expected": [
+            "saturation"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#14",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "color",
+          "expected": [
+            "color"
+          ]
+        },
+        {
+          "id": "css/compositing/parsing/mix-blend-mode-valid.html#15",
+          "kind": "valid",
+          "property": "mix-blend-mode",
+          "tier": "implemented",
+          "value": "luminosity",
+          "expected": [
+            "luminosity"
+          ]
+        }
+      ]
+    }
+  ]
+}

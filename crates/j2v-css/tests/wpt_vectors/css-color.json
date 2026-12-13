@@ -1,0 +1,5442 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-color",
+  "files": [
+    {
+      "wpt_path": "css/css-color/color-mix-currentcolor-visited-getcomputedstyle.html",
+      "source_sha256": "3820cbbdd3e7ae5ff5be5ef47bb34644dd22e12dacac50e4774aa84ee165b1d2",
+      "setup_css": "a:link { color: red; }\na:visited { color: green; }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/color-mix-currentcolor-visited-getcomputedstyle.html#0",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, currentcolor, white)",
+          "expected": [
+            "color(srgb 1 0.5 0.5)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/inheritance.html",
+      "source_sha256": "1580bb9d1404dd4e428778db34b695b128a044a4ee79fad7047ed71acdf18c18",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/inheritance.html#0",
+          "kind": "inherited",
+          "property": "color",
+          "tier": "implemented",
+          "initial": "rgb(0, 0, 0)",
+          "value": "rgb(42, 53, 64)"
+        },
+        {
+          "id": "css/css-color/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "opacity",
+          "tier": "implemented",
+          "initial": "1",
+          "value": "0.5"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/alpha-color-computed.html",
+      "source_sha256": "16d131d54d1176d6bdff9437b5ca45c2c35d50e42a2a76275cec3323267e7be3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 0.5)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from blue / 0)",
+          "expected": [
+            "color(srgb 0 0 1 / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rebeccapurple / 1)",
+          "expected": [
+            "color(srgb 0.4 0.2 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#3",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 50%)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#4",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 0%)",
+          "expected": [
+            "color(srgb 1 0 0 / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#5",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / none)",
+          "expected": [
+            "color(srgb 1 0 0 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#6",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, rgb(255 0 0 / 0.5), alpha(from red / none))",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#7",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 2)",
+          "expected": [
+            "color(srgb 1 0 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#8",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / -1)",
+          "expected": [
+            "color(srgb 1 0 0 / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#9",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgba(255, 0, 0, 0.3) / 0.8)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.8)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#10",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color(display-p3 1 0 0) / 0.5)",
+          "expected": [
+            "color(display-p3 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#11",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color(srgb 1 0 0) / 0.5)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#12",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color(srgb 1 0 0) / 50%)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#13",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgba(255, 0, 0, 0.8) / calc(alpha + 0.1))",
+          "expected": [
+            "color(srgb 1 0 0 / 0.9)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#14",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rebeccapurple / calc(alpha / 1))",
+          "expected": [
+            "color(srgb 0.4 0.2 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#15",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from red / 0.5) / calc(alpha + 0.25))",
+          "expected": [
+            "color(srgb 1 0 0 / 0.75)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#16",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from rebeccapurple / 0%) / 100%)",
+          "expected": [
+            "color(srgb 0.4 0.2 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#17",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color-mix(in srgb, red, blue) / 0.5)",
+          "expected": [
+            "color(srgb 0.5 0 0.5 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#18",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgb(from red r g b) / 0.8)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.8)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#19",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgb(none none none / none) / alpha)",
+          "expected": [
+            "color(srgb none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#20",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgb(none none none) / alpha)",
+          "expected": [
+            "color(srgb none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#21",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgb(0 255 0 / none) / alpha)",
+          "expected": [
+            "color(srgb 0 1 0 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#22",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgb(0 none 0) / alpha)",
+          "expected": [
+            "color(srgb 0 none 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#23",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from alpha(from red / 0.5) r g b / alpha)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#24",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from alpha(from red / 0.5) h s l / alpha)",
+          "expected": [
+            "color(srgb 1 0 0 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#25",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lab(from alpha(from lab(50% 20 -30) / 0.5) l a b / alpha)",
+          "expected": [
+            "lab(50 20 -30 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#26",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(from alpha(from oklch(50% 0.2 120) / 0.5) l c h / alpha)",
+          "expected": [
+            "oklch(0.5 0.2 120 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-computed.html#27",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(from alpha(from red / 1.5) srgb r g b / calc(alpha - 0.2))",
+          "expected": [
+            "color(srgb 1 0 0 / 0.8)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/alpha-color-parsing-invalid.html",
+      "source_sha256": "0cce57ad83d53bd850b0b828dc63a300a1337fb3ae912ab86d8d5ccc5fa69975",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(red / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha()"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#5",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgba(255, 0, 0, 0.3))"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#7",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from currentcolor / 0.5))"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#8",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from currentcolor) / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#9",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 0.5 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#10",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#11",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red r g b / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#12",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from 42 / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#13",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from none / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#14",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red /)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#15",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#16",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 0.5 / 0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#17",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / alpha alpha)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#18",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red, blue)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#19",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / r)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#20",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / l)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#21",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / red)"
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-invalid.html#22",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / calc(r * 0.5))"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/alpha-color-parsing-valid.html",
+      "source_sha256": "8c906a238128e99837fb93a3da55da5252a91db29141f8bfc16514370f34d655",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#0",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 0.5)",
+          "expected": [
+            "alpha(from red / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#1",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from blue / 1)",
+          "expected": [
+            "alpha(from blue / 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#2",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from green / 0)",
+          "expected": [
+            "alpha(from green / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#3",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgba(0, 0, 0, 0.5) / 1)",
+          "expected": [
+            "alpha(from rgba(0, 0, 0, 0.5) / 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#4",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor / 1)",
+          "expected": [
+            "alpha(from currentcolor / 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#5",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor / 100%)",
+          "expected": [
+            "alpha(from currentcolor / 100%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#6",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from currentcolor / 0.5) / 1)",
+          "expected": [
+            "alpha(from alpha(from currentcolor / 0.5) / 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#7",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 50%)",
+          "expected": [
+            "alpha(from red / 50%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#8",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 0%)",
+          "expected": [
+            "alpha(from red / 0%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#9",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 100%)",
+          "expected": [
+            "alpha(from red / 100%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#10",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / none)",
+          "expected": [
+            "alpha(from red / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#11",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor / alpha)",
+          "expected": [
+            "alpha(from currentcolor / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#12",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor / calc(alpha * 0.5))",
+          "expected": [
+            "alpha(from currentcolor / calc(0.5 * alpha))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#13",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor / calc(alpha + 0.1))",
+          "expected": [
+            "alpha(from currentcolor / calc(0.1 + alpha))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#14",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, alpha(from red / 0.5), blue)",
+          "expected": [
+            "color-mix(in srgb, alpha(from red / 0.5), blue)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#15",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from alpha(from currentcolor / 0.5) r g b)",
+          "expected": [
+            "rgb(from alpha(from currentcolor / 0.5) r g b)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#16",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color-mix(in srgb, red, blue) / 0.5)",
+          "expected": [
+            "alpha(from color-mix(in srgb, red, blue) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#17",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgb(from red r g b) / 0.8)",
+          "expected": [
+            "alpha(from rgb(from red r g b) / 0.8)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#18",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color(display-p3 1 0 0) / 0.5)",
+          "expected": [
+            "alpha(from color(display-p3 1 0 0) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#19",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from lab(50 20 -30) / 0.5)",
+          "expected": [
+            "alpha(from lab(50 20 -30) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#20",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from oklch(0.5 0.2 120) / 0.5)",
+          "expected": [
+            "alpha(from oklch(0.5 0.2 120) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#21",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from currentcolor / 0.5)",
+          "expected": [
+            "alpha(from currentcolor / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#22",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / 2)",
+          "expected": [
+            "alpha(from red / 2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#23",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / -1)",
+          "expected": [
+            "alpha(from red / -1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#24",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from rgba(255, 0, 0, 0.8) / alpha)",
+          "expected": [
+            "alpha(from rgba(255, 0, 0, 0.8) / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#25",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from color(srgb 1 0 0) / 50%)",
+          "expected": [
+            "alpha(from color(srgb 1 0 0) / 50%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#26",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from oklab(0.5 0.2 -0.3) / 0.5)",
+          "expected": [
+            "alpha(from oklab(0.5 0.2 -0.3) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#27",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from lch(50% 20 30) / 0.5)",
+          "expected": [
+            "alpha(from lch(50 20 30) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#28",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from hsl(120 50% 50%) / 0.5)",
+          "expected": [
+            "alpha(from rgb(64, 191, 64) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#29",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from hwb(120 0% 0%) / 0.5)",
+          "expected": [
+            "alpha(from rgb(0, 255, 0) / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#30",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from ActiveText / 0.5)",
+          "expected": [
+            "alpha(from activetext / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#31",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from green / sibling-index())",
+          "expected": [
+            "alpha(from green / sibling-index())"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#32",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from green / sibling-count())",
+          "expected": [
+            "alpha(from green / sibling-count())"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#33",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from green / calc(sibling-index() * 0.2))",
+          "expected": [
+            "alpha(from green / calc(0.2 * sibling-index()))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#34",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from red / var(--alpha))",
+          "expected": [
+            "alpha(from red / var(--alpha))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#35",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from currentcolor / 0.5) / alpha)",
+          "expected": [
+            "alpha(from alpha(from currentcolor / 0.5) / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#36",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "alpha(from alpha(from currentcolor / 0.5) / calc(alpha + 0.25))",
+          "expected": [
+            "alpha(from alpha(from currentcolor / 0.5) / calc(0.25 + alpha))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#37",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from alpha(from red / 0.5) r g b / alpha)",
+          "expected": [
+            "rgb(from alpha(from red / 0.5) r g b / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#38",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from alpha(from currentcolor / 0.5) h s l / alpha)",
+          "expected": [
+            "hsl(from alpha(from currentcolor / 0.5) h s l / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#39",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from alpha(from currentcolor / 0.5) h w b / alpha)",
+          "expected": [
+            "hwb(from alpha(from currentcolor / 0.5) h w b / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#40",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lab(from alpha(from currentcolor / 0.5) l a b / alpha)",
+          "expected": [
+            "lab(from alpha(from currentcolor / 0.5) l a b / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#41",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lch(from alpha(from currentcolor / 0.5) l c h / alpha)",
+          "expected": [
+            "lch(from alpha(from currentcolor / 0.5) l c h / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#42",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklab(from alpha(from currentcolor / 0.5) l a b / alpha)",
+          "expected": [
+            "oklab(from alpha(from currentcolor / 0.5) l a b / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#43",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(from alpha(from currentcolor / 0.5) l c h / alpha)",
+          "expected": [
+            "oklch(from alpha(from currentcolor / 0.5) l c h / alpha)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/alpha-color-parsing-valid.html#44",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(from alpha(from currentcolor / 0.5) display-p3 r g b / alpha)",
+          "expected": [
+            "color(from alpha(from currentcolor / 0.5) display-p3 r g b / alpha)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-color-function.html",
+      "source_sha256": "de04f91adecafd824b61cad6107f97824f371311aeadbd4416e03d897a554c95",
+      "setup_css": "#container {\n    container-type: inline-size;\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 55,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00 0.50 0.200)",
+          "expected": [
+            "color(srgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% 50% 20%)",
+          "expected": [
+            "color(srgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% 0.5 20%)",
+          "expected": [
+            "color(srgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#3",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00 50% 0.2)",
+          "expected": [
+            "color(srgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#4",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb none none none)",
+          "expected": [
+            "color(srgb none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#5",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00 none 0.2)",
+          "expected": [
+            "color(srgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#6",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% none 20%)",
+          "expected": [
+            "color(srgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#7",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% none 0.2)",
+          "expected": [
+            "color(srgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#8",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(srgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#9",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% 50% 20% / 60%)",
+          "expected": [
+            "color(srgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#10",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(srgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#11",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(srgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#12",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb none none none / none)",
+          "expected": [
+            "color(srgb none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#13",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00 none 0.2 / none)",
+          "expected": [
+            "color(srgb 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#14",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% none 20% / 30%)",
+          "expected": [
+            "color(srgb 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#15",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(srgb 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#16",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 1.00 0.50 0.200)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#17",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% 50% 20%)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#18",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% 0.5 20%)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#19",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 1.00 50% 0.2)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#20",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear none none none)",
+          "expected": [
+            "color(srgb-linear none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#21",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 1.00 none 0.2)",
+          "expected": [
+            "color(srgb-linear 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#22",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% none 20%)",
+          "expected": [
+            "color(srgb-linear 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#23",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% none 0.2)",
+          "expected": [
+            "color(srgb-linear 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#24",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#25",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% 50% 20% / 60%)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#26",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#27",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(srgb-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#28",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear none none none / none)",
+          "expected": [
+            "color(srgb-linear none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#29",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 1.00 none 0.2 / none)",
+          "expected": [
+            "color(srgb-linear 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#30",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% none 20% / 30%)",
+          "expected": [
+            "color(srgb-linear 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#31",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb-linear 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(srgb-linear 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#32",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 1.00 0.50 0.200)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#33",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% 50% 20%)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#34",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% 0.5 20%)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#35",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 1.00 50% 0.2)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#36",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 none none none)",
+          "expected": [
+            "color(display-p3 none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#37",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 1.00 none 0.2)",
+          "expected": [
+            "color(display-p3 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#38",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% none 20%)",
+          "expected": [
+            "color(display-p3 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#39",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% none 0.2)",
+          "expected": [
+            "color(display-p3 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#40",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#41",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% 50% 20% / 60%)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#42",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#43",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(display-p3 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#44",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 none none none / none)",
+          "expected": [
+            "color(display-p3 none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#45",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 1.00 none 0.2 / none)",
+          "expected": [
+            "color(display-p3 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#46",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% none 20% / 30%)",
+          "expected": [
+            "color(display-p3 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#47",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(display-p3 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#48",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 1.00 0.50 0.200)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#49",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% 50% 20%)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#50",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% 0.5 20%)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#51",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 1.00 50% 0.2)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#52",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear none none none)",
+          "expected": [
+            "color(display-p3-linear none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#53",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 1.00 none 0.2)",
+          "expected": [
+            "color(display-p3-linear 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#54",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% none 20%)",
+          "expected": [
+            "color(display-p3-linear 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#55",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% none 0.2)",
+          "expected": [
+            "color(display-p3-linear 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#56",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#57",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% 50% 20% / 60%)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#58",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#59",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(display-p3-linear 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#60",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear none none none / none)",
+          "expected": [
+            "color(display-p3-linear none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#61",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 1.00 none 0.2 / none)",
+          "expected": [
+            "color(display-p3-linear 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#62",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% none 20% / 30%)",
+          "expected": [
+            "color(display-p3-linear 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#63",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3-linear 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(display-p3-linear 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#64",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 1.00 0.50 0.200)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#65",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% 50% 20%)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#66",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% 0.5 20%)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#67",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 1.00 50% 0.2)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#68",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb none none none)",
+          "expected": [
+            "color(a98-rgb none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#69",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 1.00 none 0.2)",
+          "expected": [
+            "color(a98-rgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#70",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% none 20%)",
+          "expected": [
+            "color(a98-rgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#71",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% none 0.2)",
+          "expected": [
+            "color(a98-rgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#72",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#73",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% 50% 20% / 60%)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#74",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#75",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(a98-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#76",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb none none none / none)",
+          "expected": [
+            "color(a98-rgb none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#77",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 1.00 none 0.2 / none)",
+          "expected": [
+            "color(a98-rgb 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#78",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% none 20% / 30%)",
+          "expected": [
+            "color(a98-rgb 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#79",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(a98-rgb 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(a98-rgb 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#80",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 1.00 0.50 0.200)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#81",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% 50% 20%)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#82",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% 0.5 20%)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#83",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 1.00 50% 0.2)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#84",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb none none none)",
+          "expected": [
+            "color(prophoto-rgb none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#85",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 1.00 none 0.2)",
+          "expected": [
+            "color(prophoto-rgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#86",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% none 20%)",
+          "expected": [
+            "color(prophoto-rgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#87",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% none 0.2)",
+          "expected": [
+            "color(prophoto-rgb 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#88",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#89",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% 50% 20% / 60%)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#90",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#91",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(prophoto-rgb 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#92",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb none none none / none)",
+          "expected": [
+            "color(prophoto-rgb none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#93",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 1.00 none 0.2 / none)",
+          "expected": [
+            "color(prophoto-rgb 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#94",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% none 20% / 30%)",
+          "expected": [
+            "color(prophoto-rgb 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#95",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(prophoto-rgb 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(prophoto-rgb 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#96",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 1.00 0.50 0.200)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#97",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% 50% 20%)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#98",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% 0.5 20%)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#99",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 1.00 50% 0.2)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#100",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 none none none)",
+          "expected": [
+            "color(rec2020 none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#101",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 1.00 none 0.2)",
+          "expected": [
+            "color(rec2020 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#102",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% none 20%)",
+          "expected": [
+            "color(rec2020 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#103",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% none 0.2)",
+          "expected": [
+            "color(rec2020 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#104",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#105",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% 50% 20% / 60%)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#106",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#107",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(rec2020 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#108",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 none none none / none)",
+          "expected": [
+            "color(rec2020 none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#109",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 1.00 none 0.2 / none)",
+          "expected": [
+            "color(rec2020 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#110",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% none 20% / 30%)",
+          "expected": [
+            "color(rec2020 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#111",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(rec2020 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(rec2020 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#112",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 1.00 0.50 0.200)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#113",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% 50% 20%)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#114",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% 0.5 20%)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#115",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 1.00 50% 0.2)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#116",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 none none none)",
+          "expected": [
+            "color(xyz-d50 none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#117",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 1.00 none 0.2)",
+          "expected": [
+            "color(xyz-d50 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#118",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% none 20%)",
+          "expected": [
+            "color(xyz-d50 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#119",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% none 0.2)",
+          "expected": [
+            "color(xyz-d50 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#120",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#121",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% 50% 20% / 60%)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#122",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#123",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(xyz-d50 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#124",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 none none none / none)",
+          "expected": [
+            "color(xyz-d50 none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#125",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 1.00 none 0.2 / none)",
+          "expected": [
+            "color(xyz-d50 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#126",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% none 20% / 30%)",
+          "expected": [
+            "color(xyz-d50 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#127",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d50 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(xyz-d50 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#128",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 1.00 0.50 0.200)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#129",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% 50% 20%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#130",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% 0.5 20%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#131",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 1.00 50% 0.2)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#132",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 none none none)",
+          "expected": [
+            "color(xyz-d65 none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#133",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 1.00 none 0.2)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#134",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% none 20%)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#135",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% none 0.2)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#136",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#137",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% 50% 20% / 60%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#138",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#139",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#140",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 none none none / none)",
+          "expected": [
+            "color(xyz-d65 none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#141",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 1.00 none 0.2 / none)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#142",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% none 20% / 30%)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#143",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz-d65 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#144",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 1.00 0.50 0.200)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#145",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% 50% 20%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#146",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% 0.5 20%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#147",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 1.00 50% 0.2)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#148",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz none none none)",
+          "expected": [
+            "color(xyz-d65 none none none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#149",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 1.00 none 0.2)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#150",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% none 20%)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#151",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% none 0.2)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#152",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 1.00 0.50 0.200 / 0.6)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#153",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% 50% 20% / 60%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#154",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% 0.5 20% / 0.6)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#155",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 1.00 50% 0.2 / 60%)",
+          "expected": [
+            "color(xyz-d65 1 0.5 0.2 / 0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#156",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz none none none / none)",
+          "expected": [
+            "color(xyz-d65 none none none / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#157",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 1.00 none 0.2 / none)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2 / none)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#158",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% none 20% / 30%)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2 / 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#159",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(xyz 100% none 0.2 / 23.7%)",
+          "expected": [
+            "color(xyz-d65 1 none 0.2 / 0.237)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#160",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1)",
+          "expected": [
+            "color(srgb 1 1 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#161",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(    srgb         1      1 1       )",
+          "expected": [
+            "color(srgb 1 1 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#162",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0.25 0.5 0.75)",
+          "expected": [
+            "color(srgb 0.25 0.5 0.75)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#163",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(SrGb 0.25 0.5 0.75)",
+          "expected": [
+            "color(srgb 0.25 0.5 0.75)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#164",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1.00000 0.500000 0.20)",
+          "expected": [
+            "color(srgb 1 0.5 0.2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#165",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / 0.5)",
+          "expected": [
+            "color(srgb 1 1 1 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#166",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / 0)",
+          "expected": [
+            "color(srgb 1 1 1 / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#167",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / 50%)",
+          "expected": [
+            "color(srgb 1 1 1 / 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#168",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / 0%)",
+          "expected": [
+            "color(srgb 1 1 1 / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#169",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 0.6 0.7 0.8)",
+          "expected": [
+            "color(display-p3 0.6 0.7 0.8)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#170",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(dIspLaY-P3 0.6 0.7 0.8)",
+          "expected": [
+            "color(display-p3 0.6 0.7 0.8)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#171",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb -0.25 0.5 0.75)",
+          "expected": [
+            "color(srgb -0.25 0.5 0.75)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#172",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0.25 1.5 0.75)",
+          "expected": [
+            "color(srgb 0.25 1.5 0.75)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#173",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 0.5 -199 0.75)",
+          "expected": [
+            "color(display-p3 0.5 -199 0.75)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#174",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(display-p3 184 1.00001 1103)",
+          "expected": [
+            "color(display-p3 184 1.00001 1103)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#175",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0.1 0.2 0.3 / 1.9)",
+          "expected": [
+            "color(srgb 0.1 0.2 0.3)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#176",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / -0.2)",
+          "expected": [
+            "color(srgb 1 1 1 / 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#177",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb calc(0.5 + (sign(2cqw - 10px) * 0.1)) 0 0 / 0.51)",
+          "expected": [
+            "color(srgb 0.6 0 0 / 0.51)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-color-function.html#178",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb calc(0.5 + (sign(2cqw - 10px) * 0.1)) 0 0 / 0.52)",
+          "expected": [
+            "color(srgb 0.4 0 0 / 0.52)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-contrast-color-function.html",
+      "source_sha256": "26f85d031d95b9a55ef00ffb296157845b2c7e732e625c161d8b1d791682f333",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#0",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(white)",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#1",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(black)",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#2",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(pink)",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#3",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb 1 0 1 / 0.5))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#4",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(lab(0.2 0.5 0.2))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#5",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb 10 10 10))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#6",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb -10 -10 -10))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#7",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(contrast-color(pink))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#8",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(currentcolor)",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#9",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb calc(1 + 1 / 1) calc(1 + 1 / 1) calc(1 + 1 / 1)))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#10",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, contrast-color(blue) 100%, purple)",
+          "expected": [
+            "color(srgb 0 0 0)",
+            "color(srgb 1 1 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#11",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(from contrast-color(blue) r g b)",
+          "expected": [
+            "color(srgb 0 0 0)",
+            "color(srgb 1 1 1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#12",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color-mix(blue, green))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#13",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(rgb(from orange r g b))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#14",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(buttonface)",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#15",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(transparent)",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-contrast-color-function.html#16",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(rgba(255, 255, 255, 0.2))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-hex-color.html",
+      "source_sha256": "8d880c27a0991834e082277244259db9154fcc45969274149a12ab639cfc97cc",
+      "setup_css": "#container {\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-hwb.html",
+      "source_sha256": "cee970c3d9645c9388fbb38ae33481446b8298691c4743a7d7fb62ef7238df87",
+      "setup_css": "#container {\n    container-type: inline-size;\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-computed-hwb.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(calc(110deg + (sign(2cqw - 10px) * 10deg)) 30 50 / 51%)",
+          "expected": [
+            "rgba(77, 128, 77, 0.51)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-hwb.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(calc(110deg + (sign(2cqw - 10px) * 10deg)) 30 50 / 52%)",
+          "expected": [
+            "rgba(94, 128, 77, 0.52)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-lab.html",
+      "source_sha256": "8758e1903a00a580d6f8af4e6c540b841dc4a192fe65a9c99cc2cf3b2744cde0",
+      "setup_css": "#container {\n    container-type: inline-size;\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lab(calc(50 + (sign(2cqw - 10px) * 10)) 30 50 / 0.51)",
+          "expected": [
+            "lab(60 30 50 / 0.51)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklab(calc(0.5 + (sign(2cqw - 10px) * 0.1)) 0.3 0.5 / 0.51)",
+          "expected": [
+            "oklab(0.6 0.3 0.5 / 0.51)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lch(calc(50 + (sign(2cqw - 10px) * 10)) 30 50 / 0.51)",
+          "expected": [
+            "lch(60 30 50 / 0.51)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#3",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(calc(0.5 + (sign(2cqw - 10px) * 0.1)) 0.3 50 / 0.51)",
+          "expected": [
+            "oklch(0.6 0.3 50 / 0.51)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#4",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lab(calc(50 + (sign(2cqw - 10px) * 10)) 30 50 / 0.52)",
+          "expected": [
+            "lab(40 30 50 / 0.52)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#5",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklab(calc(0.5 + (sign(2cqw - 10px) * 0.1)) 0.3 0.5 / 0.52)",
+          "expected": [
+            "oklab(0.4 0.3 0.5 / 0.52)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#6",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "lch(calc(50 + (sign(2cqw - 10px) * 10)) 30 50 / 0.52)",
+          "expected": [
+            "lch(40 30 50 / 0.52)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed-lab.html#7",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "oklch(calc(0.5 + (sign(2cqw - 10px) * 0.1)) 0.3 50 / 0.52)",
+          "expected": [
+            "oklch(0.4 0.3 50 / 0.52)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-named-color.html",
+      "source_sha256": "ffbb15d445a6d1f3ec7b065aeea23b8cf6d5f0ecca62bc9c836bfd7365de87d5",
+      "setup_css": "#container {\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed-rgb.html",
+      "source_sha256": "cc7324d457c0f264c067edbc764e934cc614c7f28c6460220a1a7e56ff30ea6e",
+      "setup_css": ":root {\n    --high: 500;\n    --negative: -100;\n  }\n  #container {\n    container-type: inline-size;\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-computed-rgb.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(2.5, 3.4, 4.6)",
+          "expected": [
+            "rgb(3, 3, 5)",
+            "rgb(2.5, 3.4, 4.6)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-computed.html",
+      "source_sha256": "29d28d1094b993da3e71826c33300d329e1d2b403f05892b32329fcc4c1fc2f6",
+      "setup_css": "#container {\n    color: rgb(255, 0, 0);\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-computed.html#0",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#1",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "rgba(0, 0, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#2",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#3",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "magenta",
+          "expected": [
+            "rgb(255, 0, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#4",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "#234",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#5",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "#FEDCBA",
+          "expected": [
+            "rgb(254, 220, 186)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#6",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#7",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(100%, 0%, 0%)",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#8",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgba(2, 3, 4, 0.5)",
+          "expected": [
+            "rgba(2, 3, 4, 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#9",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgba(2, 3, 4, 50%)",
+          "expected": [
+            "rgba(2, 3, 4, 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#10",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(120, 100%, 50%)",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#11",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsla(120, 100%, 50%, 0.25)",
+          "expected": [
+            "rgba(0, 255, 0, 0.25)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#12",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(-2, 3, 4)",
+          "expected": [
+            "rgb(0, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#13",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(100, 200, 300)",
+          "expected": [
+            "rgb(100, 200, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#14",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(20, 10, 0, -10)",
+          "expected": [
+            "rgba(20, 10, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-computed.html#15",
+          "kind": "computed",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(100%, 200%, 300%)",
+          "expected": [
+            "rgb(255, 255, 255)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-color-function.html",
+      "source_sha256": "2e8a5ef38a2f633437e19488a3f616c4d82d0ecf814a5f64340cfdad19093284",
+      "setup_css": null,
+      "skipped_dynamic_calls": 27,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color()"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(banana 1 1 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(displayp3 1 1 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(1 1 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#5",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 0, 0, 0)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#7",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(unknown 1 2 3, red)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#8",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#9",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 1 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#10",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 eggs 1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#11",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / bacon)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-function.html#12",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color(srgb 1 1 1 / 1 cucumber)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-color-layers-function.html",
+      "source_sha256": "185cde3cefac2a82c35592e870eccd8ec0c22789d6b494e8ac39e9fc258df028",
+      "setup_css": null,
+      "skipped_dynamic_calls": 8,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-invalid-color-layers-function.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-layers()"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-layers-function.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-layers(normal)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-layers-function.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-layers(multiply)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-layers-function.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-layers(red blue)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-layers-function.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-layers(red, blue, )"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-color-mix-function.html",
+      "source_sha256": "a219131a553e477ed47c5a47558306db8e4978bc6a2fc8f2d63755265e5269cc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 26,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20%) -10%, hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20%) 150%, hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20% 40%) -10%, hsl(30deg 30% 40% 80%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20% 40%) 150%, hsl(30deg 30% 40% 80%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl hue, hsl(120deg 10% 20%), hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#5",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl shorter, hsl(120deg 10% 20%), hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl foo, hsl(120deg 10% 20%), hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#7",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl hsl(120deg 10% 20%), hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#8",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20%) hsl(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#9",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(hsl(120deg 10% 20%), hsl(30deg 30% 40%), in hsl)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#10",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb, hwb(120deg 10% 20%) -10%, hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#11",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb, hwb(120deg 10% 20%) 150%, hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#12",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb, hwb(120deg 10% 20% 40%) -10%, hwb(30deg 30% 40% 80%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#13",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb, hwb(120deg 10% 20% 40%) 150%, hwb(30deg 30% 40% 80%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#14",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb hue, hwb(120deg 10% 20%), hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#15",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb shorter, hwb(120deg 10% 20%), hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#16",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb foo, hwb(120deg 10% 20%), hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#17",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb hwb(120deg 10% 20%), hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#18",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hwb, hwb(120deg 10% 20%) hwb(30deg 30% 40%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#19",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(hwb(120deg 10% 20%), hwb(30deg 30% 40%), in hwb)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#20",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, red, blue blue)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#21",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, red -10%, green 50%, blue)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#22",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20%) -10%, hsl(30deg 30% 40%), hsl(60deg 20% 30%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#23",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, red 150%, green 50%, blue)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#24",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in hsl, hsl(120deg 10% 20%) 150%, hsl(30deg 30% 40%), hsl(60deg 20% 30%))"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#25",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix()"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#26",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#27",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb,)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#28",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, red,)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#29",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(red,, blue)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-color-mix-function.html#30",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "color-mix(in srgb, red 10% 20%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-contrast-color-function.html",
+      "source_sha256": "a1194ae58ed298c7a3f851b31d52c557f50a75bc403fc77752297b1404e323b7",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 10px;\n    color: pink;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#0",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color()"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#1",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#2",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(max)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#3",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(max max)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#4",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(max white)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#5",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(white white)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#6",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(white max)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#7",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(white min)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-contrast-color-function.html#8",
+          "kind": "invalid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(white max bar)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-hex-color.html",
+      "source_sha256": "21530ccc6e4348e028eb2c5109be33f1b1d86ac4a8281723bad0fb65773f3816",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-hsl.html",
+      "source_sha256": "226a9cf581fb22d70b2d0b7e27de9330b5e9b8886c20a07a3af19da3d7d525b9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-hwb.html",
+      "source_sha256": "9adc988df502c3ff49c134ceeedcfd3f1064ff1513b4bf446de1a6127f00ed4e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-lab.html",
+      "source_sha256": "2e9df2554b1fdadff41f02eb4a0f0a1cd638f8edf7a049d5ce7c943116a13922",
+      "setup_css": null,
+      "skipped_dynamic_calls": 9,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-named-color.html",
+      "source_sha256": "ecb7cb213890cb73b785fbe6059749a321d417a2dca7786941f90b3f47d5dadc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-relative-color.html",
+      "source_sha256": "19c875dbd01ea153ec0e7bc9a712fcd769bf777eef375960876b3401adce23e3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 39,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple r 10deg 10)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple r 10 10deg)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple 10deg g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rgb(10%, 20%, 30%, 40%) r 10deg 10)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rgb(10%, 20%, 30%, 40%) r 10 10deg)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#5",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rgb(10%, 20%, 30%, 40%) 10deg g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple red g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#7",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple l g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#8",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple h g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#9",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple, r, g, b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#10",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgba(from rgb(10%, 20%, 30%, 40%), r, g, b, alpha)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#11",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(from rebeccapurple calc(r + 1%) g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#12",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(0 0 0 / alpha)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#13",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple 10% s l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#14",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rgb(10%, 20%, 30%, 40%) 10% s l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#15",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple hue s l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#16",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple x s l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#17",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple h g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#18",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple, h, s, l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#19",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsla(from rgb(10%, 20%, 30%, 40%), h, s, l, alpha)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#20",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple calc(h + 1deg) s l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#21",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(from rebeccapurple calc(h + 1%) s l)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#22",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rebeccapurple 10% w b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#23",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rgb(10%, 20%, 30%, 40%) 10% w b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#24",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rebeccapurple hue w b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#25",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rebeccapurple x w b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#26",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rebeccapurple h g b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#27",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rebeccapurple calc(h + 1deg) w b)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid-relative-color.html#28",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hwb(from rebeccapurple calc(h + 1%) w b)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid-rgb.html",
+      "source_sha256": "1552dc83ca7868ca92ce852d48202b77e407d17981a6f41032db42e3c640dc74",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-invalid.html",
+      "source_sha256": "1d054297913aec9c6612ffb34b39577216ed484fd01e4b37deb2634ac0707baf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-invalid.html#0",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#1",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "123"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#2",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "#12"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#3",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "#123456789"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#4",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#5",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(1)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#6",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(1,2,3,4,5)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#7",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsla(1,2,3,4,5)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#8",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(10%, 20, 30%)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#9",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgba(-2, 300, 400%, -0.5)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#10",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(sign(0% - 0px), 0, 0)"
+        },
+        {
+          "id": "css/css-color/parsing/color-invalid.html#11",
+          "kind": "invalid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(calc(0.56turn * -0.43turn), 47%, 4884.6%)"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid-color-function.html",
+      "source_sha256": "6c7e2feba04fa9972691299e5fe424f083aa72f7f46eacc32244334cc48f9df5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 34,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid-color-layers-function.html",
+      "source_sha256": "cff42fa8ecf6de6226989b716280f2ca8588c27e9a1eaf2dad3d53974e2e76f7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid-contrast-color-function.html",
+      "source_sha256": "29d4fe36ebcaeb7e23e53e8caff66d25f8932720f27d80b7d7cfe114c58b6860",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 10px;\n    color: pink;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#0",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(white)",
+          "expected": [
+            "contrast-color(white)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#1",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(black)",
+          "expected": [
+            "contrast-color(black)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#2",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(pink)",
+          "expected": [
+            "contrast-color(pink)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#3",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb 1 0 1 / 0.5))",
+          "expected": [
+            "contrast-color(color(srgb 1 0 1 / 0.5))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#4",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(lab(0.2 0.5 0.2))",
+          "expected": [
+            "contrast-color(lab(0.2 0.5 0.2))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#5",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb 10 10 10))",
+          "expected": [
+            "contrast-color(color(srgb 10 10 10))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#6",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb -10 -10 -10))",
+          "expected": [
+            "contrast-color(color(srgb -10 -10 -10))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#7",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(contrast-color(pink))",
+          "expected": [
+            "contrast-color(contrast-color(pink))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#8",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(currentcolor)",
+          "expected": [
+            "contrast-color(currentcolor)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#9",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb calc(0.5) calc(1 + 1 / 1) 1 / .5))",
+          "expected": [
+            "contrast-color(color(srgb calc(0.5) calc(2) 1 / 0.5))",
+            "contrast-color(color(srgb 0.5 2 1 / 0.5))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#10",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "color-mix(contrast-color(blue) 100%, purple 0%)",
+          "expected": [
+            "color-mix(contrast-color(blue) 100%, purple 0%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#11",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(from contrast-color(blue) r g b)",
+          "expected": [
+            "rgb(from contrast-color(blue) r g b)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#12",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color-mix(blue, green))",
+          "expected": [
+            "contrast-color(color-mix(blue, green))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#13",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(rgb(from blue r g b))",
+          "expected": [
+            "contrast-color(rgb(from blue r g b))"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#14",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(buttonface)",
+          "expected": [
+            "contrast-color(buttonface)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#15",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(transparent)",
+          "expected": [
+            "contrast-color(transparent)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-contrast-color-function.html#16",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(rgba(255, 255, 255, 0.2))",
+          "expected": [
+            "contrast-color(rgba(255, 255, 255, 0.2))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid-lab.html",
+      "source_sha256": "439fe618e46983cf0664507b64055a031c6ec219ef2e6716d662990381c9f8ef",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid-relative-color-opaque-alpha.html",
+      "source_sha256": "ba1005543f20e3e63167b356a37626095b996bec3d6d9b6326fc3b3858828233",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid-system-color.html",
+      "source_sha256": "2f37dff300dedaba2b069df8c8adbaf6f146afd00ea62e62dee1e189272d4ccf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#0",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "ActiveText",
+          "expected": [
+            "activetext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#1",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "ButtonBorder",
+          "expected": [
+            "buttonborder"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#2",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "ButtonFace",
+          "expected": [
+            "buttonface"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#3",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "ButtonText",
+          "expected": [
+            "buttontext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#4",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "Canvas",
+          "expected": [
+            "canvas"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#5",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "CanvasText",
+          "expected": [
+            "canvastext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#6",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "Field",
+          "expected": [
+            "field"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#7",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "FieldText",
+          "expected": [
+            "fieldtext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#8",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "GrayText",
+          "expected": [
+            "graytext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#9",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "Highlight",
+          "expected": [
+            "highlight"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#10",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "HighlightText",
+          "expected": [
+            "highlighttext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#11",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "LinkText",
+          "expected": [
+            "linktext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#12",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "Mark",
+          "expected": [
+            "mark"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#13",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "MarkText",
+          "expected": [
+            "marktext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#14",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "VisitedText",
+          "expected": [
+            "visitedtext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#15",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "SelectedItem",
+          "expected": [
+            "selecteditem"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#16",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "SelectedItemText",
+          "expected": [
+            "selecteditemtext"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#17",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "AccentColor",
+          "expected": [
+            "accentcolor"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid-system-color.html#18",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "AccentColorText",
+          "expected": [
+            "accentcolortext"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/color-valid.html",
+      "source_sha256": "55f5c21fd5075067a120e3162fc68dee1e6ccc8d74c4d6b65d07479f27e7a003",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/color-valid.html#0",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "currentcolor",
+          "expected": [
+            "currentcolor"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#1",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "transparent",
+          "expected": [
+            "transparent"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#2",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "red",
+          "expected": [
+            "red"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#3",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "magenta",
+          "expected": [
+            "magenta"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#4",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "#234",
+          "expected": [
+            "rgb(34, 51, 68)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#5",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "#FEDCBA",
+          "expected": [
+            "rgb(254, 220, 186)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#6",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(2, 3, 4)",
+          "expected": [
+            "rgb(2, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#7",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(100%, 0%, 0%)",
+          "expected": [
+            "rgb(255, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#8",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgba(2, 3, 4, 0.5)",
+          "expected": [
+            "rgba(2, 3, 4, 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#9",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgba(2, 3, 4, 50%)",
+          "expected": [
+            "rgba(2, 3, 4, 0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#10",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsl(120, 100%, 50%)",
+          "expected": [
+            "rgb(0, 255, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#11",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "hsla(120, 100%, 50%, 0.25)",
+          "expected": [
+            "rgba(0, 255, 0, 0.25)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#12",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(-2, 3, 4)",
+          "expected": [
+            "rgb(0, 3, 4)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#13",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(100, 200, 300)",
+          "expected": [
+            "rgb(100, 200, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#14",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(20, 10, 0, -10)",
+          "expected": [
+            "rgba(20, 10, 0, 0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#15",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "rgb(100%, 200%, 300%)",
+          "expected": [
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/color-valid.html#16",
+          "kind": "valid",
+          "property": "color",
+          "tier": "implemented",
+          "value": "light-dark(black, white)",
+          "expected": [
+            "light-dark(black, white)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/contrast-color-function-calc-container.html",
+      "source_sha256": "0454f4236cf7e0a8849f6b684088f86ae7de80e810863f884387bc4f26e777c7",
+      "setup_css": "#container {\n    container-type: inline-size;\n    width: 10px;\n    color: pink;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/contrast-color-function-calc-container.html#0",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb calc(1 + (sign(20cqw - 10px) * 1)) calc(1 + (sign(20cqw - 10px) * 1)) calc(1 + (sign(20cqw - 10px) * 1))))",
+          "expected": [
+            "rgb(0, 0, 0)",
+            "rgb(255, 255, 255)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/contrast-color-function-calc-container.html#1",
+          "kind": "valid",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "contrast-color(color(srgb calc(0.5) calc(1 + (sign(20cqw - 10px) * 0.5)) 1 / .5))",
+          "expected": [
+            "contrast-color(color(srgb calc(0.5) calc(1 + (0.5 * sign(20cqw - 10px))) 1 / 0.5))"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/opacity-auto-computed.tentative.html",
+      "source_sha256": "883e387225f3de772c8f419a8e0b26f3ec2e12c69c771e615869109dfd84e6ad",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/opacity-auto-computed.tentative.html#0",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/opacity-auto-valid.tentative.html",
+      "source_sha256": "5d1a94405b7d174d6d2d354655bb1ae6c843e85b79f571dcdf81184822af045f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/opacity-auto-valid.tentative.html#0",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/opacity-computed.html",
+      "source_sha256": "c0bd41f3039dfd76706c2f6fbd7ae891b5eb8d7aaca1745f8c4907976d0a26d4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#0",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#1",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "0.5",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#2",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#3",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "-2",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#4",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "3",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#5",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "-100%",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#6",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "50%",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#7",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "300%",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#8",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(-50% - 50%)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#9",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(25% * 2)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#10",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(100% + 100%)",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#11",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(-0.5 - 0.5)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#12",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(0.25 * 2)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#13",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(1 + 1)",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#14",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(50%, 0%, 70%)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#15",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(50%, 80%, 70%)",
+          "expected": [
+            "0.7"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#16",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(50%, 60%, 70%)",
+          "expected": [
+            "0.6"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#17",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(50%, 0%)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#18",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(0%, 50%)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#19",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(50%, 0%)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#20",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(0%, 50%)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#21",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(-40%, 50%)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#22",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(0.5, 0, 0.7)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#23",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(0.5, 0.8, 0.7)",
+          "expected": [
+            "0.7"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#24",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(0.5, 0.6, 0.7)",
+          "expected": [
+            "0.6"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#25",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(0.5, 0)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#26",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(0, 0.5)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#27",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(0.5, 0)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#28",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(0, 0.5)",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#29",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(-0.4, 0.5)",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#30",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "2.5e-1",
+          "expected": [
+            "0.25"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#31",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "2.5e1%",
+          "expected": [
+            "0.25"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-computed.html#32",
+          "kind": "computed",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "100.25%",
+          "expected": [
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/opacity-invalid.html",
+      "source_sha256": "633968e09d0ecc864edf47fcf5e8240879f61e85abe0245b347433760e1f1387",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/opacity-invalid.html#0",
+          "kind": "invalid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-color/parsing/opacity-invalid.html#1",
+          "kind": "invalid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-color/parsing/opacity-invalid.html#2",
+          "kind": "invalid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "0 1"
+        },
+        {
+          "id": "css/css-color/parsing/opacity-invalid.html#3",
+          "kind": "invalid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "1."
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/parsing/opacity-valid.html",
+      "source_sha256": "39a30412e2b3f63841de854496aeca495f93de0fa665b801859ce337f7be39d5",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#0",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "1",
+          "expected": [
+            "1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#1",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "0.5",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#2",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "0",
+          "expected": [
+            "0"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#3",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "-2",
+          "expected": [
+            "-2"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#4",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "3",
+          "expected": [
+            "3"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#5",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "-100%",
+          "expected": [
+            "-1"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#6",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "50%",
+          "expected": [
+            "0.5"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#7",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "300%",
+          "expected": [
+            "3"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#8",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(-50% - 50%)",
+          "expected": [
+            "calc(-100%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#9",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(25% * 2)",
+          "expected": [
+            "calc(50%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#10",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(100% + 100%)",
+          "expected": [
+            "calc(200%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#11",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(-0.5 - 0.5)",
+          "expected": [
+            "calc(-1)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#12",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(0.25 * 2)",
+          "expected": [
+            "calc(0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#13",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "calc(1 + 1)",
+          "expected": [
+            "calc(2)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#14",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(50%, 0%, 70%)",
+          "expected": [
+            "calc(50%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#15",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(50%, 80%, 70%)",
+          "expected": [
+            "calc(70%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#16",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(50%, 60%, 70%)",
+          "expected": [
+            "calc(60%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#17",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(50%, 0%)",
+          "expected": [
+            "calc(0%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#18",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(0%, 50%)",
+          "expected": [
+            "calc(0%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#19",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(50%, 0%)",
+          "expected": [
+            "calc(50%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#20",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(0%, 50%)",
+          "expected": [
+            "calc(50%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#21",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(-40%, 50%)",
+          "expected": [
+            "calc(-40%)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#22",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(0.5, 0, 0.7)",
+          "expected": [
+            "calc(0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#23",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(0.5, 0.8, 0.7)",
+          "expected": [
+            "calc(0.7)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#24",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "clamp(0.5, 0.6, 0.7)",
+          "expected": [
+            "calc(0.6)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#25",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(0.5, 0)",
+          "expected": [
+            "calc(0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#26",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(0, 0.5)",
+          "expected": [
+            "calc(0)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#27",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(0.5, 0)",
+          "expected": [
+            "calc(0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#28",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "max(0, 0.5)",
+          "expected": [
+            "calc(0.5)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#29",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "min(-0.4, 0.5)",
+          "expected": [
+            "calc(-0.4)"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#30",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "2.5e-1",
+          "expected": [
+            "0.25"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#31",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "2.5e1%",
+          "expected": [
+            "0.25"
+          ]
+        },
+        {
+          "id": "css/css-color/parsing/opacity-valid.html#32",
+          "kind": "valid",
+          "property": "opacity",
+          "tier": "implemented",
+          "value": "100.25%",
+          "expected": [
+            "1.0025"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/relative-currentcolor-visited-getcomputedstyle.html",
+      "source_sha256": "98f927af62989c80ad915e62394eb60dd32e34bc248659567455657229a0536f",
+      "setup_css": "a:link {\n    color: lime;\n  }\n\n  a:visited {\n    color: red;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-color/relative-currentcolor-visited-getcomputedstyle.html#0",
+          "kind": "computed",
+          "property": "background-color",
+          "tier": "implemented",
+          "value": "rgb(from currentcolor r g b)",
+          "expected": [
+            "color(srgb 0 1 0)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-color/system-color-consistency.html",
+      "source_sha256": "f75ea8f716aaf6d6a855b3411b991b4a3e2816f8524cce9d343ae13946ca1cba",
+      "setup_css": null,
+      "skipped_dynamic_calls": 9,
+      "cases": []
+    }
+  ]
+}

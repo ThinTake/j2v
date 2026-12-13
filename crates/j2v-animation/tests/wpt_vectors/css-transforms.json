@@ -1,0 +1,4500 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-transforms",
+  "files": [
+    {
+      "wpt_path": "css/css-transforms/animation/list-interpolation.html",
+      "source_sha256": "a867da3a55ffd2132e9f868118e539991744bb72e127b4e88f99fe2f7c6c77b0",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "none"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "translate(200px) rotate(720deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "translate(50px) rotate(180deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate(200px) rotate(720deg)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "translate(150px) rotate(540deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#3",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate(100px)",
+          "to": "translate(200px) rotate(720deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "translate(125px) rotate(180deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#4",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate(100px) rotate(720deg)",
+          "to": "translate(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "translate(125px) rotate(540deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#5",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scale(2) rotate(360deg) translate(100px) matrix(1, 0, 0, 1, 100, 0) skew(0deg)",
+          "to": "scale(3) rotate(1080deg) translate(200px) matrix(1, 0, 0, 1, 0, 200) skew(720deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "scale(2.25) rotate(540deg) translate(125px) matrix(1, 0, 0, 1, 75, 50) skew(180deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#6",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateX(100px) scaleX(3) translate(500px) scale(2)",
+          "to": "translateY(200px) scale(5) translateX(100px) scaleY(3)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "translate(75px, 50px) scale(3.5, 2) translate(400px, 0px) scale(1.75, 2.25)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#7",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateX(90deg) translateX(100px)",
+          "to": "rotate3d(50, 0, 0, 180deg) translateY(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotateX(112.5deg) translate(75px, 50px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#8",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateX(90deg) translateX(100px)",
+          "to": "rotateY(0deg) translateY(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotateX(67.5deg) translate(75px, 50px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#9",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(1, 1, 1, -60deg) translateX(100px)",
+          "to": "rotate3d(2, 2, 2, 60deg) translateY(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotate3d(1, 1, 1, -30deg) translate(75px, 50px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#10",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(1, 0, 0, 360deg) translateX(100px)",
+          "to": "rotate3d(0, 1, 0, -720deg) translateY(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotate3d(0, 0, 1, 0deg) translate(75px, 50px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#11",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate(0deg) translate(100px)",
+          "to": "rotate(720deg) scale(2) translate(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotate(180deg) matrix(1.25, 0, 0, 1.25, 175, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#12",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scale(2) rotate(0deg) translate(100px)",
+          "to": "rotate(720deg) scale(2) translate(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "matrix(2, 0, 0, 2, 250, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#13",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scale(2) rotate(0deg)",
+          "to": "rotate(720deg) scale(2) translate(200px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "matrix(2, 0, 0, 2, 100, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#14",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate(0deg) scaleX(1)",
+          "to": "rotate(720deg) translateX(0px) scaleX(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotate(180deg) matrix(1.25, 0, 0, 1, 0, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#15",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate(720deg) translateX(0px) scaleX(2)",
+          "to": "rotate(0deg) scaleX(1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "rotate(540deg) matrix(1.75, 0, 0, 1, 0, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#16",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleX(-3) scaleY(2)",
+          "to": "scaleY(-3) translateX(0px) scaleX(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "scale(-2, 0) matrix(1.25, 0, 0, 1.75, 0, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#17",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleY(-3) translateX(0px) scaleX(2)",
+          "to": "scaleX(-3) scaleY(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "scale(0, -2) matrix(1.75, 0, 0, 1.25, 0, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/list-interpolation.html#18",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleY(-3) translateX(0px)",
+          "to": "scaleX(-3) scaleY(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.25,
+              "expect": "scale(0, -2) matrix(1, 0, 0, 1.25, 0, 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/matrix-interpolation.html",
+      "source_sha256": "a53fea836465836298c78fd3a2307710d31eeb872107c38e2d3888b5ed2f7a9b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/matrix-interpolation.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateY(360deg)",
+          "to": "rotateX(720deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": 0.5,
+              "expect": "matrix(1, 0, 0, 1, 0, 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/perspective-interpolation.html",
+      "source_sha256": "c163f28444d6b3d7ac6ac2a64d5ce2a1779e4780def430e7b73c1d25a12d6667",
+      "setup_css": ".parent {\n  perspective: 30px;\n}\n.target {\n  perspective: 10px;\n}\n.transformed {\n  width: 50px;\n  height: 50px;\n  background: black;\n  transform: rotateY(45deg);\n}\n.expected .transformed {\n  background: green;\n}\n.expected {\n  position: relative;\n  left: -50px;\n  opacity: 0.75;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/perspective-interpolation.html#0",
+          "property": "perspective",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -20.0,
+              "expect": "230px"
+            },
+            {
+              "at": -1.0,
+              "expect": "40px"
+            },
+            {
+              "at": -0.3,
+              "expect": "33px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/perspective-interpolation.html#1",
+          "property": "perspective",
+          "tier": "implemented",
+          "from": "50px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -20.0,
+              "expect": "0px"
+            },
+            {
+              "at": -1.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "35px"
+            },
+            {
+              "at": 0.0,
+              "expect": "50px"
+            },
+            {
+              "at": 0.3,
+              "expect": "65px"
+            },
+            {
+              "at": 0.6,
+              "expect": "80px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "125px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/perspective-interpolation.html#2",
+          "property": "perspective",
+          "tier": "implemented",
+          "from": "0px",
+          "to": "10px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -20.0,
+              "expect": "0px"
+            },
+            {
+              "at": -1.0,
+              "expect": "0px"
+            },
+            {
+              "at": -0.3,
+              "expect": "0px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "3px"
+            },
+            {
+              "at": 0.6,
+              "expect": "6px"
+            },
+            {
+              "at": 1.0,
+              "expect": "10px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/perspective-origin-interpolation.html",
+      "source_sha256": "3c58ae35b3954519e7fdfcfdf3a8d9f9b431a3969289584b74d501aa26b0c9e7",
+      "setup_css": ".parent {\n  perspective-origin: 30px 10px;\n}\n.target {\n  display: inline-block;\n  perspective: 50;\n  margin-top: 50px;\n  margin-bottom: 25px;\n  perspective-origin: 10px 30px;\n}\n.transformed {\n  width: 50px;\n  height: 50px;\n  background: black;\n  transform: rotateY(45deg);\n}\n.expected .transformed {\n  background: green;\n}\n.expected {\n  position: relative;\n  left: -50px;\n  opacity: 0.75;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/perspective-origin-interpolation.html#0",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "26.5px 26.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "25px 25px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23.5px 23.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "22px 22px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "17.5px 17.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/perspective-origin-interpolation.html#1",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px 7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px 10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px 13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px 16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px 25px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/perspective-origin-interpolation.html#2",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "26.5px 26.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "25px 25px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23.5px 23.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "22px 22px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "17.5px 17.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/perspective-origin-interpolation.html#3",
+          "property": "perspective-origin",
+          "tier": "implemented",
+          "from": "0% 50%",
+          "to": "100% 150%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-30% 20%"
+            },
+            {
+              "at": 0.0,
+              "expect": "0% 50%"
+            },
+            {
+              "at": 0.3,
+              "expect": "30% 80%"
+            },
+            {
+              "at": 0.6,
+              "expect": "60% 110%"
+            },
+            {
+              "at": 1.0,
+              "expect": "100% 150%"
+            },
+            {
+              "at": 1.5,
+              "expect": "150% 200%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/rotate-interpolation-math-functions-tentative.html",
+      "source_sha256": "c42cf38ead7f190513c67dc0290de47fb2a97fb87020a9bc6024ca9006b28303",
+      "setup_css": ":root {\n      font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation-math-functions-tentative.html#0",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "100deg",
+          "to": "calc(sign(20rem - 20px) * 180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "100deg"
+            },
+            {
+              "at": 0.125,
+              "expect": "110deg"
+            },
+            {
+              "at": 0.875,
+              "expect": "170deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "180deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "260deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation-math-functions-tentative.html#1",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "calc(sign(20rem - 20px) * 100deg)",
+          "to": "calc(progress(10rem, 20px, 100px) * 180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "100deg"
+            },
+            {
+              "at": 0.125,
+              "expect": "110deg"
+            },
+            {
+              "at": 0.875,
+              "expect": "170deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "180deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "260deg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/rotate-interpolation.html",
+      "source_sha256": "863c6ae55335dc5b2b886197ffa8274a5b04995295925ac6bf05979c96c66399",
+      "setup_css": ".parent {\n  rotate: 90deg;\n}\n\n.target {\n  width: 40px;\n  height: 20px;\n  background-color: grey;\n  rotate: 10deg;\n}\n\n.expected {\n  background-color: green;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#0",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "100deg",
+          "to": "180deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "100deg"
+            },
+            {
+              "at": 0.125,
+              "expect": "110deg"
+            },
+            {
+              "at": 0.875,
+              "expect": "170deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "180deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "260deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#1",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "45deg",
+          "to": "-1 1 0 60deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0.447214 -0.447214 0.774597 104.478deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "45deg"
+            },
+            {
+              "at": 0.125,
+              "expect": "-0.136456 0.136456 0.981203 40.6037deg"
+            },
+            {
+              "at": 0.875,
+              "expect": "-0.70246 0.70246 0.114452 53.1994deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "-0.71 0.71 0 60deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "-0.637897 0.637897 -0.431479 124.975deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#2",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "7 -8 9 400grad",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0.5 -0.57 0.65 -400grad"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 -0.57 0.65 0deg"
+            },
+            {
+              "at": 0.125,
+              "expect": "0.5 -0.57 0.65 50grad"
+            },
+            {
+              "at": 0.875,
+              "expect": "0.5 -0.57 0.65 350grad"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.5 -0.57 0.65 400grad"
+            },
+            {
+              "at": 2.0,
+              "expect": "0.5 -0.57 0.65 800grad"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#3",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.125,
+              "expect": "none"
+            },
+            {
+              "at": 0.875,
+              "expect": "none"
+            },
+            {
+              "at": 1.0,
+              "expect": "none"
+            },
+            {
+              "at": 2.0,
+              "expect": "none"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#4",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "30deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-30deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "0deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "7.5deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "22.5deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "30deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "60deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#5",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "270deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-90deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "90deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "135deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "225deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "270deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "450deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#6",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "30deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-30deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "0deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "7.5deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "22.5deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "30deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "60deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#7",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "100deg",
+          "to": "-100deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "300deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "100deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "50deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "-50deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "-100deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "-300deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#8",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "0 1 0 100deg",
+          "to": "0 1 0 -100deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0 1 0 300deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "0 1 0 100deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "0 1 0 50deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "0 1 0 -50deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "0 1 0 -100deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "0 1 0 -300deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#9",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "1 -2.5 3.64 100deg",
+          "to": "1 -2.5 3.64 -100deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0.22 -0.55 0.8 300deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.22 -0.55 0.8 100deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "0.22 -0.55 0.8 50deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "0.22 -0.55 0.8 -50deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.22 -0.55 0.8 -100deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "0.22 -0.55 0.8 -300deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#10",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "1 0 0 0deg",
+          "to": "0 1 0 10deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0 1 0 -10deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "0 1 0 0deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "0 1 0 2.5deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "0 1 0 7.5deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "0 1 0 10deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "0 1 0 20deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#11",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "1 1 0 90deg",
+          "to": "0 1 1 135deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0.67 -0.06 -0.74 124.97deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.71 0.71 0 90deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "0.54 0.8 0.26 94.83deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "0.17 0.78 0.61 118.68deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "0 0.71 0.71 135deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "0.52 -0.29 -0.81 151.04deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#12",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "0 1 0 0deg",
+          "to": "1 0 0 450deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "1 0 0 -450deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "1 0 0 0deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "1 0 0 112.5deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "1 0 0 337.5deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "1 0 0 450deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "1 0 0 900deg"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/rotate-interpolation.html#13",
+          "property": "rotate",
+          "tier": "roadmap",
+          "from": "1 0 0 450deg",
+          "to": "0 1 0 0deg",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "1 0 0 900deg"
+            },
+            {
+              "at": 0.0,
+              "expect": "1 0 0 450deg"
+            },
+            {
+              "at": 0.25,
+              "expect": "1 0 0 337.5deg"
+            },
+            {
+              "at": 0.75,
+              "expect": "1 0 0 112.5deg"
+            },
+            {
+              "at": 1.0,
+              "expect": "1 0 0 0deg"
+            },
+            {
+              "at": 2.0,
+              "expect": "1 0 0 -450deg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/scale-animation-math-functions-tentative.html",
+      "source_sha256": "b54fc1d64e16e028bebac321d8847afde50b1473cf8f7900839d532965a49125",
+      "setup_css": ":root {\n      font-size: 10px;\n    }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/scale-animation-math-functions-tentative.html#0",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "100",
+          "to": "calc(sign(20rem - 20px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-animation-math-functions-tentative.html#1",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "calc(sign(20rem - 20px) * 100)",
+          "to": "calc(progress(10rem, 20px, 100px) * 180)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "20"
+            },
+            {
+              "at": 0.0,
+              "expect": "100"
+            },
+            {
+              "at": 0.125,
+              "expect": "110"
+            },
+            {
+              "at": 0.875,
+              "expect": "170"
+            },
+            {
+              "at": 1.0,
+              "expect": "180"
+            },
+            {
+              "at": 2.0,
+              "expect": "260"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/scale-interpolation.html",
+      "source_sha256": "0d3dcecd5605e09c8615cb98192ffd41b0b44c874b1038f02a4f57972642a804",
+      "setup_css": ".parent {\n      scale: 0.5 1 2\n    }\n    .target {\n      width: 10px;\n      height: 10px;\n      background-color: black;\n      scale: 1.1 1;\n    }\n    .expected {\n      background-color: green;\n    }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#0",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "-10 5",
+          "to": "10 -5",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-30 15"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10 5"
+            },
+            {
+              "at": 0.25,
+              "expect": "-5 2.5"
+            },
+            {
+              "at": 0.75,
+              "expect": "5 -2.5"
+            },
+            {
+              "at": 1.0,
+              "expect": "10 -5"
+            },
+            {
+              "at": 2.0,
+              "expect": "30 -15"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#1",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "2 30 400",
+          "to": "10 110 1200",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-6 -50 -400"
+            },
+            {
+              "at": 0.0,
+              "expect": "2 30 400"
+            },
+            {
+              "at": 0.125,
+              "expect": "3 40 500"
+            },
+            {
+              "at": 0.875,
+              "expect": "9 100 1100"
+            },
+            {
+              "at": 1.0,
+              "expect": "10 110 1200"
+            },
+            {
+              "at": 2.0,
+              "expect": "18 190 2000"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#2",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "26 17 9",
+          "to": "2 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "50 33 17"
+            },
+            {
+              "at": 0.0,
+              "expect": "26 17 9"
+            },
+            {
+              "at": 0.125,
+              "expect": "23 15 8"
+            },
+            {
+              "at": 0.875,
+              "expect": "5 3 2"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 1"
+            },
+            {
+              "at": 2.0,
+              "expect": "-22 -15 -7"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#3",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "1",
+          "to": "10 -5 0",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-8 7 2"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.25,
+              "expect": "3.25 -0.5 0.75"
+            },
+            {
+              "at": 0.75,
+              "expect": "7.75 -3.5 0.25"
+            },
+            {
+              "at": 1.0,
+              "expect": "10 -5 0"
+            },
+            {
+              "at": 2.0,
+              "expect": "19 -11 -1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#4",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "-10 5 1",
+          "to": "1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-21 9"
+            },
+            {
+              "at": 0.0,
+              "expect": "-10 5"
+            },
+            {
+              "at": 0.25,
+              "expect": "-7.25 4"
+            },
+            {
+              "at": 0.75,
+              "expect": "-1.75 2"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 2.0,
+              "expect": "12 -3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#5",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.125,
+              "expect": "none"
+            },
+            {
+              "at": 0.875,
+              "expect": "none"
+            },
+            {
+              "at": 1.0,
+              "expect": "none"
+            },
+            {
+              "at": 2.0,
+              "expect": "none"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#6",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "4 3 2",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-2 -1 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.125,
+              "expect": "1.375 1.25 1.125"
+            },
+            {
+              "at": 0.875,
+              "expect": "3.625 2.75 1.875"
+            },
+            {
+              "at": 1.0,
+              "expect": "4 3 2"
+            },
+            {
+              "at": 2.0,
+              "expect": "7 5 3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#7",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "2 0.5 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0 1.5"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.25,
+              "expect": "1.25 0.875"
+            },
+            {
+              "at": 0.75,
+              "expect": "1.75 0.625"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 0.5"
+            },
+            {
+              "at": 2.0,
+              "expect": "3 0"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#8",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "2 0.5 1",
+          "to": "initial",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "3 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "2 0.5"
+            },
+            {
+              "at": 0.25,
+              "expect": "1.75 0.6251"
+            },
+            {
+              "at": 0.75,
+              "expect": "1.25 0.875"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 2.0,
+              "expect": "0 1.5"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#9",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "1.5 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0.5 1"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.25,
+              "expect": "1.125 1"
+            },
+            {
+              "at": 0.75,
+              "expect": "1.375 1"
+            },
+            {
+              "at": 1.0,
+              "expect": "1.5 1"
+            },
+            {
+              "at": 2.0,
+              "expect": "2 1"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#10",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "2 0.5 1",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-1 1.5 3"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 1 2"
+            },
+            {
+              "at": 0.25,
+              "expect": "0.875 0.875 1.75"
+            },
+            {
+              "at": 0.75,
+              "expect": "1.625 0.625 1.25"
+            },
+            {
+              "at": 1.0,
+              "expect": "2 0.5"
+            },
+            {
+              "at": 2.0,
+              "expect": "3.5 0 0"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#11",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "2 0.5 1",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "3.5 0 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "2 0.5"
+            },
+            {
+              "at": 0.25,
+              "expect": "1.625 0.625 1.25"
+            },
+            {
+              "at": 0.75,
+              "expect": "0.875 0.875 1.75"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.5 1 2"
+            },
+            {
+              "at": 2.0,
+              "expect": "-1 1.5 3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#12",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "1.5 1 0"
+            },
+            {
+              "at": 0.0,
+              "expect": "1"
+            },
+            {
+              "at": 0.25,
+              "expect": "0.875 1 1.25"
+            },
+            {
+              "at": 0.75,
+              "expect": "0.625 1 1.75"
+            },
+            {
+              "at": 1.0,
+              "expect": "0.5 1 2"
+            },
+            {
+              "at": 2.0,
+              "expect": "0 1 3"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/scale-interpolation.html#13",
+          "property": "scale",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "initial",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0 1 3"
+            },
+            {
+              "at": 0.0,
+              "expect": "0.5 1 2"
+            },
+            {
+              "at": 0.25,
+              "expect": "0.625 1 1.75"
+            },
+            {
+              "at": 0.75,
+              "expect": "0.875 1 1.25"
+            },
+            {
+              "at": 1.0,
+              "expect": "1"
+            },
+            {
+              "at": 2.0,
+              "expect": "1.5 1 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-001.html",
+      "source_sha256": "690447ead1b2b0992ac71ad9a943b394850d6a57c52d2dfdb9b18e6ff48bacd5",
+      "setup_css": ".target {\n  color: white;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  overflow: hidden;\n}\n.expected {\n  background-color: green;\n}\n.target > div {\n  width: 10px;\n  height: 10px;\n  display: inline-block;\n  background: orange;\n  margin: 1px;\n}\n.test {\n  overflow: hidden;\n}",
+      "skipped_dynamic_calls": 4,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "perspective(none)",
+          "to": "perspective(500px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "perspective(none)"
+            },
+            {
+              "at": 0.0,
+              "expect": "perspective(none)"
+            },
+            {
+              "at": 0.5,
+              "expect": "perspective(1000px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "perspective(500px)"
+            },
+            {
+              "at": 2.0,
+              "expect": "perspective(250px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate(30deg)",
+          "to": "rotate(330deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate(-270deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate(30deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate(105deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate(255deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate(330deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate(630deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateX(0deg)",
+          "to": "rotateX(700deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotateX(-700deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotateX(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotateX(175deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotateX(525deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotateX(700deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotateX(1400deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#3",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateY(0deg)",
+          "to": "rotateY(800deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotateY(-800deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotateY(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotateY(200deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotateY(600deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotateY(800deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotateY(1600deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#4",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateZ(0deg)",
+          "to": "rotateZ(900deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotateZ(-900deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotateZ(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotateZ(225deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotateZ(675deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotateZ(900deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotateZ(1800deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#5",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateX(0deg)",
+          "to": "rotateY(900deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotateY(-900deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotateY(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotateY(225deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotateY(675deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotateY(900deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotateY(1800deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#6",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateY(900deg)",
+          "to": "rotateZ(0deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotateY(1800deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotateY(900deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotateY(675deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotateY(225deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotateY(0deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotateY(-900deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#7",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(7, 8, 9, 100deg)",
+          "to": "rotate3d(7, 8, 9, 260deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate3d(7, 8, 9, -60deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate3d(7, 8, 9, 100deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate3d(7, 8, 9, 140deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate3d(7, 8, 9, 220deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate3d(7, 8, 9, 260deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate3d(7, 8, 9, 420deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#8",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(7, 8, 9, 0deg)",
+          "to": "rotate3d(7, 8, 9, 450deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate3d(7, 8, 9, -450deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate3d(7, 8, 9, 0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate3d(7, 8, 9, 112.5deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate3d(7, 8, 9, 337.5deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate3d(7, 8, 9, 450deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate3d(7, 8, 9, 900deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#9",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(0, 1, 0, 0deg)",
+          "to": "rotate3d(0, 1, 0, 450deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate3d(0, 1, 0, -450deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate3d(0, 1, 0, 0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate3d(0, 1, 0, 112.5deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate3d(0, 1, 0, 337.5deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate3d(0, 1, 0, 450deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate3d(0, 1, 0, 900deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#10",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(0, 1, 0, 0deg)",
+          "to": "rotate3d(0, 2, 0, 450deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate3d(0, 1, 0, -450deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate3d(0, 1, 0, 0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate3d(0, 1, 0, 112.5deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate3d(0, 1, 0, 337.5deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate3d(0, 1, 0, 450deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate3d(0, 1, 0, 900deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#11",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate3d(1, 1, 0, 90deg)",
+          "to": "rotate3d(0, 1, 1, 180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate3d(0.41, -0.41, -0.82, 120deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate3d(1, 1, 0, 90deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate3d(0.524083, 0.804261, 0.280178, 106.91deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate3d(0.163027, 0.774382, 0.611354, 153.99deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate3d(0, 1, 1, 180deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate3d(0.71, 0, -0.71, 90deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#12",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "rotate(90deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate(-90deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate(22.5deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate(67.5deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate(90deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate(180deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#13",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate(90deg)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate(180deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate(90deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate(67.5deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate(22.5deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate(0deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate(-90deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-001.html#14",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotateX(0deg) rotateY(0deg) rotateZ(0deg)",
+          "to": "rotateX(700deg) rotateY(800deg) rotateZ(900deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotateX(-700deg) rotateY(-800deg) rotateZ(-900deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotateX(0deg) rotateY(0deg) rotateZ(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotateX(175deg) rotateY(200deg) rotateZ(225deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotateX(525deg) rotateY(600deg) rotateZ(675deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotateX(700deg) rotateY(800deg) rotateZ(900deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotateX(1400deg) rotateY(1600deg) rotateZ(1800deg)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-002.html",
+      "source_sha256": "c27dda219a32cd77d1701abd69f61b67188fa3644830bdf6873a34fad672697c",
+      "setup_css": ".target {\n  color: white;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  overflow: hidden;\n}\n.expected {\n  background-color: green;\n}\n.target > div {\n  width: 10px;\n  height: 10px;\n  display: inline-block;\n  background: orange;\n  margin: 1px;\n}\n.test {\n  overflow: hidden;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scale(10, 5)",
+          "to": "scale(20, 9)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scale(0, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scale(10, 5)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scale(12.5, 6)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scale(17.5, 8)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scale(20, 9)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scale(30, 13)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleX(10)",
+          "to": "scaleX(20)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scaleX(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scaleX(10)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scaleX(12.5)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scaleX(17.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scaleX(20)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scaleX(30)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleY(5)",
+          "to": "scaleY(9)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scaleY(1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scaleY(5)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scaleY(6)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scaleY(8)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scaleY(9)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scaleY(13)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#3",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleZ(1)",
+          "to": "scaleZ(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scaleZ(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scaleZ(1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scaleZ(1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scaleZ(1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scaleZ(2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scaleZ(3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#4",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scale3d(10, 0.5, 1)",
+          "to": "scale3d(20, 1, 2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scale3d(0, 0, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scale3d(10, 0.5, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scale3d(12.5, 0.625, 1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scale3d(17.5, 0.875, 1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scale3d(20, 1, 2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scale3d(30, 1.5, 3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#5",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleX(0)",
+          "to": "scaleY(0)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scale(-1, 2)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scale(0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scale(0.25, 0.75)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scale(0.75, 0.25)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scale(1, 0)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scale(2, -1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#6",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "scale3d(2, 3, 5)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scale3d(0, -1, -3)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scale3d(1, 1, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scale3d(1.25, 1.5, 2)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scale3d(1.75, 2.5, 4)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scale3d(2, 3, 5)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scale3d(3, 5, 9)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#7",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scale3d(2, 3, 5)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scale3d(3, 5, 9)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scale3d(2, 3, 5)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scale3d(1.75, 2.5, 4)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scale3d(1.25, 1.5, 2)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scale3d(1, 1, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scale3d(0, -1, -3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-002.html#8",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleX(10) scaleY(0.5) scaleZ(1)",
+          "to": "scaleX(20) scaleY(1) scaleZ(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scaleX(0) scaleY(0) scaleZ(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scaleX(10) scaleY(0.5) scaleZ(1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scaleX(12.5) scaleY(0.625) scaleZ(1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scaleX(17.5) scaleY(0.875) scaleZ(1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scaleX(20) scaleY(1) scaleZ(2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scaleX(30) scaleY(1.5) scaleZ(3)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-003.html",
+      "source_sha256": "0c11a831da83886b79e2b7bf3070dbe6bca817795a2fc60d1667740dc670040b",
+      "setup_css": ".target {\n  color: white;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  overflow: hidden;\n}\n.expected {\n  background-color: green;\n}\n.target > div {\n  width: 10px;\n  height: 10px;\n  display: inline-block;\n  background: orange;\n  margin: 1px;\n}\n.test {\n  overflow: hidden;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "skewX(10rad) scaleZ(1)",
+          "to": "skewX(20rad) scaleZ(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "skewX(0rad) scaleZ(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "skewX(10rad) scaleZ(1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "skewX(12.5rad) scaleZ(1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "skewX(17.5rad) scaleZ(1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "skewX(20rad) scaleZ(2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "skewX(30rad) scaleZ(3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "skewX(10rad)",
+          "to": "skewX(20rad) scaleZ(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "skewX(0rad) scaleZ(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "skewX(10rad) scaleZ(1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "skewX(12.5rad) scaleZ(1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "skewX(17.5rad) scaleZ(1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "skewX(20rad) scaleZ(2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "skewX(30rad) scaleZ(3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "scaleZ(3) perspective(400px)",
+          "to": "scaleZ(4) skewX(1rad) perspective(500px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "scaleZ(2) matrix3d(1, 0, 0, 0, -1.55741, 1, 0, 0, 0, 0, 1, -0.003, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "scaleZ(3) matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "scaleZ(3.25) matrix3d(1, 0, 0, 0, 0.389352, 1, 0, 0, 0, 0, 1, -0.002375, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "scaleZ(3.75) matrix3d(1, 0, 0, 0, 1.16806, 1, 0, 0, 0, 0, 1, -0.002125, 0, 0, 0, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "scaleZ(4) matrix3d(1, 0, 0, 0, 1.55741, 1, 0, 0, 0, 0, 1, -0.002, 0, 0, 0, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "scaleZ(5) matrix3d(1, 0, 0, 0, 3.11482, 1, 0, 0, 0, 0, 1, -0.0015, 0, 0, 0, 1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#3",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateY(70%) scaleZ(1)",
+          "to": "translateY(90%) scaleZ(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translateY(50%) scaleZ(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translateY(70%) scaleZ(1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translateY(75%) scaleZ(1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translateY(85%) scaleZ(1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translateY(90%) scaleZ(2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translateY(110%) scaleZ(3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#4",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateY(70%)",
+          "to": "translateY(90%) scaleZ(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translateY(50%) scaleZ(0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translateY(70%)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translateY(75%) scaleZ(1.25)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translateY(85%) scaleZ(1.75)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translateY(90%) scaleZ(2)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translateY(110%) scaleZ(3)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#5",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "skewX(10rad)",
+          "to": "skewX(20rad)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "skewX(0rad)"
+            },
+            {
+              "at": 0.0,
+              "expect": "skewX(10rad)"
+            },
+            {
+              "at": 0.25,
+              "expect": "skewX(12.5rad)"
+            },
+            {
+              "at": 0.75,
+              "expect": "skewX(17.5rad)"
+            },
+            {
+              "at": 1.0,
+              "expect": "skewX(20rad)"
+            },
+            {
+              "at": 2.0,
+              "expect": "skewX(30rad)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-003.html#6",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "skewY(10rad)",
+          "to": "skewY(20rad)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "skewY(0rad)"
+            },
+            {
+              "at": 0.0,
+              "expect": "skewY(10rad)"
+            },
+            {
+              "at": 0.25,
+              "expect": "skewY(12.5rad)"
+            },
+            {
+              "at": 0.75,
+              "expect": "skewY(17.5rad)"
+            },
+            {
+              "at": 1.0,
+              "expect": "skewY(20rad)"
+            },
+            {
+              "at": 2.0,
+              "expect": "skewY(30rad)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-004.html",
+      "source_sha256": "7ff7d643f0b5d306a1a0fc64b6b4844cdcb9e78abd64fc1149ad348be4a6afa6",
+      "setup_css": ".target {\n  color: white;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  overflow: hidden;\n}\n.expected {\n  background-color: green;\n}\n.target > div {\n  width: 10px;\n  height: 10px;\n  display: inline-block;\n  background: orange;\n  margin: 1px;\n}\n.test {\n  overflow: hidden;\n}",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate(12px, 70%)",
+          "to": "translate(13px, 90%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate(11px, 50%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate(12px, 70%)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate(12.25px, 75%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate(12.75px, 85%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate(13px, 90%)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate(14px, 110%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateX(12px)",
+          "to": "translateX(13px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translateX(11px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translateX(12px)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translateX(12.25px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translateX(12.75px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translateX(13px)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translateX(14px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateY(70%)",
+          "to": "translateY(90%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translateY(50%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translateY(70%)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translateY(75%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translateY(85%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translateY(90%)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translateY(110%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#3",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateZ(2em)",
+          "to": "translateZ(3em)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translateZ(1em)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translateZ(2em)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translateZ(2.25em)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translateZ(2.75em)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translateZ(3em)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translateZ(4em)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#4",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate3d(12px, 70%, 2em)",
+          "to": "translate3d(13px, 90%, 3em)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate3d(11px, 50%, 1em)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate3d(12px, 70%, 2em)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate3d(12.25px, 75%, 2.25em)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate3d(12.75px, 85%, 2.75em)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate3d(13px, 90%, 3em)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate3d(14px, 110%, 4em)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#5",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translateX(12px) translateY(70%) translateZ(2em)",
+          "to": "translateX(13px) translateY(90%) translateZ(3em)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translateX(11px) translateY(50%) translateZ(1em)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translateX(12px) translateY(70%) translateZ(2em)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translateX(12.25px) translateY(75%) translateZ(2.25em)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translateX(12.75px) translateY(85%) translateZ(2.75em)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translateX(13px) translateY(90%) translateZ(3em)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translateX(14px) translateY(110%) translateZ(4em)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#6",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "skewX(10rad) translateY(70%)",
+          "to": "skewX(20rad) translateY(90%)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "skewX(0rad) translateY(50%)"
+            },
+            {
+              "at": 0.0,
+              "expect": "skewX(10rad) translateY(70%)"
+            },
+            {
+              "at": 0.25,
+              "expect": "skewX(12.5rad) translateY(75%)"
+            },
+            {
+              "at": 0.75,
+              "expect": "skewX(17.5rad) translateY(85%)"
+            },
+            {
+              "at": 1.0,
+              "expect": "skewX(20rad) translateY(90%)"
+            },
+            {
+              "at": 2.0,
+              "expect": "skewX(30rad) translateY(110%)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#7",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "skewX(1rad)",
+          "to": "translate3d(8px, -4px, 12px) skewX(2rad)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(1, 0, 0, 0, 5.2998553125713235, 1, 0, 0, 0, 0, 1, 0, -8, 4, -12, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix(1, 0, 1.5574077246549023, 1, 0, 0)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(1, 0, 0, 0, 0.621795827675797, 1, 0, 0, 0, 0, 1, 0, 2, -1, 3, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(1, 0, 0, 0, -1.2494279662824135, 1, 0, 0, 0, 0, 1, 0, 6, -3, 9, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(1, 0, 0, 0, -2.185039863261519, 1, 0, 0, 0, 0, 1, 0, 8, -4, 12, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(1, 0, 0, 0, -5.9274874511779405, 1, 0, 0, 0, 0, 1, 0, 16, -8, 24, 1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#8",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate3d(8px, -4px, 12px) skewX(1rad) perspective(400px)",
+          "to": "scaleY(2) skewX(2rad) perspective(500px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 0, 0, 0, -0.03876288659793814, 0.01938144329896907, 0.94, -0.0029653608247422686, 16, -8, 24, 0.986144329896907)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(1, 0, 0, 0, 1.5574077246549023, 1, 0, 0, -0.02, 0.01, 0.97, -0.0025, 8, -4, 12, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(1, 0, 0, 0, 1.1186572632293585, 1.25, 0, 0, -0.0151159793814433, 0.00755798969072165, 0.9775, -0.002378247422680413, 6, -3, 9, 1.0012989690721648)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(1, 0, 0, 0, -0.7525665307288518, 1.75, 0, 0, -0.005115979381443298, 0.002557989690721649, 0.9924999999999999, -0.002128247422680412, 2, -1, 3, 1.001298969072165)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(1, 0, 0, 0, -2.185039863261519, 2, 0, 0, 0, 0, 1, -0.002, 0, 0, 0, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(1, 0, 0, 0, -11.227342763749263, 3, 0, 0, 0.021237113402061854, -0.010618556701030927, 1.03, -0.0014653608247422677, -8, 4, -12, 0.9861443298969074)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#9",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate3d(8px, -4px, 12px) skewX(1rad) perspective(400px)",
+          "to": "translate3d(4px, -12px, 8px) scaleY(2) perspective(500px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate3d(12px, 4px, 16px) matrix3d(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -0.003, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate3d(8px, -4px, 12px) matrix3d(1, 0, 0, 0, 1.55741, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate3d(7px, -6px, 11px) matrix3d(1, 0, 0, 0, 1.46007, 1.25, 0, 0, 0, 0, 1, -0.002375, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate3d(5px, -10px, 9px) matrix3d(1, 0, 0, 0, 0.681366, 1.75, 0, 0, 0, 0, 1, -0.002125, 0, 0, 0, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate3d(4px, -12px, 8px) matrix3d(1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, -0.002, 0, 0, 0, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate3d(0px, -20px, 4px) matrix3d(1, 0, 0, 0, -4.67222, 3, 0, 0, 0, 0, 1, -0.0015, 0, 0, 0, 1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#10",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate3d(8px, -4px, 12px) skewX(1rad) perspective(400px)",
+          "to": "translate3d(4px, -12px, 8px) skewX(2rad) scaleY(2)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate3d(12px, 4px, 16px) skewX(0rad) matrix3d(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -0.005, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate3d(8px, -4px, 12px) skewX(1rad) matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate3d(7px, -6px, 11px) skewX(1.25rad) matrix3d(1, 0, 0, 0, 0, 1.25, 0, 0, 0, 0, 1, -0.001875, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate3d(5px, -10px, 9px) skewX(1.75rad) matrix3d(1, 0, 0, 0, 0, 1.75, 0, 0, 0, 0, 1, -0.000625, 0, 0, 0, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate3d(4px, -12px, 8px) skewX(2rad) matrix(1, 0, 0, 2, 0, 0)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate3d(0px, -20px, 4px) skewX(3rad) matrix3d(1, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 0.0025, 0, 0, 0, 1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-004.html#11",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "translate3D(100px, 200px, 300px)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 200, 400, 600, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 100, 200, 300, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 75, 150, 225, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 25, 50, 75, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix(1, 0, 0, 1, 0, 0) "
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -100, -200, -300, 1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-005.html",
+      "source_sha256": "f0ef9ef27a43ae43afb15af2287c3018cdc01d7f672025504268a304bef85598",
+      "setup_css": ".target {\n  color: white;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  overflow: hidden;\n}\n.expected {\n  background-color: green;\n}\n.target > div {\n  width: 10px;\n  height: 10px;\n  display: inline-block;\n  background: orange;\n  margin: 1px;\n}\n.test {\n  overflow: hidden;\n}",
+      "skipped_dynamic_calls": 3,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "matrix(7, 0, 2, 2, 6, 0)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix(-5, 0, 0, 0, -6, 0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix(1, 0, 0, 1, 0, 0)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix(2.5, 0, 0.31, 1.25, 1.5, 0)"
+            },
+            {
+              "at": 0.5,
+              "expect": "matrix(4, 0, 0.75, 1.5, 3, 0)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix(5.5, 0, 1.31, 1.75, 4.5, 0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix(7, 0, 2, 2, 6, 0)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix(13, 0, 6, 3, 12, 0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "matrix(3, 0, 0, 5, 0, -6)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix(5, 0, 0, 9, 0, -12)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix(3, 0, 0, 5, 0, -6)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix(2.5, 0, 0, 4, 0, -4.5)"
+            },
+            {
+              "at": 0.5,
+              "expect": "matrix(2, 0, 0, 3, 0, -3)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix(1.5, 0, 0, 2, 0, -1.5)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix(1, 0, 0, 1, 0, 0)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix(-1, 0, 0, -3, 0, 6)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "matrix(1, 0.36, 0, 1, 200, 200)",
+          "to": "matrix(1, 0, 0, 1, 200, 200)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix(0.87, 0.72, -0.07, 1.08, 200, 200)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix(1, 0.36, 0, 1, 200, 200)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix(1.01, 0.27, 0, 0.99, 200, 200)"
+            },
+            {
+              "at": 0.5,
+              "expect": "matrix(1.02, 0.18, 0.01, 0.99, 200, 200)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix(1.01, 0.09, 0, 0.99, 200, 200)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix(1, 0, 0, 1, 200, 200)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix(0.88, -0.32, 0, 1.13, 200, 200)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#3",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "matrix3d(1.0806046117362795, 0, -1.682941969615793, 0, 0, 3, 0, 0, 3.365883939231586, 0, 2.161209223472559, 0, 0, 0, 0, 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(0, 0, 0, 0, 0, -1, 0, 0, 1.682941969615793, 0, -1.0806046117362795, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(1.211140527138306, 0, -0.30925494906815365, 0, 0, 1.5, 0, 0, 0.43295692869541513, 0, 1.6955967379936283, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(1.2804555205291865, 0, -1.1928678300408346, 0, 0, 2.5, 0, 0, 2.215325970075836, 0, 2.377988823839918, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(1.0806046117362795, 0, -1.682941969615793, 0, 0, 3, 0, 0, 3.365883939231586, 0, 2.161209223472559, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(-1.2484405096414273, 0, -2.727892280477045, 0, 0, 5, 0, 0, 6.365081987779772, 0, -2.9130278558299967, 0, 0, 0, 0, 1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#4",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "matrix3d(1.0806046117362795, 0, -1.682941969615793, 0, 0, 3, 0, 0, 3.365883939231586, 0, 2.161209223472559, 0, 0, 0, 0, 1)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(-1.2484405096414273, 0, -2.727892280477045, 0, 0, 5, 0, 0, 6.365081987779772, 0, -2.9130278558299967, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(1.0806046117362795, 0, -1.682941969615793, 0, 0, 3, 0, 0, 3.365883939231586, 0, 2.161209223472559, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(1.2804555205291865, 0, -1.1928678300408346, 0, 0, 2.5, 0, 0, 2.215325970075836, 0, 2.377988823839918, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(1.211140527138306, 0, -0.30925494906815365, 0, 0, 1.5, 0, 0, 0.43295692869541513, 0, 1.6955967379936283, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(0, 0, 0, 0, 0, -1, 0, 0, 1.682941969615793, 0, -1.0806046117362795, 0, 0, 0, 0, 1)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#5",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "matrix3d(2.3505561943, 0.0, 0.0, 0.0, 0.0, 2.6068943664, 0.0, 0.0, 0.0, 0.0, 2.6591082592, 0.0, 20.3339914256, 20.6709033765, 20.9147808456, 1.0)",
+          "to": "matrix3d(2.7133590938, 0.0, 0.0, 0.0, 0.0, 2.4645137761, 0.0, 0.0, 0.0, 0.0, 2.801687476, 0.0, 20.4335882254, 20.2330661998, 20.4583968206, 1.0)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(1.9877532948000005, 0.0, 0.0, 0.0, 0.0, 2.7492749567000003, 0.0, 0.0, 0.0, 0.0, 2.5165290423999997, 0.0, 20.2343946258, 21.1087405532, 21.371164870599998, 1.0)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(2.3505561943, 0.0, 0.0, 0.0, 0.0, 2.6068943664, 0.0, 0.0, 0.0, 0.0, 2.6591082592, 0.0, 20.3339914256, 20.6709033765, 20.9147808456, 1.0)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(2.441256919175, 0.0, 0.0, 0.0, 0.0, 2.571299218825, 0.0, 0.0, 0.0, 0.0, 2.6947530634, 0.0, 20.35889062555, 20.561444082325, 20.800684839349998, 1.0)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(2.622658368925, 0.0, 0.0, 0.0, 0.0, 2.500108923675, 0.0, 0.0, 0.0, 0.0, 2.7660426718, 0.0, 20.408689025450002, 20.342525493975, 20.572492826850002, 1.0)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(2.7133590938, 0.0, 0.0, 0.0, 0.0, 2.4645137761, 0.0, 0.0, 0.0, 0.0, 2.801687476, 0.0, 20.4335882254, 20.2330661998, 20.4583968206, 1.0)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(3.0761619932999995, 0.0, 0.0, 0.0, 0.0, 2.3221331858, 0.0, 0.0, 0.0, 0.0, 2.9442666928000003, 0.0, 20.5331850252, 19.7952290231, 20.002012795600002, 1.0)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#6",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "matrix3d(0, 0.6875, -0.625, 0.3125, -0.6666666666666665, -1, 0.8333333333333334, 0.125, -0.6666666666666665, 0, 0.5, 1.0625, -1.1875, -0.0625, 1.3125, 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(-0.0000000000000002377810622383943, -1.0671050586638147, -0.08972656766237302, 1.3740432449326199, 0.98484601036295, -2.653201092395309, 0.6753819540610847, 3.6127240080250744, -2.7988839807429846, -1.2090004194153336, -0.5183744226115445, -0.7936088631686278, 1.1875, 0.0625, -1.3125, 5.340768914473683)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(0.9041890962319094, 0.3522701519297133, -0.15240204298176957, -0.1428256720529315, -0.7579798772527586, 0.6803606288839232, -0.05133336076757235, 0.37904689530895724, -0.1957679784745485, 0.38554138029509327, 0.8226186974340638, 0.3370288143441876, -0.296875, -0.015625, 0.328125, 0.5930529142680923)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(0.35007413226026135, 0.7254385504141292, -0.4977009150941454, 0.09582061929004702, -1.1027525038949482, -0.5884810398827429, 0.4516829688651701, 0.5447944343861767, -0.68717798815684, 0.2657772247405681, 0.5465690479810023, 1.0836207863885503, -0.890625, -0.046875, 0.984375, 0.5930529142680927)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(0, 0.6875, -0.625, 0.3125, -0.6666666666666665, -1, 0.8333333333333334, 0.125, -0.6666666666666665, 0, 0.5, 1.0625, -1.1875, -0.0625, 1.3125, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(-0.5844534449366048, -0.42278005999296053, -0.4650580659922564, -0.6817595809063256, 0.9156938760088464, 0.3851647027225889, 0.9244443507516923, 0.7218225020358241, -0.0803568793574344, 0.1719974850210706, -0.49676609633513097, -0.25968177786904373, -2.375, -0.125, 2.625, 5.340768914473685)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#7",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "matrix3d(0, 0.6875, -0.625, 0.3125, -0.6666666666666665, -1, 0.8333333333333334, 0.125, -0.6666666666666665, 0, 0.5, 1.0625, -1.1875, -0.0625, 1.3125, 1)",
+          "to": "matrix3d(0.571428571428571, -0.625, -0.8333333333333346, -0.66666666666669, 0.5, -0.1875, -0.8125, 0.3125, 0.34375, -1, 0.8333333333333327, 1.34375, -1.34375, 1, -0.9375, 1)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(-0.6299594065765657, -0.10825090106268696, -0.20133311671001855, 5.485724217214554, 6.358051978686152, 0.16496896269344588, 1.5760051143537075, -54.21568355620423, 0.7106057459805782, -1.1596356050622005, -0.11495342545397585, -4.913752963990824, -1.03125, -1.125, 3.5625, -5.901513951904114)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(0, 0.6875, -0.625, 0.3125, -0.6666666666666665, -1, 0.8333333333333334, 0.125, -0.6666666666666665, 0, 0.5, 1.0625, -1.1875, -0.0625, 1.3125, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(0.33652832679595723, 0.55254445148386, -0.7544724447833296, 0.22700224951774267, -0.69720168363685, -0.036373245768780864, 0.28149188169180933, -0.2845156818045006, -0.24737156018941048, 0.31207160370190334, 0.4564821058052897, 0.9220853089096839, -1.2265625, 0.203125, 0.75, 1.647016932991011)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(0.6861191524977764, -0.18025672746204927, -0.8710297237546482, 0.6072134247444672, 0.2819931018922366, 0.27778974607679663, -0.6540128246146626, 0.5063632314069845, 0.5509562084361049, -0.3215202993119732, 0.5459062603735321, 2.8697154005492105, -1.3046875, 0.734375, -0.375, 1.6470169329910096)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(0.571428571428571, -0.625, -0.8333333333333346, -0.66666666666669, 0.5, -0.1875, -0.8125, 0.3125, 0.34375, -1, 0.8333333333333327, 1.34375, -1.34375, 1, -0.9375, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(-1.1789992641434441, -0.7109729379601547, -0.4455746537954199, -21.703089533128907, -0.11137581475421703, -0.08822983871000473, -0.05695380894007451, -2.22667264132605, -3.1443917136741506, 1.8952588096345078, 2.426615889772007, -21.697523130750138, -1.5, 2.0625, -3.1875, -5.901513951904121)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#8",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "matrix3d(0.571428571428571, -0.625, -0.8333333333333346, -0.66666666666669, 0.5, -0.1875, -0.8125, 0.3125, 0.34375, -1, 0.8333333333333327, 1.34375, -1.34375, 1, -0.9375, 1)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "matrix3d(-0.6413028394192518, -1.0702420910513302, -0.5807595966791961, -18.02447171345163, 0.8211815704840004, 1.0980679097347057, 0.9399408862655454, 22.460730852026064, 0.28421009261178104, -0.5408346238741739, 0.5194791363698213, 3.075163035391172, -2.6875, 2, -1.875, -14.881239394516232)"
+            },
+            {
+              "at": 0.0,
+              "expect": "matrix3d(0.571428571428571, -0.625, -0.8333333333333346, -0.66666666666669, 0.5, -0.1875, -0.8125, 0.3125, 0.34375, -1, 0.8333333333333327, 1.34375, -1.34375, 1, -0.9375, 1)"
+            },
+            {
+              "at": 0.25,
+              "expect": "matrix3d(0.7912976716694541, -0.4517927901159618, -0.6868745974719376, 1.2522201536338506, 0.7952183069582651, 0.06340410955800829, -0.7956629784232128, 2.2561737435012983, 0.345639443327071, -0.8934490945546473, 0.830131443385676, 1.2606901484983566, -1.0078125, 0.75, -0.703125, 2.4888661932358946)"
+            },
+            {
+              "at": 0.75,
+              "expect": "matrix3d(1.0093457700315165, -0.12746048375025829, -0.24746788943106088, 1.3202120308857304, 0.6128364656690982, 0.7600694601651116, -0.22233359857303325, 1.4081483224940277, 0.21669805381113447, -0.3786082265932788, 0.908354523914928, 0.6747509193960347, -0.3359375, 0.25, -0.234375, 2.4888661932358964)"
+            },
+            {
+              "at": 1.0,
+              "expect": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"
+            },
+            {
+              "at": 2.0,
+              "expect": "matrix3d(0.39048513570444376, 0.14780794797065988, 0.6963068100217401, -4.857907861239344, -2.967682789284791, 0.6004978769584385, -3.5472376016872444, 26.675324787979896, -2.5953724498995308, 1.6280843851961373, 0.8163834310586356, 9.001735256585825, 1.34375, -1, 0.9375, -14.881239394516227)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#9",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "rotate(180deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate(-180deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate(45deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate(135deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate(180deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate(360deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#10",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "rotate(180deg)",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate(360deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate(180deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate(135deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate(45deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate(0deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate(-180deg)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-005.html#11",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "none",
+          "to": "rotate(360deg)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "rotate(-360deg)"
+            },
+            {
+              "at": 0.0,
+              "expect": "rotate(0deg)"
+            },
+            {
+              "at": 0.25,
+              "expect": "rotate(90deg)"
+            },
+            {
+              "at": 0.75,
+              "expect": "rotate(270deg)"
+            },
+            {
+              "at": 1.0,
+              "expect": "rotate(360deg)"
+            },
+            {
+              "at": 2.0,
+              "expect": "rotate(720deg)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-006.html",
+      "source_sha256": "eab39df7886e68bdbc8232db0a642b021ed730200c784af1ece618bfe3a86352",
+      "setup_css": ".parent {\n  transform: translate(30px);\n}\n.target {\n  color: white;\n  width: 100px;\n  height: 100px;\n  background-color: black;\n  display: inline-block;\n  overflow: hidden;\n  transform: translate(10px);\n}\n.expected {\n  background-color: green;\n}\n.parent {\n  transform: 30px;\n}\n.target > div {\n  width: 10px;\n  height: 10px;\n  display: inline-block;\n  background: orange;\n  margin: 1px;\n}\n.test {\n  overflow: hidden;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-006.html#0",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "translate(20px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate(-20px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate(0px)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate(5px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate(15px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate(20px)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate(40px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-006.html#1",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "translate(20px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate(40px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate(30px)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate(27.5px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate(22.5px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate(20px)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate(10px)"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-interpolation-006.html#2",
+          "property": "transform",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "translate(20px)",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "translate(-20px)"
+            },
+            {
+              "at": 0.0,
+              "expect": "translate(0px)"
+            },
+            {
+              "at": 0.25,
+              "expect": "translate(5px)"
+            },
+            {
+              "at": 0.75,
+              "expect": "translate(15px)"
+            },
+            {
+              "at": 1.0,
+              "expect": "translate(20px)"
+            },
+            {
+              "at": 2.0,
+              "expect": "translate(40px)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-interpolation-verify-reftests.html",
+      "source_sha256": "00e0b073d711350c76793bb37d824f693c43aa172557aed3a9a9b5d931675f18",
+      "setup_css": null,
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/transform-origin-interpolation.html",
+      "source_sha256": "63c0c9ad8b2ece67c211549f6460f1f90bb6d4be38f6b462171be54a7b6d2ed7",
+      "setup_css": ".parent {\n  transform-origin: 30px 10px;\n}\n.target {\n  display: inline-block;\n  margin-top: 50px;\n  margin-bottom: 25px;\n  width: 50px;\n  height: 50px;\n  background: red;\n  transform: scale(1.5);\n  transform-origin: 10px 30px;\n}\n.expected {\n  background: green;\n  position: relative;\n  left: -50px;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/transform-origin-interpolation.html#0",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "from": "initial",
+          "to": "20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "26.5px 26.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "25px 25px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23.5px 23.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "22px 22px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "17.5px 17.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-origin-interpolation.html#1",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "from": "inherit",
+          "to": "20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "33px 7px"
+            },
+            {
+              "at": 0.0,
+              "expect": "30px 10px"
+            },
+            {
+              "at": 0.3,
+              "expect": "27px 13px"
+            },
+            {
+              "at": 0.6,
+              "expect": "24px 16px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "15px 25px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-origin-interpolation.html#2",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "from": "unset",
+          "to": "20px 20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "26.5px 26.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "25px 25px"
+            },
+            {
+              "at": 0.3,
+              "expect": "23.5px 23.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "22px 22px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px 20px"
+            },
+            {
+              "at": 1.5,
+              "expect": "17.5px 17.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-origin-interpolation.html#3",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "from": "top left",
+          "to": "bottom right",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-15px -15px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px 0px"
+            },
+            {
+              "at": 0.3,
+              "expect": "15px 15px"
+            },
+            {
+              "at": 0.6,
+              "expect": "30px 30px"
+            },
+            {
+              "at": 1.0,
+              "expect": "50px 50px"
+            },
+            {
+              "at": 1.5,
+              "expect": "75px 75px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-origin-interpolation.html#4",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "from": "center center",
+          "to": "0% 100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "32.5px 2.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "25px 25px"
+            },
+            {
+              "at": 0.3,
+              "expect": "17.5px 47.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "10px 70px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px 100px"
+            },
+            {
+              "at": 1.5,
+              "expect": "-12.5px 137.5px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/transform-origin-interpolation.html#5",
+          "property": "transform-origin",
+          "tier": "implemented",
+          "from": "0% 50% 5px",
+          "to": "100% 150% 0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -0.3,
+              "expect": "-30% 20% 6.5px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0% 50% 5px"
+            },
+            {
+              "at": 0.3,
+              "expect": "30% 80% 3.5px"
+            },
+            {
+              "at": 0.6,
+              "expect": "60% 110% 2px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100% 150% 0px"
+            },
+            {
+              "at": 1.5,
+              "expect": "150% 200% -2.5px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-transforms/animation/translate-interpolation.html",
+      "source_sha256": "a43d29e2eb34d0aeafb8307aa02eb9e29928a701f8d67cbadc557ae96d6a8fd3",
+      "setup_css": ".parent {\n        translate: 100px 200px 300px;\n      }\n      .target {\n        width: 100px;\n        height: 100px;\n        background-color: black;\n        translate: 10px;\n      }\n      .expected {\n        background-color: green;\n      }",
+      "skipped_dynamic_calls": 1,
+      "cases": [
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#0",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "-100px",
+          "to": "100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-300px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-100px"
+            },
+            {
+              "at": 0.25,
+              "expect": "-50px"
+            },
+            {
+              "at": 0.75,
+              "expect": "50px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px"
+            },
+            {
+              "at": 2.0,
+              "expect": "300px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#1",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "-100%",
+          "to": "100%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-300%"
+            },
+            {
+              "at": 0.0,
+              "expect": "-100%"
+            },
+            {
+              "at": 0.25,
+              "expect": "-50%"
+            },
+            {
+              "at": 0.75,
+              "expect": "50%"
+            },
+            {
+              "at": 1.0,
+              "expect": "100%"
+            },
+            {
+              "at": 2.0,
+              "expect": "300%"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#2",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "-100px -50px",
+          "to": "100px 50px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-300px -150px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-100px -50px"
+            },
+            {
+              "at": 0.25,
+              "expect": "-50px -25px"
+            },
+            {
+              "at": 0.75,
+              "expect": "50px 25px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px 50px"
+            },
+            {
+              "at": 2.0,
+              "expect": "300px 150px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#3",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "220px 240px 260px",
+          "to": "300px 400px 500px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "140px 80px 20px"
+            },
+            {
+              "at": 0.0,
+              "expect": "220px 240px 260px"
+            },
+            {
+              "at": 0.125,
+              "expect": "230px 260px 290px"
+            },
+            {
+              "at": 0.875,
+              "expect": "290px 380px 470px"
+            },
+            {
+              "at": 1.0,
+              "expect": "300px 400px 500px"
+            },
+            {
+              "at": 2.0,
+              "expect": "380px 560px 740px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#4",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "0px",
+          "to": "-100px -50px 100px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "100px 50px -100px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.25,
+              "expect": "-25px -12.5px 25px"
+            },
+            {
+              "at": 0.75,
+              "expect": "-75px -37.5px 75px"
+            },
+            {
+              "at": 1.0,
+              "expect": "-100px -50px 100px"
+            },
+            {
+              "at": 2.0,
+              "expect": "-200px -100px 200px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#5",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "-100px -50px 100px",
+          "to": "0px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-200px -100px 200px"
+            },
+            {
+              "at": 0.0,
+              "expect": "-100px -50px 100px"
+            },
+            {
+              "at": 0.25,
+              "expect": "-75px -37.5px 75px"
+            },
+            {
+              "at": 0.75,
+              "expect": "-25px -12.5px 25px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            },
+            {
+              "at": 2.0,
+              "expect": "100px 50px -100px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#6",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "480px 400px 320px",
+          "to": "240% 160%",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "calc(960px - 240%) calc(800px - 160%) 640px"
+            },
+            {
+              "at": 0.0,
+              "expect": "calc(0% + 480px) calc(0% + 400px) 320px"
+            },
+            {
+              "at": 0.125,
+              "expect": "calc(420px + 30%) calc(350px + 20%) 280px"
+            },
+            {
+              "at": 0.875,
+              "expect": "calc(210% + 60px) calc(140% + 50px) 40px"
+            },
+            {
+              "at": 1.0,
+              "expect": "240% 160%"
+            },
+            {
+              "at": 2.0,
+              "expect": "calc(480% - 480px) calc(320% - 400px) -320px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#7",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "none",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.0,
+              "expect": "none"
+            },
+            {
+              "at": 0.125,
+              "expect": "none"
+            },
+            {
+              "at": 0.875,
+              "expect": "none"
+            },
+            {
+              "at": 1.0,
+              "expect": "none"
+            },
+            {
+              "at": 2.0,
+              "expect": "none"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#8",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "none",
+          "to": "8px 80% 800px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-8px -80% -800px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px 0%"
+            },
+            {
+              "at": 0.125,
+              "expect": "1px 10% 100px"
+            },
+            {
+              "at": 0.875,
+              "expect": "7px 70% 700px"
+            },
+            {
+              "at": 1.0,
+              "expect": "8px 80% 800px"
+            },
+            {
+              "at": 2.0,
+              "expect": "16px 160% 1600px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#9",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "200px 100px 200px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-200px -100px -200px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.25,
+              "expect": "50px 25px 50px"
+            },
+            {
+              "at": 0.75,
+              "expect": "150px 75px 150px"
+            },
+            {
+              "at": 1.0,
+              "expect": "200px 100px 200px"
+            },
+            {
+              "at": 2.0,
+              "expect": "400px 200px 400px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#10",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "200px 100px 400px",
+          "to": "initial",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "400px 200px 800px"
+            },
+            {
+              "at": 0.0,
+              "expect": "200px 100px 400px"
+            },
+            {
+              "at": 0.25,
+              "expect": "150px 75px 300px"
+            },
+            {
+              "at": 0.75,
+              "expect": "50px 25px 100px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            },
+            {
+              "at": 2.0,
+              "expect": "-200px -100px -400px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#11",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "unset",
+          "to": "20px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-20px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.25,
+              "expect": "5px"
+            },
+            {
+              "at": 0.75,
+              "expect": "15px"
+            },
+            {
+              "at": 1.0,
+              "expect": "20px"
+            },
+            {
+              "at": 2.0,
+              "expect": "40px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#12",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "200px 100px 200px",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "0px 300px 400px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px 200px 300px"
+            },
+            {
+              "at": 0.25,
+              "expect": "125px 175px 275px"
+            },
+            {
+              "at": 0.75,
+              "expect": "175px 125px 225px"
+            },
+            {
+              "at": 1.0,
+              "expect": "200px 100px 200px"
+            },
+            {
+              "at": 2.0,
+              "expect": "300px 0px 100px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#13",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "200px 100px 200px",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "300px 0px 100px"
+            },
+            {
+              "at": 0.0,
+              "expect": "200px 100px 200px"
+            },
+            {
+              "at": 0.25,
+              "expect": "175px 125px 225px"
+            },
+            {
+              "at": 0.75,
+              "expect": "125px 175px 275px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px 200px 300px"
+            },
+            {
+              "at": 2.0,
+              "expect": "0px 300px 400px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#14",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "initial",
+          "to": "inherit",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "-100px -200px -300px"
+            },
+            {
+              "at": 0.0,
+              "expect": "0px"
+            },
+            {
+              "at": 0.25,
+              "expect": "25px 50px 75px"
+            },
+            {
+              "at": 0.75,
+              "expect": "75px 150px 225px"
+            },
+            {
+              "at": 1.0,
+              "expect": "100px 200px 300px"
+            },
+            {
+              "at": 2.0,
+              "expect": "200px 400px 600px"
+            }
+          ]
+        },
+        {
+          "id": "css/css-transforms/animation/translate-interpolation.html#15",
+          "property": "translate",
+          "tier": "roadmap",
+          "from": "inherit",
+          "to": "initial",
+          "underlying": null,
+          "expectations": [
+            {
+              "at": -1.0,
+              "expect": "200px 400px 600px"
+            },
+            {
+              "at": 0.0,
+              "expect": "100px 200px 300px"
+            },
+            {
+              "at": 0.25,
+              "expect": "75px 150px 225px"
+            },
+            {
+              "at": 0.75,
+              "expect": "25px 50px 75px"
+            },
+            {
+              "at": 1.0,
+              "expect": "0px"
+            },
+            {
+              "at": 2.0,
+              "expect": "-100px -200px -300px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

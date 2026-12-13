@@ -1,0 +1,2187 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-box",
+  "files": [
+    {
+      "wpt_path": "css/css-box/inheritance.html",
+      "source_sha256": "ebd73fcecb8dc7222431fa035be234e5d3b06efec5df47816b406aadb0cc817f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/inheritance.html#0",
+          "kind": "not_inherited",
+          "property": "clear",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "right"
+        },
+        {
+          "id": "css/css-box/inheritance.html#1",
+          "kind": "not_inherited",
+          "property": "float",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "right"
+        },
+        {
+          "id": "css/css-box/inheritance.html#2",
+          "kind": "not_inherited",
+          "property": "margin-bottom",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#3",
+          "kind": "not_inherited",
+          "property": "margin-left",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#4",
+          "kind": "not_inherited",
+          "property": "margin-right",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#5",
+          "kind": "not_inherited",
+          "property": "margin-top",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#6",
+          "kind": "not_inherited",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "initial": "none",
+          "value": "block"
+        },
+        {
+          "id": "css/css-box/inheritance.html#7",
+          "kind": "not_inherited",
+          "property": "padding-bottom",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#8",
+          "kind": "not_inherited",
+          "property": "padding-left",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#9",
+          "kind": "not_inherited",
+          "property": "padding-right",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#10",
+          "kind": "not_inherited",
+          "property": "padding-top",
+          "tier": "implemented",
+          "initial": "0px",
+          "value": "10px"
+        },
+        {
+          "id": "css/css-box/inheritance.html#11",
+          "kind": "inherited",
+          "property": "visibility",
+          "tier": "implemented",
+          "initial": "visible",
+          "value": "collapse"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/clear-computed.html",
+      "source_sha256": "88469c77dc934629a7aafa5c47d701fff59875323cbcafe9f5d77da2f1ff7ffd",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/clear-computed.html#0",
+          "kind": "computed",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-computed.html#1",
+          "kind": "computed",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-computed.html#2",
+          "kind": "computed",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-computed.html#3",
+          "kind": "computed",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "both",
+          "expected": [
+            "both"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-computed.html#4",
+          "kind": "computed",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "inline-start",
+          "expected": [
+            "inline-start"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-computed.html#5",
+          "kind": "computed",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "inline-end",
+          "expected": [
+            "inline-end"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/clear-invalid.html",
+      "source_sha256": "bc4e63dd4582ef10ac88bc0f0c41da9bad14388f9c1ec183b2c8a52158c47480",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/clear-invalid.html#0",
+          "kind": "invalid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/clear-invalid.html#1",
+          "kind": "invalid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "left right"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/clear-valid.html",
+      "source_sha256": "426c95bce2abc9b76f9a15351658486d2cd7c14dc376152251667c242ab47d8a",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/clear-valid.html#0",
+          "kind": "valid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-valid.html#1",
+          "kind": "valid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-valid.html#2",
+          "kind": "valid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-valid.html#3",
+          "kind": "valid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "both",
+          "expected": [
+            "both"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-valid.html#4",
+          "kind": "valid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "inline-start",
+          "expected": [
+            "inline-start"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/clear-valid.html#5",
+          "kind": "valid",
+          "property": "clear",
+          "tier": "roadmap",
+          "value": "inline-end",
+          "expected": [
+            "inline-end"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/float-computed.html",
+      "source_sha256": "374a2e9d650e5d87f6e7918c9f01dffc9667fdb6f968928bf3f8c695a754fee3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/float-computed.html#0",
+          "kind": "computed",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-computed.html#1",
+          "kind": "computed",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-computed.html#2",
+          "kind": "computed",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-computed.html#3",
+          "kind": "computed",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "inline-start",
+          "expected": [
+            "inline-start"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-computed.html#4",
+          "kind": "computed",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "inline-end",
+          "expected": [
+            "inline-end"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/float-invalid.html",
+      "source_sha256": "4d0360f4de8dde05f28193a12683adb6d06d33b9182736dbcef3bd72c6ff7baf",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/float-invalid.html#0",
+          "kind": "invalid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/float-invalid.html#1",
+          "kind": "invalid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "right bottom"
+        },
+        {
+          "id": "css/css-box/parsing/float-invalid.html#2",
+          "kind": "invalid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "top, left"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/float-valid.html",
+      "source_sha256": "288b1dbc7e56b3e0c65942f2f9abcabcfa47e05eca2e16e45704fa3cf91ffe0c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/float-valid.html#0",
+          "kind": "valid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "left",
+          "expected": [
+            "left"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-valid.html#1",
+          "kind": "valid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "right",
+          "expected": [
+            "right"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-valid.html#2",
+          "kind": "valid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-valid.html#3",
+          "kind": "valid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "inline-start",
+          "expected": [
+            "inline-start"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/float-valid.html#4",
+          "kind": "valid",
+          "property": "float",
+          "tier": "roadmap",
+          "value": "inline-end",
+          "expected": [
+            "inline-end"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/height-invalid.html",
+      "source_sha256": "b9d442e07f82bbd3d3f0571c62a27411f79ae58cf520e43076a652b92036686b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/height-invalid.html#0",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#1",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#2",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#3",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#4",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#5",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#6",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#7",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#8",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-box/parsing/height-invalid.html#9",
+          "kind": "invalid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/height-valid.html",
+      "source_sha256": "816d6a8ce8cd57df72a6470df9ab7751978851830ac70bcf8e5757e945b47052",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/height-valid.html#0",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/height-valid.html#1",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/height-valid.html#2",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/height-valid.html#3",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/height-valid.html#4",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/height-valid.html#5",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/height-valid.html#6",
+          "kind": "valid",
+          "property": "height",
+          "tier": "implemented",
+          "value": "fit-content",
+          "expected": [
+            "fit-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/margin-computed.html",
+      "source_sha256": "52dfba406e197e1d5c5145fb9b9d537c59edd41ab7f975e9abcfe5535761213e",
+      "setup_css": "#parent {\n    width: 200px;\n  }\n  #target {\n    width: 0px;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/margin-computed.html#0",
+          "kind": "computed",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#1",
+          "kind": "computed",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "10px 20px 30px 40px",
+          "expected": [
+            "10px 20px 30px 40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#2",
+          "kind": "computed",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "calc(0.5em + 10px)",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#3",
+          "kind": "computed",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "30%",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#4",
+          "kind": "computed",
+          "property": "margin-top",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#5",
+          "kind": "computed",
+          "property": "margin-right",
+          "tier": "implemented",
+          "value": "20px",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#6",
+          "kind": "computed",
+          "property": "margin-bottom",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-computed.html#7",
+          "kind": "computed",
+          "property": "margin-left",
+          "tier": "implemented",
+          "value": "40px",
+          "expected": [
+            "40px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/margin-invalid.html",
+      "source_sha256": "2f497ba33a8ce8e7f72d31e2cbdb0fe4f0a13d3335bfde8d1cd4875092aa64b3",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/margin-invalid.html#0",
+          "kind": "invalid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "available"
+        },
+        {
+          "id": "css/css-box/parsing/margin-invalid.html#1",
+          "kind": "invalid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-box/parsing/margin-invalid.html#2",
+          "kind": "invalid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "1% 2% 3% 4% 5%"
+        },
+        {
+          "id": "css/css-box/parsing/margin-invalid.html#3",
+          "kind": "invalid",
+          "property": "margin-top",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex) auto"
+        },
+        {
+          "id": "css/css-box/parsing/margin-invalid.html#4",
+          "kind": "invalid",
+          "property": "margin-right",
+          "tier": "implemented",
+          "value": "auto calc(2em + 3ex) 20%"
+        },
+        {
+          "id": "css/css-box/parsing/margin-invalid.html#5",
+          "kind": "invalid",
+          "property": "margin-bottom",
+          "tier": "implemented",
+          "value": "10px 20% calc(2em + 3ex) auto"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/margin-trim-computed.html",
+      "source_sha256": "e265066849abbbe12c0fd6dba39d2219d934e735973c07c620fc713c8b04eb7e",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/margin-trim-computed.html#0",
+          "kind": "computed",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim-computed.html#1",
+          "kind": "computed",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim-computed.html#2",
+          "kind": "computed",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start",
+          "expected": [
+            "block-start"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim-computed.html#3",
+          "kind": "computed",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-end",
+          "expected": [
+            "block-end"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim-computed.html#4",
+          "kind": "computed",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start block-end",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim-computed.html#5",
+          "kind": "computed",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-end block-start",
+          "expected": [
+            "block"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/margin-trim.html",
+      "source_sha256": "ed2b5560524e9952afd12f6770c9421aa70dd062c1e5381376d29f98ad9eaed7",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/margin-trim.html#0",
+          "kind": "valid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#1",
+          "kind": "valid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#2",
+          "kind": "valid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start",
+          "expected": [
+            "block-start"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#3",
+          "kind": "valid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-end",
+          "expected": [
+            "block-end"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#4",
+          "kind": "valid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start block-end",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#5",
+          "kind": "valid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-end block-start",
+          "expected": [
+            "block"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#6",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block block"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#7",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block block-start block-end"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#8",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start block-end block"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#9",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start block-start"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#10",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block 10px"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#11",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#12",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "left"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#13",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "none block"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#14",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "none block-start"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#15",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "inline"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#16",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "inline-start"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#17",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "inline-end"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#18",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block inline"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#19",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "inline-start inline-end"
+        },
+        {
+          "id": "css/css-box/parsing/margin-trim.html#20",
+          "kind": "invalid",
+          "property": "margin-trim",
+          "tier": "roadmap",
+          "value": "block-start inline-start"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/margin-valid.html",
+      "source_sha256": "7ea92bc8de20edf95e963382b92968976561b726ad3c413a2ed74c39de496a26",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/margin-valid.html#0",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#1",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#2",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#3",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#4",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#5",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#6",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex) auto",
+          "expected": [
+            "calc(2em + 3ex) auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#7",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "auto calc(2em + 3ex) 20%",
+          "expected": [
+            "auto calc(2em + 3ex) 20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#8",
+          "kind": "valid",
+          "property": "margin",
+          "tier": "implemented",
+          "value": "10px 20% calc(2em + 3ex) auto",
+          "expected": [
+            "10px 20% calc(2em + 3ex) auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#9",
+          "kind": "valid",
+          "property": "margin-top",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#10",
+          "kind": "valid",
+          "property": "margin-right",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#11",
+          "kind": "valid",
+          "property": "margin-bottom",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#12",
+          "kind": "valid",
+          "property": "margin-left",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#13",
+          "kind": "valid",
+          "property": "margin-top",
+          "tier": "implemented",
+          "value": "-10px",
+          "expected": [
+            "-10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/margin-valid.html#14",
+          "kind": "valid",
+          "property": "margin-right",
+          "tier": "implemented",
+          "value": "-20%",
+          "expected": [
+            "-20%"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/max-height-invalid.html",
+      "source_sha256": "2fc0424faccd98afcd557a80540d2a4e5a01d955515c4d6e78587a133b3ba25d",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#0",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "complex"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#1",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#2",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "none available"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#3",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#4",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#5",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#6",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#7",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#8",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#9",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "content-box border-box"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#10",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "10px border-box 20%"
+        },
+        {
+          "id": "css/css-box/parsing/max-height-invalid.html#11",
+          "kind": "invalid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "content-box 20% border-box"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/max-height-valid.html",
+      "source_sha256": "dfc4a060f7a5d170dd24b71680c6bde46ee0b3f1dd429a0fcb03348147dd61f4",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#0",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#1",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#2",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#3",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#4",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#5",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-height-valid.html#6",
+          "kind": "valid",
+          "property": "max-height",
+          "tier": "implemented",
+          "value": "fit-content",
+          "expected": [
+            "fit-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/max-width-invalid.html",
+      "source_sha256": "7677103f51e76e3c1ff7938ee6e09a896efc530e2aae2186e5ba9c97f04faffc",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#0",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "complex"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#1",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#2",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "none available"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#3",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#4",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#5",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#6",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#7",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#8",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#9",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "content-box border-box"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#10",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "10px border-box 20%"
+        },
+        {
+          "id": "css/css-box/parsing/max-width-invalid.html#11",
+          "kind": "invalid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "content-box 20% border-box"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/max-width-valid.html",
+      "source_sha256": "2ab2decb9c808cf2277170a02459234578c5d73142cda935bc10110dfdf457a9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#0",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "none",
+          "expected": [
+            "none"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#1",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#2",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#3",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#4",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#5",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/max-width-valid.html#6",
+          "kind": "valid",
+          "property": "max-width",
+          "tier": "implemented",
+          "value": "fit-content",
+          "expected": [
+            "fit-content"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/overflow-invalid.html",
+      "source_sha256": "ececc4b5b8000867f707ea44f7ac29a8edcc802d5d0fbb803d8a1db7ffa60f3f",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/overflow-invalid.html#0",
+          "kind": "invalid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-box/parsing/overflow-invalid.html#1",
+          "kind": "invalid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible hidden scroll"
+        },
+        {
+          "id": "css/css-box/parsing/overflow-invalid.html#2",
+          "kind": "invalid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "no-display, no-content"
+        },
+        {
+          "id": "css/css-box/parsing/overflow-invalid.html#3",
+          "kind": "invalid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-box/parsing/overflow-invalid.html#4",
+          "kind": "invalid",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "visible hidden"
+        },
+        {
+          "id": "css/css-box/parsing/overflow-invalid.html#5",
+          "kind": "invalid",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "no-display, no-content"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/overflow-valid.html",
+      "source_sha256": "fa08cb8b1e74b4eb0f871d0ba573939d2fb9301786185b1b2bdd84d02d73fce2",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#0",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#1",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#2",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#3",
+          "kind": "valid",
+          "property": "overflow",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#4",
+          "kind": "valid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#5",
+          "kind": "valid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#6",
+          "kind": "valid",
+          "property": "overflow-x",
+          "tier": "implemented",
+          "value": "scroll",
+          "expected": [
+            "scroll"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/overflow-valid.html#7",
+          "kind": "valid",
+          "property": "overflow-y",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/padding-computed.html",
+      "source_sha256": "f92006f5f3248eaf01d1834483ee34e5ec70ed369136bf42a2f4c677f101f71b",
+      "setup_css": "#container {\n    will-change: transform; /* containing block for #target */\n    width: 200px;\n  }\n  #parent {\n    width: 0px;\n  }\n  #target {\n    position: absolute;\n    font-size: 40px;\n  }",
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/padding-computed.html#0",
+          "kind": "computed",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#1",
+          "kind": "computed",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px 20px 30px 40px",
+          "expected": [
+            "10px 20px 30px 40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#2",
+          "kind": "computed",
+          "property": "padding-top",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#3",
+          "kind": "computed",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "20px",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#4",
+          "kind": "computed",
+          "property": "padding-bottom",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#5",
+          "kind": "computed",
+          "property": "padding-left",
+          "tier": "implemented",
+          "value": "40px",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#6",
+          "kind": "computed",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#7",
+          "kind": "computed",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px 20% 30% 40px",
+          "expected": [
+            "10px 40px 60px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#8",
+          "kind": "computed",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#9",
+          "kind": "computed",
+          "property": "padding-top",
+          "tier": "implemented",
+          "value": "calc(10% - 40px)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#10",
+          "kind": "computed",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "calc(10% + 40px)",
+          "expected": [
+            "60px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#11",
+          "kind": "computed",
+          "property": "padding-bottom",
+          "tier": "implemented",
+          "value": "calc(10px - 0.5em)",
+          "expected": [
+            "0px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-computed.html#12",
+          "kind": "computed",
+          "property": "padding-left",
+          "tier": "implemented",
+          "value": "calc(10px + 0.5em)",
+          "expected": [
+            "30px"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/padding-invalid.html",
+      "source_sha256": "6ee7d4049a3d02bf18f8042cb1fb7893069760dca33db75bcc7bd7407e4ec5f6",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#0",
+          "kind": "invalid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#1",
+          "kind": "invalid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "available"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#2",
+          "kind": "invalid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#3",
+          "kind": "invalid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex) auto"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#4",
+          "kind": "invalid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px 20px 30px 40px 50px"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#5",
+          "kind": "invalid",
+          "property": "padding-top",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#6",
+          "kind": "invalid",
+          "property": "padding-bottom",
+          "tier": "implemented",
+          "value": "10px 20px calc(2em + 3ex) auto"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#7",
+          "kind": "invalid",
+          "property": "padding-top",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-box/parsing/padding-invalid.html#8",
+          "kind": "invalid",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "-20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/padding-valid.html",
+      "source_sha256": "3906a79eef6810179cb52447dcdb230fff776c620afc243ee4e1e02d42d5bcab",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/padding-valid.html#0",
+          "kind": "valid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#1",
+          "kind": "valid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px 20px 30px 40px",
+          "expected": [
+            "10px 20px 30px 40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#2",
+          "kind": "valid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#3",
+          "kind": "valid",
+          "property": "padding-top",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#4",
+          "kind": "valid",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "20px",
+          "expected": [
+            "20px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#5",
+          "kind": "valid",
+          "property": "padding-bottom",
+          "tier": "implemented",
+          "value": "30px",
+          "expected": [
+            "30px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#6",
+          "kind": "valid",
+          "property": "padding-left",
+          "tier": "implemented",
+          "value": "40px",
+          "expected": [
+            "40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#7",
+          "kind": "valid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#8",
+          "kind": "valid",
+          "property": "padding",
+          "tier": "implemented",
+          "value": "10px 20% 30% 40px",
+          "expected": [
+            "10px 20% 30% 40px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#9",
+          "kind": "valid",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/padding-valid.html#10",
+          "kind": "valid",
+          "property": "padding-right",
+          "tier": "implemented",
+          "value": "calc(2em + 3%)",
+          "expected": [
+            "calc(3% + 2em)"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/visibility-computed.html",
+      "source_sha256": "da02c8de1ea51bc14bf751e1aab8664caab3e23983c40551499cd7f882455b1c",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/visibility-computed.html#0",
+          "kind": "computed",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/visibility-computed.html#1",
+          "kind": "computed",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/visibility-computed.html#2",
+          "kind": "computed",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "collapse",
+          "expected": [
+            "collapse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/visibility-invalid.html",
+      "source_sha256": "a4c224a894e04ca64a971e1b874d2aa9425ef4b996e71d55ca532127f015008b",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/visibility-invalid.html#0",
+          "kind": "invalid",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "auto"
+        },
+        {
+          "id": "css/css-box/parsing/visibility-invalid.html#1",
+          "kind": "invalid",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "hidden collapse"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/visibility-valid.html",
+      "source_sha256": "33063bcb7870081d4e8309b2ab56e29fb60d3da62dfdb13975834bf1fe7222ff",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/visibility-valid.html#0",
+          "kind": "valid",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "visible",
+          "expected": [
+            "visible"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/visibility-valid.html#1",
+          "kind": "valid",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "hidden",
+          "expected": [
+            "hidden"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/visibility-valid.html#2",
+          "kind": "valid",
+          "property": "visibility",
+          "tier": "implemented",
+          "value": "collapse",
+          "expected": [
+            "collapse"
+          ]
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/width-invalid.html",
+      "source_sha256": "1dd111b0920ca8221d11d6bafdb8b763012b7092035a1bd9e325ed828aa255b9",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/width-invalid.html#0",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "complex"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#1",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "none"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#2",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min-content available"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#3",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max-content 10px"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#4",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "20% available"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#5",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "-10px"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#6",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "-20%"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#7",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "60"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#8",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "10px 20%"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#9",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(1 / 2px)"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#10",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(1 / max(2px, 2em))"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#11",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "10px border-box"
+        },
+        {
+          "id": "css/css-box/parsing/width-invalid.html#12",
+          "kind": "invalid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "content-box 20%"
+        }
+      ]
+    },
+    {
+      "wpt_path": "css/css-box/parsing/width-valid.html",
+      "source_sha256": "b51b1c59c0a186255fc1d28b6dd33c8a63bb8cb4f8abcdab920cb5a929c7ec40",
+      "setup_css": null,
+      "skipped_dynamic_calls": 0,
+      "cases": [
+        {
+          "id": "css/css-box/parsing/width-valid.html#0",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "auto",
+          "expected": [
+            "auto"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/width-valid.html#1",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "10px",
+          "expected": [
+            "10px"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/width-valid.html#2",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "20%",
+          "expected": [
+            "20%"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/width-valid.html#3",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "calc(2em + 3ex)",
+          "expected": [
+            "calc(2em + 3ex)"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/width-valid.html#4",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "min-content",
+          "expected": [
+            "min-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/width-valid.html#5",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "max-content",
+          "expected": [
+            "max-content"
+          ]
+        },
+        {
+          "id": "css/css-box/parsing/width-valid.html#6",
+          "kind": "valid",
+          "property": "width",
+          "tier": "implemented",
+          "value": "fit-content",
+          "expected": [
+            "fit-content"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "wpt_commit": "e4262470e942d456c363f674c6b5eec749845aca",
+  "module": "css-properties-values-api",
+  "files": [
+    {
+      "wpt_path": "css/css-properties-values-api/registered-property-computation.html",
+      "source_sha256": "47d3e0e53dfb0e60b4bb17972832795780dfe0818f41ab70bfd614c1aef87518",
+      "setup_css": "#divWithFontSizeSet, #parentDiv {\n    font-size: 10px;\n    line-height: 20px;\n    color: blue;\n}",
+      "skipped_dynamic_calls": 1,
+      "cases": []
+    }
+  ]
+}
