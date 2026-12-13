@@ -16,6 +16,9 @@ fn shared_caches_are_send_and_sync() {
     assert_send_sync::<j2v_render::ShaderCache>();
     assert_send_sync::<j2v_render::background::BackgroundCache>();
     assert_send_sync::<j2v_render::layout_bridge::SceneLayoutCache>();
+    // Phase 9B: IFC run data lives on the cached layout — it must stay free
+    // of `!Send` Skia handles.
+    assert_send_sync::<j2v_render::layout_bridge::ComputedSceneLayout>();
     assert_send_sync::<j2v_render::text::ParagraphCache>();
     assert_send_sync::<j2v_audio::AudioCache>();
     assert_send_sync::<j2v_timeline::types::ResolvedProject>();

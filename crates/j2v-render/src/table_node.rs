@@ -2512,6 +2512,8 @@ mod tests {
             root_bounds: KurboRect::new(0.0, 0.0, w as f64, h as f64),
             node_bounds: HashMap::new(),
             abs_node_bounds: HashMap::new(),
+            inline_runs: HashMap::new(),
+            inline_block_bounds: HashMap::new(),
         };
         crate::painter::paint_node(
             canvas,
@@ -3159,6 +3161,8 @@ mod tests {
             root_bounds: KurboRect::new(0.0, 0.0, 520.0, 160.0),
             node_bounds: HashMap::new(),
             abs_node_bounds: HashMap::new(),
+            inline_runs: HashMap::new(),
+            inline_block_bounds: HashMap::new(),
         };
         crate::painter::paint_node(
             canvas,
@@ -3285,6 +3289,8 @@ mod tests {
             root_bounds: KurboRect::new(0.0, 0.0, 420.0, 200.0),
             node_bounds: HashMap::new(),
             abs_node_bounds: HashMap::new(),
+            inline_runs: HashMap::new(),
+            inline_block_bounds: HashMap::new(),
         };
         crate::painter::paint_node(
             canvas,

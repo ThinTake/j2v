@@ -1095,6 +1095,8 @@ mod tests {
             root_bounds: KurboRect::new(0.0, 0.0, 400.0, 400.0),
             node_bounds: std::collections::HashMap::new(),
             abs_node_bounds: std::collections::HashMap::new(),
+            inline_runs: std::collections::HashMap::new(),
+            inline_block_bounds: std::collections::HashMap::new(),
         };
         computed_layout.node_bounds.insert("radar/title".to_string(), KurboRect::new(20.0, 20.0, 200.0, 60.0));
 

@@ -347,6 +347,8 @@ mod tests {
             root_bounds: kurbo::Rect::new(0.0, 0.0, w as f64, h as f64),
             node_bounds: std::collections::HashMap::new(),
             abs_node_bounds: std::collections::HashMap::new(),
+            inline_runs: std::collections::HashMap::new(),
+            inline_block_bounds: std::collections::HashMap::new(),
         };
         // Seed abs bounds so scene-px mapping has a defined origin.
         let mut layout = empty_layout;

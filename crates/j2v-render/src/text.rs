@@ -338,6 +338,349 @@ pub fn create_paragraph(
         .into_inner()
 }
 
+/// One item of a cross-node Inline Formatting Context run (Phase 9B): either
+/// a styled text span lowered from an `inline` child node, or a placeholder
+/// slot for an `inline-block` child node that is painted separately at the
+/// rect the paragraph reserves for it. Pure data (`Send + Sync`) — the
+/// `SkParagraph` built from it is never stored in the layout cache.
+#[derive(Debug, Clone, PartialEq)]
+pub enum InlineRunItem {
+    TextSpan {
+        text: String,
+        font_family: String,
+        font_size: f32,
+        font_weight: u16,
+        font_style: Option<j2v_types::style::FontStyle>,
+        color: Color4f,
+        background_color: Option<Color4f>,
+        text_decoration: Option<j2v_types::style::TextDecoration>,
+        letter_spacing: Option<f32>,
+        word_spacing: Option<f32>,
+        /// Carried for parity with single-node spans. Skia ignores
+        /// `TextStyle` baseline shift, so this is not applied here.
+        /// shortcut: `<sub>`/`<sup>` inside an IFC run keeps the base
+        /// baseline; upgrade by slotting shifted runs through placeholders
+        /// like `<sub>`/`<sup>` in `build_rich_content`.
+        baseline_shift: Option<f32>,
+    },
+    InlineBlock {
+        node_key: String,
+        width: f32,
+        height: f32,
+        /// Distance from the placeholder top to its baseline.
+        baseline_offset: f32,
+    },
+}
+
+fn inline_span_families(family: &str) -> Vec<&str> {
+    let mut families: Vec<&str> = family
+        .split(',')
+        .map(|s| s.trim().trim_matches(|c| c == '\'' || c == '"').trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let is_mono = families.iter().any(|f| {
+        f.eq_ignore_ascii_case("monospace")
+            || f.eq_ignore_ascii_case("ui-monospace")
+            || f.eq_ignore_ascii_case("noto sans mono")
+    });
+    let fallbacks: &[&str] = if is_mono {
+        &[
+            "Noto Sans Mono",
+            "monospace",
+            "ui-monospace",
+            "Google Sans",
+            "sans-serif",
+            "Noto Color Emoji",
+            "DejaVu Sans Mono",
+            "Liberation Mono",
+        ]
+    } else {
+        &[
+            "Google Sans",
+            "sans-serif",
+            "system-ui",
+            "Noto Color Emoji",
+            "DejaVu Sans",
+            "Liberation Sans",
+        ]
+    };
+    for fb in fallbacks {
+        if !families.iter().any(|f| f.eq_ignore_ascii_case(fb)) {
+            families.push(fb);
+        }
+    }
+    families
+}
+
+/// Builds and lays out one shared paragraph for an IFC run. The font lock is
+/// held for the whole build + layout (Invariant #3), exactly like
+/// [`create_rich_paragraph`]. `max_width` non-finite means unconstrained.
+pub fn create_inline_paragraph(
+    items: &[InlineRunItem],
+    font_registry: &FontRegistry,
+    max_width: f32,
+    text_align: TextAlign,
+    direction: Option<j2v_types::style::Direction>,
+) -> SharedParagraph {
+    let _guard = crate::fonts::font_lock();
+
+    let base_font_size = items.iter().find_map(|item| match item {
+        InlineRunItem::TextSpan { font_size, .. } => Some(*font_size),
+        InlineRunItem::InlineBlock { .. } => None,
+    });
+
+    let mut para_style = ParagraphStyle::new();
+    para_style.set_text_align(text_align);
+    para_style.set_text_direction(match direction {
+        Some(j2v_types::style::Direction::Rtl) => skia_safe::textlayout::TextDirection::RTL,
+        _ => skia_safe::textlayout::TextDirection::LTR,
+    });
+    let mut base_style = TextStyle::new();
+    base_style.set_font_size(base_font_size.unwrap_or(16.0));
+    base_style.set_font_families(&["Google Sans", "sans-serif"]);
+    para_style.set_text_style(&base_style);
+
+    let mut builder = ParagraphBuilder::new(&para_style, font_registry.collection.clone());
+    for item in items {
+        match item {
+            InlineRunItem::TextSpan {
+                text,
+                font_family,
+                font_size,
+                font_weight,
+                font_style,
+                color,
+                background_color,
+                text_decoration,
+                letter_spacing,
+                word_spacing,
+                baseline_shift: _,
+            } => {
+                let slant = match font_style {
+                    Some(j2v_types::style::FontStyle::Italic)
+                    | Some(j2v_types::style::FontStyle::Oblique) => Slant::Italic,
+                    _ => Slant::Upright,
+                };
+                let mut span_style = TextStyle::new();
+                span_style.set_font_size(*font_size);
+                span_style.set_font_families(&inline_span_families(font_family));
+                span_style.set_font_style(SkFontStyle::new(
+                    Weight::from(*font_weight as i32),
+                    skia_safe::font_style::Width::NORMAL,
+                    slant,
+                ));
+                span_style.set_color(color.to_color());
+                if let Some(bg) = background_color {
+                    let mut bg_paint = skia_safe::Paint::default();
+                    bg_paint.set_color(bg.to_color());
+                    span_style.set_background_paint(&bg_paint);
+                }
+                match text_decoration {
+                    Some(j2v_types::style::TextDecoration::Underline) => {
+                        span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::UNDERLINE);
+                    }
+                    Some(j2v_types::style::TextDecoration::LineThrough) => {
+                        span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::LINE_THROUGH);
+                    }
+                    Some(j2v_types::style::TextDecoration::None) => {
+                        span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::NO_DECORATION);
+                    }
+                    // Skia draws OVERLINE at the underline position (see
+                    // `apply_base_decoration`); skipped for IFC spans.
+                    Some(j2v_types::style::TextDecoration::Overline) | None => {}
+                }
+                if let Some(spacing) = letter_spacing {
+                    span_style.set_letter_spacing(*spacing);
+                }
+                if let Some(spacing) = word_spacing {
+                    span_style.set_word_spacing(*spacing);
+                }
+                builder.push_style(&span_style);
+                builder.add_text(text);
+                builder.pop();
+            }
+            InlineRunItem::InlineBlock {
+                width,
+                height,
+                baseline_offset,
+                ..
+            } => {
+                let placeholder = PlaceholderStyle::new(
+                    (*width).max(0.0),
+                    (*height).max(0.0),
+                    PlaceholderAlignment::Baseline,
+                    TextBaseline::Alphabetic,
+                    *baseline_offset,
+                );
+                builder.add_placeholder(&placeholder);
+            }
+        }
+    }
+
+    let mut paragraph = builder.build();
+    let layout_width = if max_width.is_finite() {
+        max_width.max(1.0)
+    } else {
+        100_000.0
+    };
+    paragraph.layout(layout_width);
+    SharedParagraph::new(paragraph)
+}
+
+/// Resolved rects (paragraph-local) for every `InlineBlock` item, in run
+/// order. `get_rects_for_placeholders` returns slots in insertion order,
+/// which is run order here (only inline-blocks add placeholders).
+pub fn inline_block_placeholder_rects(
+    paragraph: &Paragraph,
+    items: &[InlineRunItem],
+) -> Vec<(String, skia_safe::Rect)> {
+    let rects = paragraph.get_rects_for_placeholders();
+    let mut out = Vec::new();
+    let mut index = 0usize;
+    for item in items {
+        if let InlineRunItem::InlineBlock { node_key, .. } = item {
+            if let Some(slot) = rects.get(index) {
+                out.push((node_key.clone(), slot.rect));
+            }
+            index += 1;
+        }
+    }
+    out
+}
+
+thread_local! {
+    /// Per-render-thread IFC paragraph cache, mirroring `ParagraphCache`:
+    /// shaped paragraphs stay on the thread that created them and are only
+    /// ever painted under a local `Rc` clone.
+    static TL_INLINE_PARAGRAPH_CACHE: std::cell::RefCell<HashMap<u64, std::rc::Rc<SharedParagraph>>> =
+        std::cell::RefCell::new(HashMap::new());
+}
+
+fn hash_inline_run_key(
+    node_key: &str,
+    items: &[InlineRunItem],
+    max_width: f32,
+    text_align: TextAlign,
+    direction: Option<j2v_types::style::Direction>,
+    font_generation: u64,
+) -> u64 {
+    let mut h = FastHasher::default();
+    node_key.hash(&mut h);
+    font_generation.hash(&mut h);
+    (text_align as u8).hash(&mut h);
+    if let Some(dir) = direction {
+        (dir as u8).hash(&mut h);
+    }
+    (max_width.round() as i32).hash(&mut h);
+    for item in items {
+        match item {
+            InlineRunItem::TextSpan {
+                text,
+                font_family,
+                font_size,
+                font_weight,
+                font_style,
+                color,
+                background_color,
+                text_decoration,
+                letter_spacing,
+                word_spacing,
+                baseline_shift,
+            } => {
+                0u8.hash(&mut h);
+                text.hash(&mut h);
+                font_family.hash(&mut h);
+                font_size.to_bits().hash(&mut h);
+                font_weight.hash(&mut h);
+                if let Some(fs) = font_style {
+                    (*fs as u8).hash(&mut h);
+                }
+                color.r.to_bits().hash(&mut h);
+                color.g.to_bits().hash(&mut h);
+                color.b.to_bits().hash(&mut h);
+                color.a.to_bits().hash(&mut h);
+                if let Some(bg) = background_color {
+                    bg.r.to_bits().hash(&mut h);
+                    bg.g.to_bits().hash(&mut h);
+                    bg.b.to_bits().hash(&mut h);
+                    bg.a.to_bits().hash(&mut h);
+                }
+                if let Some(td) = text_decoration {
+                    (*td as u8).hash(&mut h);
+                }
+                if let Some(v) = letter_spacing {
+                    v.to_bits().hash(&mut h);
+                }
+                if let Some(v) = word_spacing {
+                    v.to_bits().hash(&mut h);
+                }
+                if let Some(v) = baseline_shift {
+                    v.to_bits().hash(&mut h);
+                }
+            }
+            InlineRunItem::InlineBlock {
+                node_key,
+                width,
+                height,
+                baseline_offset,
+            } => {
+                1u8.hash(&mut h);
+                node_key.hash(&mut h);
+                width.to_bits().hash(&mut h);
+                height.to_bits().hash(&mut h);
+                baseline_offset.to_bits().hash(&mut h);
+            }
+        }
+    }
+    h.finish()
+}
+
+/// Paints an IFC run's paragraph at `origin`, reusing a thread-locally
+/// cached shaped paragraph when the run + width are unchanged.
+pub fn render_cached_inline_paragraph(
+    canvas: &Canvas,
+    origin: Point,
+    node_key: &str,
+    items: &[InlineRunItem],
+    font_registry: &FontRegistry,
+    max_width: f32,
+    text_align: TextAlign,
+    direction: Option<j2v_types::style::Direction>,
+) {
+    let key = hash_inline_run_key(
+        node_key,
+        items,
+        max_width,
+        text_align,
+        direction,
+        font_registry.generation(),
+    );
+    let cached = TL_INLINE_PARAGRAPH_CACHE.with(|cell| {
+        cell.borrow().get(&key).cloned()
+    });
+    let paragraph = match cached {
+        Some(p) => p,
+        None => {
+            let created = std::rc::Rc::new(create_inline_paragraph(
+                items,
+                font_registry,
+                max_width,
+                text_align,
+                direction,
+            ));
+            TL_INLINE_PARAGRAPH_CACHE.with(|cell| {
+                let mut store = cell.borrow_mut();
+                if store.len() >= 1024 {
+                    store.clear();
+                }
+                store.insert(key, created.clone());
+            });
+            created
+        }
+    };
+    paragraph.paint(canvas, origin);
+}
+
 /// A shaped paragraph that may be moved between render threads.
 ///
 /// skia-safe deliberately does not mark `Paragraph` as `Send`/`Sync`. A

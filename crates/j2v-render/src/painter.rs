@@ -1412,6 +1412,50 @@ pub fn paint_node_with_keyframes(
         canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
     }
 
+    // 5b. Phase 9B Inline Formatting Context: paint the shared paragraph
+    // for the inline run (box decoration above already drew). Inline-block
+    // children paint via the generic children pass below at their
+    // placeholder rects (mirrored into `node_bounds`); text-span children
+    // have no bounds and are skipped there, so they only paint inside this
+    // paragraph. Non-IFC nodes pay only the cheap structural check.
+    let own_text_empty = animated_content.as_ref().map_or(true, |c| c.is_empty())
+        && node.content.as_ref().map_or(true, |c| c.is_empty())
+        && attrs
+            .get("text")
+            .and_then(|v| v.as_str())
+            .map_or(true, |t| t.is_empty());
+    if own_text_empty && crate::layout_bridge::is_inline_formatting_container(resolved, style) {
+        let container_key = crate::layout_bridge::get_node_key(resolved);
+        let placement = own_text_placement(local_rect, style);
+        let text_width = placement.rect.width().max(1.0);
+        let default_style = j2v_types::style::Style::default();
+        let container_style = style.unwrap_or(&default_style);
+        let items = match layout
+            .and_then(|l| l.inline_runs.get(&container_key))
+            .cloned()
+        {
+            Some(stored) => stored,
+            None => crate::layout_bridge::build_inline_run_items(
+                resolved,
+                container_style,
+                font_registry,
+                text_width,
+            ),
+        };
+        if !items.is_empty() {
+            crate::text::render_cached_inline_paragraph(
+                canvas,
+                Point::new(placement.rect.left(), placement.rect.top()),
+                &container_key,
+                &items,
+                font_registry,
+                text_width,
+                crate::layout_bridge::text_align_of(container_style),
+                container_style.direction,
+            );
+        }
+    }
+
     // 6. Content rendering based on tag
     let tag_lower = node.tag.to_lowercase();
     match tag_lower.as_str() {

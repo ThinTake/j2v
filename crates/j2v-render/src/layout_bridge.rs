@@ -6,7 +6,10 @@ use kurbo::{Point, Rect, Size, Vec2};
 use j2v_layout::{convert_style_with_calc, CalcTaffyTree, ParentLayoutContext};
 use j2v_timeline::types::ResolvedNode;
 use crate::fonts::FontRegistry;
-use crate::text::{create_paragraph, TextRenderParams};
+use crate::text::{
+    create_inline_paragraph, create_paragraph, inline_block_placeholder_rects, InlineRunItem,
+    TextRenderParams,
+};
 
 #[derive(Clone)]
 pub enum DynamicMeasure {
@@ -18,6 +21,16 @@ pub enum DynamicMeasure {
     Captions(Box<ResolvedNode>),
     Svg(Box<ResolvedNode>),
     Shape(Box<ResolvedNode>),
+}
+
+/// Cross-node inline run measured as one shared `SkParagraph` (Phase 9B).
+/// Pure `Send + Sync` data: the paragraph itself exists only inside the
+/// measure callback (and, at paint time, in the thread-local text cache).
+#[derive(Clone)]
+pub struct InlineRunData {
+    pub items: Vec<InlineRunItem>,
+    pub text_align: skia_safe::textlayout::TextAlign,
+    pub direction: Option<j2v_types::style::Direction>,
 }
 
 #[derive(Clone)]
@@ -44,6 +57,9 @@ pub struct LayoutMeasureContext {
     pub word_break: Option<j2v_types::style::WordBreak>,
     pub overflow_wrap: Option<j2v_types::style::OverflowWrap>,
     pub intrinsic_size: Option<(f32, f32)>,
+    /// Inline Formatting Context run (Phase 9B): the container is a single
+    /// Taffy leaf measured by shaping one shared paragraph for all items.
+    pub inline_run: Option<InlineRunData>,
     /// `<table>` subtree: taffy knows nothing about CSS table layout, so the
     /// measure callback runs the real table algorithm to get the box size.
     pub table_node: Option<Box<ResolvedNode>>,
@@ -82,6 +98,46 @@ impl LayoutMeasureContext {
             intrinsic_size,
             table_node,
             dynamic_node: None,
+            inline_run: None,
+        }
+    }
+
+    /// IFC leaf: one Taffy box whose size comes from the shared paragraph.
+    fn inline_run(
+        items: Vec<InlineRunItem>,
+        text_align: skia_safe::textlayout::TextAlign,
+        direction: Option<j2v_types::style::Direction>,
+    ) -> Self {
+        Self {
+            text: None,
+            font_family: "Google Sans".to_string(),
+            font_size: 20.0,
+            font_weight: 400,
+            font_style: None,
+            text_align,
+            line_height: None,
+            letter_spacing: None,
+            word_spacing: None,
+            direction,
+            text_decoration: None,
+            font_variant_numeric: None,
+            font_feature_settings: None,
+            text_transform: None,
+            white_space: None,
+            text_wrap: None,
+            text_overflow: None,
+            line_clamp: None,
+            baseline_shift: None,
+            word_break: None,
+            overflow_wrap: None,
+            intrinsic_size: None,
+            table_node: None,
+            dynamic_node: None,
+            inline_run: Some(InlineRunData {
+                items,
+                text_align,
+                direction,
+            }),
         }
     }
 
@@ -112,6 +168,7 @@ impl LayoutMeasureContext {
             intrinsic_size: None,
             table_node: None,
             dynamic_node: Some(dynamic_node),
+            inline_run: None,
         }
     }
 }
@@ -125,11 +182,345 @@ pub fn get_node_key(node: &ResolvedNode) -> String {
         .unwrap_or_else(|| format!("{}_{:p}", node.tag, node))
 }
 
+/// HTML tags that are inline-level by default (UA stylesheet).
+pub const INLINE_TAGS: &[&str] = &[
+    "span", "strong", "b", "em", "i", "u", "s", "code", "kbd", "mark", "small", "sub", "sup",
+    "a", "label",
+];
+
+fn is_inline_level_child(child: &ResolvedNode) -> bool {
+    let style = child.node.style.as_ref();
+    // Out-of-flow children never join the inline run.
+    if matches!(
+        style.and_then(|s| s.position),
+        Some(j2v_types::style::Position::Absolute) | Some(j2v_types::style::Position::Fixed)
+    ) {
+        return false;
+    }
+    match style.and_then(|s| s.display) {
+        Some(j2v_types::style::Display::Inline)
+        | Some(j2v_types::style::Display::InlineBlock) => true,
+        Some(_) => false,
+        None => INLINE_TAGS
+            .iter()
+            .any(|tag| child.tag.eq_ignore_ascii_case(tag)),
+    }
+}
+
+/// Phase 9B: a container establishes an Inline Formatting Context when it is
+/// not a flex/grid (or boxless/none) container, has children, and every
+/// non-`display: none` child is inline-level. Callers additionally require
+/// the container's own `content` to be empty — own text keeps the legacy
+/// single-node path.
+pub fn is_inline_formatting_container(
+    resolved: &ResolvedNode,
+    style: Option<&j2v_types::style::Style>,
+) -> bool {
+    if resolved.children.is_empty() {
+        return false;
+    }
+    if let Some(s) = style {
+        if matches!(
+            s.display,
+            Some(j2v_types::style::Display::Flex)
+                | Some(j2v_types::style::Display::Grid)
+                | Some(j2v_types::style::Display::None)
+                | Some(j2v_types::style::Display::Contents)
+        ) {
+            return false;
+        }
+    }
+    let mut any_inline = false;
+    for child in &resolved.children {
+        if child.node.style.as_ref().and_then(|s| s.display)
+            == Some(j2v_types::style::Display::None)
+        {
+            continue;
+        }
+        if !is_inline_level_child(child) {
+            return false;
+        }
+        any_inline = true;
+    }
+    any_inline
+}
+
+pub fn text_align_of(style: &j2v_types::style::Style) -> skia_safe::textlayout::TextAlign {
+    match style.text_align {
+        Some(j2v_types::style::TextAlign::Center) => skia_safe::textlayout::TextAlign::Center,
+        Some(j2v_types::style::TextAlign::Right) => skia_safe::textlayout::TextAlign::Right,
+        Some(j2v_types::style::TextAlign::Justify) => skia_safe::textlayout::TextAlign::Justify,
+        _ => skia_safe::textlayout::TextAlign::Left,
+    }
+}
+
+/// Layout-time record of one IFC container, consumed by the post-pass in
+/// `compute_scene_layout_impl` that resolves `InlineBlock` placeholder
+/// rects once Taffy has finalized the container box.
+pub struct InlineContainerRecord {
+    pub container_key: String,
+    pub style: j2v_types::style::Style,
+    pub items: Vec<InlineRunItem>,
+}
+
+fn length_auto_px(value: &j2v_types::values::LengthPercentageAuto, basis: f32) -> f32 {
+    match value {
+        j2v_types::values::LengthPercentageAuto::Points(p) => *p,
+        j2v_types::values::LengthPercentageAuto::Percent(p) => {
+            if basis.is_finite() {
+                p * basis
+            } else {
+                0.0
+            }
+        }
+        j2v_types::values::LengthPercentageAuto::Calc(c) => {
+            c.evaluate(if basis.is_finite() { basis } else { 0.0 })
+        }
+        // Relative lengths are resolved by the computed-style pass; an
+        // unresolved one reaching layout contributes nothing.
+        j2v_types::values::LengthPercentageAuto::Auto
+        | j2v_types::values::LengthPercentageAuto::Relative(_) => 0.0,
+    }
+}
+
+fn inline_node_text(node: &ResolvedNode) -> Option<String> {
+    let tag = node.tag.to_ascii_lowercase();
+    let raw = node.node.content.clone().or_else(|| {
+        if matches!(
+            tag.as_str(),
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
+        ) {
+            node.node
+                .attrs
+                .get("text")
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+        } else {
+            None
+        }
+    })?;
+    if raw.is_empty() {
+        return None;
+    }
+    Some(crate::text::decode_html_entities(&raw))
+}
+
+/// Concatenates all descendant inline text (for auto-sizing an
+/// `inline-block` whose content is nested spans rather than own text).
+fn collect_inline_text(node: &ResolvedNode, out: &mut String) {
+    if let Some(text) = inline_node_text(node) {
+        out.push_str(&text);
+    }
+    for child in &node.children {
+        collect_inline_text(child, out);
+    }
+}
+
+type JStyle = j2v_types::style::Style;
+
+fn points_font_size(style: Option<&JStyle>) -> Option<f32> {
+    style.and_then(|s| s.font_size.clone()).and_then(|lp| match lp {
+        j2v_types::values::LengthPercentage::Points(p) => Some(p),
+        _ => None,
+    })
+}
+
+fn inline_text_span(
+    node: &ResolvedNode,
+    style: Option<&JStyle>,
+    parent_style: &JStyle,
+    text: String,
+) -> InlineRunItem {
+    let tag_lower = node.tag.to_ascii_lowercase();
+    let font_size = points_font_size(style)
+        .or_else(|| points_font_size(Some(parent_style)))
+        .unwrap_or_else(|| j2v_types::style::default_font_size_for_tag(&tag_lower));
+    let font_weight = style
+        .and_then(|s| s.font_weight)
+        .or(parent_style.font_weight)
+        .map(|w| w.to_u16())
+        .unwrap_or_else(|| j2v_types::style::default_font_weight_for_tag(&tag_lower));
+    let white = skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0);
+    let baseline_shift = style
+        .and_then(|s| s.baseline_shift_px())
+        .or_else(|| {
+            if tag_lower == "sub" {
+                Some(-0.33 * font_size)
+            } else if tag_lower == "sup" {
+                Some(0.33 * font_size)
+            } else {
+                None
+            }
+        })
+        .or_else(|| parent_style.baseline_shift_px());
+    InlineRunItem::TextSpan {
+        text,
+        font_family: style
+            .and_then(|s| s.font_family.clone())
+            .or_else(|| parent_style.font_family.clone())
+            .unwrap_or_else(|| "Google Sans".to_string()),
+        font_size,
+        font_weight,
+        font_style: style.and_then(|s| s.font_style).or(parent_style.font_style),
+        color: style
+            .and_then(|s| s.color)
+            .or(parent_style.color)
+            .map(|c| skia_safe::Color4f::new(c.r, c.g, c.b, c.a))
+            .unwrap_or(white),
+        background_color: style
+            .and_then(|s| s.background_color)
+            .map(|c| skia_safe::Color4f::new(c.r, c.g, c.b, c.a)),
+        text_decoration: style
+            .and_then(|s| s.text_decoration)
+            .or(parent_style.text_decoration),
+        letter_spacing: style
+            .and_then(|s| s.letter_spacing_px())
+            .or_else(|| parent_style.letter_spacing_px()),
+        word_spacing: style
+            .and_then(|s| s.word_spacing_px())
+            .or_else(|| parent_style.word_spacing_px()),
+        baseline_shift,
+    }
+}
+
+/// Measures an `inline-block` child for its placeholder slot. Explicit
+/// `width`/`height` win; an auto size shrink-wraps the child's inline text
+/// on one line. The baseline offset is the text ascent when the child has
+/// text, else the box height (CSS: an empty inline-block's baseline is its
+/// bottom margin edge).
+fn measure_inline_block(
+    node: &ResolvedNode,
+    style: Option<&JStyle>,
+    parent_style: &JStyle,
+    font_registry: &FontRegistry,
+    available_width: f32,
+) -> (f32, f32, f32) {
+    let mut width = style
+        .and_then(|s| s.width.clone())
+        .map(|v| length_auto_px(&v, available_width))
+        .unwrap_or(0.0);
+    // Percent/calc heights would need the container height, unknown here;
+    // resolve against 0 (points/calc-px still work).
+    let mut height = style
+        .and_then(|s| s.height.clone())
+        .map(|v| length_auto_px(&v, 0.0))
+        .unwrap_or(0.0);
+
+    let mut own_text = String::new();
+    collect_inline_text(node, &mut own_text);
+    let mut baseline_offset = height;
+    if !own_text.trim().is_empty() && (width <= 0.0 || height <= 0.0) {
+        let span = inline_text_span(node, style, parent_style, own_text);
+        if let InlineRunItem::TextSpan {
+            text,
+            font_family,
+            font_size,
+            font_weight,
+            font_style,
+            color,
+            ..
+        } = &span
+        {
+            let params = TextRenderParams {
+                text,
+                font_family,
+                font_size: *font_size,
+                font_weight: *font_weight,
+                font_style: *font_style,
+                color: *color,
+                ..Default::default()
+            };
+            let measure_w = if available_width.is_finite() && available_width > 0.0 {
+                available_width.max(1.0)
+            } else {
+                100_000.0
+            };
+            let para = create_paragraph(&params, font_registry, measure_w);
+            if width <= 0.0 {
+                width = para.max_intrinsic_width().ceil();
+            }
+            if height <= 0.0 {
+                height = para.height().ceil();
+            }
+            baseline_offset = para
+                .get_line_metrics()
+                .first()
+                .map(|lm| lm.ascent as f32)
+                .unwrap_or(height);
+        }
+    }
+    (width.max(0.0), height.max(0.0), baseline_offset.max(0.0))
+}
+
+fn push_inline_items(
+    node: &ResolvedNode,
+    parent_style: &JStyle,
+    font_registry: &FontRegistry,
+    available_width: f32,
+    out: &mut Vec<InlineRunItem>,
+) {
+    let style = node.node.style.as_ref();
+    if style.and_then(|s| s.display) == Some(j2v_types::style::Display::None) {
+        return;
+    }
+    if style.and_then(|s| s.display) == Some(j2v_types::style::Display::InlineBlock) {
+        let (width, height, baseline_offset) =
+            measure_inline_block(node, style, parent_style, font_registry, available_width);
+        out.push(InlineRunItem::InlineBlock {
+            node_key: get_node_key(node),
+            width,
+            height,
+            baseline_offset,
+        });
+        return;
+    }
+    let fallback = style.unwrap_or(parent_style);
+    if let Some(text) = inline_node_text(node) {
+        out.push(inline_text_span(node, style, parent_style, text));
+    }
+    for child in &node.children {
+        push_inline_items(child, fallback, font_registry, available_width, out);
+    }
+}
+
+/// Lowers an IFC container's inline children into one run of
+/// [`InlineRunItem`]s. `available_width` is the container's definite content
+/// width when known (`f32::INFINITY` otherwise) and only feeds percentage
+/// inline-block sizes and auto text measurement. Child style animations are
+/// not re-evaluated here — the run is built from the resolved (computed)
+/// styles; upgrade by threading animated styles through when needed.
+pub fn build_inline_run_items(
+    container: &ResolvedNode,
+    container_style: &JStyle,
+    font_registry: &FontRegistry,
+    available_width: f32,
+) -> Vec<InlineRunItem> {
+    let mut out = Vec::new();
+    for child in &container.children {
+        push_inline_items(
+            child,
+            container_style,
+            font_registry,
+            available_width,
+            &mut out,
+        );
+    }
+    out
+}
+
 #[derive(Debug, Clone)]
 pub struct ComputedSceneLayout {
     pub root_bounds: Rect,
     pub node_bounds: HashMap<String, Rect>,
     pub abs_node_bounds: HashMap<String, Rect>,
+    /// Phase 9B: IFC container key -> resolved inline run items (plain
+    /// `Send + Sync` data; the shaped `SkParagraph` is rebuilt from these
+    /// at paint time inside the text cache, never stored here).
+    pub inline_runs: HashMap<String, Vec<InlineRunItem>>,
+    /// Phase 9B: `inline-block` child key -> absolute placeholder rect.
+    /// Mirrored into `abs_node_bounds` (same key/rect) and `node_bounds`
+    /// (container-relative) so generic bounds walks keep working.
+    pub inline_block_bounds: HashMap<String, Rect>,
 }
 
 /// Internal layout cache key for project-level overlays (null-byte prefixed to prevent any scene ID collision).
@@ -387,6 +778,9 @@ fn compute_scene_layout_impl(
     let mut node_id_to_key = HashMap::new();
 
     let font_collection = font_registry.collection.clone();
+    // Retained for IFC item building / post-pass shaping below (the measure
+    // closure above owns `font_collection`).
+    let font_collection_post = font_collection.clone();
 
     // The tree owns its `CalcArena`: converted styles mint calc handles
     // against it while nodes are built below, and layout resolves them
@@ -466,6 +860,45 @@ fn compute_scene_layout_impl(
                         None => para.height().ceil(),
                     };
 
+                    return tf::Size {
+                        width: measured_w,
+                        height: measured_h,
+                    };
+                }
+
+                if let Some(run) = &context.inline_run {
+                    let max_w = match known_dims.width {
+                        Some(w) => w,
+                        None => match available_space.width {
+                            tf::AvailableSpace::Definite(w) => w,
+                            tf::AvailableSpace::MinContent => 0.0,
+                            tf::AvailableSpace::MaxContent => f32::INFINITY,
+                        },
+                    };
+                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
+                    let para = create_inline_paragraph(
+                        &run.items,
+                        &dummy_reg,
+                        max_w,
+                        run.text_align,
+                        run.direction,
+                    );
+                    let measured_w = match known_dims.width {
+                        Some(w) => w,
+                        None => {
+                            if max_w.is_infinite() {
+                                para.max_intrinsic_width().ceil()
+                            } else {
+                                para.longest_line()
+                                    .max(para.min_intrinsic_width())
+                                    .ceil()
+                            }
+                        }
+                    };
+                    let measured_h = match known_dims.height {
+                        Some(h) => h,
+                        None => para.height().ceil(),
+                    };
                     return tf::Size {
                         width: measured_w,
                         height: measured_h,
@@ -601,6 +1034,7 @@ fn compute_scene_layout_impl(
     // canvas instead of an offset parent (`display: contents` wrappers
     // splice their children into the returned lists).
     let mut fixed_nodes: Vec<tf::NodeId> = Vec::new();
+    let mut inline_records: Vec<InlineContainerRecord> = Vec::new();
     for node in scene_nodes {
         let child_tfs = build_taffy_node(
             &mut tree,
@@ -609,6 +1043,8 @@ fn compute_scene_layout_impl(
             animated_at,
             Some(root_ctx),
             &mut fixed_nodes,
+            &font_collection_post,
+            &mut inline_records,
         );
         root_children.extend(child_tfs);
     }
@@ -647,10 +1083,69 @@ fn compute_scene_layout_impl(
         &mut abs_node_bounds,
     );
 
+    // Phase 9B post-pass: Taffy has finalized every IFC container box, so
+    // re-shape each run at its final content width and store the resolved
+    // `inline-block` placeholder rects (mirrored into the generic bounds
+    // maps). Only plain-data runs are kept on `ComputedSceneLayout` — the
+    // shaped paragraph used here is dropped when this loop ends.
+    let mut inline_runs: HashMap<String, Vec<InlineRunItem>> = HashMap::new();
+    let mut inline_block_bounds: HashMap<String, Rect> = HashMap::new();
+    for record in &inline_records {
+        let Some(container_abs) = abs_node_bounds.get(&record.container_key).copied() else {
+            continue;
+        };
+        let padding = crate::painter::resolve_padding_px(
+            Some(&record.style),
+            container_abs.width() as f32,
+            container_abs.height() as f32,
+        );
+        let borders = crate::borders::resolve_borders(Some(&record.style));
+        let border_w = |side: crate::borders::BorderSide| {
+            if side.is_visible() {
+                side.width.max(0.0)
+            } else {
+                0.0
+            }
+        };
+        let left = border_w(borders.left) + padding[3];
+        let top = border_w(borders.top) + padding[0];
+        let right = border_w(borders.right) + padding[1];
+        let content_w = ((container_abs.width() as f32) - left - right).max(1.0);
+
+        let dummy_reg = FontRegistry::from_collection(font_collection_post.clone());
+        let paragraph = create_inline_paragraph(
+            &record.items,
+            &dummy_reg,
+            content_w,
+            text_align_of(&record.style),
+            record.style.direction,
+        );
+        inline_runs.insert(record.container_key.clone(), record.items.clone());
+        for (child_key, rect) in inline_block_placeholder_rects(&paragraph, &record.items) {
+            let rel = Rect::new(
+                f64::from(left) + f64::from(rect.left()),
+                f64::from(top) + f64::from(rect.top()),
+                f64::from(left) + f64::from(rect.right()),
+                f64::from(top) + f64::from(rect.bottom()),
+            );
+            let abs_rect = Rect::new(
+                container_abs.x0 + rel.x0,
+                container_abs.y0 + rel.y0,
+                container_abs.x0 + rel.x1,
+                container_abs.y0 + rel.y1,
+            );
+            node_bounds.insert(child_key.clone(), rel);
+            abs_node_bounds.insert(child_key.clone(), abs_rect);
+            inline_block_bounds.insert(child_key, abs_rect);
+        }
+    }
+
     ComputedSceneLayout {
         root_bounds: Rect::from_origin_size(Point::new(0.0, 0.0), Size::new(width as f64, height as f64)),
         node_bounds,
         abs_node_bounds,
+        inline_runs,
+        inline_block_bounds,
     }
 }
 
@@ -729,6 +1224,8 @@ fn build_taffy_node<F>(
     animated_at: Option<(f64, u32)>,
     parent_ctx: Option<ParentLayoutContext>,
     fixed_nodes: &mut Vec<tf::NodeId>,
+    font_collection: &skia_safe::textlayout::FontCollection,
+    inline_records: &mut Vec<InlineContainerRecord>,
 ) -> Vec<tf::NodeId>
 where
     F: FnMut(
@@ -748,6 +1245,8 @@ where
         parent_ctx,
         false,
         fixed_nodes,
+        font_collection,
+        inline_records,
     )
 }
 
@@ -760,6 +1259,8 @@ fn build_taffy_node_inner<F>(
     parent_ctx: Option<ParentLayoutContext>,
     force_absolute: bool,
     fixed_nodes: &mut Vec<tf::NodeId>,
+    font_collection: &skia_safe::textlayout::FontCollection,
+    inline_records: &mut Vec<InlineContainerRecord>,
 ) -> Vec<tf::NodeId> {
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
@@ -936,7 +1437,7 @@ fn build_taffy_node_inner<F>(
                 | "diagram" | "flow"
         ));
 
-    let context = if is_text_tag {
+    let mut context = if is_text_tag {
         let default_size = j2v_types::style::default_font_size_for_tag(&tag_lower);
 
         let font_size = style
@@ -985,6 +1486,7 @@ fn build_taffy_node_inner<F>(
             intrinsic_size: None,
             table_node: None,
             dynamic_node: None,
+            inline_run: None,
         })
     } else if tag_lower == "math" || tag_lower == "typst" {
         let (w, h) = crate::math_node::measure_math_node(measured_node);
@@ -1039,8 +1541,43 @@ fn build_taffy_node_inner<F>(
         intrinsic_size.map(|sz| LayoutMeasureContext::leaf(Some(sz), None))
     };
 
+    // Phase 9B: a pure-inline container becomes ONE Taffy leaf measured by
+    // a shared `SkParagraph` (see the measure callback + post-pass). Its
+    // children get no Taffy boxes: text spans paint inside the paragraph
+    // and `inline-block` children at their placeholder rects.
+    let own_content_empty = content.as_ref().map_or(true, |c| c.is_empty());
+    let mut ifc_items: Option<Vec<InlineRunItem>> = None;
+    if !is_contents
+        && own_content_empty
+        && is_inline_formatting_container(resolved, Some(&style))
+    {
+        let available_width = style
+            .width
+            .as_ref()
+            .map(|v| length_auto_px(v, 0.0))
+            .filter(|w| *w > 0.0)
+            .unwrap_or(f32::INFINITY);
+        let dummy_reg = FontRegistry::from_collection(font_collection.clone());
+        let items = build_inline_run_items(resolved, &style, &dummy_reg, available_width);
+        if !items.is_empty() {
+            ifc_items = Some(items);
+        }
+    }
+    if let Some(items) = &ifc_items {
+        inline_records.push(InlineContainerRecord {
+            container_key: get_node_key(resolved),
+            style: style.clone(),
+            items: items.clone(),
+        });
+        context = Some(LayoutMeasureContext::inline_run(
+            items.clone(),
+            text_align_of(&style),
+            style.direction,
+        ));
+    }
+
     let mut child_ids: Option<Vec<tf::NodeId>> = None;
-    if !resolved.children.is_empty() {
+    if ifc_items.is_none() && !resolved.children.is_empty() {
         let area_map = style.grid_template_areas.as_ref().map(parse_template_areas);
         if let Some(ref map) = area_map {
             if tf_style.grid_template_columns.is_empty() {
@@ -1105,6 +1642,8 @@ fn build_taffy_node_inner<F>(
                 child_parent_ctx,
                 children_overlay,
                 fixed_nodes,
+                font_collection,
+                inline_records,
             ));
         }
         child_ids = Some(ids);
