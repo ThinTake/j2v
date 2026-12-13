@@ -1319,13 +1319,18 @@ pub fn normalize_style_patch_key(key: &str) -> String {
 
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum Display {
     Flex,
     Grid,
     None,
-    #[serde(alias = "inline", alias = "inline-block", alias = "contents")]
     Block,
+    #[serde(alias = "flowRoot")]
+    FlowRoot,
+    Inline,
+    #[serde(alias = "inlineBlock")]
+    InlineBlock,
+    Contents,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1412,11 +1417,14 @@ pub enum AlignContent {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Position {
-    #[serde(rename = "relative")]
+    Static,
     Relative,
-    #[serde(rename = "absolute")]
     Absolute,
+    Fixed,
+    /// Treated like `Relative` in offline non-scrolling video frames.
+    Sticky,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

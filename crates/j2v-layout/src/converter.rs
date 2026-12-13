@@ -76,10 +76,35 @@ pub fn convert_style_with_calc(
     let mut tf_style = tf::Style::default();
 
     // 1. Display & Flex Direction
+    // Backwards-compat guard (Phase 9A): explicit `block`/`flow-root` only
+    // becomes a real Taffy block container when no flex-authored properties
+    // are present; otherwise it stays a legacy flex column so existing J2V
+    // scenes (`alignItems: center`, `gap: 16`, …) never break. Unspecified
+    // `display` likewise stays flex for the same reason.
+    let block_guard_ok = style.flex_direction.is_none()
+        && style.justify_content.is_none()
+        && style.align_items.is_none()
+        && style.gap.is_none()
+        && style.row_gap.is_none()
+        && style.column_gap.is_none();
     tf_style.display = match style.display {
-        Some(j2v_style::Display::Flex) | Some(j2v_style::Display::Block) => tf::Display::Flex,
+        Some(j2v_style::Display::Flex) => tf::Display::Flex,
         Some(j2v_style::Display::Grid) => tf::Display::Grid,
         Some(j2v_style::Display::None) => tf::Display::None,
+        Some(j2v_style::Display::Block) | Some(j2v_style::Display::FlowRoot) => {
+            if block_guard_ok {
+                tf::Display::Block
+            } else {
+                tf::Display::Flex
+            }
+        }
+        // `contents` nodes are spliced away in `layout_bridge` and never
+        // create a Taffy box; `inline`/`inline-block` formatting lands in
+        // Phase 9B. Fall back to the legacy flex box here so plain
+        // `convert_style` callers keep the pre-9A behavior.
+        Some(j2v_style::Display::Contents)
+        | Some(j2v_style::Display::Inline)
+        | Some(j2v_style::Display::InlineBlock) => tf::Display::Flex,
         None => tf::Display::Flex,
     };
 
@@ -351,8 +376,15 @@ pub fn convert_style_with_calc(
         || style.left.is_some()
         || style.top.is_some();
     tf_style.position = match style.position {
-        Some(j2v_style::Position::Absolute) => tf::Position::Absolute,
+        Some(j2v_style::Position::Static) => tf::Position::Static,
         Some(j2v_style::Position::Relative) => tf::Position::Relative,
+        // `fixed` is hoisted onto the viewport root in `layout_bridge`;
+        // as a plain Taffy style it is simply out of flow.
+        Some(j2v_style::Position::Absolute) | Some(j2v_style::Position::Fixed) => {
+            tf::Position::Absolute
+        }
+        // Offline frames never scroll: sticky behaves as relative.
+        Some(j2v_style::Position::Sticky) => tf::Position::Relative,
         None => {
             if has_coords {
                 tf::Position::Absolute
@@ -1057,14 +1089,56 @@ mod tests {
     }
 
     #[test]
-    fn test_display_block_defaults_to_column() {
-        let style = j2v_style::Style {
+    fn test_display_block_maps_to_taffy_block_without_flex_props() {
+        // 9A guard: bare `display: block` (no flex-authored props) is a real
+        // Taffy block container; any flex prop keeps the legacy flex column.
+        let bare = j2v_style::Style {
             display: Some(j2v_style::Display::Block),
             ..Default::default()
         };
-        let tf_style = convert_style(&style);
-        assert_eq!(tf_style.display, tf::Display::Flex);
-        assert_eq!(tf_style.flex_direction, tf::FlexDirection::Column);
+        assert_eq!(convert_style(&bare).display, tf::Display::Block);
+
+        let flow_root = j2v_style::Style {
+            display: Some(j2v_style::Display::FlowRoot),
+            ..Default::default()
+        };
+        assert_eq!(convert_style(&flow_root).display, tf::Display::Block);
+
+        for guarded in [
+            j2v_style::Style {
+                display: Some(j2v_style::Display::Block),
+                flex_direction: Some(j2v_style::FlexDirection::Row),
+                ..Default::default()
+            },
+            j2v_style::Style {
+                display: Some(j2v_style::Display::Block),
+                justify_content: Some(j2v_style::JustifyContent::Center),
+                ..Default::default()
+            },
+            j2v_style::Style {
+                display: Some(j2v_style::Display::Block),
+                align_items: Some(j2v_style::AlignItems::Center),
+                ..Default::default()
+            },
+            j2v_style::Style {
+                display: Some(j2v_style::Display::Block),
+                gap: Some(j2v_types::values::LengthPercentage::Points(16.0)),
+                ..Default::default()
+            },
+            j2v_style::Style {
+                display: Some(j2v_style::Display::Block),
+                row_gap: Some(j2v_types::values::LengthPercentage::Points(16.0)),
+                ..Default::default()
+            },
+            j2v_style::Style {
+                display: Some(j2v_style::Display::FlowRoot),
+                column_gap: Some(j2v_types::values::LengthPercentage::Points(16.0)),
+                ..Default::default()
+            },
+        ] {
+            let tf_style = convert_style(&guarded);
+            assert_eq!(tf_style.display, tf::Display::Flex, "{guarded:?}");
+        }
     }
 
     #[test]

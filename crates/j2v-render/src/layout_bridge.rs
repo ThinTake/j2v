@@ -596,10 +596,23 @@ fn compute_scene_layout_impl(
         has_definite_height: true,
     };
 
+    // `position: fixed` descendants bypass their tree parent and attach to
+    // the viewport root below, so their insets/`%` sizes resolve against the
+    // canvas instead of an offset parent (`display: contents` wrappers
+    // splice their children into the returned lists).
+    let mut fixed_nodes: Vec<tf::NodeId> = Vec::new();
     for node in scene_nodes {
-        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key, animated_at, Some(root_ctx));
-        root_children.push(child_tf);
+        let child_tfs = build_taffy_node(
+            &mut tree,
+            node,
+            &mut node_id_to_key,
+            animated_at,
+            Some(root_ctx),
+            &mut fixed_nodes,
+        );
+        root_children.extend(child_tfs);
     }
+    root_children.extend(fixed_nodes);
 
     let root_style = tf::Style {
         size: tf::Size {
@@ -704,13 +717,19 @@ fn effective_child_order(
     base
 }
 
+/// Builds one scene node, returning the Taffy ids to splice into its
+/// parent's child list: normally a single id, empty for `position: fixed`
+/// subtrees (collected in `fixed_nodes`, attached to the viewport root by
+/// the caller), and the flattened grandchildren for `display: contents`
+/// wrappers (which create no box of their own).
 fn build_taffy_node<F>(
     tree: &mut CalcTaffyTree<LayoutMeasureContext, F>,
     resolved: &ResolvedNode,
     id_map: &mut HashMap<tf::NodeId, String>,
     animated_at: Option<(f64, u32)>,
     parent_ctx: Option<ParentLayoutContext>,
-) -> tf::NodeId
+    fixed_nodes: &mut Vec<tf::NodeId>,
+) -> Vec<tf::NodeId>
 where
     F: FnMut(
         tf::Size<Option<f32>>,
@@ -720,7 +739,16 @@ where
         &tf::Style,
     ) -> tf::Size<f32>,
 {
-    build_taffy_node_inner(tree, resolved, id_map, animated_at, None, parent_ctx, false)
+    build_taffy_node_inner(
+        tree,
+        resolved,
+        id_map,
+        animated_at,
+        None,
+        parent_ctx,
+        false,
+        fixed_nodes,
+    )
 }
 
 fn build_taffy_node_inner<F>(
@@ -731,7 +759,8 @@ fn build_taffy_node_inner<F>(
     area_override: Option<AreaLineBounds>,
     parent_ctx: Option<ParentLayoutContext>,
     force_absolute: bool,
-) -> tf::NodeId {
+    fixed_nodes: &mut Vec<tf::NodeId>,
+) -> Vec<tf::NodeId> {
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
     let mut content = node.content.clone();
@@ -790,6 +819,15 @@ fn build_taffy_node_inner<F>(
     }
 
     let mut tf_style = convert_style_with_calc(&style, parent_ctx, tree.calc_arena_mut());
+
+    // 9A: judged on the evaluated (post-animation) style. `contents`
+    // splices children into the parent below; `fixed` subtrees are hoisted
+    // onto the viewport root by the caller.
+    let is_contents = style.display == Some(j2v_types::style::Display::Contents);
+    let is_fixed = style.position == Some(j2v_types::style::Position::Fixed);
+    if is_fixed {
+        tf_style.position = tf::Position::Absolute;
+    }
 
     if let Some(bounds) = area_override {
         tf_style.grid_column = tf::Line {
@@ -874,7 +912,11 @@ fn build_taffy_node_inner<F>(
             Some(LayoutMeasureContext::leaf(None, Some(Box::new(measured_node.clone())))),
         );
         id_map.insert(tf_node, get_node_key(resolved));
-        return tf_node;
+        if is_fixed {
+            fixed_nodes.push(tf_node);
+            return Vec::new();
+        }
+        return vec![tf_node];
     }
     if crate::table_node::is_table_internal_tag(&tag_lower) {
         tf_style.display = tf::Display::None;
@@ -997,7 +1039,8 @@ fn build_taffy_node_inner<F>(
         intrinsic_size.map(|sz| LayoutMeasureContext::leaf(Some(sz), None))
     };
 
-    let tf_node = if !resolved.children.is_empty() {
+    let mut child_ids: Option<Vec<tf::NodeId>> = None;
+    if !resolved.children.is_empty() {
         let area_map = style.grid_template_areas.as_ref().map(parse_template_areas);
         if let Some(ref map) = area_map {
             if tf_style.grid_template_columns.is_empty() {
@@ -1044,7 +1087,7 @@ fn build_taffy_node_inner<F>(
             has_definite_height,
         });
 
-        let mut child_ids = Vec::with_capacity(ordered_children.len());
+        let mut ids = Vec::with_capacity(ordered_children.len());
         // `<compare>` paints its two children as overlapping full-bleed
         // layers, so they are taken out of flow here to match: their
         // intrinsic sizes must not add up inside the compare box.
@@ -1053,10 +1096,29 @@ fn build_taffy_node_inner<F>(
             let child_area = c.node.style.as_ref().and_then(|s| s.grid_area.as_deref())
                 .or_else(|| c.node.style.as_ref().and_then(|s| s.grid_column.as_deref()));
             let child_override = child_area.and_then(|name| area_map.as_ref().and_then(|m| m.get(name).copied()));
-            let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override, child_parent_ctx, children_overlay);
-            child_ids.push(child_id);
+            ids.extend(build_taffy_node_inner(
+                tree,
+                c,
+                id_map,
+                animated_at,
+                child_override,
+                child_parent_ctx,
+                children_overlay,
+                fixed_nodes,
+            ));
         }
-        tree.new_with_children(tf_style, None, &child_ids)
+        child_ids = Some(ids);
+    }
+
+    if is_contents {
+        // No box of our own: the parent adopts these ids directly.
+        // shortcut: own text content on a contents wrapper is dropped (it
+        // generates no box); put text in a child node. Upgrade if needed.
+        return child_ids.unwrap_or_default();
+    }
+
+    let tf_node = if let Some(ids) = child_ids {
+        tree.new_with_children(tf_style, None, &ids)
     } else if let Some(ctx) = context {
         tree.new_leaf_with_context(tf_style, Some(ctx))
     } else {
@@ -1066,7 +1128,11 @@ fn build_taffy_node_inner<F>(
     let key = get_node_key(resolved);
     id_map.insert(tf_node, key);
 
-    tf_node
+    if is_fixed {
+        fixed_nodes.push(tf_node);
+        return Vec::new();
+    }
+    vec![tf_node]
 }
 
 fn flatten_taffy_bounds<F>(
@@ -1257,6 +1323,126 @@ mod tests {
         let layout = compute_scene_layout(&[&parent], 800.0, 600.0, &font_reg);
         let bounds = layout.abs_node_bounds.get("child").expect("child laid out");
         assert_eq!(bounds.x0, 300.0);
+    }
+
+    // --- Phase 9A: block layout, display: contents, position: fixed ---
+
+    #[test]
+    fn test_block_child_margin_auto_centers_in_800px_parent() {
+        let font_reg = FontRegistry::new();
+        let mut child_style = Style::default();
+        child_style.display = Some(j2v_types::style::Display::Block);
+        child_style.width = Some(LengthPercentageAuto::Points(200.0));
+        child_style.height = Some(LengthPercentageAuto::Points(50.0));
+        child_style.margin_left = Some(LengthPercentageAuto::Auto);
+        child_style.margin_right = Some(LengthPercentageAuto::Auto);
+        let child = div_resolved("child", child_style, Vec::new());
+
+        let mut parent_style = Style::default();
+        parent_style.display = Some(j2v_types::style::Display::Block);
+        parent_style.width = Some(LengthPercentageAuto::Points(800.0));
+        parent_style.height = Some(LengthPercentageAuto::Points(600.0));
+        let parent = div_resolved("parent", parent_style, vec![child]);
+
+        let layout = compute_scene_layout(&[&parent], 800.0, 600.0, &font_reg);
+        let parent_b = layout.abs_node_bounds.get("parent").expect("parent laid out");
+        let child_b = layout.abs_node_bounds.get("child").expect("child laid out");
+        assert_eq!(child_b.x0 - parent_b.x0, 300.0);
+        assert_eq!(child_b.width(), 200.0);
+    }
+
+    #[test]
+    fn test_block_adjacent_margins_collapse_to_max() {
+        let font_reg = FontRegistry::new();
+        let mut a_style = Style::default();
+        a_style.display = Some(j2v_types::style::Display::Block);
+        a_style.width = Some(LengthPercentageAuto::Points(100.0));
+        a_style.height = Some(LengthPercentageAuto::Points(50.0));
+        a_style.margin_bottom = Some(LengthPercentageAuto::Points(20.0));
+        let a = div_resolved("a", a_style, Vec::new());
+
+        let mut b_style = Style::default();
+        b_style.display = Some(j2v_types::style::Display::Block);
+        b_style.width = Some(LengthPercentageAuto::Points(100.0));
+        b_style.height = Some(LengthPercentageAuto::Points(50.0));
+        b_style.margin_top = Some(LengthPercentageAuto::Points(30.0));
+        let b = div_resolved("b", b_style, Vec::new());
+
+        let mut parent_style = Style::default();
+        parent_style.display = Some(j2v_types::style::Display::Block);
+        parent_style.width = Some(LengthPercentageAuto::Points(400.0));
+        parent_style.height = Some(LengthPercentageAuto::Points(400.0));
+        let parent = div_resolved("parent", parent_style, vec![a, b]);
+
+        let layout = compute_scene_layout(&[&parent], 800.0, 600.0, &font_reg);
+        let a_b = layout.abs_node_bounds.get("a").expect("a laid out");
+        let b_b = layout.abs_node_bounds.get("b").expect("b laid out");
+        let gap = b_b.y0 - a_b.y1;
+        assert!((gap - 30.0).abs() < 0.5, "collapsed gap {gap}, want 30 (not 50)");
+    }
+
+    #[test]
+    fn test_display_contents_children_join_flex_row() {
+        let font_reg = FontRegistry::new();
+        let cell = |id: &str| {
+            let mut s = Style::default();
+            s.width = Some(LengthPercentageAuto::Points(50.0));
+            s.height = Some(LengthPercentageAuto::Points(20.0));
+            div_resolved(id, s, Vec::new())
+        };
+        let mut wrapper_style = Style::default();
+        wrapper_style.display = Some(j2v_types::style::Display::Contents);
+        let wrapper = div_resolved("wrapper", wrapper_style, vec![cell("g1"), cell("g2")]);
+        let direct = cell("direct");
+
+        let mut row_style = Style::default();
+        row_style.display = Some(j2v_types::style::Display::Flex);
+        row_style.flex_direction = Some(j2v_types::style::FlexDirection::Row);
+        row_style.width = Some(LengthPercentageAuto::Points(300.0));
+        row_style.height = Some(LengthPercentageAuto::Points(50.0));
+        let row = div_resolved("row", row_style, vec![wrapper, direct]);
+
+        let layout = compute_scene_layout(&[&row], 800.0, 600.0, &font_reg);
+        assert!(
+            !layout.abs_node_bounds.contains_key("wrapper"),
+            "contents wrapper must not create a box"
+        );
+        let row_b = layout.abs_node_bounds.get("row").expect("row laid out");
+        let g1 = layout.abs_node_bounds.get("g1").expect("g1 laid out");
+        let g2 = layout.abs_node_bounds.get("g2").expect("g2 laid out");
+        let direct_b = layout.abs_node_bounds.get("direct").expect("direct laid out");
+        assert_eq!(g1.x0 - row_b.x0, 0.0);
+        assert_eq!(g2.x0 - row_b.x0, 50.0);
+        assert_eq!(direct_b.x0 - row_b.x0, 100.0);
+        assert_eq!(g1.y0, g2.y0);
+        assert_eq!(g2.y0, direct_b.y0);
+    }
+
+    #[test]
+    fn test_position_fixed_resolves_against_viewport() {
+        let font_reg = FontRegistry::new();
+        let mut fixed_style = Style::default();
+        fixed_style.position = Some(j2v_types::style::Position::Fixed);
+        fixed_style.right = Some(LengthPercentageAuto::Points(20.0));
+        fixed_style.bottom = Some(LengthPercentageAuto::Points(20.0));
+        fixed_style.width = Some(LengthPercentageAuto::Points(100.0));
+        fixed_style.height = Some(LengthPercentageAuto::Points(40.0));
+        let fixed = div_resolved("fixed", fixed_style, Vec::new());
+
+        // Offset parent: root centers this 400x300 box at (200, 150) in an
+        // 800x600 canvas, so viewport anchoring (680, 540) cannot be an
+        // accident of parent-relative placement.
+        let mut parent_style = Style::default();
+        parent_style.width = Some(LengthPercentageAuto::Points(400.0));
+        parent_style.height = Some(LengthPercentageAuto::Points(300.0));
+        let parent = div_resolved("parent", parent_style, vec![fixed]);
+
+        let layout = compute_scene_layout(&[&parent], 800.0, 600.0, &font_reg);
+        let b = layout.abs_node_bounds.get("fixed").expect("fixed laid out");
+        assert_eq!(b.x0, 800.0 - 120.0);
+        assert_eq!(b.y0, 600.0 - 60.0);
+        assert_eq!(b.width(), 100.0);
+        assert_eq!(b.height(), 40.0);
     }
 
     #[test]

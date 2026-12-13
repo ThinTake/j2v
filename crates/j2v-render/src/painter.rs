@@ -198,6 +198,48 @@ pub fn get_sorted_children_at<'a>(
     list
 }
 
+/// Authored-style predicates for the Phase 9A boxless/viewport cases. The
+/// `display: contents` fast path in `paint_node_with_keyframes` re-checks
+/// the fully evaluated style; these only decide whether a parent pass
+/// should recurse into a child that has no entry in `node_bounds`.
+pub(crate) fn is_display_contents_node(node: &ResolvedNode) -> bool {
+    node.node.style.as_ref().and_then(|s| s.display)
+        == Some(j2v_types::style::Display::Contents)
+}
+
+fn is_position_fixed_node(node: &ResolvedNode) -> bool {
+    node.node.style.as_ref().and_then(|s| s.position)
+        == Some(j2v_types::style::Position::Fixed)
+}
+
+fn abs_origin(
+    layout: &crate::layout_bridge::ComputedSceneLayout,
+    key: &str,
+) -> (f64, f64) {
+    layout
+        .abs_node_bounds
+        .get(key)
+        .map(|r| (r.x0, r.y0))
+        .unwrap_or((0.0, 0.0))
+}
+
+/// Bounds for a viewport-anchored (`position: fixed`) node about to be
+/// painted from a canvas sitting at `anchor` (the current node's absolute
+/// origin): stored bounds are root-relative, so re-express them relative
+/// to the anchor instead of the tree parent being translated by.
+fn fixed_child_bounds(
+    layout: &crate::layout_bridge::ComputedSceneLayout,
+    child_key: &str,
+    anchor: (f64, f64),
+) -> Option<KurboRect> {
+    layout.abs_node_bounds.get(child_key).map(|abs| {
+        KurboRect::from_origin_size(
+            kurbo::Point::new(abs.x0 - anchor.0, abs.y0 - anchor.1),
+            kurbo::Size::new(abs.width(), abs.height()),
+        )
+    })
+}
+
 thread_local! {
     /// Per-render-thread cache of parsed CSS animation specs, keyed by the
     /// animation-related style fields plus fps. The key is content-based, so
@@ -978,6 +1020,55 @@ pub fn paint_node_with_keyframes(
         {
             return;
         }
+    }
+
+    // `display: contents` (9A): no box of our own — skip decoration/clip/
+    // layer and paint children only. Spliced children carry bounds relative
+    // to the nearest boxed ancestor, which is exactly the current canvas
+    // origin, so nothing is translated here. `bounds` x0/y0 carry that
+    // ancestor's absolute origin (set by the parent pass) purely so fixed
+    // grandchildren can be re-anchored to the viewport.
+    if matches!(
+        style.and_then(|s| s.display),
+        Some(j2v_types::style::Display::Contents)
+    ) {
+        if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
+            for child in get_sorted_children_at(&resolved.children, active_nodes) {
+                let child_key = crate::layout_bridge::get_node_key(child);
+                if let Some(child_active) = active_map_ref.get(&child_key) {
+                    let child_bounds = if is_position_fixed_node(child) {
+                        fixed_child_bounds(layout_ref, &child_key, (bounds.x0, bounds.y0))
+                    } else if is_display_contents_node(child) {
+                        Some(bounds)
+                    } else {
+                        layout_ref.node_bounds.get(&child_key).copied()
+                    };
+                    if let Some(child_bounds) = child_bounds {
+                        paint_node_with_keyframes(
+                            canvas,
+                            child,
+                            child_active,
+                            child_bounds,
+                            Some(layout_ref),
+                            Some(active_map_ref),
+                            font_registry,
+                            image_cache,
+                            video_cache,
+                            lottie_cache,
+                            svg_cache,
+                            qr_cache,
+                            paragraph_cache,
+                            audio_cache,
+                            math_cache,
+                            keyframes,
+                            fps,
+                            skip_morph_ids,
+                        );
+                    }
+                }
+            }
+        }
+        return;
     }
 
     canvas.save();
@@ -2445,12 +2536,32 @@ pub fn paint_node_with_keyframes(
                 for child in get_sorted_children_at(&resolved.children, active_nodes) {
                     let child_key = crate::layout_bridge::get_node_key(child);
                     if let Some(child_active) = active_map_ref.get(&child_key) {
-                        if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
+                        // 9A fixed/contents handling, as in the generic pass
+                        // below (anchor is this camera node's absolute origin).
+                        let child_bounds = if is_position_fixed_node(child) {
+                            let anchor = abs_origin(
+                                layout_ref,
+                                &crate::layout_bridge::get_node_key(resolved),
+                            );
+                            fixed_child_bounds(layout_ref, &child_key, anchor)
+                                .or_else(|| layout_ref.node_bounds.get(&child_key).copied())
+                        } else if let Some(b) = layout_ref.node_bounds.get(&child_key) {
+                            Some(*b)
+                        } else if is_display_contents_node(child) {
+                            let (ax, ay) = abs_origin(
+                                layout_ref,
+                                &crate::layout_bridge::get_node_key(resolved),
+                            );
+                            Some(KurboRect::new(ax, ay, ax, ay))
+                        } else {
+                            None
+                        };
+                        if let Some(child_bounds) = child_bounds {
                             paint_node_with_keyframes(
                                 canvas,
                                 child,
                                 child_active,
-                                *child_bounds,
+                                child_bounds,
                                 Some(layout_ref),
                                 Some(active_map_ref),
                                 font_registry,
@@ -2501,12 +2612,34 @@ pub fn paint_node_with_keyframes(
         for child in get_sorted_children_at(&resolved.children, active_nodes) {
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
-                if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
+                // 9A: fixed children are viewport-anchored (bounds are
+                // root-relative, re-anchor to this node); contents children
+                // have no box/bounds and paint via their own fast path with
+                // this node's absolute origin as the fixed anchor.
+                let child_bounds = if is_position_fixed_node(child) {
+                    let anchor = abs_origin(
+                        layout_ref,
+                        &crate::layout_bridge::get_node_key(resolved),
+                    );
+                    fixed_child_bounds(layout_ref, &child_key, anchor)
+                        .or_else(|| layout_ref.node_bounds.get(&child_key).copied())
+                } else if let Some(b) = layout_ref.node_bounds.get(&child_key) {
+                    Some(*b)
+                } else if is_display_contents_node(child) {
+                    let (ax, ay) = abs_origin(
+                        layout_ref,
+                        &crate::layout_bridge::get_node_key(resolved),
+                    );
+                    Some(KurboRect::new(ax, ay, ax, ay))
+                } else {
+                    None
+                };
+                if let Some(child_bounds) = child_bounds {
                     paint_node_with_keyframes(
                         canvas,
                         child,
                         child_active,
-                        *child_bounds,
+                        child_bounds,
                         Some(layout_ref),
                         Some(active_map_ref),
                         font_registry,

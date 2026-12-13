@@ -990,6 +990,60 @@ mod tests {
     }
 
     #[test]
+    fn parses_block_contents_and_fixed_keywords() {
+        use crate::style::{Display, Position};
+
+        // CSS declaration strings (kebab-case values from stylesheets).
+        let s = parse_inline_style_str(
+            "display: block; position: fixed; right: 20px; bottom: 20px",
+        )
+        .unwrap();
+        assert_eq!(s.display, Some(Display::Block));
+        assert_eq!(s.position, Some(Position::Fixed));
+
+        for (css, expected) in [
+            ("display: flow-root", Display::FlowRoot),
+            ("display: contents", Display::Contents),
+            ("display: inline", Display::Inline),
+            ("display: inline-block", Display::InlineBlock),
+        ] {
+            let s = parse_inline_style_str(css).unwrap();
+            assert_eq!(s.display, Some(expected), "{css}");
+        }
+        for (css, expected) in [
+            ("position: static", Position::Static),
+            ("position: sticky", Position::Sticky),
+        ] {
+            let s = parse_inline_style_str(css).unwrap();
+            assert_eq!(s.position, Some(expected), "{css}");
+        }
+
+        // JSON object form (camelCase aliases accepted for the two-word values).
+        let style: Style = serde_json::from_value(serde_json::json!({
+            "display": "flowRoot", "position": "sticky"
+        }))
+        .unwrap();
+        assert_eq!(style.display, Some(Display::FlowRoot));
+        assert_eq!(style.position, Some(Position::Sticky));
+        let style: Style = serde_json::from_value(serde_json::json!({
+            "display": "inlineBlock", "position": "fixed"
+        }))
+        .unwrap();
+        assert_eq!(style.display, Some(Display::InlineBlock));
+        assert_eq!(style.position, Some(Position::Fixed));
+
+        // Serialization round-trips to kebab-case CSS spellings.
+        let v = serde_json::to_value(Style {
+            display: Some(Display::InlineBlock),
+            position: Some(Position::Fixed),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(v["display"], "inline-block");
+        assert_eq!(v["position"], "fixed");
+    }
+
+    #[test]
     fn skips_reactive_placeholders() {
         let s = parse_inline_style_str("color: ={{ myColor }}; width: 100px").unwrap();
         assert_eq!(s.color, None);

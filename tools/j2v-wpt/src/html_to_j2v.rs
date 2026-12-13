@@ -15,8 +15,13 @@ use j2v_types::{parse_inline_style_str, Color, Node, Project, ProjectMeta, Scene
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 
 /// Minimal UA stylesheet prepended before author styles so WPT reftests
-/// match browser body margins.
-pub const UA_CSS: &str = "body { margin: 8px; } p { margin-top: 16px; margin-bottom: 16px; }";
+/// match browser body margins. The block-defaults rule (Phase 9A) makes
+/// HTML block tags exercise real Taffy `Display::Block` (auto width fill,
+/// vertical margin collapsing, `margin: 0 auto` centering); J2V-native
+/// scenes never see this sheet, and unspecified `display` there still
+/// falls back to the legacy flex column for backwards compatibility.
+pub const UA_CSS: &str = "body { margin: 8px; } p { margin-top: 16px; margin-bottom: 16px; } \
+    div, p, h1, h2, h3, h4, h5, h6, section, article, main, header, footer, ul, ol, li, body { display: block; }";
 
 const VIEWPORT_W: u32 = 800;
 const VIEWPORT_H: u32 = 600;

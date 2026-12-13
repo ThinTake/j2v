@@ -548,7 +548,19 @@ pub fn render_scene_into_with_skip(
     for root_node in crate::painter::get_sorted_children_at(&scene.nodes, Some(&active_map)) {
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
-            if let Some(bounds) = layout.node_bounds.get(&key) {
+            // 9A: a top-level `display: contents` root has no box/bounds in
+            // layout; pass a zero anchor rect — its spliced children paint
+            // from bounds relative to the viewport origin.
+            let contents_zero;
+            let bounds = match layout.node_bounds.get(&key) {
+                Some(b) => Some(b),
+                None if crate::painter::is_display_contents_node(root_node) => {
+                    contents_zero = kurbo::Rect::new(0.0, 0.0, 0.0, 0.0);
+                    Some(&contents_zero)
+                }
+                None => None,
+            };
+            if let Some(bounds) = bounds {
                 paint_node_with_keyframes(
                     canvas,
                     root_node,
@@ -912,7 +924,19 @@ pub fn render_overlays_into(
     for root_node in crate::painter::get_sorted_children_at(&project.overlays, Some(&active_map)) {
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
-            if let Some(bounds) = layout.node_bounds.get(&key) {
+            // 9A: a top-level `display: contents` root has no box/bounds in
+            // layout; pass a zero anchor rect — its spliced children paint
+            // from bounds relative to the viewport origin.
+            let contents_zero;
+            let bounds = match layout.node_bounds.get(&key) {
+                Some(b) => Some(b),
+                None if crate::painter::is_display_contents_node(root_node) => {
+                    contents_zero = kurbo::Rect::new(0.0, 0.0, 0.0, 0.0);
+                    Some(&contents_zero)
+                }
+                None => None,
+            };
+            if let Some(bounds) = bounds {
                 paint_node_with_keyframes(
                     canvas,
                     root_node,
