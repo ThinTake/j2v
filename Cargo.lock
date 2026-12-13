@@ -2487,6 +2487,7 @@ dependencies = [
  "j2v-types",
  "lightningcss",
  "parcel_selectors",
+ "serde",
  "serde_json",
 ]
 
