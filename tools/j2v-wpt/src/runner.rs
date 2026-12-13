@@ -10,7 +10,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
+use std::sync::Arc;
 
+use j2v_render::fonts::SharedFontRegistry;
 use j2v_render::layout_bridge::{compute_scene_layout, get_node_key};
 use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
@@ -97,10 +99,9 @@ fn prepare_project(doc: &WptDocument) -> Result<ResolvedProject, String> {
 }
 
 /// Render a document at t=0 into an 800x600 RGBA (unpremultiplied) buffer.
-pub fn render_pixels(doc: &WptDocument) -> Result<Vec<u8>, String> {
+pub fn render_pixels(doc: &WptDocument, fonts: &FontRegistry) -> Result<Vec<u8>, String> {
     let resolved = prepare_project(doc)?;
     let mut ctx = RenderContext::new(VIEWPORT_W, VIEWPORT_H)?;
-    let fonts = FontRegistry::new();
     let images = ImageCache::new();
     let videos = VideoCache::new();
     let lotties = LottieCache::new();
@@ -109,7 +110,7 @@ pub fn render_pixels(doc: &WptDocument) -> Result<Vec<u8>, String> {
     let maths = MathCache::new();
     let audios = j2v_audio::AudioCache::new();
     render_project_frame(
-        &resolved, 0.0, &mut ctx, &fonts, &images, &videos, &lotties, &svgs, &qrs, &audios, &maths,
+        &resolved, 0.0, &mut ctx, fonts, &images, &videos, &lotties, &svgs, &qrs, &audios, &maths,
     );
     let mut buffer = vec![0u8; (VIEWPORT_W * VIEWPORT_H * 4) as usize];
     ctx.extract_pixels(&mut buffer)?;
@@ -162,12 +163,23 @@ fn write_png(path: &Path, pixels: &[u8]) -> Result<(), String> {
         .map_err(|e| format!("failed to write {}: {e}", path.display()))
 }
 
+fn diff_dir_name(rel_path: &str) -> String {
+    let trimmed = rel_path
+        .strip_suffix(".html")
+        .or_else(|| rel_path.strip_suffix(".htm"))
+        .or_else(|| rel_path.strip_suffix(".HTML"))
+        .or_else(|| rel_path.strip_suffix(".HTM"))
+        .unwrap_or(rel_path);
+    let sanitized = sanitize(trimmed);
+    if sanitized.is_empty() {
+        "test".to_string()
+    } else {
+        sanitized
+    }
+}
+
 fn dump_diffs(out_dir: &Path, rel_path: &str, test_px: &[u8], ref_px: &[u8]) -> Result<(), String> {
-    let stem = Path::new(rel_path)
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "test".to_string());
-    let dir = out_dir.join("diffs").join(sanitize(&stem));
+    let dir = out_dir.join("diffs").join(diff_dir_name(rel_path));
     fs::create_dir_all(&dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
     let mut diff_px = vec![255u8; test_px.len()];
     for i in (0..test_px.len().min(ref_px.len())).step_by(4) {
@@ -191,8 +203,9 @@ fn run_reftest(
     rel_path: &str,
     out_dir: Option<&Path>,
     save_diffs: bool,
+    fonts: &FontRegistry,
 ) -> TestResult {
-    let test_px = match render_pixels(doc) {
+    let test_px = match render_pixels(doc, fonts) {
         Ok(px) => px,
         Err(e) => {
             return make_result(
@@ -210,7 +223,7 @@ fn run_reftest(
         checks += 1;
         let rendered = (|| -> Result<Vec<u8>, String> {
             let ref_doc = load_wpt_html(ref_path, wpt_root)?;
-            render_pixels(&ref_doc)
+            render_pixels(&ref_doc, fonts)
         })();
         match rendered {
             Ok(ref_px) => {
@@ -239,7 +252,7 @@ fn run_reftest(
         checks += 1;
         let rendered = (|| -> Result<Vec<u8>, String> {
             let ref_doc = load_wpt_html(ref_path, wpt_root)?;
-            render_pixels(&ref_doc)
+            render_pixels(&ref_doc, fonts)
         })();
         match rendered {
             Ok(ref_px) => {
@@ -288,7 +301,7 @@ fn attr_f64(attrs: &HashMap<String, serde_json::Value>, key: &str) -> Option<f64
     }
 }
 
-fn run_att(doc: &WptDocument, rel_path: &str) -> TestResult {
+fn run_att(doc: &WptDocument, rel_path: &str, fonts: &FontRegistry) -> TestResult {
     let resolved = match prepare_project(doc) {
         Ok(r) => r,
         Err(e) => {
@@ -304,9 +317,8 @@ fn run_att(doc: &WptDocument, rel_path: &str) -> TestResult {
         Some(s) => s,
         None => return make_result(rel_path, "ATT", TestStatus::Fail, "no scenes".to_string()),
     };
-    let fonts = FontRegistry::new();
     let node_refs: Vec<&ResolvedNode> = scene.nodes.iter().collect();
-    let layout = compute_scene_layout(&node_refs, VIEWPORT_W as f32, VIEWPORT_H as f32, &fonts);
+    let layout = compute_scene_layout(&node_refs, VIEWPORT_W as f32, VIEWPORT_H as f32, fonts);
 
     let mut failures: Vec<String> = Vec::new();
     let mut checked = 0usize;
@@ -382,20 +394,26 @@ fn run_att(doc: &WptDocument, rel_path: &str) -> TestResult {
     }
 }
 
-fn run_cra(path: &Path, wpt_root: &Path, rel_path: &str) -> TestResult {
+fn run_cra(
+    path: &Path,
+    wpt_root: &Path,
+    rel_path: &str,
+    fonts: &Arc<SharedFontRegistry>,
+) -> TestResult {
     // Deep DOMs recurse through cascade/layout/paint; run on a thread with
     // a large stack so ordinary generated inputs finish instead of
     // overflowing the small test-harness stack (a true overflow aborts
     // the process and cannot be caught, by design of the platform).
     let path = path.to_path_buf();
     let wpt_root = wpt_root.to_path_buf();
+    let fonts = Arc::clone(fonts);
     let spawned = std::thread::Builder::new()
         .name("j2v-wpt-cra".to_string())
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
             catch_unwind(AssertUnwindSafe(|| -> Result<(), String> {
                 let doc = load_wpt_html(&path, &wpt_root)?;
-                let _pixels = render_pixels(&doc)?;
+                let _pixels = render_pixels(&doc, fonts.inner())?;
                 Ok(())
             }))
         });
@@ -450,12 +468,13 @@ pub fn run_test(
     wanted: Option<TestKind>,
     out_dir: Option<&Path>,
     save_diffs: bool,
+    fonts: &Arc<SharedFontRegistry>,
 ) -> Option<TestResult> {
     // Crash tests are classified by filename before any parsing attempt.
     let by_name = guess_kind_from_path(path);
     if by_name == TestKind::Crash {
         if wanted == Some(TestKind::Crash) || wanted.is_none() {
-            return Some(run_cra(path, wpt_root, rel_path));
+            return Some(run_cra(path, wpt_root, rel_path, fonts));
         }
         return None;
     }
@@ -478,9 +497,9 @@ pub fn run_test(
         }
     }
     Some(match kind {
-        TestKind::Reftest => run_reftest(&doc, wpt_root, rel_path, out_dir, save_diffs),
-        TestKind::AttrLayout => run_att(&doc, rel_path),
-        TestKind::Crash => run_cra(path, wpt_root, rel_path),
+        TestKind::Reftest => run_reftest(&doc, wpt_root, rel_path, out_dir, save_diffs, fonts.inner()),
+        TestKind::AttrLayout => run_att(&doc, rel_path, fonts.inner()),
+        TestKind::Crash => run_cra(path, wpt_root, rel_path, fonts),
         TestKind::Unsupported => make_result(
             rel_path,
             "UNSUPPORTED",
@@ -494,6 +513,7 @@ pub fn run_test(
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::sync::OnceLock;
 
     use super::*;
 
@@ -501,9 +521,32 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures")
     }
 
+    fn shared_fonts() -> &'static Arc<SharedFontRegistry> {
+        static FONTS: OnceLock<Arc<SharedFontRegistry>> = OnceLock::new();
+        FONTS.get_or_init(|| Arc::new(SharedFontRegistry::new(FontRegistry::new())))
+    }
+
     fn run(rel: &str) -> TestResult {
         let root = fixtures();
-        run_test(&root.join(rel), &root, rel, None, None, false).expect("test not filtered out")
+        run_test(
+            &root.join(rel),
+            &root,
+            rel,
+            None,
+            None,
+            false,
+            shared_fonts(),
+        )
+        .expect("test not filtered out")
+    }
+
+    #[test]
+    fn diff_dir_names_do_not_collide_across_suites() {
+        let flex = diff_dir_name("css/css-flexbox/basic.html");
+        let grid = diff_dir_name("css/css-grid/basic.html");
+        assert_ne!(flex, grid);
+        assert_eq!(flex, "css_css-flexbox_basic");
+        assert_eq!(grid, "css_css-grid_basic");
     }
 
     #[test]

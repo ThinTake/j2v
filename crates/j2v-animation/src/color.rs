@@ -240,7 +240,7 @@ mod tests {
     /// premultiplication (which darkened the midpoint by alpha).
     #[test]
     fn cylindrical_alpha_matches_linebender_reference() {
-        use color::{ColorSpaceTag, HueDirection};
+        use color::HueDirection;
         for space in [ColorSpace::Oklch, ColorSpace::Hsl] {
             let tag = space.tag();
             let c1 = Color::new(1.0, 0.0, 0.0, 0.5);

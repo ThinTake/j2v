@@ -1247,14 +1247,20 @@ pub fn paint_node_with_keyframes(
     // position / repeat lists by layer index (CSS Backgrounds 3).
     let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
     let layer_strs: Vec<&str> = bg_src.map(crate::background::split_background_layers).unwrap_or_default();
-    let bg_sizes: Vec<&str> = style
-        .and_then(|s| s.background_size.as_deref())
-        .map(crate::background::split_background_layers)
-        .unwrap_or_default();
-    let bg_positions: Vec<&str> = style
-        .and_then(|s| s.background_position.as_deref())
-        .map(crate::background::split_background_layers)
-        .unwrap_or_default();
+    let (bg_sizes, bg_positions): (Vec<&str>, Vec<&str>) = if layer_strs.is_empty() {
+        (Vec::new(), Vec::new())
+    } else {
+        (
+            style
+                .and_then(|s| s.background_size.as_deref())
+                .map(crate::background::split_background_layers)
+                .unwrap_or_default(),
+            style
+                .and_then(|s| s.background_position.as_deref())
+                .map(crate::background::split_background_layers)
+                .unwrap_or_default(),
+        )
+    };
     let mut bg_layers: Vec<BgLayer> = Vec::new();
     for (idx, layer) in layer_strs.iter().enumerate() {
         if layer.eq_ignore_ascii_case("none") {
@@ -1340,9 +1346,9 @@ pub fn paint_node_with_keyframes(
         bg_color: if is_bg_clip_text { None } else { bg_color },
         bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
         bg_layers: if is_bg_clip_text {
-            bg_layers.iter().filter(|l| l.gradient.is_none()).cloned().collect()
+            bg_layers.into_iter().filter(|l| l.gradient.is_none()).collect()
         } else {
-            bg_layers.clone()
+            bg_layers
         },
         border_radius,
         border_radii,
@@ -1467,17 +1473,16 @@ pub fn paint_node_with_keyframes(
         let text_width = placement.rect.width().max(1.0);
         let default_style = j2v_types::style::Style::default();
         let container_style = style.unwrap_or(&default_style);
-        let items = match layout
+        let items: std::borrow::Cow<'_, [crate::text::InlineRunItem]> = match layout
             .and_then(|l| l.inline_runs.get(&container_key))
-            .cloned()
         {
-            Some(stored) => stored,
-            None => crate::layout_bridge::build_inline_run_items(
+            Some(stored) => std::borrow::Cow::Borrowed(stored.as_slice()),
+            None => std::borrow::Cow::Owned(crate::layout_bridge::build_inline_run_items(
                 resolved,
                 container_style,
                 font_registry,
                 text_width,
-            ),
+            )),
         };
         if !items.is_empty() {
             crate::text::render_cached_inline_paragraph(

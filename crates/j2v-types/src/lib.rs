@@ -94,12 +94,23 @@ pub fn join_contained(base: &std::path::Path, rel: &str) -> Option<std::path::Pa
     if rel.is_empty() || rel.contains('\0') {
         return None;
     }
-    let rel_path = Path::new(rel);
-    if rel_path.is_absolute() {
+    // Reject Unix and Windows root/drive prefixes uniformly across OSes so
+    // inputs like `\secret.json` or `C:secret.json` cannot slip past Linux's
+    // `Path::components()` (which treats `\` and `:` as normal filename chars).
+    let bytes = rel.as_bytes();
+    if bytes[0] == b'/'
+        || bytes[0] == b'\\'
+        || (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
+    {
+        return None;
+    }
+    let normalized = rel.replace('\\', "/");
+    let norm_path = Path::new(&normalized);
+    if norm_path.is_absolute() {
         return None;
     }
     let mut depth: i32 = 0;
-    for comp in rel_path.components() {
+    for comp in norm_path.components() {
         match comp {
             Component::Prefix(_) | Component::RootDir => return None,
             Component::ParentDir => {
@@ -111,6 +122,10 @@ pub fn join_contained(base: &std::path::Path, rel: &str) -> Option<std::path::Pa
             Component::Normal(_) => depth += 1,
             Component::CurDir => {}
         }
+    }
+    let rel_path = Path::new(rel);
+    if rel_path.is_absolute() {
+        return None;
     }
     let joined = base.join(rel_path);
     if !is_contained_path(base, &joined) {

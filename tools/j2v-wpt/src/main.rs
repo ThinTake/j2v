@@ -14,8 +14,11 @@ mod runner;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use clap::{Parser, ValueEnum};
+use j2v_render::fonts::SharedFontRegistry;
+use j2v_render::FontRegistry;
 use walkdir::WalkDir;
 
 use report::{build_report, check_baseline, relative_key, write_report};
@@ -133,6 +136,7 @@ fn run() -> Result<i32, String> {
     let files = collect_files(&args.wpt_dir, args.filter.as_deref())?;
     let wanted = args.mode.wanted();
 
+    let fonts = Arc::new(SharedFontRegistry::new(FontRegistry::new()));
     let mut results = Vec::new();
     for path in &files {
         let rel = relative_key(path, &args.wpt_dir);
@@ -143,6 +147,7 @@ fn run() -> Result<i32, String> {
             wanted,
             Some(&args.out_dir),
             args.save_diffs,
+            &fonts,
         ) {
             println!(
                 "{} {} [{}] {}",

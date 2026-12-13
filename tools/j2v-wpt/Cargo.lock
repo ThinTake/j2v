@@ -1363,7 +1363,6 @@ dependencies = [
  "j2v-types",
  "kurbo 0.11.3",
  "markup5ever_rcdom",
- "rayon",
  "serde",
  "serde_json",
  "walkdir",
