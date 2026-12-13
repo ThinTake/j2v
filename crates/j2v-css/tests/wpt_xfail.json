@@ -209,22 +209,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'background-blend-mode: normal, luminosity' instead of recording a computed value"
     },
-    "css/css-align/gaps/gap-parsing-002.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'gap: normal' instead of recording a computed value"
-    },
-    "css/css-align/gaps/gap-parsing-002.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'gap: normal normal' instead of recording a computed value"
-    },
-    "css/css-align/gaps/gap-parsing-002.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'column-gap: normal' instead of recording a computed value"
-    },
-    "css/css-align/gaps/gap-parsing-002.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'row-gap: normal' instead of recording a computed value"
-    },
     "css/css-align/inheritance.html#0": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-content: last baseline' instead of recording a computed value"
@@ -257,14 +241,6 @@
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'row-gap' on an unstyled element"
     },
-    "css/css-align/parsing/align-content-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: normal'"
-    },
-    "css/css-align/parsing/align-content-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: baseline'"
-    },
     "css/css-align/parsing/align-content-computed.html#10": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
@@ -272,14 +248,6 @@
     "css/css-align/parsing/align-content-computed.html#11": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
-    },
-    "css/css-align/parsing/align-content-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: flow-start'"
-    },
-    "css/css-align/parsing/align-content-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: flow-end'"
     },
     "css/css-align/parsing/align-content-computed.html#14": {
       "category": "engine_bug",
@@ -289,21 +257,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-content: unsafe flow-end'"
     },
-    "css/css-align/parsing/align-content-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: unsafe end'"
-    },
     "css/css-align/parsing/align-content-computed.html#17": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-content: safe flex-start'"
-    },
-    "css/css-align/parsing/align-content-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: last baseline'"
-    },
-    "css/css-align/parsing/align-content-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-content: space-evenly'"
     },
     "css/css-align/parsing/align-content-computed.html#8": {
       "category": "serializer_gap",
@@ -313,22 +269,6 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/align-content-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: flow-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: flow-end' instead of recording a computed value"
-    },
     "css/css-align/parsing/align-content-valid.html#15": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-content: safe flow-start' instead of recording a computed value"
@@ -337,37 +277,9 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-content: unsafe flow-end' instead of recording a computed value"
     },
-    "css/css-align/parsing/align-content-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: unsafe end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: safe flex-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: first baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-content-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: space-evenly' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: normal'"
-    },
     "css/css-align/parsing/align-items-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-items: unsafe normal'"
-    },
-    "css/css-align/parsing/align-items-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: self-end'"
     },
     "css/css-align/parsing/align-items-computed.html#11": {
       "category": "serializer_gap",
@@ -377,14 +289,6 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/align-items-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: flow-start'"
-    },
-    "css/css-align/parsing/align-items-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: flow-end'"
-    },
     "css/css-align/parsing/align-items-computed.html#15": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-items: safe flow-start'"
@@ -393,21 +297,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-items: unsafe flow-end'"
     },
-    "css/css-align/parsing/align-items-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: unsafe center'"
-    },
-    "css/css-align/parsing/align-items-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: safe self-end'"
-    },
     "css/css-align/parsing/align-items-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-items: safe normal'"
-    },
-    "css/css-align/parsing/align-items-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: last baseline'"
     },
     "css/css-align/parsing/align-items-computed.html#7": {
       "category": "serializer_gap",
@@ -417,33 +309,9 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/align-items-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-items: self-start'"
-    },
-    "css/css-align/parsing/align-items-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: normal' instead of recording a computed value"
-    },
     "css/css-align/parsing/align-items-valid.html#1": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-items: unsafe normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: self-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: self-end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: flow-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: flow-end' instead of recording a computed value"
     },
     "css/css-align/parsing/align-items-valid.html#16": {
       "category": "engine_bug",
@@ -453,33 +321,9 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-items: unsafe flow-end' instead of recording a computed value"
     },
-    "css/css-align/parsing/align-items-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: unsafe center' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: safe self-end' instead of recording a computed value"
-    },
     "css/css-align/parsing/align-items-valid.html#2": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-items: safe normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-items-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-self-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: normal'"
-    },
-    "css/css-align/parsing/align-self-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: self-start'"
-    },
-    "css/css-align/parsing/align-self-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: self-end'"
     },
     "css/css-align/parsing/align-self-computed.html#12": {
       "category": "serializer_gap",
@@ -489,14 +333,6 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/align-self-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: flow-start'"
-    },
-    "css/css-align/parsing/align-self-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: flow-end'"
-    },
     "css/css-align/parsing/align-self-computed.html#16": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-self: safe flow-start'"
@@ -504,14 +340,6 @@
     "css/css-align/parsing/align-self-computed.html#17": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-self: unsafe flow-end'"
-    },
-    "css/css-align/parsing/align-self-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: unsafe center'"
-    },
-    "css/css-align/parsing/align-self-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: safe self-end'"
     },
     "css/css-align/parsing/align-self-computed.html#2": {
       "category": "engine_bug",
@@ -521,10 +349,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'align-self: safe normal'"
     },
-    "css/css-align/parsing/align-self-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'align-self: last baseline'"
-    },
     "css/css-align/parsing/align-self-computed.html#8": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
@@ -532,26 +356,6 @@
     "css/css-align/parsing/align-self-computed.html#9": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
-    },
-    "css/css-align/parsing/align-self-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-self-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: self-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-self-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: self-end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-self-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: flow-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-self-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: flow-end' instead of recording a computed value"
     },
     "css/css-align/parsing/align-self-valid.html#17": {
       "category": "engine_bug",
@@ -561,33 +365,13 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-self: unsafe flow-end' instead of recording a computed value"
     },
-    "css/css-align/parsing/align-self-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: unsafe center' instead of recording a computed value"
-    },
     "css/css-align/parsing/align-self-valid.html#2": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-self: unsafe normal' instead of recording a computed value"
     },
-    "css/css-align/parsing/align-self-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: safe self-end' instead of recording a computed value"
-    },
     "css/css-align/parsing/align-self-valid.html#3": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'align-self: safe normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/align-self-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/column-gap-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'column-gap: normal'"
-    },
-    "css/css-align/parsing/column-gap-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'column-gap: calc(10px + 0.5em)' to a different value than WPT expects"
     },
     "css/css-align/parsing/column-gap-computed.html#2": {
       "category": "engine_bug",
@@ -597,22 +381,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'column-gap: 10' that WPT requires to be dropped"
     },
-    "css/css-align/parsing/column-gap-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'column-gap: -1px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/column-gap-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'column-gap: -10%' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/column-gap-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'column-gap: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/gap-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'gap: normal'"
-    },
     "css/css-align/parsing/gap-computed.html#10": {
       "category": "engine_bug",
       "reason": "Engine computes 'gap: calc(-0.5em + 10px) calc(0.5em + 10px)' to a different value than WPT expects"
@@ -621,46 +389,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'gap: calc(-0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-align/parsing/gap-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'gap: calc(0.5em + 10px)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/gap-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'gap: normal 10px'"
-    },
-    "css/css-align/parsing/gap-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'gap: 10px 20%' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/gap-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'gap: 20% calc(20% + 10px)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/gap-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'gap: calc(20% + 10px) normal'"
-    },
-    "css/css-align/parsing/gap-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'gap: -10px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/gap-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'gap: normal normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/gap-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'gap: normal 10px' instead of recording a computed value"
-    },
-    "css/css-align/parsing/gap-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'gap: calc(20% + 10px) 0px' instead of recording a computed value"
-    },
-    "css/css-align/parsing/grid-column-gap-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'grid-column-gap: normal'"
-    },
     "css/css-align/parsing/grid-column-gap-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-column-gap: calc(10px + 0.5em)' to a different value than WPT expects"
@@ -668,30 +396,6 @@
     "css/css-align/parsing/grid-column-gap-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-column-gap: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/grid-column-gap-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-column-gap: 10' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-column-gap-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-column-gap: 10px 20px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-column-gap-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-column-gap: -1px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-column-gap-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-column-gap: -10%' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-column-gap-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'grid-column-gap: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/grid-gap-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'grid-gap: normal'"
     },
     "css/css-align/parsing/grid-gap-computed.html#10": {
       "category": "engine_bug",
@@ -705,10 +409,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'grid-gap: calc(0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-align/parsing/grid-gap-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'grid-gap: normal 10px'"
-    },
     "css/css-align/parsing/grid-gap-computed.html#7": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-gap: 10px 20%' to a different value than WPT expects"
@@ -716,38 +416,6 @@
     "css/css-align/parsing/grid-gap-computed.html#8": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-gap: 20% calc(20% + 10px)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/grid-gap-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'grid-gap: calc(20% + 10px) normal'"
-    },
-    "css/css-align/parsing/grid-gap-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-gap: -10px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-gap-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-gap: 10px 20% 30px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-gap-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'grid-gap: normal normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/grid-gap-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'grid-gap: calc(20% + 10px) calc(20% + 10px)' instead of recording a computed value"
-    },
-    "css/css-align/parsing/grid-gap-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'grid-gap: normal 10px' instead of recording a computed value"
-    },
-    "css/css-align/parsing/grid-gap-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'grid-gap: calc(20% + 10px) 0px' instead of recording a computed value"
-    },
-    "css/css-align/parsing/grid-row-gap-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'grid-row-gap: normal'"
     },
     "css/css-align/parsing/grid-row-gap-computed.html#4": {
       "category": "engine_bug",
@@ -757,30 +425,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'grid-row-gap: calc(0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-align/parsing/grid-row-gap-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-row-gap: -10px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-row-gap-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'grid-row-gap: 10px 20%' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/grid-row-gap-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'grid-row-gap: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: normal'"
-    },
-    "css/css-align/parsing/justify-content-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: flow-start'"
-    },
-    "css/css-align/parsing/justify-content-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: flow-end'"
-    },
     "css/css-align/parsing/justify-content-computed.html#12": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-content: safe flow-start'"
@@ -789,25 +433,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-content: unsafe flow-end'"
     },
-    "css/css-align/parsing/justify-content-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: unsafe end'"
-    },
     "css/css-align/parsing/justify-content-computed.html#15": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-content: safe flex-start'"
-    },
-    "css/css-align/parsing/justify-content-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: left'"
-    },
-    "css/css-align/parsing/justify-content-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: unsafe right'"
-    },
-    "css/css-align/parsing/justify-content-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-content: stretch'"
     },
     "css/css-align/parsing/justify-content-computed.html#6": {
       "category": "serializer_gap",
@@ -825,18 +453,6 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/justify-content-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: flow-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: flow-end' instead of recording a computed value"
-    },
     "css/css-align/parsing/justify-content-valid.html#12": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-content: safe flow-start' instead of recording a computed value"
@@ -845,37 +461,9 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-content: unsafe flow-end' instead of recording a computed value"
     },
-    "css/css-align/parsing/justify-content-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: unsafe end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: safe flex-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: left' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: unsafe right' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-content-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-content: stretch' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: normal'"
-    },
     "css/css-align/parsing/justify-items-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-items: unsafe normal'"
-    },
-    "css/css-align/parsing/justify-items-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: self-end'"
     },
     "css/css-align/parsing/justify-items-computed.html#11": {
       "category": "serializer_gap",
@@ -885,14 +473,6 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/justify-items-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: flow-start'"
-    },
-    "css/css-align/parsing/justify-items-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: flow-end'"
-    },
     "css/css-align/parsing/justify-items-computed.html#15": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-items: safe flow-start'"
@@ -901,25 +481,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-items: unsafe flow-end'"
     },
-    "css/css-align/parsing/justify-items-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: unsafe center'"
-    },
-    "css/css-align/parsing/justify-items-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: safe self-end'"
-    },
-    "css/css-align/parsing/justify-items-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: right'"
-    },
     "css/css-align/parsing/justify-items-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-items: safe normal'"
-    },
-    "css/css-align/parsing/justify-items-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: safe left'"
     },
     "css/css-align/parsing/justify-items-computed.html#21": {
       "category": "engine_bug",
@@ -937,10 +501,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-items: legacy center'"
     },
-    "css/css-align/parsing/justify-items-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: last baseline'"
-    },
     "css/css-align/parsing/justify-items-computed.html#7": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
@@ -949,33 +509,9 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/justify-items-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-items: self-start'"
-    },
-    "css/css-align/parsing/justify-items-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: normal' instead of recording a computed value"
-    },
     "css/css-align/parsing/justify-items-valid.html#1": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-items: unsafe normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: self-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: self-end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: flow-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: flow-end' instead of recording a computed value"
     },
     "css/css-align/parsing/justify-items-valid.html#16": {
       "category": "engine_bug",
@@ -985,25 +521,9 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-items: unsafe flow-end' instead of recording a computed value"
     },
-    "css/css-align/parsing/justify-items-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: unsafe center' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: safe self-end' instead of recording a computed value"
-    },
     "css/css-align/parsing/justify-items-valid.html#2": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-items: safe normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: right' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-items-valid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: safe left' instead of recording a computed value"
     },
     "css/css-align/parsing/justify-items-valid.html#22": {
       "category": "engine_bug",
@@ -1021,22 +541,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-items: center legacy' instead of recording a computed value"
     },
-    "css/css-align/parsing/justify-items-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: normal'"
-    },
-    "css/css-align/parsing/justify-self-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: self-start'"
-    },
-    "css/css-align/parsing/justify-self-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: self-end'"
-    },
     "css/css-align/parsing/justify-self-computed.html#12": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
@@ -1044,14 +548,6 @@
     "css/css-align/parsing/justify-self-computed.html#13": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
-    },
-    "css/css-align/parsing/justify-self-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: flow-start'"
-    },
-    "css/css-align/parsing/justify-self-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: flow-end'"
     },
     "css/css-align/parsing/justify-self-computed.html#16": {
       "category": "engine_bug",
@@ -1061,33 +557,13 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-self: unsafe flow-end'"
     },
-    "css/css-align/parsing/justify-self-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: unsafe center'"
-    },
-    "css/css-align/parsing/justify-self-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: safe self-end'"
-    },
     "css/css-align/parsing/justify-self-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-self: unsafe normal'"
     },
-    "css/css-align/parsing/justify-self-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: left'"
-    },
-    "css/css-align/parsing/justify-self-computed.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: unsafe right'"
-    },
     "css/css-align/parsing/justify-self-computed.html#3": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'justify-self: safe normal'"
-    },
-    "css/css-align/parsing/justify-self-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'justify-self: last baseline'"
     },
     "css/css-align/parsing/justify-self-computed.html#8": {
       "category": "serializer_gap",
@@ -1097,26 +573,6 @@
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
-    "css/css-align/parsing/justify-self-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: self-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: self-end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: flow-start' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: flow-end' instead of recording a computed value"
-    },
     "css/css-align/parsing/justify-self-valid.html#17": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-self: safe flow-start' instead of recording a computed value"
@@ -1125,53 +581,17 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-self: unsafe flow-end' instead of recording a computed value"
     },
-    "css/css-align/parsing/justify-self-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: unsafe center' instead of recording a computed value"
-    },
     "css/css-align/parsing/justify-self-valid.html#2": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-self: unsafe normal' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: safe self-end' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: left' instead of recording a computed value"
-    },
-    "css/css-align/parsing/justify-self-valid.html#22": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: unsafe right' instead of recording a computed value"
     },
     "css/css-align/parsing/justify-self-valid.html#3": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'justify-self: safe normal' instead of recording a computed value"
     },
-    "css/css-align/parsing/justify-self-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/parsing/row-gap-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'row-gap: normal'"
-    },
     "css/css-align/parsing/row-gap-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'row-gap: calc(-0.5em + 10px)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/row-gap-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'row-gap: calc(0.5em + 10px)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/row-gap-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'row-gap: -10px' that WPT requires to be dropped"
-    },
-    "css/css-align/parsing/row-gap-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'row-gap: normal' instead of recording a computed value"
     },
     "css/css-anchor-position/anchor-center-001.html#0": {
       "category": "engine_bug",
@@ -1673,70 +1093,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background: red, green' that WPT requires to be dropped"
     },
-    "css/css-backgrounds/parsing/background-position-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: 1px' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: 1px center' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: left' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: right 9%' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: left 10px center' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: right 11% bottom' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: right center' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: right top 14%' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: bottom' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: bottom 16% left' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#22": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: top 17px right -18px' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: bottom center' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#25": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: bottom right 19%' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#26": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: calc(10px + 0.5em) calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#27": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: calc(10px - 0.5em) calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#29": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center' to a different value than WPT expects"
-    },
     "css/css-backgrounds/parsing/background-position-computed.html#30": {
       "category": "engine_bug",
       "reason": "Engine computes 'background-position: center, left' to a different value than WPT expects"
@@ -1744,26 +1100,6 @@
     "css/css-backgrounds/parsing/background-position-computed.html#31": {
       "category": "engine_bug",
       "reason": "Engine computes 'background-position: center, left, bottom' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center center' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center left' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center right 7%' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center bottom' to a different value than WPT expects"
     },
     "css/css-backgrounds/parsing/background-repeat-computed.html#11": {
       "category": "engine_bug",
@@ -1937,14 +1273,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'border-top-left-radius: calc(-0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-borders/parsing/border-radius-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'border-radius: -1px' that WPT requires to be dropped"
-    },
-    "css/css-borders/parsing/border-radius-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'border-radius: 1px -2px' that WPT requires to be dropped"
-    },
     "css/css-borders/parsing/border-radius-invalid.html#7": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'border-radius: 4 / 5' that WPT requires to be dropped"
@@ -2021,26 +1349,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'border-bottom-width: calc(-0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-borders/parsing/border-width-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'border-left-width: calc(0.5em + 10px)' to a different value than WPT expects"
-    },
-    "css/css-borders/parsing/border-width-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'border-width: -1px' that WPT requires to be dropped"
-    },
-    "css/css-borders/parsing/border-width-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-right-width: thin' instead of recording a computed value"
-    },
-    "css/css-borders/parsing/border-width-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-bottom-width: medium' instead of recording a computed value"
-    },
-    "css/css-borders/parsing/border-width-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-left-width: thick' instead of recording a computed value"
-    },
     "css/css-box/inheritance.html#10": {
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'padding-top' on an unstyled element"
@@ -2077,37 +1385,13 @@
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'padding-right' on an unstyled element"
     },
-    "css/css-box/parsing/height-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'height: -10px' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/height-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'height: -20%' that WPT requires to be dropped"
-    },
     "css/css-box/parsing/height-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'height: 60' that WPT requires to be dropped"
     },
-    "css/css-box/parsing/height-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: min-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/height-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: max-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/height-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: fit-content' instead of recording a computed value"
-    },
     "css/css-box/parsing/margin-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine computes 'margin: 10px 20px 30px 40px' to a different value than WPT expects"
-    },
-    "css/css-box/parsing/margin-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'margin: calc(0.5em + 10px)' to a different value than WPT expects"
     },
     "css/css-box/parsing/margin-computed.html#3": {
       "category": "engine_bug",
@@ -2129,61 +1413,13 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'margin: auto calc(2em + 3ex) 20%' instead of recording a computed value"
     },
-    "css/css-box/parsing/max-height-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-height: -10px' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/max-height-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-height: -20%' that WPT requires to be dropped"
-    },
     "css/css-box/parsing/max-height-invalid.html#7": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'max-height: 60' that WPT requires to be dropped"
     },
-    "css/css-box/parsing/max-height-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: none' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-height-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: min-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-height-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: max-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-height-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: fit-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-width-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-width: -10px' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/max-width-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-width: -20%' that WPT requires to be dropped"
-    },
     "css/css-box/parsing/max-width-invalid.html#7": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'max-width: 60' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/max-width-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: none' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-width-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: min-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-width-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: max-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/max-width-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: fit-content' instead of recording a computed value"
     },
     "css/css-box/parsing/padding-computed.html#10": {
       "category": "engine_bug",
@@ -2192,10 +1428,6 @@
     "css/css-box/parsing/padding-computed.html#11": {
       "category": "engine_bug",
       "reason": "Engine computes 'padding-bottom: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-box/parsing/padding-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'padding-left: calc(10px + 0.5em)' to a different value than WPT expects"
     },
     "css/css-box/parsing/padding-computed.html#6": {
       "category": "engine_bug",
@@ -2221,25 +1453,9 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'padding-bottom: 10px 20px calc(2em + 3ex) auto' that WPT requires to be dropped"
     },
-    "css/css-box/parsing/padding-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'padding-top: -10px' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/padding-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'padding-right: -20%' that WPT requires to be dropped"
-    },
     "css/css-box/parsing/width-invalid.html#10": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'width: calc(1 / max(2px, 2em))' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/width-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'width: -10px' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/width-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'width: -20%' that WPT requires to be dropped"
     },
     "css/css-box/parsing/width-invalid.html#7": {
       "category": "engine_bug",
@@ -2248,18 +1464,6 @@
     "css/css-box/parsing/width-invalid.html#9": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'width: calc(1 / 2px)' that WPT requires to be dropped"
-    },
-    "css/css-box/parsing/width-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: min-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/width-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: max-content' instead of recording a computed value"
-    },
-    "css/css-box/parsing/width-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: fit-content' instead of recording a computed value"
     },
     "css/css-cascade/parsing/all-valid.html#0": {
       "category": "engine_bug",
@@ -2753,46 +1957,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'opacity: auto' instead of recording a computed value"
     },
-    "css/css-color/parsing/opacity-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: calc(100% + 100%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: calc(-0.5 - 0.5)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: calc(1 + 1)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: min(-40%, 50%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#29": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: min(-0.4, 0.5)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: -2' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: 3' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: -100%' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: 300%' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/opacity-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'opacity: calc(-50% - 50%)' to a different value than WPT expects"
-    },
     "css/css-color/relative-currentcolor-visited-getcomputedstyle.html#0": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-color: rgb(from currentcolor r g b)'"
@@ -2901,14 +2065,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: table' instead of recording a computed value"
     },
-    "css/css-display/parsing/display-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline-grid'"
-    },
-    "css/css-display/parsing/display-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-footer-group'"
-    },
     "css/css-display/parsing/display-computed.html#100": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item run-in flow'"
@@ -2941,54 +2097,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item flow-root run-in'"
     },
-    "css/css-display/parsing/display-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-row'"
-    },
-    "css/css-display/parsing/display-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-column-group'"
-    },
-    "css/css-display/parsing/display-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-column'"
-    },
-    "css/css-display/parsing/display-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-cell'"
-    },
-    "css/css-display/parsing/display-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-caption'"
-    },
-    "css/css-display/parsing/display-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline-flex'"
-    },
-    "css/css-display/parsing/display-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: run-in'"
-    },
-    "css/css-display/parsing/display-computed.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: ruby'"
-    },
-    "css/css-display/parsing/display-computed.html#24": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: ruby-base'"
-    },
-    "css/css-display/parsing/display-computed.html#25": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: ruby-text'"
-    },
-    "css/css-display/parsing/display-computed.html#26": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: flow list-item'"
-    },
-    "css/css-display/parsing/display-computed.html#27": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: list-item flow'"
-    },
     "css/css-display/parsing/display-computed.html#28": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: flow-root list-item'"
@@ -2997,18 +2105,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item flow-root'"
     },
-    "css/css-display/parsing/display-computed.html#38": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table block'"
-    },
-    "css/css-display/parsing/display-computed.html#39": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: block table'"
-    },
-    "css/css-display/parsing/display-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: list-item'"
-    },
     "css/css-display/parsing/display-computed.html#40": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: block ruby'"
@@ -3016,38 +2112,6 @@
     "css/css-display/parsing/display-computed.html#41": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: ruby block'"
-    },
-    "css/css-display/parsing/display-computed.html#42": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: block list-item'"
-    },
-    "css/css-display/parsing/display-computed.html#43": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: list-item block'"
-    },
-    "css/css-display/parsing/display-computed.html#44": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: flow block list-item'"
-    },
-    "css/css-display/parsing/display-computed.html#45": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: block flow list-item'"
-    },
-    "css/css-display/parsing/display-computed.html#46": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: flow list-item block'"
-    },
-    "css/css-display/parsing/display-computed.html#47": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: block list-item flow'"
-    },
-    "css/css-display/parsing/display-computed.html#48": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: list-item block flow'"
-    },
-    "css/css-display/parsing/display-computed.html#49": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: list-item flow block'"
     },
     "css/css-display/parsing/display-computed.html#50": {
       "category": "engine_bug",
@@ -3073,42 +2137,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item flow-root block'"
     },
-    "css/css-display/parsing/display-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table'"
-    },
-    "css/css-display/parsing/display-computed.html#60": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: flex inline'"
-    },
-    "css/css-display/parsing/display-computed.html#61": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline flex'"
-    },
-    "css/css-display/parsing/display-computed.html#62": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: grid inline'"
-    },
-    "css/css-display/parsing/display-computed.html#63": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline grid'"
-    },
-    "css/css-display/parsing/display-computed.html#64": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table inline'"
-    },
-    "css/css-display/parsing/display-computed.html#65": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline table'"
-    },
-    "css/css-display/parsing/display-computed.html#66": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline ruby'"
-    },
-    "css/css-display/parsing/display-computed.html#67": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: ruby inline'"
-    },
     "css/css-display/parsing/display-computed.html#68": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: inline list-item'"
@@ -3116,10 +2144,6 @@
     "css/css-display/parsing/display-computed.html#69": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item inline'"
-    },
-    "css/css-display/parsing/display-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: inline-table'"
     },
     "css/css-display/parsing/display-computed.html#70": {
       "category": "engine_bug",
@@ -3161,10 +2185,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: inline list-item flow-root'"
     },
-    "css/css-display/parsing/display-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-row-group'"
-    },
     "css/css-display/parsing/display-computed.html#80": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item inline flow-root'"
@@ -3172,14 +2192,6 @@
     "css/css-display/parsing/display-computed.html#81": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: list-item flow-root inline'"
-    },
-    "css/css-display/parsing/display-computed.html#82": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: run-in flow'"
-    },
-    "css/css-display/parsing/display-computed.html#83": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: flow run-in'"
     },
     "css/css-display/parsing/display-computed.html#84": {
       "category": "engine_bug",
@@ -3204,10 +2216,6 @@
     "css/css-display/parsing/display-computed.html#89": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: run-in grid'"
-    },
-    "css/css-display/parsing/display-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'display: table-header-group'"
     },
     "css/css-display/parsing/display-computed.html#90": {
       "category": "engine_bug",
@@ -3249,14 +2257,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'display: run-in list-item flow'"
     },
-    "css/css-display/parsing/display-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline-grid' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-footer-group' instead of recording a computed value"
-    },
     "css/css-display/parsing/display-valid.html#100": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item run-in flow' instead of recording a computed value"
@@ -3289,54 +2289,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item flow-root run-in' instead of recording a computed value"
     },
-    "css/css-display/parsing/display-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-row' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-column-group' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-column' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-cell' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-caption' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline-flex' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: run-in' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: ruby' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#24": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: ruby-base' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#25": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: ruby-text' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#26": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: flow list-item' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#27": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: list-item flow' instead of recording a computed value"
-    },
     "css/css-display/parsing/display-valid.html#28": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: flow-root list-item' instead of recording a computed value"
@@ -3345,18 +2297,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item flow-root' instead of recording a computed value"
     },
-    "css/css-display/parsing/display-valid.html#38": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table block' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#39": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: block table' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: list-item' instead of recording a computed value"
-    },
     "css/css-display/parsing/display-valid.html#40": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: block ruby' instead of recording a computed value"
@@ -3364,38 +2304,6 @@
     "css/css-display/parsing/display-valid.html#41": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: ruby block' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#42": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: block list-item' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#43": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: list-item block' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#44": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: flow block list-item' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#45": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: block flow list-item' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#46": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: flow list-item block' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#47": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: block list-item flow' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#48": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: list-item block flow' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#49": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: list-item flow block' instead of recording a computed value"
     },
     "css/css-display/parsing/display-valid.html#50": {
       "category": "engine_bug",
@@ -3421,42 +2329,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item flow-root block' instead of recording a computed value"
     },
-    "css/css-display/parsing/display-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#60": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: flex inline' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#61": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline flex' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#62": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: grid inline' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#63": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline grid' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#64": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table inline' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#65": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline table' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#66": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline ruby' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#67": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: ruby inline' instead of recording a computed value"
-    },
     "css/css-display/parsing/display-valid.html#68": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: inline list-item' instead of recording a computed value"
@@ -3464,10 +2336,6 @@
     "css/css-display/parsing/display-valid.html#69": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item inline' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: inline-table' instead of recording a computed value"
     },
     "css/css-display/parsing/display-valid.html#70": {
       "category": "engine_bug",
@@ -3509,10 +2377,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: inline list-item flow-root' instead of recording a computed value"
     },
-    "css/css-display/parsing/display-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-row-group' instead of recording a computed value"
-    },
     "css/css-display/parsing/display-valid.html#80": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item inline flow-root' instead of recording a computed value"
@@ -3520,14 +2384,6 @@
     "css/css-display/parsing/display-valid.html#81": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: list-item flow-root inline' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#82": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: run-in flow' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#83": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: flow run-in' instead of recording a computed value"
     },
     "css/css-display/parsing/display-valid.html#84": {
       "category": "engine_bug",
@@ -3552,10 +2408,6 @@
     "css/css-display/parsing/display-valid.html#89": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'display: run-in grid' instead of recording a computed value"
-    },
-    "css/css-display/parsing/display-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table-header-group' instead of recording a computed value"
     },
     "css/css-display/parsing/display-valid.html#90": {
       "category": "engine_bug",
@@ -3729,105 +2581,17 @@
       "category": "engine_bug",
       "reason": "Engine computes 'flex-basis: calc(0% + 10px)' to a different value than WPT expects"
     },
-    "css/css-flexbox/parsing/flex-basis-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: content'"
-    },
-    "css/css-flexbox/parsing/flex-basis-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: fit-content'"
-    },
-    "css/css-flexbox/parsing/flex-basis-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: min-content'"
-    },
-    "css/css-flexbox/parsing/flex-basis-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: max-content'"
-    },
-    "css/css-flexbox/parsing/flex-basis-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'flex-basis: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-flexbox/parsing/flex-basis-computed.html#8": {
       "category": "engine_bug",
       "reason": "Engine computes 'flex-basis: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-flexbox/parsing/flex-basis-fit-content-function.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: fit-content(10px)' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-fit-content-function.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-fit-content-function.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-fit-content-function.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: fit-content(10px)'"
-    },
-    "css/css-flexbox/parsing/flex-basis-fit-content-function.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: fit-content(20%)'"
     },
     "css/css-flexbox/parsing/flex-basis-fit-content-function.html#8": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'flex-basis: fit-content(calc(10px + 0.5em))'"
     },
-    "css/css-flexbox/parsing/flex-basis-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'flex-basis: -1px' that WPT requires to be dropped"
-    },
-    "css/css-flexbox/parsing/flex-basis-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'flex-basis: -2%' that WPT requires to be dropped"
-    },
-    "css/css-flexbox/parsing/flex-basis-stretch-function.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: stretch(10px)' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-stretch-function.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: stretch(10%)' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-stretch-function.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: stretch(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-stretch-function.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: stretch(10px)'"
-    },
-    "css/css-flexbox/parsing/flex-basis-stretch-function.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'flex-basis: stretch(20%)'"
-    },
     "css/css-flexbox/parsing/flex-basis-stretch-function.html#8": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'flex-basis: stretch(calc(10px + 0.5em))'"
-    },
-    "css/css-flexbox/parsing/flex-basis-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: fit-content' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: min-content' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: max-content' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-basis-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: content' instead of recording a computed value"
-    },
-    "css/css-flexbox/parsing/flex-computed.html#31": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'flex: calc(10px + 0.5em)' to a different value than WPT expects"
     },
     "css/css-flexbox/parsing/flex-computed.html#32": {
       "category": "engine_bug",
@@ -3909,10 +2673,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'font-style: oblique calc(sign(1rem - 1px) * 10deg)'"
     },
-    "css/css-fonts/font-weight-sign-function.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: calc(sign(1rem - 1px) * 10)' to a different value than WPT expects"
-    },
     "css/css-fonts/font-weight-sign-function.html#1": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: calc(sign(1rem - 1px) * -10000)' to a different value than WPT expects"
@@ -3928,10 +2688,6 @@
     "css/css-fonts/inheritance.html#14": {
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'font-variant-numeric' on an unstyled element"
-    },
-    "css/css-fonts/inheritance.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine does not inherit 'font-weight' as WPT requires"
     },
     "css/css-fonts/inheritance.html#6": {
       "category": "engine_bug",
@@ -4060,18 +2816,6 @@
     "css/css-fonts/parsing/font-size-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-size: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-size-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-size: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-size-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-size-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-size: -20%' that WPT requires to be dropped"
     },
     "css/css-fonts/parsing/font-size-valid.html#0": {
       "category": "engine_bug",
@@ -4269,29 +3013,9 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'font-variant-numeric: lining-nums diagonal-fractions' instead of recording a computed value"
     },
-    "css/css-fonts/parsing/font-weight-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 800' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 900' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 1000' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 101' to a different value than WPT expects"
-    },
     "css/css-fonts/parsing/font-weight-computed.html#14": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: 150.25' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: calc(100)' to a different value than WPT expects"
     },
     "css/css-fonts/parsing/font-weight-computed.html#16": {
       "category": "engine_bug",
@@ -4301,77 +3025,13 @@
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: calc(-100)' to a different value than WPT expects"
     },
-    "css/css-fonts/parsing/font-weight-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: calc(100 + 100)' to a different value than WPT expects"
-    },
     "css/css-fonts/parsing/font-weight-computed.html#19": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/css-fonts/parsing/font-weight-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 1' to a different value than WPT expects"
-    },
     "css/css-fonts/parsing/font-weight-computed.html#20": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: calc(600 + 700)' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 100' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 200' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 300' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 500' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 600' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: 700' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 600' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 700' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 800' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 900' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 1000' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 101' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 150.25' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: calc(100)' instead of recording a computed value"
     },
     "css/css-fonts/parsing/font-weight-valid.html#18": {
       "category": "engine_bug",
@@ -4380,34 +3040,6 @@
     "css/css-fonts/parsing/font-weight-valid.html#19": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'font-weight: calc(-100)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: calc(100 + 100)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 1' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 100' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 200' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 300' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 400' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-weight-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-weight: 500' instead of recording a computed value"
     },
     "css/css-grid/grid-lanes/grid-lanes-grid-template-columns-computed-withcontent.html#0": {
       "category": "serializer_gap",
@@ -4494,10 +3126,6 @@
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
     "css/css-grid/grid-lanes/grid-lanes-grid-template-columns-computed-withcontent.html#28": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/grid-lanes/grid-lanes-grid-template-columns-computed-withcontent.html#3": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -4721,19 +3349,7 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'grid-row-end: 2 i span' instead of recording a computed value"
     },
-    "css/css-grid/parsing/grid-auto-columns-computed.html#1": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
     "css/css-grid/parsing/grid-auto-columns-computed.html#10": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-auto-columns-computed.html#12": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-auto-columns-computed.html#15": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -4742,10 +3358,6 @@
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
     "css/css-grid/parsing/grid-auto-columns-computed.html#2": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-auto-columns-computed.html#9": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -4805,19 +3417,7 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'grid-auto-flow: dense' instead of recording a computed value"
     },
-    "css/css-grid/parsing/grid-auto-rows-computed.html#1": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
     "css/css-grid/parsing/grid-auto-rows-computed.html#10": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-auto-rows-computed.html#12": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-auto-rows-computed.html#15": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -4826,10 +3426,6 @@
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
     "css/css-grid/parsing/grid-auto-rows-computed.html#2": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-auto-rows-computed.html#9": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -5090,10 +3686,6 @@
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
     "css/css-grid/parsing/grid-template-columns-computed-withcontent.html#29": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-template-columns-computed-withcontent.html#3": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -5630,10 +4222,6 @@
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
     "css/css-grid/parsing/grid-template-rows-computed-withcontent.html#26": {
-      "category": "serializer_gap",
-      "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
-    },
-    "css/css-grid/parsing/grid-template-rows-computed-withcontent.html#3": {
       "category": "serializer_gap",
       "reason": "Test serializer returns the raw grid track list; %/fr/calc tracks are not resolved to used px values in this harness"
     },
@@ -6709,66 +5297,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'object-fit: scale-down cover' instead of recording a computed value"
     },
-    "css/css-images/parsing/object-position-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: 10% center' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: right 30% top 60px' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: left bottom' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: right 40%' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: center top' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: center' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: center center' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: right 20px bottom 10px' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: 30px center' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: 40px top' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: right 20% bottom 10%' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: right bottom' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: center 50px' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: center bottom' to a different value than WPT expects"
-    },
-    "css/css-images/parsing/object-position-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'object-position: left center' to a different value than WPT expects"
-    },
     "css/css-images/parsing/object-position-invalid.html#0": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'object-position: auto' that WPT requires to be dropped"
@@ -6889,10 +5417,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'baseline-shift: top' instead of recording a computed value"
     },
-    "css/css-inline/parsing/line-height-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'line-height: normal'"
-    },
     "css/css-inline/parsing/line-height-computed.html#10": {
       "category": "engine_bug",
       "reason": "Engine computes 'line-height: calc(10px - 0.5em)' to a different value than WPT expects"
@@ -6937,49 +5461,9 @@
       "category": "engine_bug",
       "reason": "Engine computes 'line-height: calc(200% + 10px)' to a different value than WPT expects"
     },
-    "css/css-inline/parsing/line-height-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'line-height: -2' that WPT requires to be dropped"
-    },
-    "css/css-inline/parsing/line-height-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'line-height: -10px' that WPT requires to be dropped"
-    },
-    "css/css-inline/parsing/line-height-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'line-height: -200%' that WPT requires to be dropped"
-    },
-    "css/css-inline/parsing/line-height-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-height: normal' instead of recording a computed value"
-    },
     "css/css-inline/parsing/vertical-align-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'vertical-align: 0'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: central'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: mathematical'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: -10px'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: 20%'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: calc(20% + 10px)'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: calc(10px - 0.5em)'"
     },
     "css/css-inline/parsing/vertical-align-computed.html#2": {
       "category": "engine_bug",
@@ -7012,38 +5496,6 @@
     "css/css-inline/parsing/vertical-align-computed.html#9": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'vertical-align: ideographic'"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 0' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: central' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: mathematical' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: -10px' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 0.5em' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 20%' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: calc(20% - 10px)' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 0px' instead of recording a computed value"
     },
     "css/css-inline/parsing/vertical-align-valid.html#21": {
       "category": "engine_bug",
@@ -7305,10 +5757,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'block-size: 20%' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/block-size-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'block-size: calc(0.5em + 10px)' to a different value than WPT expects"
-    },
     "css/css-logical/parsing/block-size-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'block-size: calc(-0.5em + 10px)' to a different value than WPT expects"
@@ -7321,25 +5769,9 @@
       "category": "engine_bug",
       "reason": "Engine computes 'block-size: max-content' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/block-size-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'block-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/block-size-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'block-size: -20%' that WPT requires to be dropped"
-    },
     "css/css-logical/parsing/block-size-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'block-size: 60' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/block-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'block-size: min-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/block-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'block-size: max-content' instead of recording a computed value"
     },
     "css/css-logical/parsing/border-block-color-computed.html#0": {
       "category": "engine_bug",
@@ -7385,41 +5817,17 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'border-block-end-style: ridge' instead of recording a computed value"
     },
-    "css/css-logical/parsing/border-block-width-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'border-block-start-width: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-logical/parsing/border-block-width-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine computes 'border-block-start-width: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/border-block-width-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'border-block-end-width: calc(10px + 0.5em)' to a different value than WPT expects"
     },
     "css/css-logical/parsing/border-block-width-computed.html#3": {
       "category": "engine_bug",
       "reason": "Engine computes 'border-block-end-width: calc(10px - 0.5em)' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/border-block-width-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'border-block-start-width: -20px' that WPT requires to be dropped"
-    },
     "css/css-logical/parsing/border-block-width-invalid.html#3": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'border-block-end-width: 10' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/border-block-width-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-block-start-width: thick' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/border-block-width-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-block-start-width: thin' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/border-block-width-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-block-end-width: medium' instead of recording a computed value"
     },
     "css/css-logical/parsing/border-inline-color-computed.html#0": {
       "category": "engine_bug",
@@ -7481,18 +5889,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'border-inline-end-width: 10' that WPT requires to be dropped"
     },
-    "css/css-logical/parsing/border-inline-width-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-inline-start-width: thick' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/border-inline-width-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-inline-start-width: thin' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/border-inline-width-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-inline-end-width: medium' instead of recording a computed value"
-    },
     "css/css-logical/parsing/inline-size-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine computes 'inline-size: auto' to a different value than WPT expects"
@@ -7500,10 +5896,6 @@
     "css/css-logical/parsing/inline-size-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine computes 'inline-size: 20%' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/inline-size-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'inline-size: calc(0.5em + 10px)' to a different value than WPT expects"
     },
     "css/css-logical/parsing/inline-size-computed.html#4": {
       "category": "engine_bug",
@@ -7517,29 +5909,9 @@
       "category": "engine_bug",
       "reason": "Engine computes 'inline-size: max-content' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/inline-size-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'inline-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/inline-size-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'inline-size: -20%' that WPT requires to be dropped"
-    },
     "css/css-logical/parsing/inline-size-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'inline-size: 60' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/inline-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'inline-size: min-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/inline-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'inline-size: max-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/inset-block-inline-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'inset-block: calc(10px - 0.5em) -20%' to a different value than WPT expects"
     },
     "css/css-logical/parsing/inset-block-inline-invalid.html#1": {
       "category": "engine_bug",
@@ -7553,14 +5925,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'inset-block: 20%, calc(10px - 0.5em)' that WPT requires to be dropped"
     },
-    "css/css-logical/parsing/inset-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'inset: calc(10px - 0.5em) -20%' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/inset-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'inset: 10px calc(10px - 0.5em) -30px' to a different value than WPT expects"
-    },
     "css/css-logical/parsing/inset-invalid.html#1": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'inset: 20%, calc(10px - 0.5em)' that WPT requires to be dropped"
@@ -7572,10 +5936,6 @@
     "css/css-logical/parsing/margin-block-inline-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'margin-block-start: calc(10% + 40px)' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/margin-block-inline-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'margin-block-end: calc(10px + 0.5em)' to a different value than WPT expects"
     },
     "css/css-logical/parsing/margin-block-inline-computed.html#7": {
       "category": "engine_bug",
@@ -7593,173 +5953,45 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'margin-block: 20%, calc(10px - 0.5em)' that WPT requires to be dropped"
     },
-    "css/css-logical/parsing/max-block-size-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-block-size: none'"
-    },
-    "css/css-logical/parsing/max-block-size-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'max-block-size: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-logical/parsing/max-block-size-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'max-block-size: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/max-block-size-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-block-size: min-content'"
-    },
-    "css/css-logical/parsing/max-block-size-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-block-size: max-content'"
-    },
-    "css/css-logical/parsing/max-block-size-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-block-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/max-block-size-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-block-size: -20%' that WPT requires to be dropped"
     },
     "css/css-logical/parsing/max-block-size-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'max-block-size: 60' that WPT requires to be dropped"
     },
-    "css/css-logical/parsing/max-block-size-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-block-size: none' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/max-block-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-block-size: min-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/max-block-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-block-size: max-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/max-inline-size-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-inline-size: none'"
-    },
-    "css/css-logical/parsing/max-inline-size-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'max-inline-size: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-logical/parsing/max-inline-size-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'max-inline-size: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/max-inline-size-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-inline-size: min-content'"
-    },
-    "css/css-logical/parsing/max-inline-size-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-inline-size: max-content'"
-    },
-    "css/css-logical/parsing/max-inline-size-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-inline-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/max-inline-size-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-inline-size: -20%' that WPT requires to be dropped"
     },
     "css/css-logical/parsing/max-inline-size-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'max-inline-size: 60' that WPT requires to be dropped"
     },
-    "css/css-logical/parsing/max-inline-size-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-inline-size: none' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/max-inline-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-inline-size: min-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/max-inline-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-inline-size: max-content' instead of recording a computed value"
-    },
     "css/css-logical/parsing/min-block-size-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine computes 'min-block-size: auto' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/min-block-size-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'min-block-size: calc(10px + 0.5em)' to a different value than WPT expects"
     },
     "css/css-logical/parsing/min-block-size-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'min-block-size: calc(10px - 0.5em)' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/min-block-size-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-block-size: min-content'"
-    },
-    "css/css-logical/parsing/min-block-size-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-block-size: max-content'"
-    },
-    "css/css-logical/parsing/min-block-size-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-block-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/min-block-size-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-block-size: -20%' that WPT requires to be dropped"
-    },
     "css/css-logical/parsing/min-block-size-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'min-block-size: 60' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/min-block-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-block-size: min-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/min-block-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-block-size: max-content' instead of recording a computed value"
     },
     "css/css-logical/parsing/min-inline-size-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine computes 'min-inline-size: auto' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/min-inline-size-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'min-inline-size: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-logical/parsing/min-inline-size-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'min-inline-size: calc(10px - 0.5em)' to a different value than WPT expects"
     },
-    "css/css-logical/parsing/min-inline-size-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-inline-size: min-content'"
-    },
-    "css/css-logical/parsing/min-inline-size-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-inline-size: max-content'"
-    },
-    "css/css-logical/parsing/min-inline-size-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-inline-size: -10px' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/min-inline-size-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-inline-size: -20%' that WPT requires to be dropped"
-    },
     "css/css-logical/parsing/min-inline-size-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'min-inline-size: 60' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/min-inline-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-inline-size: min-content' instead of recording a computed value"
-    },
-    "css/css-logical/parsing/min-inline-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-inline-size: max-content' instead of recording a computed value"
     },
     "css/css-logical/parsing/padding-block-inline-computed.html#1": {
       "category": "engine_bug",
@@ -7788,14 +6020,6 @@
     "css/css-logical/parsing/padding-block-inline-computed.html#8": {
       "category": "engine_bug",
       "reason": "Engine computes 'padding-block-start: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/padding-block-inline-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'padding-block-end: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-logical/parsing/padding-block-inline-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'padding-block-start: -10px' that WPT requires to be dropped"
     },
     "css/css-logical/parsing/padding-block-inline-invalid.html#11": {
       "category": "engine_bug",
@@ -8200,14 +6424,6 @@
     "css/css-masking/parsing/mask-computed.html#31": {
       "category": "engine_bug",
       "reason": "Engine computes 'mask: none alpha' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#4": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-masking/parsing/mask-computed.html#5": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
     },
     "css/css-masking/parsing/mask-computed.html#7": {
       "category": "engine_bug",
@@ -8621,65 +6837,21 @@
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'z-index' on an unstyled element"
     },
-    "css/css-position/parsing/bottom-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'bottom: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-position/parsing/bottom-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'bottom: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
     "css/css-position/parsing/bottom-invalid.html#1": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'bottom: 60' that WPT requires to be dropped"
-    },
-    "css/css-position/parsing/left-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'left: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-position/parsing/left-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'left: calc(10px - 0.5em)' to a different value than WPT expects"
     },
     "css/css-position/parsing/left-invalid.html#1": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'left: 60' that WPT requires to be dropped"
     },
-    "css/css-position/parsing/right-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'right: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-position/parsing/right-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'right: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
     "css/css-position/parsing/right-invalid.html#1": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'right: 60' that WPT requires to be dropped"
     },
-    "css/css-position/parsing/top-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'top: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-position/parsing/top-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'top: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
     "css/css-position/parsing/top-invalid.html#1": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'top: 60' that WPT requires to be dropped"
-    },
-    "css/css-position/parsing/z-index-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'z-index: auto'"
-    },
-    "css/css-position/parsing/z-index-positioned-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'z-index: auto'"
-    },
-    "css/css-position/parsing/z-index-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'z-index: auto' instead of recording a computed value"
     },
     "css/css-shapes/shape-functions/path-function-computed.html#0": {
       "category": "engine_bug",
@@ -9213,377 +7385,29 @@
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'width' on an unstyled element"
     },
-    "css/css-sizing/parsing/height-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'height: -10%' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/height-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'height: -0.5em' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/height-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: min-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/height-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: max-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/height-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/height-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: fit-content(0.5em)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/height-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: none'"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: min-content'"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: fit-content(calc(10% + 40px))'"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: fit-content(calc(10px + 0.5em))'"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: max-content'"
-    },
     "css/css-sizing/parsing/max-height-computed.html#6": {
       "category": "engine_bug",
       "reason": "Engine computes 'max-height: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'max-height: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: fit-content(10px)'"
-    },
-    "css/css-sizing/parsing/max-height-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-height: fit-content(20%)'"
-    },
-    "css/css-sizing/parsing/max-height-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-height: -10%' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/max-height-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-height: -0.5em' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/max-height-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: none' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-height-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: min-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-height-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: max-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-height-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-height-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: fit-content(0.5em)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-height-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: none'"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: min-content'"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: fit-content(calc(10% + 40px))'"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: fit-content(calc(10px + 0.5em))'"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: max-content'"
     },
     "css/css-sizing/parsing/max-width-computed.html#6": {
       "category": "engine_bug",
       "reason": "Engine computes 'max-width: calc(10px - 0.5em)' to a different value than WPT expects"
     },
-    "css/css-sizing/parsing/max-width-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'max-width: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: fit-content(10px)'"
-    },
-    "css/css-sizing/parsing/max-width-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'max-width: fit-content(20%)'"
-    },
-    "css/css-sizing/parsing/max-width-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-width: -10%' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/max-width-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'max-width: -0.5em' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/max-width-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: none' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-width-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: min-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-width-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: max-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-width-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-width-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: fit-content(0.5em)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/max-width-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-height: min-content'"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-height: max-content'"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-height: fit-content(calc(10px + 0.5em))'"
-    },
     "css/css-sizing/parsing/min-height-computed.html#5": {
       "category": "engine_bug",
       "reason": "Engine computes 'min-height: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'min-height: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-height: fit-content(10px)'"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-height: fit-content(20%)'"
-    },
-    "css/css-sizing/parsing/min-height-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-height: fit-content(calc(10% + 40px))'"
-    },
-    "css/css-sizing/parsing/min-height-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-height: -10%' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/min-height-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-height: -0.5em' that WPT requires to be dropped"
     },
     "css/css-sizing/parsing/min-height-invalid.html#4": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'min-height: 60' that WPT requires to be dropped"
     },
-    "css/css-sizing/parsing/min-height-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-height: min-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-height-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-height: max-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-height-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-height: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-height-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-height: fit-content(0.5em)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-height-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-height: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-width-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-width: min-content'"
-    },
-    "css/css-sizing/parsing/min-width-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-width: max-content'"
-    },
-    "css/css-sizing/parsing/min-width-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-width: fit-content(calc(10px + 0.5em))'"
-    },
     "css/css-sizing/parsing/min-width-computed.html#5": {
       "category": "engine_bug",
       "reason": "Engine computes 'min-width: calc(10px - 0.5em)' to a different value than WPT expects"
     },
-    "css/css-sizing/parsing/min-width-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'min-width: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-sizing/parsing/min-width-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-width: fit-content(10px)'"
-    },
-    "css/css-sizing/parsing/min-width-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-width: fit-content(20%)'"
-    },
-    "css/css-sizing/parsing/min-width-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'min-width: fit-content(calc(10% + 40px))'"
-    },
-    "css/css-sizing/parsing/min-width-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-width: -10%' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/min-width-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'min-width: -0.5em' that WPT requires to be dropped"
-    },
     "css/css-sizing/parsing/min-width-invalid.html#4": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'min-width: 60' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/min-width-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-width: min-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-width-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-width: max-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-width-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-width: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-width-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-width: fit-content(0.5em)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/min-width-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-width: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/width-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'width: -10%' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/width-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'width: -0.5em' that WPT requires to be dropped"
-    },
-    "css/css-sizing/parsing/width-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: min-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/width-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: max-content' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/width-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: fit-content(10%)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/width-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: fit-content(0.5em)' instead of recording a computed value"
-    },
-    "css/css-sizing/parsing/width-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: fit-content(calc(10% - 0.5em))' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'width: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'height: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-block-size: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-block-size: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'flex-basis: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-width: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-width: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-height: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-height: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'inline-size: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'block-size: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'max-inline-size: stretch' instead of recording a computed value"
-    },
-    "css/css-sizing/stretch/parsing.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'min-inline-size: stretch' instead of recording a computed value"
     },
     "css/css-tables/inheritance.html#0": {
       "category": "engine_bug",
@@ -9793,25 +7617,9 @@
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'text-align' on an unstyled element"
     },
-    "css/css-text/parsing/letter-spacing-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'letter-spacing: normal'"
-    },
     "css/css-text/parsing/letter-spacing-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine computes 'letter-spacing: 0px' to a different value than WPT expects"
-    },
-    "css/css-text/parsing/letter-spacing-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'letter-spacing: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-text/parsing/letter-spacing-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'letter-spacing: 110%'"
-    },
-    "css/css-text/parsing/letter-spacing-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'letter-spacing: -5%'"
     },
     "css/css-text/parsing/letter-spacing-computed.html#8": {
       "category": "engine_bug",
@@ -9820,18 +7628,6 @@
     "css/css-text/parsing/letter-spacing-invalid.html#1": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'letter-spacing: 20' that WPT requires to be dropped"
-    },
-    "css/css-text/parsing/letter-spacing-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'letter-spacing: normal' instead of recording a computed value"
-    },
-    "css/css-text/parsing/letter-spacing-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'letter-spacing: 120%' instead of recording a computed value"
-    },
-    "css/css-text/parsing/letter-spacing-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'letter-spacing: -10%' instead of recording a computed value"
     },
     "css/css-text/parsing/text-align-computed.html#0": {
       "category": "engine_bug",
@@ -9933,14 +7729,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-transform: full-width full-size-kana' instead of recording a computed value"
     },
-    "css/css-text/parsing/text-wrap-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: stable wrap'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: nowrap auto'"
-    },
     "css/css-text/parsing/text-wrap-computed.html#12": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'text-wrap: nowrap balance'"
@@ -9948,10 +7736,6 @@
     "css/css-text/parsing/text-wrap-computed.html#13": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'text-wrap: nowrap stable'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: auto nowrap'"
     },
     "css/css-text/parsing/text-wrap-computed.html#15": {
       "category": "engine_bug",
@@ -9961,42 +7745,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'text-wrap: stable nowrap'"
     },
-    "css/css-text/parsing/text-wrap-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: auto'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: stable'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: wrap auto'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: wrap balance'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: wrap stable'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: auto wrap'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: balance wrap'"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: wrap pretty' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: stable wrap'"
-    },
     "css/css-text/parsing/text-wrap-pretty.html#11": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'text-wrap: nowrap pretty'"
@@ -10004,58 +7752,6 @@
     "css/css-text/parsing/text-wrap-pretty.html#12": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'text-wrap: pretty nowrap'"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: pretty wrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: stable wrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: nowrap pretty' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: pretty nowrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: wrap pretty'"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: pretty wrap'"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: stable wrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: nowrap auto' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: nowrap balance' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: nowrap stable' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: auto nowrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: balance nowrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: stable nowrap' instead of recording a computed value"
     },
     "css/css-text/parsing/text-wrap-valid.html#17": {
       "category": "engine_bug",
@@ -10069,10 +7765,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-wrap: unset' instead of recording a computed value"
     },
-    "css/css-text/parsing/text-wrap-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: auto' instead of recording a computed value"
-    },
     "css/css-text/parsing/text-wrap-valid.html#20": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-wrap: revert' instead of recording a computed value"
@@ -10080,30 +7772,6 @@
     "css/css-text/parsing/text-wrap-valid.html#21": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-wrap: revert-layer' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: stable' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: wrap auto' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: wrap balance' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: wrap stable' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: auto wrap' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: balance wrap' instead of recording a computed value"
     },
     "css/css-text/parsing/white-space-computed.html#4": {
       "category": "engine_bug",
@@ -10137,33 +7805,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'word-spacing: normal'"
     },
-    "css/css-text/parsing/word-spacing-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'word-spacing: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-text/parsing/word-spacing-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'word-spacing: 110%'"
-    },
-    "css/css-text/parsing/word-spacing-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'word-spacing: -5%'"
-    },
     "css/css-text/parsing/word-spacing-computed.html#8": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'word-spacing: calc(10px - (5% + 10%)'"
-    },
-    "css/css-text/parsing/word-spacing-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'word-spacing: normal' instead of recording a computed value"
-    },
-    "css/css-text/parsing/word-spacing-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'word-spacing: 120%' instead of recording a computed value"
-    },
-    "css/css-text/parsing/word-spacing-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'word-spacing: -10%' instead of recording a computed value"
     },
     "css/css-transforms/inheritance.html#0": {
       "category": "engine_bug",
@@ -10521,25 +8165,9 @@
       "category": "engine_bug",
       "reason": "Engine computes 'outline-width: 2.5px' to a different value than WPT expects"
     },
-    "css/css-ui/parsing/outline-width-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'outline-width: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-ui/parsing/outline-width-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'outline-width: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-ui/parsing/outline-width-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'outline-width: thin' instead of recording a computed value"
-    },
-    "css/css-ui/parsing/outline-width-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'outline-width: medium' instead of recording a computed value"
-    },
-    "css/css-ui/parsing/outline-width-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'outline-width: thick' instead of recording a computed value"
     },
     "css/css-values/attr-fallback-braces.html#0": {
       "category": "unsupported_syntax",

@@ -1150,6 +1150,9 @@ impl Style {
         }
         for (k, v) in &other.raw_css_decls {
             let nk = crate::style_string::norm_key(k);
+            // A higher-priority deferred decl supersedes a lower-priority
+            // typed value for the same property (mirrors typed-over-raw above).
+            self.clear_typed_for_norm(&nk);
             self.raw_css_decls.retain(|ek, _| crate::style_string::norm_key(ek) != nk);
             self.css_keywords.retain(|ek, _| crate::style_string::norm_key(ek) != nk);
             self.raw_css_decls.insert(k.clone(), v.clone());
@@ -1322,7 +1325,11 @@ pub fn normalize_style_patch_key(key: &str) -> String {
 #[serde(rename_all = "kebab-case")]
 pub enum Display {
     Flex,
+    #[serde(alias = "inlineFlex")]
+    InlineFlex,
     Grid,
+    #[serde(alias = "inlineGrid")]
+    InlineGrid,
     None,
     Block,
     #[serde(alias = "flowRoot")]
@@ -1331,6 +1338,34 @@ pub enum Display {
     #[serde(alias = "inlineBlock")]
     InlineBlock,
     Contents,
+    #[serde(alias = "listItem")]
+    ListItem,
+    Table,
+    #[serde(alias = "inlineTable")]
+    InlineTable,
+    #[serde(alias = "tableRowGroup")]
+    TableRowGroup,
+    #[serde(alias = "tableHeaderGroup")]
+    TableHeaderGroup,
+    #[serde(alias = "tableFooterGroup")]
+    TableFooterGroup,
+    #[serde(alias = "tableRow")]
+    TableRow,
+    #[serde(alias = "tableColumnGroup")]
+    TableColumnGroup,
+    #[serde(alias = "tableColumn")]
+    TableColumn,
+    #[serde(alias = "tableCell")]
+    TableCell,
+    #[serde(alias = "tableCaption")]
+    TableCaption,
+    #[serde(alias = "runIn")]
+    RunIn,
+    Ruby,
+    #[serde(alias = "rubyBase")]
+    RubyBase,
+    #[serde(alias = "rubyText")]
+    RubyText,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1412,6 +1447,8 @@ pub enum AlignContent {
     SpaceBetween,
     #[serde(rename = "spaceAround", alias = "space-around")]
     SpaceAround,
+    #[serde(rename = "spaceEvenly", alias = "space-evenly")]
+    SpaceEvenly,
     #[serde(rename = "stretch")]
     Stretch,
 }
@@ -1542,6 +1579,8 @@ pub enum VerticalAlign {
     TextTop,
     #[serde(rename = "text-bottom")]
     TextBottom,
+    Central,
+    Mathematical,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1703,6 +1742,8 @@ pub enum TextWrap {
     Balance,
     #[serde(rename = "pretty")]
     Pretty,
+    #[serde(rename = "stable")]
+    Stable,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

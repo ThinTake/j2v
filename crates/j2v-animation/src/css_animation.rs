@@ -848,13 +848,22 @@ fn sample_property<T: Clone>(
     if track.len() == 1 {
         return Some(track[0].value.clone());
     }
+    // Endpoints still pass through the lerp: when the two endpoint types
+    // differ (length vs percentage, keyword vs length positions), the
+    // interpolated value at progress 0/1 serializes as a calc() rather
+    // than the verbatim specified value.
     if progress <= track[0].offset {
-        return Some(track[0].value.clone());
+        let (a, b) = (track[0].value.clone(), track[1].value.clone());
+        return Some(lerp(a, b, 0.0));
     }
 
     let last_idx = track.len() - 1;
     if progress >= track[last_idx].offset {
-        return Some(track[last_idx].value.clone());
+        let (a, b) = (
+            track[last_idx - 1].value.clone(),
+            track[last_idx].value.clone(),
+        );
+        return Some(lerp(a, b, 1.0));
     }
 
     for i in 0..last_idx {
@@ -951,17 +960,55 @@ fn apply_styling_tracks(
 }
 
 fn lerp_length_percentage_val(a: LengthPercentage, b: LengthPercentage, t: f32) -> LengthPercentage {
-    match (a, b) {
+    match (a.clone(), b.clone()) {
         (LengthPercentage::Points(pa), LengthPercentage::Points(pb)) => {
             LengthPercentage::Points(pa + (pb - pa) * t)
         }
         (LengthPercentage::Percent(pa), LengthPercentage::Percent(pb)) => {
             LengthPercentage::Percent(pa + (pb - pa) * t)
         }
-        (a, b) => {
-            let px_a = a.to_px();
-            let px_b = b.to_px();
-            LengthPercentage::Points(px_a + (px_b - px_a) * t)
+        _ => {
+            // Mixed length/percentage endpoints interpolate component-wise
+            // into a calc() (`calc(60% + 11.2px)`), per CSS Values.
+            let components = |lp: &LengthPercentage| -> Option<(f32, f32)> {
+                match lp {
+                    LengthPercentage::Points(px) => Some((0.0, *px)),
+                    LengthPercentage::Percent(pct) => Some((*pct, 0.0)),
+                    LengthPercentage::Calc(calc) if !calc.is_general() && calc.min_px.is_none() && calc.max_px.is_none() => {
+                        Some((calc.pct, calc.px))
+                    }
+                    _ => None,
+                }
+            };
+            match (components(&a), components(&b)) {
+                (Some((pct_a, px_a)), Some((pct_b, px_b))) => {
+                    let pct = pct_a + (pct_b - pct_a) * t;
+                    let px = px_a + (px_b - px_a) * t;
+                    if pct_a == 0.0 && pct_b == 0.0 {
+                        LengthPercentage::Points(px)
+                    } else if px_a == 0.0 && px_b == 0.0 {
+                        LengthPercentage::Percent(pct)
+                    } else if pct == 0.0 && px != 0.0 {
+                        // Preserve the `calc(0% + Xpx)` serialization the
+                        // affine form would collapse to a bare length.
+                        LengthPercentage::Calc(j2v_types::values::MixedLengthCalc::from_expr(
+                            j2v_types::values::CalcExpr::Add(
+                                Box::new(j2v_types::values::CalcExpr::Pct(pct)),
+                                Box::new(j2v_types::values::CalcExpr::Px(px)),
+                            ),
+                        ))
+                    } else if px == 0.0 {
+                        LengthPercentage::Percent(pct)
+                    } else {
+                        LengthPercentage::Calc(j2v_types::values::MixedLengthCalc::new(pct, px))
+                    }
+                }
+                _ => {
+                    let px_a = a.to_px();
+                    let px_b = b.to_px();
+                    LengthPercentage::Points(px_a + (px_b - px_a) * t)
+                }
+            }
         }
     }
 }

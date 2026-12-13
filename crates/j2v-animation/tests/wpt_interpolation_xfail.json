@@ -121,49 +121,9 @@
       "category": "intentional_scope",
       "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
     },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> center bottom 20px) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> right 20px bottom 20px) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center -> bottom) differently than WPT expects"
-    },
     "css/css-backgrounds/animations/background-position-origin-interpolation.html#2": {
       "category": "intentional_scope",
       "reason": "CSS-wide keyword endpoint 'unset' depends on parent/used values that this harness does not model"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> left 20px top 20px) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> center top 20px) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> right 20px top 20px) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> left 20px center) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> center center) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> right 20px center) differently than WPT expects"
-    },
-    "css/css-backgrounds/animations/background-position-origin-interpolation.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'background-position' (center center -> left 20px bottom 20px) differently than WPT expects"
     },
     "css/css-backgrounds/animations/background-size-interpolation.html#0": {
       "category": "intentional_scope",
@@ -1117,33 +1077,9 @@
       "category": "engine_bug",
       "reason": "Engine interpolates 'text-decoration-thickness' (1em -> 0%) differently than WPT expects"
     },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (1em -> 200%) differently than WPT expects"
-    },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (100% -> 0px) differently than WPT expects"
-    },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (100% -> 32px) differently than WPT expects"
-    },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (100% -> 0em) differently than WPT expects"
-    },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (100% -> 2em) differently than WPT expects"
-    },
     "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#8": {
       "category": "engine_bug",
       "reason": "Engine interpolates 'text-decoration-thickness' (16px -> 0%) differently than WPT expects"
-    },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (16px -> 200%) differently than WPT expects"
     },
     "css/css-text/animations/letter-spacing-interpolation.html#0": {
       "category": "intentional_scope",
@@ -1901,29 +1837,13 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/filter-effects/animation/backdrop-filter-interpolation-003.html#4": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
     "css/filter-effects/animation/backdrop-filter-interpolation-003.html#5": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/filter-effects/animation/backdrop-filter-interpolation-003.html#6": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/filter-effects/animation/backdrop-filter-interpolation-003.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'backdrop-filter' (opacity(0) -> none) differently than WPT expects"
-    },
     "css/filter-effects/animation/backdrop-filter-interpolation-003.html#8": {
       "category": "engine_bug",
       "reason": "Engine interpolates 'backdrop-filter' (saturate(0) -> none) differently than WPT expects"
-    },
-    "css/filter-effects/animation/backdrop-filter-interpolation-003.html#9": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/filter-effects/animation/backdrop-filter-interpolation-004.html#0": {
       "category": "intentional_scope",
@@ -2029,29 +1949,13 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/filter-effects/animation/filter-interpolation-003.html#4": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
     "css/filter-effects/animation/filter-interpolation-003.html#5": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/filter-effects/animation/filter-interpolation-003.html#6": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/filter-effects/animation/filter-interpolation-003.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'filter' (opacity(0) -> none) differently than WPT expects"
-    },
     "css/filter-effects/animation/filter-interpolation-003.html#8": {
       "category": "engine_bug",
       "reason": "Engine interpolates 'filter' (saturate(0) -> none) differently than WPT expects"
-    },
-    "css/filter-effects/animation/filter-interpolation-003.html#9": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/filter-effects/animation/filter-interpolation-004.html#0": {
       "category": "intentional_scope",

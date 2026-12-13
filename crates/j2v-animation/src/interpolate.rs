@@ -203,6 +203,19 @@ pub fn lerp_css_string_with_opts(
         }
     }
 
+    // 1b. `<position>` interpolation: keyword/offset forms on either side
+    // interpolate axis-wise in (percentage, px) space and serialize as
+    // calc() sums (`calc(5px + 37.5%)`), matching CSSOM computed values.
+    if let Some(v) = lerp_position_value(trimmed1, trimmed2, t) {
+        return v;
+    }
+
+    // 1c. Filter function-list interpolation against `none` / empty-arg
+    // identity forms (`brightness(0) -> none`, `brightness(0) -> brightness()`).
+    if let Some(v) = lerp_filter_value(trimmed1, trimmed2, t) {
+        return v;
+    }
+
     // 2. Token-based interpolation for matching structures
     let toks1 = tokenize_css(trimmed1);
     let toks2 = tokenize_css(trimmed2);
@@ -243,6 +256,412 @@ pub fn lerp_css_string_with_opts(
             return res;
         }
     }
+
+fn split_top_level_whitespace(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    for ch in s.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' => {
+                if depth > 0 {
+                    depth -= 1;
+                }
+                cur.push(ch);
+            }
+            c if c.is_whitespace() && depth == 0 => {
+                if !cur.is_empty() {
+                    out.push(std::mem::take(&mut cur));
+                }
+            }
+            c => cur.push(c),
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+fn position_keyword_name(token: &str) -> Option<&'static str> {
+    match token.to_ascii_lowercase().as_str() {
+        "left" => Some("left"),
+        "right" => Some("right"),
+        "top" => Some("top"),
+        "bottom" => Some("bottom"),
+        "center" => Some("center"),
+        _ => None,
+    }
+}
+
+/// `(is_x_axis, base_percent)` for a side keyword.
+fn position_base(kw: &str) -> (bool, f32) {
+    match kw {
+        "left" => (true, 0.0),
+        "right" => (true, 100.0),
+        "top" => (false, 0.0),
+        "bottom" => (false, 100.0),
+        _ => (true, 50.0),
+    }
+}
+
+/// A position component token as `(percent, px)`; relative units must
+/// already be resolved (keyframe values are). `None` if unrecognized.
+fn position_token_axis(token: &str) -> Option<(f32, f32)> {
+    let t = token.trim();
+    if let Some(pct) = t.strip_suffix('%') {
+        if !t.contains('(') {
+            return pct.trim().parse::<f32>().ok().map(|v| (v, 0.0));
+        }
+    }
+    match crate::interpolate::parse_length_percentage(t) {
+        Some(LengthPercentage::Points(px)) => Some((0.0, px)),
+        Some(LengthPercentage::Percent(p)) => Some((p * 100.0, 0.0)),
+        Some(LengthPercentage::Calc(calc)) if !calc.is_general() && calc.min_px.is_none() && calc.max_px.is_none() => {
+            Some((calc.pct * 100.0, calc.px))
+        }
+        _ => None,
+    }
+}
+
+fn position_with_offset(base_percent: f32, offset: &str) -> Option<(f32, f32)> {
+    let (op, ox) = position_token_axis(offset)?;
+    Some(if base_percent >= 100.0 {
+        (100.0 - op, -ox)
+    } else if base_percent <= 0.0 {
+        (op, ox)
+    } else {
+        return None;
+    })
+}
+
+/// Parses a single-layer `<position>` into per-axis `(percent, px)` pairs.
+fn parse_position_axes(s: &str) -> Option<((f32, f32), (f32, f32))> {
+    let tokens = split_top_level_whitespace(s.trim());
+    let kw = |i: usize| tokens.get(i).and_then(|t| position_keyword_name(t));
+    let val = |i: usize| tokens.get(i).and_then(|t| position_token_axis(t));
+    let center = (50.0, 0.0);
+    match tokens.len() {
+        1 => {
+            if let Some(k) = kw(0) {
+                let (is_x, base) = position_base(k);
+                return Some(if k == "center" {
+                    (center, center)
+                } else if is_x {
+                    ((base, 0.0), center)
+                } else {
+                    (center, (base, 0.0))
+                });
+            }
+            Some((val(0)?, center))
+        }
+        2 => {
+            let (k0, k1, v0, v1) = (kw(0), kw(1), val(0), val(1));
+            match (k0, k1, v0, v1) {
+                (Some(a), Some(b), _, _) => {
+                    let (ax, ba) = position_base(a);
+                    let (bx, bb) = position_base(b);
+                    if a == "center" && b == "center" {
+                        Some((center, center))
+                    } else if a != "center" && ax {
+                        Some(((ba, 0.0), if b == "center" { center } else { (bb, 0.0) }))
+                    } else if a != "center" {
+                        Some(((bb, 0.0), (ba, 0.0)))
+                    } else if bx {
+                        Some(((bb, 0.0), center))
+                    } else {
+                        Some((center, (bb, 0.0)))
+                    }
+                }
+                (Some(a), None, _, Some(v)) => {
+                    let (is_x, base) = position_base(a);
+                    if a == "center" {
+                        Some((center, v))
+                    } else if is_x {
+                        Some(((base, 0.0), v))
+                    } else {
+                        Some((v, (base, 0.0)))
+                    }
+                }
+                (None, Some(b), Some(v), _) => {
+                    let (is_x, base) = position_base(b);
+                    if b == "center" {
+                        Some((v, center))
+                    } else if is_x {
+                        Some(((base, 0.0), v))
+                    } else {
+                        Some((v, (base, 0.0)))
+                    }
+                }
+                (None, None, Some(x), Some(y)) => Some((x, y)),
+                _ => None,
+            }
+        }
+        3 => {
+            if let (Some(a), Some(off), Some(b)) = (kw(0), tokens.get(1), kw(2)) {
+                if a != "center" {
+                    let (a_is_x, a_base) = position_base(a);
+                    let (b_is_x, b_base) = position_base(b);
+                    if b == "center" || b_is_x != a_is_x {
+                        let with_off = position_with_offset(a_base, off)?;
+                        let other = if b == "center" { center } else { (b_base, 0.0) };
+                        return Some(if a_is_x { (with_off, other) } else { (other, with_off) });
+                    }
+                }
+            }
+            if let (Some(a), Some(b), Some(off)) = (kw(0), kw(1), tokens.get(2)) {
+                if b != "center" {
+                    let (a_is_x, a_base) = position_base(a);
+                    let (b_is_x, b_base) = position_base(b);
+                    if a == "center" || b_is_x != a_is_x {
+                        let with_off = position_with_offset(b_base, off)?;
+                        let other = if a == "center" { center } else { (a_base, 0.0) };
+                        return Some(if b_is_x { (with_off, other) } else { (other, with_off) });
+                    }
+                }
+            }
+            None
+        }
+        4 => {
+            let (a, b) = (kw(0)?, kw(2)?);
+            if a == "center" || b == "center" {
+                return None;
+            }
+            let (a_is_x, a_base) = position_base(a);
+            let (b_is_x, b_base) = position_base(b);
+            if a_is_x == b_is_x {
+                return None;
+            }
+            let va = position_with_offset(a_base, &tokens[1])?;
+            let vb = position_with_offset(b_base, &tokens[3])?;
+            Some(if a_is_x { (va, vb) } else { (vb, va) })
+        }
+        _ => None,
+    }
+}
+
+fn format_interp_axis(a: (f32, f32), b: (f32, f32), t: f32) -> String {
+    let pct = a.0 + (b.0 - a.0) * t;
+    let px = a.1 + (b.1 - a.1) * t;
+    if a.0 == 0.0 && b.0 == 0.0 {
+        format!("{}px", format_num(px))
+    } else if px == 0.0 {
+        format!("{}%", format_num(pct))
+    } else if pct == 0.0 {
+        format!("calc(0% + {}px)", format_num(px))
+    } else {
+        format!("calc({}px + {}%)", format_num(px), format_num(pct))
+    }
+}
+
+fn lerp_position_value(s1: &str, s2: &str, t: f32) -> Option<String> {
+    let has_keyword = |s: &str| {
+        split_top_level_whitespace(s)
+            .iter()
+            .any(|tok| position_keyword_name(tok).is_some())
+    };
+    if !has_keyword(s1) && !has_keyword(s2) {
+        return None;
+    }
+    if s1.contains(',') || s2.contains(',') {
+        return None;
+    }
+    let (x1, y1) = parse_position_axes(s1)?;
+    let (x2, y2) = parse_position_axes(s2)?;
+    Some(format!(
+        "{} {}",
+        format_interp_axis(x1, x2, t),
+        format_interp_axis(y1, y2, t)
+    ))
+}
+
+const FILTER_FUNCTIONS: [&str; 10] = [
+    "blur",
+    "brightness",
+    "contrast",
+    "drop-shadow",
+    "grayscale",
+    "hue-rotate",
+    "invert",
+    "opacity",
+    "saturate",
+    "sepia",
+];
+
+/// Omitted-argument default for filter functions (`grayscale()` == 1),
+/// distinct from the `none` identity (`grayscale` behaves as 0 there).
+fn filter_default_token(name: &str, counterpart: &str) -> Option<String> {
+    let is_pct = counterpart.trim().ends_with('%');
+    Some(match name {
+        "brightness" | "contrast" | "saturate" | "opacity" | "grayscale" | "invert" | "sepia" => {
+            if is_pct { "100%" } else { "1" }
+        }
+        "blur" => "0px",
+        "hue-rotate" => "0deg",
+        _ => return None,
+    }
+    .to_string())
+}
+
+fn filter_identity_token(name: &str, counterpart: &str) -> Option<String> {
+    let is_pct = counterpart.trim().ends_with('%');
+    Some(match name {
+        "brightness" | "contrast" | "saturate" | "opacity" => {
+            if is_pct { "100%" } else { "1" }
+        }
+        "grayscale" | "invert" | "sepia" => {
+            if is_pct { "0%" } else { "0" }
+        }
+        "blur" => "0px",
+        "hue-rotate" => "0deg",
+        _ => return None,
+    }
+    .to_string())
+}
+
+/// Parses a whitespace-separated function list; `None` for `none` itself
+/// (handled by the caller) or any non-function content.
+fn parse_css_function_list(s: &str) -> Option<Vec<(String, Vec<String>)>> {
+    let t = s.trim();
+    if t.is_empty() || t.eq_ignore_ascii_case("none") {
+        return None;
+    }
+    let mut functions = Vec::new();
+    let mut rest = t;
+    loop {
+        let open = rest.find('(')?;
+        let name = rest[..open].trim();
+        if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return None;
+        }
+        let mut depth = 0i32;
+        let mut close = None;
+        for (idx, ch) in rest.char_indices().skip(open) {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(idx);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let close = close?;
+        let inner = &rest[open + 1..close];
+        let mut args = Vec::new();
+        let mut cur = String::new();
+        let mut d = 0i32;
+        for ch in inner.chars() {
+            match ch {
+                '(' => {
+                    d += 1;
+                    cur.push(ch);
+                }
+                ')' => {
+                    d -= 1;
+                    cur.push(ch);
+                }
+                ',' if d == 0 => {
+                    args.push(cur.trim().to_string());
+                    cur.clear();
+                }
+                c => cur.push(c),
+            }
+        }
+        args.push(cur.trim().to_string());
+        if args.len() == 1 && args[0].is_empty() {
+            args.clear();
+        }
+        functions.push((name.to_ascii_lowercase(), args));
+        rest = rest[close + 1..].trim();
+        if rest.is_empty() {
+            break;
+        }
+    }
+    Some(functions)
+}
+
+fn lerp_filter_value(s1: &str, s2: &str, t: f32) -> Option<String> {
+    let is_none = |s: &str| s.trim().eq_ignore_ascii_case("none");
+    let list1 = parse_css_function_list(s1);
+    let list2 = parse_css_function_list(s2);
+    let (mut list1, mut list2) = match (is_none(s1), is_none(s2), list1, list2) {
+        (true, false, _, Some(l2)) => {
+            let identity: Option<Vec<(String, Vec<String>)>> = l2
+                .iter()
+                .map(|(name, args)| {
+                    let counterpart = args.first().cloned().unwrap_or_default();
+                    filter_identity_token(name, &counterpart)
+                        .map(|tok| (name.clone(), vec![tok]))
+                })
+                .collect();
+            (identity?, l2)
+        }
+        (false, true, Some(l1), _) => {
+            let identity: Option<Vec<(String, Vec<String>)>> = l1
+                .iter()
+                .map(|(name, args)| {
+                    let counterpart = args.first().cloned().unwrap_or_default();
+                    filter_identity_token(name, &counterpart)
+                        .map(|tok| (name.clone(), vec![tok]))
+                })
+                .collect();
+            (l1, identity?)
+        }
+        (false, false, Some(l1), Some(l2)) => (l1, l2),
+        _ => return None,
+    };
+    for (name, _) in list1.iter().chain(list2.iter()) {
+        if !FILTER_FUNCTIONS.contains(&name.as_str()) {
+            return None;
+        }
+    }
+    if list1.len() != list2.len() {
+        return None;
+    }
+    let mut out_parts = Vec::new();
+    for ((name, args1), (_, args2)) in list1.iter_mut().zip(list2.iter_mut()) {
+        if args1.len() != args2.len() {
+            // Pad the shorter arg list with identity tokens (e.g. `blur()`
+            // vs `blur(10px)`, `translate(10px)`-style omitted defaults).
+            let target = args1.len().max(args2.len());
+            if target == 0 {
+                return None;
+            }
+            while args1.len() < target {
+                let counterpart = args2.get(args1.len()).cloned().unwrap_or_default();
+                args1.push(filter_default_token(name, &counterpart)?);
+            }
+            while args2.len() < target {
+                let counterpart = args1.get(args2.len()).cloned().unwrap_or_default();
+                args2.push(filter_default_token(name, &counterpart)?);
+            }
+        }
+        let mut arg_parts = Vec::new();
+        for (a1, a2) in args1.iter().zip(args2.iter()) {
+            let a1 = if a1.trim().is_empty() {
+                filter_default_token(name, a2)?
+            } else {
+                a1.clone()
+            };
+            let a2 = if a2.trim().is_empty() {
+                filter_default_token(name, &a1)?
+            } else {
+                a2.clone()
+            };
+            arg_parts.push(lerp_css_string(&a1, &a2, t));
+        }
+        out_parts.push(format!("{name}({})", arg_parts.join(", ")));
+    }
+    Some(out_parts.join(" "))
+}
 
 fn is_transform_string(s: &str) -> bool {
     let lower = s.to_ascii_lowercase();
@@ -1953,6 +2372,28 @@ mod tests {
         let s2 = "blur(8px) brightness(1.5)";
         let mid = lerp_css_string(s1, s2, 0.5);
         assert_eq!(mid, "blur(4px) brightness(1.25)");
+    }
+
+    #[test]
+    fn test_lerp_filter_none_and_empty_arg_identities() {
+        assert_eq!(lerp_css_string("brightness(0)", "none", 0.5), "brightness(0.5)");
+        assert_eq!(lerp_css_string("brightness(0)", "brightness()", 0.5), "brightness(0.5)");
+        assert_eq!(lerp_css_string("none", "blur(10px)", 0.5), "blur(5px)");
+        assert_eq!(lerp_css_string("grayscale(0)", "grayscale()", 0.5), "grayscale(0.5)");
+    }
+
+    #[test]
+    fn test_lerp_position_keywords() {
+        assert_eq!(
+            lerp_css_string("center center", "left 20px top 20px", 0.25),
+            "calc(5px + 37.5%) calc(5px + 37.5%)"
+        );
+        assert_eq!(
+            lerp_css_string("center center", "right 20px bottom 20px", 1.0),
+            "calc(-20px + 100%) calc(-20px + 100%)"
+        );
+        assert_eq!(lerp_css_string("center", "bottom", 0.5), "50% 75%");
+        assert_eq!(lerp_css_string("center center", "center center", 0.5), "50% 50%");
     }
 
     #[test]

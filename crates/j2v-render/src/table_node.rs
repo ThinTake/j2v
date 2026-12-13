@@ -2071,9 +2071,10 @@ fn paint_cell(
                 | VerticalAlign::Sub
                 | VerticalAlign::Super
                 | VerticalAlign::TextTop
-                | VerticalAlign::TextBottom => (cell.baseline_y - (rect.top + inner_y) - cell.ascent)
+                | VerticalAlign::TextBottom
+                | VerticalAlign::Mathematical => (cell.baseline_y - (rect.top + inner_y) - cell.ascent)
                     .clamp(0.0, (content.height() - text_h).max(0.0)),
-                VerticalAlign::Middle => (content.height() - text_h) * 0.5,
+                VerticalAlign::Middle | VerticalAlign::Central => (content.height() - text_h) * 0.5,
             };
             let mut params = text_params(text, &cell.effective);
             params.text_align = skia_align(cell.align);

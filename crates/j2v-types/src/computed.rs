@@ -1236,15 +1236,37 @@ fn resolve_edges(edges: &mut BoxEdges, ctx: &StyleContext, em_base: f32) {
     edges.left = ctx.resolve_length(edges.left.clone(), em_base);
 }
 
+fn clamp_lp_non_negative(lp: LengthPercentage) -> LengthPercentage {
+    match lp {
+        LengthPercentage::Points(p) if p < 0.0 => LengthPercentage::Points(0.0),
+        LengthPercentage::Percent(p) if p < 0.0 => LengthPercentage::Percent(0.0),
+        other => other,
+    }
+}
+
+fn clamp_lpa_non_negative(lp: LengthPercentageAuto) -> LengthPercentageAuto {
+    match lp {
+        LengthPercentageAuto::Points(p) if p < 0.0 => LengthPercentageAuto::Points(0.0),
+        LengthPercentageAuto::Percent(p) if p < 0.0 => LengthPercentageAuto::Percent(0.0),
+        other => other,
+    }
+}
+
 fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f32) {
+    // `opacity` clamps to [0, 1] at computed-value time.
+    if let Some(o) = style.opacity {
+        style.opacity = Some(o.clamp(0.0, 1.0));
+    }
     // Layout lengths that may legitimately remain percentages for Taffy.
-    map_lpa(&mut style.flex_basis, |v| ctx.resolve_length_auto(v, own_font_size));
-    map_lpa(&mut style.width, |v| ctx.resolve_length_auto(v, own_font_size));
-    map_lpa(&mut style.height, |v| ctx.resolve_length_auto(v, own_font_size));
-    map_lpa(&mut style.min_width, |v| ctx.resolve_length_auto(v, own_font_size));
-    map_lpa(&mut style.min_height, |v| ctx.resolve_length_auto(v, own_font_size));
-    map_lpa(&mut style.max_width, |v| ctx.resolve_length_auto(v, own_font_size));
-    map_lpa(&mut style.max_height, |v| ctx.resolve_length_auto(v, own_font_size));
+    // Sizing properties are non-negative: negative `calc()` results clamp
+    // to zero here (literal negatives were already rejected at parse time).
+    map_lpa(&mut style.flex_basis, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
+    map_lpa(&mut style.width, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
+    map_lpa(&mut style.height, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
+    map_lpa(&mut style.min_width, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
+    map_lpa(&mut style.min_height, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
+    map_lpa(&mut style.max_width, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
+    map_lpa(&mut style.max_height, |v| clamp_lpa_non_negative(ctx.resolve_length_auto(v, own_font_size)));
     map_lpa(&mut style.margin, |v| ctx.resolve_length_auto(v, own_font_size));
     map_lpa(&mut style.margin_top, |v| ctx.resolve_length_auto(v, own_font_size));
     map_lpa(&mut style.margin_right, |v| ctx.resolve_length_auto(v, own_font_size));
@@ -1259,6 +1281,10 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
 
     if let Some(edges) = style.padding.as_mut() {
         resolve_edges(edges, ctx, own_font_size);
+        edges.top = clamp_lp_non_negative(edges.top.clone());
+        edges.right = clamp_lp_non_negative(edges.right.clone());
+        edges.bottom = clamp_lp_non_negative(edges.bottom.clone());
+        edges.left = clamp_lp_non_negative(edges.left.clone());
     }
     for slot in [
         &mut style.padding_top,
@@ -1271,8 +1297,6 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.grid_gap,
         &mut style.grid_row_gap,
         &mut style.grid_column_gap,
-        &mut style.letter_spacing,
-        &mut style.word_spacing,
         &mut style.border_radius,
         &mut style.border_top_left_radius,
         &mut style.border_top_right_radius,
@@ -1284,11 +1308,17 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.border_bottom_width,
         &mut style.border_left_width,
         &mut style.outline_width,
-        &mut style.outline_offset,
         &mut style.text_stroke_width,
+        &mut style.border_spacing,
+    ] {
+        map_lp(slot, |v| clamp_lp_non_negative(ctx.resolve_length(v, own_font_size)));
+    }
+    for slot in [
+        &mut style.letter_spacing,
+        &mut style.word_spacing,
+        &mut style.outline_offset,
         &mut style.text_decoration_thickness,
         &mut style.baseline_shift,
-        &mut style.border_spacing,
     ] {
         map_lp(slot, |v| ctx.resolve_length(v, own_font_size));
     }
@@ -1359,7 +1389,249 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         style.flex = Some(serde_json::Value::String(normalized));
     }
 
+    // `<position>` longhands serialize canonically (keyword + offset forms
+    // collapse to percentage/length pairs) at computed-value time.
+    for slot in [
+        &mut style.background_position,
+        &mut style.object_position,
+        &mut style.transform_origin,
+        &mut style.perspective_origin,
+        &mut style.mask_position,
+    ] {
+        if let Some(raw) = slot.as_ref() {
+            *slot = Some(canonicalize_position_value(raw));
+        }
+    }
+
     expand_style_shorthands(style);
+}
+
+/// Formats a percentage number the way CSSOM serializes it (integers
+/// without a fraction, otherwise trimmed).
+fn fmt_position_percent(p: f32) -> String {
+    let p = if p.is_finite() { p } else { 0.0 };
+    if (p - p.round()).abs() < 1e-4 {
+        format!("{}", p.round() as i64)
+    } else {
+        let text = format!("{p:.4}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
+}
+
+#[derive(Clone, Debug)]
+enum PositionAxis {
+    Percent(f32),
+    Token(String),
+}
+
+impl PositionAxis {
+    fn to_css(&self) -> String {
+        match self {
+            PositionAxis::Percent(p) => format!("{}%", fmt_position_percent(*p)),
+            PositionAxis::Token(t) => t.clone(),
+        }
+    }
+}
+
+fn position_keyword(token: &str) -> Option<&'static str> {
+    match token.to_ascii_lowercase().as_str() {
+        "left" => Some("left"),
+        "right" => Some("right"),
+        "top" => Some("top"),
+        "bottom" => Some("bottom"),
+        "center" => Some("center"),
+        _ => None,
+    }
+}
+
+/// Base percentage for a side keyword (`left`/`top` = 0, `right`/`bottom` =
+/// 100, `center` = 50) and its axis (`true` = x).
+fn position_keyword_base(kw: &str) -> (bool, f32) {
+    match kw {
+        "left" => (true, 0.0),
+        "right" => (true, 100.0),
+        "top" => (false, 0.0),
+        "bottom" => (false, 100.0),
+        _ => (true, 50.0),
+    }
+}
+
+fn position_value_token(token: &str) -> Option<PositionAxis> {
+    let t = token.trim();
+    if let Some(pct) = t.strip_suffix('%') {
+        return pct
+            .trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|p| p.is_finite())
+            .map(|p| PositionAxis::Percent(p));
+    }
+    match parse_length_token(t) {
+        Ok(LengthPercentage::Percent(p)) => Some(PositionAxis::Percent(p * 100.0)),
+        Ok(_) => Some(PositionAxis::Token(t.to_string())),
+        Err(_) => None,
+    }
+}
+
+/// Applies a keyword-offset pair (`right 11%`, `left 10px`) to an axis value.
+fn position_with_offset(base_percent: f32, offset: &str) -> Option<PositionAxis> {
+    match position_value_token(offset)? {
+        PositionAxis::Percent(p) => Some(PositionAxis::Percent(if base_percent >= 100.0 {
+            100.0 - p
+        } else {
+            p
+        })),
+        PositionAxis::Token(tok) => Some(PositionAxis::Token(if base_percent >= 100.0 {
+            if let Some(rest) = tok.strip_prefix('-') {
+                format!("calc(100% + {rest})")
+            } else {
+                format!("calc(100% - {tok})")
+            }
+        } else {
+            tok
+        })),
+    }
+}
+
+fn parse_position_layer(layer: &str) -> Option<(PositionAxis, PositionAxis)> {
+    let tokens = split_css_tokens(layer.trim());
+    let kw = |i: usize| tokens.get(i).and_then(|t| position_keyword(t));
+    let val = |i: usize| tokens.get(i).and_then(|t| position_value_token(t));
+    match tokens.len() {
+        1 => {
+            if let Some(k) = kw(0) {
+                let (is_x, base) = position_keyword_base(k);
+                let center = || PositionAxis::Percent(50.0);
+                return Some(if k == "center" {
+                    (PositionAxis::Percent(50.0), center())
+                } else if is_x {
+                    (PositionAxis::Percent(base), center())
+                } else {
+                    (center(), PositionAxis::Percent(base))
+                });
+            }
+            let v = val(0)?;
+            Some((v, PositionAxis::Percent(50.0)))
+        }
+        2 => {
+            let (k0, k1) = (kw(0), kw(1));
+            let (v0, v1) = (val(0), val(1));
+            match (k0, k1, v0, v1) {
+                (Some(a), Some(b), _, _) => {
+                    let (ax, bx) = (position_keyword_base(a), position_keyword_base(b));
+                    if a == "center" && b == "center" {
+                        Some((PositionAxis::Percent(50.0), PositionAxis::Percent(50.0)))
+                    } else if ax.0 && a != "center" {
+                        Some((PositionAxis::Percent(ax.1), PositionAxis::Percent(if b == "center" { 50.0 } else { bx.1 })))
+                    } else if !ax.0 && a != "center" {
+                        Some((PositionAxis::Percent(if b == "center" { 50.0 } else { bx.1 }), PositionAxis::Percent(ax.1)))
+                    } else if bx.0 && b != "center" {
+                        Some((PositionAxis::Percent(bx.1), PositionAxis::Percent(50.0)))
+                    } else if !bx.0 && b != "center" {
+                        Some((PositionAxis::Percent(50.0), PositionAxis::Percent(bx.1)))
+                    } else {
+                        None
+                    }
+                }
+                (Some(a), None, _, Some(v)) => {
+                    let (is_x, base) = position_keyword_base(a);
+                    if a == "center" {
+                        Some((PositionAxis::Percent(50.0), v))
+                    } else if is_x {
+                        Some((PositionAxis::Percent(base), v))
+                    } else {
+                        Some((v, PositionAxis::Percent(base)))
+                    }
+                }
+                (None, Some(b), Some(v), _) => {
+                    let (is_x, base) = position_keyword_base(b);
+                    if b == "center" {
+                        Some((v, PositionAxis::Percent(50.0)))
+                    } else if is_x {
+                        Some((PositionAxis::Percent(base), v))
+                    } else {
+                        Some((v, PositionAxis::Percent(base)))
+                    }
+                }
+                (None, None, Some(x), Some(y)) => Some((x, y)),
+                _ => None,
+            }
+        }
+        3 => {
+            // Keyword + offset on one axis, single keyword on the other.
+            if let (Some(a), Some(off), Some(b)) = (kw(0), tokens.get(1), kw(2)) {
+                if a != "center" {
+                    let (a_is_x, a_base) = position_keyword_base(a);
+                    let (b_is_x, b_base) = position_keyword_base(b);
+                    if b == "center" || b_is_x != a_is_x {
+                        let with_off = position_with_offset(a_base, off)?;
+                        let other = PositionAxis::Percent(if b == "center" { 50.0 } else { b_base });
+                        return Some(if a_is_x { (with_off, other) } else { (other, with_off) });
+                    }
+                }
+            }
+            if let (Some(a), Some(b), Some(off_tok)) = (kw(0), kw(1), tokens.get(2)) {
+                if b != "center" {
+                    let (a_is_x, a_base) = position_keyword_base(a);
+                    let (b_is_x, b_base) = position_keyword_base(b);
+                    if a == "center" || b_is_x != a_is_x {
+                        let with_off = position_with_offset(b_base, off_tok)?;
+                        let other = PositionAxis::Percent(if a == "center" { 50.0 } else { a_base });
+                        return Some(if b_is_x { (with_off, other) } else { (other, with_off) });
+                    }
+                }
+            }
+            None
+        }
+        4 => {
+            let (a, b) = (kw(0)?, kw(2)?);
+            if a == "center" || b == "center" {
+                return None;
+            }
+            let (a_is_x, a_base) = position_keyword_base(a);
+            let (b_is_x, b_base) = position_keyword_base(b);
+            if a_is_x == b_is_x {
+                return None;
+            }
+            let va = position_with_offset(a_base, &tokens[1])?;
+            let vb = position_with_offset(b_base, &tokens[3])?;
+            Some(if a_is_x { (va, vb) } else { (vb, va) })
+        }
+        _ => None,
+    }
+}
+
+/// Canonicalizes a `<position>` value (possibly a comma-separated layer
+/// list) to `x y` pairs. Unrecognized shapes pass through unchanged.
+fn canonicalize_position_value(raw: &str) -> String {
+    let mut layers = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    for ch in raw.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' => {
+                if depth > 0 {
+                    depth -= 1;
+                }
+                cur.push(ch);
+            }
+            ',' if depth == 0 => layers.push(std::mem::take(&mut cur)),
+            c => cur.push(c),
+        }
+    }
+    layers.push(cur);
+    let canonical: Vec<String> = layers
+        .iter()
+        .map(|layer| match parse_position_layer(layer) {
+            Some((x, y)) => format!("{} {}", x.to_css(), y.to_css()),
+            None => layer.trim().to_string(),
+        })
+        .collect();
+    canonical.join(", ")
 }
 
 fn split_css_tokens(s: &str) -> Vec<String> {
@@ -1915,6 +2187,23 @@ mod tests {
             style: Some(style),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn canonicalizes_position_keywords() {
+        let mut nodes = vec![node(Style {
+            background_position: Some("center".to_string()),
+            object_position: Some("left 10px center".to_string()),
+            transform_origin: Some("bottom".to_string()),
+            perspective_origin: Some("right 11% bottom".to_string()),
+            ..Default::default()
+        })];
+        compute_node_styles(&mut nodes, &ctx());
+        let s = nodes[0].style.as_ref().unwrap();
+        assert_eq!(s.background_position.as_deref(), Some("50% 50%"));
+        assert_eq!(s.object_position.as_deref(), Some("10px 50%"));
+        assert_eq!(s.transform_origin.as_deref(), Some("50% 100%"));
+        assert_eq!(s.perspective_origin.as_deref(), Some("89% 100%"));
     }
 
     #[test]
@@ -2802,8 +3091,8 @@ mod tests {
         );
         assert_eq!(
             first.font_weight,
-            Some(crate::style::FontWeight::Numeric(400)),
-            "all: unset on font-weight resets to initial 400"
+            Some(crate::style::FontWeight::Numeric(700)),
+            "all: unset on inherited font-weight inherits the parent's 700"
         );
         let second = nodes[0].children[1].style.as_ref().unwrap();
         assert_eq!(second.color, Color::parse("#00ff00"), "typed value after all wins");

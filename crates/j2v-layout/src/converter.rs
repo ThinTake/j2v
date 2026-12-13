@@ -88,10 +88,22 @@ pub fn convert_style_with_calc(
         && style.row_gap.is_none()
         && style.column_gap.is_none();
     tf_style.display = match style.display {
-        Some(j2v_style::Display::Flex) => tf::Display::Flex,
-        Some(j2v_style::Display::Grid) => tf::Display::Grid,
+        Some(j2v_style::Display::Flex) | Some(j2v_style::Display::InlineFlex) => tf::Display::Flex,
+        Some(j2v_style::Display::Grid) | Some(j2v_style::Display::InlineGrid) => tf::Display::Grid,
         Some(j2v_style::Display::None) => tf::Display::None,
-        Some(j2v_style::Display::Block) | Some(j2v_style::Display::FlowRoot) => {
+        Some(j2v_style::Display::Block)
+        | Some(j2v_style::Display::FlowRoot)
+        | Some(j2v_style::Display::ListItem)
+        | Some(j2v_style::Display::Table)
+        | Some(j2v_style::Display::TableRowGroup)
+        | Some(j2v_style::Display::TableHeaderGroup)
+        | Some(j2v_style::Display::TableFooterGroup)
+        | Some(j2v_style::Display::TableRow)
+        | Some(j2v_style::Display::TableColumnGroup)
+        | Some(j2v_style::Display::TableColumn)
+        | Some(j2v_style::Display::TableCell)
+        | Some(j2v_style::Display::TableCaption)
+        | Some(j2v_style::Display::Ruby) => {
             if block_guard_ok {
                 tf::Display::Block
             } else {
@@ -104,7 +116,11 @@ pub fn convert_style_with_calc(
         // `convert_style` callers keep the pre-9A behavior.
         Some(j2v_style::Display::Contents)
         | Some(j2v_style::Display::Inline)
-        | Some(j2v_style::Display::InlineBlock) => tf::Display::Flex,
+        | Some(j2v_style::Display::InlineBlock)
+        | Some(j2v_style::Display::InlineTable)
+        | Some(j2v_style::Display::RunIn)
+        | Some(j2v_style::Display::RubyBase)
+        | Some(j2v_style::Display::RubyText) => tf::Display::Flex,
         None => tf::Display::Flex,
     };
 
@@ -114,7 +130,7 @@ pub fn convert_style_with_calc(
         Some(j2v_style::FlexDirection::RowReverse) => tf::FlexDirection::RowReverse,
         Some(j2v_style::FlexDirection::ColumnReverse) => tf::FlexDirection::ColumnReverse,
         None => {
-            if matches!(style.display, Some(j2v_style::Display::Flex)) {
+            if matches!(style.display, Some(j2v_style::Display::Flex) | Some(j2v_style::Display::InlineFlex)) {
                 tf::FlexDirection::Row
             } else {
                 // In CSS document flow and block elements, children stack vertically by default
@@ -193,6 +209,7 @@ pub fn convert_style_with_calc(
             j2v_style::AlignContent::Center => tf::AlignContent::CENTER,
             j2v_style::AlignContent::SpaceBetween => tf::AlignContent::SPACE_BETWEEN,
             j2v_style::AlignContent::SpaceAround => tf::AlignContent::SPACE_AROUND,
+            j2v_style::AlignContent::SpaceEvenly => tf::AlignContent::SPACE_EVENLY,
             j2v_style::AlignContent::Stretch => tf::AlignContent::STRETCH,
         })
         .unwrap_or(tf::AlignContent::NORMAL);

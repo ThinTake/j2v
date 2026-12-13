@@ -1,6 +1,6 @@
 //! Stylesheet compilation: `project.styles` → ordered rules.
 
-use crate::declarations::parse_declaration_block;
+use crate::declarations::{parse_declaration_block, strip_duplicate_list_item_display};
 use crate::selector::{compile_selector_list_str, CompiledSelector};
 use j2v_types::animation::{KeyframeStop, KeyframesRule};
 use j2v_types::style::{RegisteredCustomProperty, Style, DEFAULT_TEXT_FONT_SIZE};
@@ -297,6 +297,10 @@ pub fn compile_stylesheets_with_context(
             compiler.diag(idx, "invalid @keyframes rule: missing animation name");
         }
         let cleaned = remove_stray_semicolons_after_blocks(src);
+        let (cleaned, display_warnings) = strip_duplicate_list_item_display(&cleaned, false);
+        for message in display_warnings {
+            compiler.diag(idx, message);
+        }
         let warnings = std::sync::Arc::new(std::sync::RwLock::new(Vec::new()));
         let opts = ParserOptions {
             filename: format!("styles[{idx}]"),

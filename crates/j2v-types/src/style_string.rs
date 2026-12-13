@@ -497,6 +497,477 @@ fn parse_lpa(value: &str) -> Option<LengthPercentageAuto> {
     })
 }
 
+fn lp_is_negative(lp: &LengthPercentage) -> bool {
+    match lp {
+        LengthPercentage::Points(p) => *p < 0.0,
+        LengthPercentage::Percent(p) => *p < 0.0,
+        LengthPercentage::Relative(r) => r.value < 0.0,
+        // `calc()` results clamp at computed-value time, not parse time.
+        LengthPercentage::Calc(_) => false,
+    }
+}
+
+/// Strict single-length parse for declaration strings: exactly one token,
+/// no negative literal (unless `allow_negative`), and no unitless nonzero
+/// number (unless `allow_unitless`) — the CSS grammar for lengths (unitless
+/// `0` stays valid). JSON numeric forms never pass through here.
+fn parse_lp_strict(
+    value: &str,
+    allow_negative: bool,
+    allow_unitless: bool,
+) -> Option<LengthPercentage> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.len() != 1 {
+        return None;
+    }
+    let token = &tokens[0];
+    // Plain-number tokens must be valid CSS numbers (`1.` / `2e3.4` are not).
+    let numeric_candidate = !token.is_empty()
+        && token
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'))
+        && token.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '.' || c == '+' || c == '-');
+    if numeric_candidate && parse_css_number(token).is_none() {
+        return None;
+    }
+    if !allow_unitless {
+        if let Ok(n) = token.parse::<f32>() {
+            if n != 0.0 {
+                return None;
+            }
+        }
+    }
+    let lp = parse_length_token(token).ok()?;
+    if !allow_negative && lp_is_negative(&lp) {
+        return None;
+    }
+    Some(lp)
+}
+
+fn lp_to_lpa(lp: LengthPercentage) -> LengthPercentageAuto {
+    match lp {
+        LengthPercentage::Points(p) => LengthPercentageAuto::Points(p),
+        LengthPercentage::Percent(p) => LengthPercentageAuto::Percent(p),
+        LengthPercentage::Relative(r) => LengthPercentageAuto::Relative(r),
+        LengthPercentage::Calc(c) => LengthPercentageAuto::Calc(c),
+    }
+}
+
+enum SizingOutcome {
+    Typed(LengthPercentageAuto),
+    /// Intrinsic sizing keyword (`min-content`, `fit-content(10px)`, …) with
+    /// no typed representation: recorded as a raw declaration, which the
+    /// computed pass leaves in place and layout reads as `auto`/`none`.
+    Keyword(String),
+    Invalid,
+}
+
+/// Parses a `width`/`height`/`min-*`/`max-*`/`flex-basis` declaration-string
+/// value. `stretch`/`min-content`/`max-content`/`fit-content`(+arg) are
+/// valid for every sizing property; `none` only for `max-*`; `content`
+/// and `stretch(arg)` only for `flex-basis`.
+fn parse_sizing_value(
+    value: &str,
+    allow_auto: bool,
+    allow_none: bool,
+    allow_content: bool,
+    allow_stretch_fn: bool,
+) -> SizingOutcome {
+    let t = value.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower == "auto" {
+        return if allow_auto {
+            SizingOutcome::Typed(LengthPercentageAuto::Auto)
+        } else {
+            SizingOutcome::Invalid
+        };
+    }
+    if matches!(lower.as_str(), "min-content" | "max-content" | "fit-content" | "stretch")
+        || (allow_none && lower == "none")
+        || (allow_content && lower == "content")
+    {
+        return SizingOutcome::Keyword(lower);
+    }
+    for fname in ["fit-content(", "stretch("] {
+        if lower.starts_with(fname) && lower.ends_with(')') {
+            if fname == "stretch(" && !allow_stretch_fn {
+                return SizingOutcome::Invalid;
+            }
+            let inner = &t[fname.len()..t.len() - 1];
+            return match parse_lp_strict(inner, false, false) {
+                Some(_) => SizingOutcome::Keyword(t.to_string()),
+                None => SizingOutcome::Invalid,
+            };
+        }
+    }
+    match parse_lp_strict(t, false, false) {
+        Some(lp) => SizingOutcome::Typed(lp_to_lpa(lp)),
+        None => SizingOutcome::Invalid,
+    }
+}
+
+/// Applies a [`SizingOutcome`] to `slot`, keeping a same-property raw
+/// declaration in sync (typed supersedes raw and vice versa).
+fn apply_sizing_outcome(
+    slot: &mut Option<LengthPercentageAuto>,
+    raw_decls: &mut std::collections::BTreeMap<String, String>,
+    name: &str,
+    outcome: SizingOutcome,
+) {
+    let nk = norm_key(name);
+    match outcome {
+        SizingOutcome::Typed(v) => {
+            *slot = Some(v);
+            raw_decls.retain(|k, _| norm_key(k) != nk);
+        }
+        SizingOutcome::Keyword(kw) => {
+            *slot = None;
+            raw_decls.insert(name.trim().to_string(), kw);
+        }
+        SizingOutcome::Invalid => {
+            *slot = None;
+            raw_decls.retain(|k, _| norm_key(k) != nk);
+        }
+    }
+}
+
+/// Parses the `padding` shorthand (1–4 non-negative lengths); `None` on
+/// any invalid token (negative, unitless nonzero, `auto`, >4 values).
+fn parse_padding_shorthand(value: &str) -> Option<BoxEdges> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 4 {
+        return None;
+    }
+    let mut parts = Vec::with_capacity(tokens.len());
+    for tok in &tokens {
+        parts.push(parse_lp_strict(tok, false, false)?);
+    }
+    let (top, right, bottom, left) = match parts.len() {
+        1 => (parts[0].clone(), parts[0].clone(), parts[0].clone(), parts[0].clone()),
+        2 => (parts[0].clone(), parts[1].clone(), parts[0].clone(), parts[1].clone()),
+        3 => (parts[0].clone(), parts[1].clone(), parts[2].clone(), parts[1].clone()),
+        _ => (parts[0].clone(), parts[1].clone(), parts[2].clone(), parts[3].clone()),
+    };
+    Some(BoxEdges { top, right, bottom, left })
+}
+
+/// Applies a `gap`/`grid-gap` shorthand or a single `row-gap`/`column-gap`
+/// longhand. `normal` has no typed length representation, so any value
+/// containing it is recorded verbatim in `raw_css_decls` (the computed pass
+/// leaves it in place; layout falls back to a zero gap for that axis).
+fn apply_gap_declaration(style: &mut Style, name: &str, value: &str) {
+    let nk = norm_key(name);
+    let is_shorthand = matches!(nk.as_str(), "gap" | "gridgap");
+    let tokens = split_css_tokens(value.trim());
+    let max_tokens = if is_shorthand { 2 } else { 1 };
+    let invalid = tokens.is_empty() || tokens.len() > max_tokens;
+    let mut lengths: Vec<LengthPercentage> = Vec::new();
+    let mut has_normal = false;
+    let mut valid = !invalid;
+    if valid {
+        for tok in &tokens {
+            if tok.eq_ignore_ascii_case("normal") {
+                has_normal = true;
+            } else {
+                match parse_lp_strict(tok, false, false) {
+                    Some(lp) => lengths.push(lp),
+                    None => {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    let clear_shorthand = |style: &mut Style| {
+        if nk == "gap" {
+            style.gap = None;
+            style.row_gap = None;
+            style.column_gap = None;
+        } else if nk == "gridgap" {
+            style.grid_gap = None;
+            style.grid_row_gap = None;
+            style.grid_column_gap = None;
+        }
+    };
+    if !valid {
+        match nk.as_str() {
+            "rowgap" => style.row_gap = None,
+            "columngap" => style.column_gap = None,
+            "gridrowgap" => style.grid_row_gap = None,
+            "gridcolumngap" => style.grid_column_gap = None,
+            _ => clear_shorthand(style),
+        }
+        style.raw_css_decls.retain(|k, _| norm_key(k) != nk);
+        return;
+    }
+    if has_normal {
+        clear_shorthand(style);
+        if !is_shorthand {
+            match nk.as_str() {
+                "rowgap" => style.row_gap = None,
+                "columngap" => style.column_gap = None,
+                "gridrowgap" => style.grid_row_gap = None,
+                _ => style.grid_column_gap = None,
+            }
+        }
+        let normalized = if tokens.len() == 2
+            && tokens[0].eq_ignore_ascii_case(&tokens[1])
+        {
+            tokens[0].to_ascii_lowercase()
+        } else {
+            tokens.join(" ")
+        };
+        style
+            .raw_css_decls
+            .insert(name.trim().to_string(), normalized);
+        return;
+    }
+    style.raw_css_decls.retain(|k, _| norm_key(k) != nk);
+    match nk.as_str() {
+        "gap" => {
+            if lengths.len() == 1 {
+                style.gap = Some(lengths[0].clone());
+                style.row_gap = None;
+                style.column_gap = None;
+            } else {
+                style.gap = None;
+                style.row_gap = Some(lengths[0].clone());
+                style.column_gap = Some(lengths[1].clone());
+            }
+        }
+        "gridgap" => {
+            if lengths.len() == 1 {
+                style.grid_gap = Some(lengths[0].clone());
+                style.grid_row_gap = None;
+                style.grid_column_gap = None;
+            } else {
+                // `gridGap` stays set (first value) so the shorthand field
+                // is recorded; row/column longhands carry the full pair.
+                style.grid_gap = Some(lengths[0].clone());
+                style.grid_row_gap = Some(lengths[0].clone());
+                style.grid_column_gap = Some(lengths[1].clone());
+            }
+        }
+        "rowgap" => style.row_gap = lengths.into_iter().next(),
+        "columngap" => style.column_gap = lengths.into_iter().next(),
+        "gridrowgap" => style.grid_row_gap = lengths.into_iter().next(),
+        _ => style.grid_column_gap = lengths.into_iter().next(),
+    }
+}
+
+/// Applies a length property that also accepts the `normal` keyword
+/// (`line-height`, `letter-spacing`, `word-spacing`): `normal` is recorded
+/// as a raw declaration; other values use the strict single-length parse.
+fn apply_lp_or_normal(
+    slot: &mut Option<LengthPercentage>,
+    raw_decls: &mut std::collections::BTreeMap<String, String>,
+    name: &str,
+    value: &str,
+    allow_negative: bool,
+) {
+    if value.trim().eq_ignore_ascii_case("normal") {
+        *slot = None;
+        raw_decls.insert(name.trim().to_string(), "normal".to_string());
+        return;
+    }
+    *slot = parse_lp_strict(value, allow_negative, false);
+    raw_decls.retain(|k, _| norm_key(k) != norm_key(name));
+}
+
+/// Strict CSS `<number>` token parse (`1`, `1.5`, `.5`, `1e3` valid;
+/// `1.`, `2e3.4` invalid — Rust's `f32` parser accepts both, CSS does not).
+fn parse_css_number(s: &str) -> Option<f32> {
+    let t = s.trim();
+    let bytes = t.as_bytes();
+    let mut i = 0usize;
+    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
+        i += 1;
+    }
+    let mut int_digits = 0usize;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+        int_digits += 1;
+    }
+    let mut frac_digits = 0usize;
+    if i < bytes.len() && bytes[i] == b'.' {
+        i += 1;
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+            frac_digits += 1;
+        }
+        if int_digits > 0 && frac_digits == 0 {
+            return None;
+        }
+    }
+    if int_digits == 0 && frac_digits == 0 {
+        return None;
+    }
+    if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {
+        i += 1;
+        if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
+            i += 1;
+        }
+        let mut exp_digits = 0usize;
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+            exp_digits += 1;
+        }
+        if exp_digits == 0 {
+            return None;
+        }
+    }
+    if i != bytes.len() {
+        return None;
+    }
+    t.parse::<f32>().ok().filter(|n| n.is_finite())
+}
+
+/// Border-line-width token (`thin`/`medium`/`thick` or a non-negative
+/// length without percentages).
+fn parse_line_width_token(tok: &str) -> Option<LengthPercentage> {
+    match tok.to_ascii_lowercase().as_str() {
+        "thin" => Some(LengthPercentage::Points(1.0)),
+        "medium" => Some(LengthPercentage::Points(3.0)),
+        "thick" => Some(LengthPercentage::Points(5.0)),
+        _ => match parse_lp_strict(tok, false, false)? {
+            LengthPercentage::Percent(_) => None,
+            lp => Some(lp),
+        },
+    }
+}
+
+/// `border-width` shorthand (1–4 line-width tokens); first token stored.
+fn parse_border_width_shorthand(value: &str) -> Option<LengthPercentage> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 4 {
+        return None;
+    }
+    let mut first = None;
+    for tok in &tokens {
+        let lp = parse_line_width_token(tok)?;
+        if first.is_none() {
+            first = Some(lp);
+        }
+    }
+    first
+}
+
+/// Single line-width longhand (`border-top-width`, `outline-width`).
+fn parse_single_line_width(value: &str) -> Option<LengthPercentage> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.len() != 1 {
+        return None;
+    }
+    parse_line_width_token(&tokens[0])
+}
+
+/// `border-radius` shorthand: 1–4 lengths, optionally `/` and 1–4 more;
+/// each side must be non-empty. First length stored.
+fn parse_border_radius_shorthand(value: &str) -> Option<LengthPercentage> {
+    let mut sides: Vec<Vec<String>> = vec![Vec::new()];
+    for tok in split_css_tokens(value.trim()) {
+        if tok == "/" {
+            sides.push(Vec::new());
+        } else if tok.contains('/') && !tok.contains('(') {
+            for (idx, part) in tok.split('/').enumerate() {
+                if idx > 0 {
+                    sides.push(Vec::new());
+                }
+                if !part.is_empty() {
+                    sides.last_mut()?.push(part.to_string());
+                }
+            }
+        } else {
+            sides.last_mut()?.push(tok);
+        }
+    }
+    if sides.len() > 2 || sides.iter().any(|s| s.is_empty() || s.len() > 4) {
+        return None;
+    }
+    let mut first = None;
+    for side in &sides {
+        for tok in side {
+            let lp = parse_lp_strict(tok, false, false)?;
+            if first.is_none() {
+                first = Some(lp);
+            }
+        }
+    }
+    first
+}
+
+/// Corner radius longhand (1–2 lengths: horizontal vertical); first stored.
+fn parse_corner_radius(value: &str) -> Option<LengthPercentage> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 2 {
+        return None;
+    }
+    let mut first = None;
+    for tok in &tokens {
+        let lp = parse_lp_strict(tok, false, false)?;
+        if first.is_none() {
+            first = Some(lp);
+        }
+    }
+    first
+}
+
+/// Applies an alignment keyword value: single keywords go through `parse`;
+/// two-keyword forms (`safe center`, `unsafe end`, `last baseline`) have
+/// no single-enum representation and are recorded as raw declarations
+/// (layout falls back to the default alignment for those axes).
+/// `first baseline` canonicalizes to the plain `baseline` keyword.
+fn apply_align_value<T>(
+    slot: &mut Option<T>,
+    raw_decls: &mut std::collections::BTreeMap<String, String>,
+    name: &str,
+    value: &str,
+    raw_keywords: &[&str],
+    parse: impl Fn(&str) -> Option<T>,
+) {
+    let nk = norm_key(name);
+    let tokens: Vec<String> = value
+        .trim()
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    // Single keywords with no typed variant for this property (e.g.
+    // `align-items: self-start`) are recorded verbatim; layout falls
+    // back to the default alignment, as it did when they were dropped.
+    if tokens.len() == 1 && raw_keywords.contains(&tokens[0].as_str()) {
+        *slot = None;
+        raw_decls.insert(name.trim().to_string(), tokens[0].clone());
+        return;
+    }
+    if tokens.len() == 2 && tokens[0] == "first" && tokens[1] == "baseline" {
+        if let Some(v) = parse("baseline") {
+            *slot = Some(v);
+            raw_decls.retain(|k, _| norm_key(k) != nk);
+            return;
+        }
+    }
+    if tokens.len() == 2
+        && (tokens[0] == "safe"
+            || tokens[0] == "unsafe"
+            || (tokens[0] == "last" && tokens[1] == "baseline")
+            || (tokens[0] == "first" && tokens[1] == "baseline"))
+    {
+        *slot = None;
+        raw_decls.insert(name.trim().to_string(), tokens.join(" "));
+        return;
+    }
+    if tokens.len() == 1 {
+        if let Some(v) = parse(&tokens[0]) {
+            *slot = Some(v);
+            raw_decls.retain(|k, _| norm_key(k) != nk);
+            return;
+        }
+    }
+    *slot = None;
+    raw_decls.retain(|k, _| norm_key(k) != nk);
+}
+
 pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
     let _ = apply_declaration_checked(style, name, value);
 }
@@ -578,26 +1049,51 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "flexwrap" => {
             style.flex_wrap = serde_json::from_value(serde_json::json!(value)).ok();
         }
-        "justifycontent" => {
-            style.justify_content = serde_json::from_value(serde_json::json!(value)).ok();
-        }
-        "alignitems" => {
-            style.align_items = serde_json::from_value(serde_json::json!(value)).ok();
-        }
-        "alignself" => {
-            style.align_self = serde_json::from_value(serde_json::json!(value)).ok();
-        }
-        "aligncontent" => {
-            style.align_content = serde_json::from_value(serde_json::json!(value)).ok();
-        }
+        "justifycontent" => apply_align_value(
+            &mut style.justify_content,
+            &mut style.raw_css_decls,
+            name,
+            value,
+            &["normal", "stretch", "left", "right", "flow-start", "flow-end"],
+            |t| serde_json::from_value(serde_json::json!(t)).ok(),
+        ),
+        "alignitems" => apply_align_value(
+            &mut style.align_items,
+            &mut style.raw_css_decls,
+            name,
+            value,
+            &["normal", "self-start", "self-end", "flow-start", "flow-end"],
+            |t| serde_json::from_value(serde_json::json!(t)).ok(),
+        ),
+        "alignself" => apply_align_value(
+            &mut style.align_self,
+            &mut style.raw_css_decls,
+            name,
+            value,
+            &["normal", "self-start", "self-end", "flow-start", "flow-end"],
+            |t| serde_json::from_value(serde_json::json!(t)).ok(),
+        ),
+        "aligncontent" => apply_align_value(
+            &mut style.align_content,
+            &mut style.raw_css_decls,
+            name,
+            value,
+            &["normal", "baseline", "flow-start", "flow-end"],
+            |t| serde_json::from_value(serde_json::json!(t)).ok(),
+        ),
         "flexgrow" => {
-            style.flex_grow = value.parse::<f32>().ok();
+            style.flex_grow = parse_css_number(value).filter(|n| *n >= 0.0);
         }
         "flexshrink" => {
-            style.flex_shrink = value.parse::<f32>().ok();
+            style.flex_shrink = parse_css_number(value).filter(|n| *n >= 0.0);
         }
         "flexbasis" => {
-            style.flex_basis = parse_lpa(value);
+            apply_sizing_outcome(
+                &mut style.flex_basis,
+                &mut style.raw_css_decls,
+                name,
+                parse_sizing_value(value, true, false, true, true),
+            );
         }
         "flex" => {
             style.flex = Some(serde_json::Value::String(value.to_string()));
@@ -605,12 +1101,42 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "order" => {
             style.order = value.parse::<i32>().ok();
         }
-        "width" => style.width = parse_lpa(value),
-        "height" => style.height = parse_lpa(value),
-        "minwidth" => style.min_width = parse_lpa(value),
-        "minheight" => style.min_height = parse_lpa(value),
-        "maxwidth" => style.max_width = parse_lpa(value),
-        "maxheight" => style.max_height = parse_lpa(value),
+        "width" => apply_sizing_outcome(
+            &mut style.width,
+            &mut style.raw_css_decls,
+            name,
+            parse_sizing_value(value, true, false, false, false),
+        ),
+        "height" => apply_sizing_outcome(
+            &mut style.height,
+            &mut style.raw_css_decls,
+            name,
+            parse_sizing_value(value, true, false, false, false),
+        ),
+        "minwidth" => apply_sizing_outcome(
+            &mut style.min_width,
+            &mut style.raw_css_decls,
+            name,
+            parse_sizing_value(value, true, false, false, false),
+        ),
+        "minheight" => apply_sizing_outcome(
+            &mut style.min_height,
+            &mut style.raw_css_decls,
+            name,
+            parse_sizing_value(value, true, false, false, false),
+        ),
+        "maxwidth" => apply_sizing_outcome(
+            &mut style.max_width,
+            &mut style.raw_css_decls,
+            name,
+            parse_sizing_value(value, false, true, false, false),
+        ),
+        "maxheight" => apply_sizing_outcome(
+            &mut style.max_height,
+            &mut style.raw_css_decls,
+            name,
+            parse_sizing_value(value, false, true, false, false),
+        ),
         "aspectratio" => {
             let t = value.trim();
             if let Some((w, h)) = t.split_once('/').or_else(|| t.split_once(':')) {
@@ -642,25 +1168,20 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             };
         }
         "padding" => {
-            if let Ok(e) = serde_json::from_value::<BoxEdges>(serde_json::json!(value)) {
-                style.padding = Some(e);
-            }
+            style.padding = parse_padding_shorthand(value);
         }
-        "paddingtop" => style.padding_top = parse_lp(value),
-        "paddingright" => style.padding_right = parse_lp(value),
-        "paddingbottom" => style.padding_bottom = parse_lp(value),
-        "paddingleft" => style.padding_left = parse_lp(value),
+        "paddingtop" => style.padding_top = parse_lp_strict(value, false, false),
+        "paddingright" => style.padding_right = parse_lp_strict(value, false, false),
+        "paddingbottom" => style.padding_bottom = parse_lp_strict(value, false, false),
+        "paddingleft" => style.padding_left = parse_lp_strict(value, false, false),
         "margin" => style.margin = parse_lpa(value),
         "margintop" => style.margin_top = parse_lpa(value),
         "marginright" => style.margin_right = parse_lpa(value),
         "marginbottom" => style.margin_bottom = parse_lpa(value),
         "marginleft" => style.margin_left = parse_lpa(value),
-        "gap" => style.gap = parse_lp(value),
-        "rowgap" => style.row_gap = parse_lp(value),
-        "columngap" => style.column_gap = parse_lp(value),
-        "gridgap" => style.grid_gap = parse_lp(value),
-        "gridrowgap" => style.grid_row_gap = parse_lp(value),
-        "gridcolumngap" => style.grid_column_gap = parse_lp(value),
+        "gap" | "rowgap" | "columngap" | "gridgap" | "gridrowgap" | "gridcolumngap" => {
+            apply_gap_declaration(style, name, value);
+        }
         "position" => {
             style.position = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -671,7 +1192,15 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "x" => style.x = parse_lpa(value),
         "y" => style.y = parse_lpa(value),
         "zindex" => {
-            style.z_index = value.parse::<i32>().ok();
+            if value.trim().eq_ignore_ascii_case("auto") {
+                style.z_index = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), "auto".to_string());
+            } else {
+                style.z_index = value.parse::<i32>().ok();
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "zindex");
+            }
         }
         "visibility" => {
             style.visibility = serde_json::from_value(serde_json::json!(value)).ok();
@@ -682,29 +1211,59 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             }
         }
         "fontsize" => {
-            // Reuse LengthPercentage deserialization (handles px, %, em, rem, vw...).
-            if let Ok(lp) = serde_json::from_value::<LengthPercentage>(serde_json::json!(value)) {
-                style.font_size = Some(lp);
-            }
+            // Negative sizes are invalid; unitless numbers stay accepted
+            // (lean inline-style convenience, e.g. SVG `font-size:35`).
+            style.font_size = parse_lp_strict(value, false, true);
         }
         "fontfamily" => {
             style.font_family = Some(value.trim_matches(|c| c == '"' || c == '\'').to_string());
         }
         "fontweight" => {
-            style.font_weight = serde_json::from_value(serde_json::json!(value)).ok();
+            let t = value.trim();
+            if let Ok(w) = serde_json::from_value::<crate::style::FontWeight>(serde_json::json!(t)) {
+                style.font_weight = Some(w);
+            } else if let Some(n) = parse_css_number(t) {
+                // Numeric weights are in the grammar (1–1000); fractional
+                // values round to the nearest integer weight.
+                style.font_weight = if (1.0..=1000.0).contains(&n) {
+                    Some(crate::style::FontWeight::Numeric(n.round() as u16))
+                } else {
+                    None
+                };
+            } else {
+                style.font_weight = None;
+            }
         }
         "fontstyle" => {
             style.font_style = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "lineheight" => {
-            if let Ok(lp) = serde_json::from_value::<LengthPercentage>(serde_json::json!(value)) {
+            if value.trim().eq_ignore_ascii_case("normal") {
+                style.line_height = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), "normal".to_string());
+            } else if let Some(lp) = parse_lp_strict(value, false, true) {
                 style.line_height = Some(lp);
-            } else if let Ok(n) = value.parse::<f32>() {
-                style.line_height = Some(LengthPercentage::Points(n));
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "lineheight");
+            } else if let Ok(n) = value.trim().parse::<f32>() {
+                // Unitless multipliers were rejected above only when
+                // negative; keep the multiplier path for valid numbers.
+                style.line_height = if n >= 0.0 {
+                    Some(LengthPercentage::Points(n))
+                } else {
+                    None
+                };
+            } else {
+                style.line_height = None;
             }
         }
-        "letterspacing" => style.letter_spacing = parse_lp(value),
-        "wordspacing" => style.word_spacing = parse_lp(value),
+        "letterspacing" => {
+            apply_lp_or_normal(&mut style.letter_spacing, &mut style.raw_css_decls, name, value, true);
+        }
+        "wordspacing" => {
+            apply_lp_or_normal(&mut style.word_spacing, &mut style.raw_css_decls, name, value, true);
+        }
         "textalign" => {
             style.text_align = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -730,12 +1289,12 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "backgroundblendmode" => {
             style.background_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
         }
-        "borderradius" => style.border_radius = parse_lp(value),
-        "bordertopleftradius" => style.border_top_left_radius = parse_lp(value),
-        "bordertoprightradius" => style.border_top_right_radius = parse_lp(value),
-        "borderbottomleftradius" => style.border_bottom_left_radius = parse_lp(value),
-        "borderbottomrightradius" => style.border_bottom_right_radius = parse_lp(value),
-        "borderwidth" => style.border_width = parse_lp(value),
+        "borderradius" => style.border_radius = parse_border_radius_shorthand(value),
+        "bordertopleftradius" => style.border_top_left_radius = parse_corner_radius(value),
+        "bordertoprightradius" => style.border_top_right_radius = parse_corner_radius(value),
+        "borderbottomleftradius" => style.border_bottom_left_radius = parse_corner_radius(value),
+        "borderbottomrightradius" => style.border_bottom_right_radius = parse_corner_radius(value),
+        "borderwidth" => style.border_width = parse_border_width_shorthand(value),
         "bordercolor" => {
             if let Some(c) = Color::parse(value) {
                 style.border_color = Some(c);
@@ -749,10 +1308,10 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "borderright" => style.border_right = Some(value.to_string()),
         "borderbottom" => style.border_bottom = Some(value.to_string()),
         "borderleft" => style.border_left = Some(value.to_string()),
-        "bordertopwidth" => style.border_top_width = parse_lp(value),
-        "borderrightwidth" => style.border_right_width = parse_lp(value),
-        "borderbottomwidth" => style.border_bottom_width = parse_lp(value),
-        "borderleftwidth" => style.border_left_width = parse_lp(value),
+        "bordertopwidth" => style.border_top_width = parse_single_line_width(value),
+        "borderrightwidth" => style.border_right_width = parse_single_line_width(value),
+        "borderbottomwidth" => style.border_bottom_width = parse_single_line_width(value),
+        "borderleftwidth" => style.border_left_width = parse_single_line_width(value),
         "bordertopcolor" => {
             if let Some(c) = Color::parse(value) {
                 style.border_top_color = Some(c);
@@ -774,7 +1333,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             }
         }
         "outline" => style.outline = Some(value.to_string()),
-        "outlinewidth" => style.outline_width = parse_lp(value),
+        "outlinewidth" => style.outline_width = parse_single_line_width(value),
         "outlinecolor" => {
             if let Some(c) = Color::parse(value) {
                 style.outline_color = Some(c);
@@ -786,7 +1345,12 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "outlineoffset" => style.outline_offset = parse_lp(value),
         "boxshadow" => style.box_shadow = Some(value.to_string()),
         "opacity" => {
-            style.opacity = value.parse::<f32>().ok();
+            let t = value.trim();
+            style.opacity = if let Some(pct) = t.strip_suffix('%') {
+                parse_css_number(pct.trim()).map(|n| n / 100.0)
+            } else {
+                parse_css_number(t)
+            };
         }
         "overflow" => {
             style.overflow = serde_json::from_value(serde_json::json!(value)).ok();
@@ -850,12 +1414,22 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "gridautoflow" => {
             style.grid_auto_flow = serde_json::from_value(serde_json::json!(value)).ok();
         }
-        "justifyitems" => {
-            style.justify_items = serde_json::from_value(serde_json::json!(value)).ok();
-        }
-        "justifyself" => {
-            style.justify_self = serde_json::from_value(serde_json::json!(value)).ok();
-        }
+        "justifyitems" => apply_align_value(
+            &mut style.justify_items,
+            &mut style.raw_css_decls,
+            name,
+            value,
+            &["normal", "self-start", "self-end", "flow-start", "flow-end", "left", "right"],
+            |t| serde_json::from_value(serde_json::json!(t)).ok(),
+        ),
+        "justifyself" => apply_align_value(
+            &mut style.justify_self,
+            &mut style.raw_css_decls,
+            name,
+            value,
+            &["normal", "self-start", "self-end", "flow-start", "flow-end", "left", "right"],
+            |t| serde_json::from_value(serde_json::json!(t)).ok(),
+        ),
         "gridtemplateareas" => {
             style.grid_template_areas = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -883,7 +1457,39 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.white_space = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "textwrap" => {
-            style.text_wrap = serde_json::from_value(serde_json::json!(value)).ok();
+            // Two-keyword form: one wrap-mode (`wrap`/`nowrap`) plus one
+            // white-space style (`auto`/`balance`/`pretty`/`stable`), in
+            // either order. Pairs that serialize as two keywords
+            // (`nowrap balance`) keep the `nowrap` rendering behavior.
+            let tokens: Vec<String> = value
+                .trim()
+                .split_whitespace()
+                .map(|t| t.to_ascii_lowercase())
+                .collect();
+            let mut mode: Option<&str> = None;
+            let mut style_kw: Option<&str> = None;
+            let mut valid = !tokens.is_empty() && tokens.len() <= 2;
+            for tok in &tokens {
+                match tok.as_str() {
+                    "wrap" | "nowrap" if mode.is_none() => mode = Some(tok.as_str()),
+                    "auto" | "balance" | "pretty" | "stable" if style_kw.is_none() => {
+                        style_kw = Some(tok.as_str())
+                    }
+                    _ => valid = false,
+                }
+            }
+            style.text_wrap = if valid {
+                use crate::style::TextWrap;
+                Some(match (mode, style_kw) {
+                    (Some("nowrap"), _) => TextWrap::Nowrap,
+                    (_, Some("balance")) => TextWrap::Balance,
+                    (_, Some("pretty")) => TextWrap::Pretty,
+                    (_, Some("stable")) => TextWrap::Stable,
+                    _ => TextWrap::Wrap,
+                })
+            } else {
+                None
+            };
         }
         "textoverflow" => {
             style.text_overflow = serde_json::from_value(serde_json::json!(value)).ok();
@@ -911,7 +1517,19 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "textdecorationthickness" => style.text_decoration_thickness = parse_lp(value),
         "baselineshift" => style.baseline_shift = parse_lp(value),
         "verticalalign" => {
-            style.vertical_align = serde_json::from_value(serde_json::json!(value)).ok();
+            if let Ok(v) = serde_json::from_value::<crate::style::VerticalAlign>(serde_json::json!(value)) {
+                style.vertical_align = Some(v);
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "verticalalign");
+            } else if parse_lp_strict(value, true, false).is_some() {
+                // Length/percentage alignment has no enum form; record it
+                // verbatim (table cell alignment falls back to middle).
+                style.vertical_align = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.vertical_align = None;
+            }
         }
         "bordercollapse" => {
             style.border_collapse = serde_json::from_value(serde_json::json!(value)).ok();
@@ -1013,6 +1631,16 @@ mod tests {
             ("display: contents", Display::Contents),
             ("display: inline", Display::Inline),
             ("display: inline-block", Display::InlineBlock),
+            ("display: inline-flex", Display::InlineFlex),
+            ("display: inline-grid", Display::InlineGrid),
+            ("display: list-item", Display::ListItem),
+            ("display: table", Display::Table),
+            ("display: inline-table", Display::InlineTable),
+            ("display: table-row", Display::TableRow),
+            ("display: table-cell", Display::TableCell),
+            ("display: table-caption", Display::TableCaption),
+            ("display: run-in", Display::RunIn),
+            ("display: ruby", Display::Ruby),
         ] {
             let s = parse_inline_style_str(css).unwrap();
             assert_eq!(s.display, Some(expected), "{css}");
@@ -1048,6 +1676,83 @@ mod tests {
         .unwrap();
         assert_eq!(v["display"], "inline-block");
         assert_eq!(v["position"], "fixed");
+    }
+
+    #[test]
+    fn sizing_keywords_and_strict_lengths() {
+        let s = parse_inline_style_str("width: min-content; max-width: none; height: fit-content(10px)").unwrap();
+        assert_eq!(s.width, None);
+        assert_eq!(s.raw_css_decls.get("width").map(|v| v.as_str()), Some("min-content"));
+        assert_eq!(s.raw_css_decls.get("max-width").map(|v| v.as_str()), Some("none"));
+        assert_eq!(s.raw_css_decls.get("height").map(|v| v.as_str()), Some("fit-content(10px)"));
+
+        // JSON numeric widths are unaffected (serde path, not this parser).
+        let style: Style = serde_json::from_value(serde_json::json!({ "width": 60 })).unwrap();
+        assert_eq!(style.width, Some(LengthPercentageAuto::Points(60.0)));
+
+        for css in ["width: -10px", "width: -20%", "width: 60", "height: -0.5em", "max-width: auto", "flex-basis: -1px"] {
+            let s = parse_inline_style_str(css).unwrap();
+            assert!(s.is_empty(), "{css} should be rejected, got {s:?}");
+        }
+
+        let s = parse_inline_style_str("width: 0; flex-basis: stretch(10px)").unwrap();
+        assert_eq!(s.width, Some(LengthPercentageAuto::Points(0.0)));
+        assert_eq!(s.raw_css_decls.get("flex-basis").map(|v| v.as_str()), Some("stretch(10px)"));
+    }
+
+    #[test]
+    fn gap_normal_and_two_value_forms() {
+        let s = parse_inline_style_str("row-gap: normal").unwrap();
+        assert_eq!(s.row_gap, None);
+        assert_eq!(s.raw_css_decls.get("row-gap").map(|v| v.as_str()), Some("normal"));
+
+        let s = parse_inline_style_str("gap: normal 10px").unwrap();
+        assert_eq!(s.raw_css_decls.get("gap").map(|v| v.as_str()), Some("normal 10px"));
+
+        let s = parse_inline_style_str("gap: 10px 20%").unwrap();
+        assert_eq!(s.row_gap, Some(LengthPercentage::Points(10.0)));
+        assert_eq!(s.column_gap, Some(LengthPercentage::Percent(0.2)));
+
+        for css in ["gap: -10px", "column-gap: -1px", "column-gap: 10"] {
+            let s = parse_inline_style_str(css).unwrap();
+            assert!(s.is_empty(), "{css} should be rejected, got {s:?}");
+        }
+    }
+
+    #[test]
+    fn numeric_font_weight_opacity_and_text_wrap() {
+        let s = parse_inline_style_str("font-weight: 600; opacity: 50%; text-wrap: wrap balance").unwrap();
+        assert_eq!(s.font_weight, Some(crate::style::FontWeight::Numeric(600)));
+        assert_eq!(s.opacity, Some(0.5));
+        assert_eq!(s.text_wrap, Some(crate::style::TextWrap::Balance));
+
+        let s = parse_inline_style_str("text-wrap: stable").unwrap();
+        assert_eq!(s.text_wrap, Some(crate::style::TextWrap::Stable));
+
+        let s = parse_inline_style_str("font-weight: 1623; text-wrap: wrap nowrap").unwrap();
+        assert_eq!(s.font_weight, None);
+        assert_eq!(s.text_wrap, None);
+    }
+
+    #[test]
+    fn alignment_keywords_distinguish_start_and_flex_start() {
+        // Keywords without a typed variant are recorded verbatim as raw
+        // declarations (`start`/`end` keep their typed flex aliases).
+        let s = parse_inline_style_str("align-items: normal; justify-content: stretch; align-self: last baseline").unwrap();
+        assert_eq!(s.align_items, None);
+        assert_eq!(s.raw_css_decls.get("align-items").map(|v| v.as_str()), Some("normal"));
+        assert_eq!(s.justify_content, None);
+        assert_eq!(s.raw_css_decls.get("justify-content").map(|v| v.as_str()), Some("stretch"));
+        assert_eq!(s.align_self, None);
+        assert_eq!(s.raw_css_decls.get("align-self").map(|v| v.as_str()), Some("last baseline"));
+
+        let s = parse_inline_style_str("align-items: start; justify-items: left").unwrap();
+        assert_eq!(s.align_items, Some(crate::style::AlignItems::FlexStart));
+        assert_eq!(s.justify_items, None);
+        assert_eq!(s.raw_css_decls.get("justify-items").map(|v| v.as_str()), Some("left"));
+
+        let s = parse_inline_style_str("align-items: first baseline").unwrap();
+        assert_eq!(s.align_items, Some(crate::style::AlignItems::Baseline));
     }
 
     #[test]

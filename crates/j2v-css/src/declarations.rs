@@ -14,13 +14,158 @@ pub struct ParsedDeclarationBlock {
     pub warnings: Vec<String>,
 }
 
+/// Rejects `display` declarations repeating `list-item` (e.g.
+/// `display: list-item list-item`), which `lightningcss` silently
+/// deduplicates into a valid-looking `list-item` (`DisplayPair` stores it
+/// as a bool). Returns the cleaned text plus one diagnostic per dropped
+/// declaration. Scanner-based, like `remove_stray_semicolons_after_blocks`:
+/// only matches `display:` at a declaration position (after `{`/`;`, or at
+/// the top level for bare declaration strings), outside strings/comments.
+/// shortcut: only the duplicate-`list-item` slip is pre-checked; other
+/// invalid `display` shapes are already rejected by `lightningcss`.
+pub(crate) fn strip_duplicate_list_item_display(
+    src: &str,
+    allow_top_level: bool,
+) -> (String, Vec<String>) {
+    let chars: Vec<char> = src.chars().collect();
+    let mut out: Vec<char> = Vec::with_capacity(chars.len());
+    let mut warnings = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut in_comment = false;
+    let mut brace_depth = 0i32;
+    let mut paren_depth = 0i32;
+    let mut last_significant: Option<char> = None;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if in_comment {
+            out.push(ch);
+            if ch == '*' && chars.get(i + 1) == Some(&'/') {
+                out.push('/');
+                i += 2;
+                in_comment = false;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        if let Some(q) = quote {
+            out.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+                last_significant = Some(q);
+            }
+            i += 1;
+            continue;
+        }
+        if ch == '/' && chars.get(i + 1) == Some(&'*') {
+            out.push(ch);
+            i += 1;
+            in_comment = true;
+            continue;
+        }
+        if ch == '\'' || ch == '"' {
+            quote = Some(ch);
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        let at_decl_pos = (allow_top_level && brace_depth == 0 && last_significant.is_none())
+            || last_significant == Some('{')
+            || last_significant == Some(';');
+        if at_decl_pos
+            && paren_depth == 0
+            && (brace_depth >= 1 || allow_top_level)
+            && i + 7 <= chars.len()
+            && chars[i..i + 7]
+                .iter()
+                .collect::<String>()
+                .eq_ignore_ascii_case("display")
+        {
+            let mut j = i + 7;
+            while j < chars.len() && chars[j].is_whitespace() {
+                j += 1;
+            }
+            if j < chars.len() && chars[j] == ':' && chars.get(j + 1) != Some(&':') {
+                let value_start = j + 1;
+                let mut k = value_start;
+                let mut depth = 0i32;
+                let mut bail = false;
+                while k < chars.len() {
+                    match chars[k] {
+                        '(' => depth += 1,
+                        ')' => {
+                            if depth > 0 {
+                                depth -= 1;
+                            }
+                        }
+                        '\'' | '"' => {
+                            bail = true;
+                            break;
+                        }
+                        ';' | '}' if depth == 0 => break,
+                        _ => {}
+                    }
+                    k += 1;
+                }
+                if !bail {
+                    let value: String = chars[value_start..k].iter().collect();
+                    let tokens: Vec<String> = value
+                        .split_whitespace()
+                        .map(|t| {
+                            t.strip_suffix("!important")
+                                .unwrap_or(t)
+                                .trim_end_matches('!')
+                                .to_ascii_lowercase()
+                        })
+                        .filter(|t| !t.is_empty() && t != "important")
+                        .collect();
+                    if tokens.iter().filter(|t| t.as_str() == "list-item").count() > 1 {
+                        warnings.push(
+                            "invalid value for CSS property 'display' (ignored)".to_string(),
+                        );
+                        i = if k < chars.len() && chars[k] == ';' { k + 1 } else { k };
+                        last_significant = Some(';');
+                        continue;
+                    }
+                }
+            }
+        }
+        match ch {
+            '{' => brace_depth += 1,
+            '}' => brace_depth -= 1,
+            '(' => paren_depth += 1,
+            ')' => {
+                if paren_depth > 0 {
+                    paren_depth -= 1;
+                }
+            }
+            _ => {}
+        }
+        out.push(ch);
+        if !ch.is_whitespace() {
+            last_significant = Some(ch);
+        }
+        i += 1;
+    }
+    (out.into_iter().collect(), warnings)
+}
+
 pub fn style_from_declaration_str(s: &str) -> (Style, Vec<String>) {
     let mut warnings = Vec::new();
     let mut style = Style::default();
+    let (s_clean, strip_warnings) = strip_duplicate_list_item_display(s, true);
+    warnings.extend(strip_warnings);
+    let s = s_clean.as_str();
     match lightningcss::declaration::DeclarationBlock::parse_string(s, ParserOptions::default()) {
         Ok(block) => {
             let parsed = parse_declaration_block(&block);
-            warnings = parsed.warnings;
+            warnings.extend(parsed.warnings);
             style = parsed.normal;
             // Lean parser fills properties lightningcss dropped (e.g.
             // non-standard names); `!important` still wins last.
@@ -116,6 +261,33 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                         apply_declaration_checked(dst, name.trim(), value.trim());
                         continue;
                     }
+                    // `lightningcss`'s grammar lags for newer typed forms
+                    // (e.g. percentage `letter-spacing`); the lean typed
+                    // parsers in `j2v-types` are strict for these properties,
+                    // so rescue values they accept.
+                    // Alignment rescue is single-token only: two-token
+                    // safe/unsafe forms that `lightningcss` rejects are
+                    // invalid combos, while valid ones arrive typed.
+                    let align_norm = name
+                        .trim()
+                        .to_ascii_lowercase()
+                        .replace(['-', '_'], "");
+                    let is_align_prop = matches!(
+                        align_norm.as_str(),
+                        "justifycontent"
+                            | "alignitems"
+                            | "alignself"
+                            | "aligncontent"
+                            | "justifyitems"
+                            | "justifyself"
+                    );
+                    let single_token = !value.trim().contains(char::is_whitespace);
+                    if is_rescuable_typed_property(name.trim())
+                        && (!is_align_prop || single_token)
+                        && apply_declaration_checked(dst, name.trim(), value.trim())
+                    {
+                        continue;
+                    }
                 }
                 let name = unparsed.property_id.name();
                 warnings.push(format!(
@@ -132,7 +304,17 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
         if let Some((name, value)) = text.split_once(':') {
             let name = name.trim();
             let value = value.trim();
-            if !apply_declaration_checked(dst, name, value) {
+            // Math containing relative units (`calc(10px + 0.5em)`) must
+            // resolve in the computed pass against the node's font size,
+            // not here with a root-font fallback. Defer it like `var()`.
+            if value_has_relative_unit_math(value) {
+                let nk = name.to_ascii_lowercase().replace(['-', '_'], "");
+                dst.css_keywords.retain(|k, _| {
+                    k.to_ascii_lowercase().replace(['-', '_'], "") != nk
+                });
+                dst.raw_css_decls
+                    .insert(name.to_string(), value.to_string());
+            } else if !apply_declaration_checked(dst, name, value) {
                 if j2v_types::css_math::contains_deferred_css_fn(value) {
                     dst.raw_css_decls.insert(name.to_string(), value.to_string());
                 } else {
@@ -147,6 +329,98 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
             warnings.push(format!("could not serialize property: {prop:?}"));
         }
     }
+}
+
+/// True when a deferred-math value contains a relative-unit dimension
+/// (`em`, `rem`, viewport units, container units, …) whose resolution
+/// depends on computed-style context.
+fn value_has_relative_unit_math(value: &str) -> bool {
+    if !j2v_types::css_math::contains_deferred_css_fn(value) {
+        return false;
+    }
+    const REL_UNITS: [&str; 19] = [
+        "em", "rem", "vw", "vh", "vmin", "vmax", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "ch",
+        "ex", "lh", "rlh", "cqw", "cqh", "cqi",
+    ];
+    let chars: Vec<char> = value.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit()
+            || (chars[i] == '.' && chars.get(i + 1).is_some_and(|c| c.is_ascii_digit()))
+        {
+            while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                i += 1;
+            }
+            let start = i;
+            while i < chars.len() && (chars[i].is_ascii_alphabetic() || chars[i] == '%') {
+                i += 1;
+            }
+            if start == i {
+                continue;
+            }
+            let unit: String = chars[start..i].iter().collect::<String>().to_ascii_lowercase();
+            if REL_UNITS.contains(&unit.as_str()) {
+                return true;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+/// Properties whose lean typed parsers are strict enough to rescue values
+/// `lightningcss` left unparsed (typed length/number properties only;
+/// free-form string properties stay rejected).
+fn is_rescuable_typed_property(name: &str) -> bool {
+    let nk = name.trim().to_ascii_lowercase().replace(['-', '_'], "");
+    matches!(
+        nk.as_str(),
+        "width"
+            | "height"
+            | "minwidth"
+            | "minheight"
+            | "maxwidth"
+            | "maxheight"
+            | "flexbasis"
+            | "padding"
+            | "paddingtop"
+            | "paddingright"
+            | "paddingbottom"
+            | "paddingleft"
+            | "gap"
+            | "rowgap"
+            | "columngap"
+            | "gridgap"
+            | "gridrowgap"
+            | "gridcolumngap"
+            | "letterspacing"
+            | "wordspacing"
+            | "lineheight"
+            | "fontsize"
+            | "fontweight"
+            | "opacity"
+            | "zindex"
+            | "borderradius"
+            | "bordertopleftradius"
+            | "bordertoprightradius"
+            | "borderbottomleftradius"
+            | "borderbottomrightradius"
+            | "borderwidth"
+            | "bordertopwidth"
+            | "borderrightwidth"
+            | "borderbottomwidth"
+            | "borderleftwidth"
+            | "outlinewidth"
+            | "textwrap"
+            | "verticalalign"
+            | "justifycontent"
+            | "alignitems"
+            | "alignself"
+            | "aligncontent"
+            | "justifyitems"
+            | "justifyself"
+    )
 }
 
 fn apply_raw_fallback(style: &mut Style, name: &str, value: &str) {
@@ -321,4 +595,23 @@ fn split_tokens(s: &str) -> Vec<String> {
         out.push(cur.trim().to_string());
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_duplicate_list_item_display;
+
+    #[test]
+    fn strips_duplicate_list_item_display_declarations() {
+        let (cleaned, warnings) =
+            strip_duplicate_list_item_display(".t { display: list-item list-item; color: red; }", false);
+        assert_eq!(warnings.len(), 1);
+        assert!(!cleaned.contains("list-item"), "{cleaned}");
+        assert!(cleaned.contains("color: red"), "{cleaned}");
+
+        let (kept, warnings) =
+            strip_duplicate_list_item_display(".t { display: list-item block; }", false);
+        assert!(warnings.is_empty());
+        assert!(kept.contains("list-item block"), "{kept}");
+    }
 }
