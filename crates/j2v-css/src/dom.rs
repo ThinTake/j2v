@@ -26,7 +26,7 @@ impl<'i, Impl: SelectorImpl<'i>> SelectorImplOf
     type Impl = Impl;
 }
 
-type LightningSelectors = <SelectorList<'static> as SelectorImplOf>::Impl;
+pub type LightningSelectors = <SelectorList<'static> as SelectorImplOf>::Impl;
 
 #[derive(Debug)]
 pub struct DomNodeData {
@@ -44,6 +44,9 @@ pub struct DomNodeData {
 #[derive(Debug, Default)]
 pub struct DomArena {
     pub nodes: Vec<DomNodeData>,
+    /// Direct element children per node index (parallel to `nodes`),
+    /// populated by `from_nodes`; used by `:has()` / `:nth-*(of S)`.
+    pub children: Vec<Vec<usize>>,
 }
 
 impl DomArena {
@@ -51,6 +54,11 @@ impl DomArena {
         let mut arena = DomArena::default();
         build_slice(roots, None, &mut arena);
         arena
+    }
+
+    /// Direct element children of `index` (empty for leaves/out-of-range).
+    pub fn children(&self, index: usize) -> &[usize] {
+        self.children.get(index).map(|v| v.as_slice()).unwrap_or(&[])
     }
 }
 
@@ -130,6 +138,12 @@ fn build_slice(slice: &[Node], parent: Option<usize>, arena: &mut DomArena) {
             prev_sibling: prev_idx,
             next_sibling: None,
         });
+        arena.children.push(Vec::new());
+        if let Some(p) = parent {
+            if let Some(siblings) = arena.children.get_mut(p) {
+                siblings.push(idx);
+            }
+        }
         build_slice(&node.children, Some(idx), arena);
         prev_idx = Some(idx);
     }

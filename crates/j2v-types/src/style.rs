@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use crate::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
+use crate::values::{parse_length_token, BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 
 /// Accepts either a string or a JSON number for properties such as
 /// `animationIterationCount`, where CSS authors commonly write `3` but the
@@ -171,6 +171,73 @@ impl CssWideKeyword {
     }
 }
 
+/// A custom property registered via `@property` (CSS Properties & Values 1):
+/// its `syntax` grammar, inheritance behavior, and initial value are known to
+/// the cascade instead of the property being an untyped token stream.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegisteredCustomProperty {
+    /// e.g. `"--card-bg"`.
+    pub name: String,
+    /// e.g. `"<color>"`, `"<length>"`, `"*"` (unquoted syntax string).
+    pub syntax: String,
+    /// Whether the property inherits (required by the `@property` syntax).
+    pub inherits: bool,
+    /// Required unless `syntax == "*"`; seeded where the-property would
+    /// otherwise have no value (root for inheriting properties, every
+    /// element for non-inheriting ones).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_value: Option<String>,
+}
+
+impl RegisteredCustomProperty {
+    /// Basic syntax validation for the common grammar components
+    /// (`<color>`, `<length>`, `<percentage>`, `<number>`, `<integer>`,
+    /// `<angle>`). `|` alternatives any-match; unknown components and
+    /// `var()`-containing values are accepted (undecidable here).
+    pub fn is_valid_value(&self, value: &str) -> bool {
+        let v = value.trim();
+        let syntax = self.syntax.trim();
+        if syntax == "*" || syntax.is_empty() {
+            return true;
+        }
+        if v.is_empty() {
+            return false;
+        }
+        if v.contains("var(") {
+            return true;
+        }
+        syntax.split('|').any(|alt| {
+            let alt = alt.trim().trim_end_matches(['+', '#']).trim();
+            let numeric_prefix = |s: &str| s.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%').parse::<f32>().is_ok();
+            match alt {
+                "*" => true,
+                "<color>" => Color::parse(v).is_some(),
+                "<length>" => match parse_length_token(v) {
+                    Ok(LengthPercentage::Percent(_)) => false,
+                    Ok(_) => true,
+                    Err(_) => false,
+                },
+                "<percentage>" => {
+                    v.ends_with('%') && numeric_prefix(v)
+                        || matches!(parse_length_token(v), Ok(LengthPercentage::Percent(_) | LengthPercentage::Calc(_)))
+                }
+                "<length-percentage>" => parse_length_token(v).is_ok(),
+                "<number>" => v.parse::<f32>().is_ok(),
+                "<integer>" => v.parse::<i64>().is_ok()
+                    || v.parse::<f32>().is_ok_and(|n| n.fract() == 0.0 && n.is_finite()),
+                "<angle>" => ["deg", "rad", "grad", "turn"].iter().any(|u| {
+                    v.to_ascii_lowercase().ends_with(u) && numeric_prefix(v)
+                }),
+                "<time>" => ["ms", "s"].iter().any(|u| {
+                    v.to_ascii_lowercase().ends_with(u) && numeric_prefix(v)
+                }),
+                _ => true,
+            }
+        })
+    }
+}
+
 /// Parses a sole CSS-wide keyword value (case-insensitive, optional
 /// trailing `!important`). Returns `None` for any other value.
 pub fn parse_css_wide_keyword(value: &str) -> Option<CssWideKeyword> {
@@ -270,6 +337,13 @@ pub struct Style {
     pub aspect_ratio: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "box-sizing")]
     pub box_sizing: Option<BoxSizing>,
+    /// `@container` query axis this element establishes:
+    /// `normal | inline-size | size` (stored lowercase).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container_type: Option<String>,
+    /// Named container (`container-name: sidebar`); `none`/unset = unnamed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container_name: Option<String>,
 
     // --- Spacing ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -627,6 +701,8 @@ macro_rules! for_each_style_field {
         $macro!(max_height);
         $macro!(aspect_ratio);
         $macro!(box_sizing);
+        $macro!(container_type);
+        $macro!(container_name);
         $macro!(padding);
         $macro!(padding_top);
         $macro!(padding_right);
@@ -804,6 +880,8 @@ fn _assert_all_style_fields_listed(s: &Style) {
         max_height: _,
         aspect_ratio: _,
         box_sizing: _,
+        container_type: _,
+        container_name: _,
         padding: _,
         padding_top: _,
         padding_right: _,

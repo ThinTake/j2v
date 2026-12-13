@@ -9,7 +9,7 @@ use crate::node::Node;
 use crate::style::{
     ua_font_size_for_tag, ua_text_defaults, BorderCollapse, BorderStyle, CaptionSide,
     CssWideKeyword, Direction, FontStyle, FontVariantNumeric, FontWeight, OverflowWrap,
-    Perspective, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
+    Perspective, RegisteredCustomProperty, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
     DEFAULT_TEXT_FONT_SIZE,
 };
 use crate::values::{
@@ -402,13 +402,27 @@ pub fn compute_node_styles_with_theme(
     ctx: &StyleContext,
     theme: Option<&crate::theme::Theme>,
 ) {
+    let empty_props = std::collections::BTreeMap::new();
+    compute_node_styles_with_theme_and_props(nodes, ctx, theme, &empty_props);
+}
+
+/// Like [`compute_node_styles_with_theme`], plus `@property`-registered
+/// custom properties: `inherits: false` properties reset to their
+/// `initial-value` on every element, `inherits: true` ones seed it at the
+/// root, and values failing the registered `syntax` grammar are ignored.
+pub fn compute_node_styles_with_theme_and_props(
+    nodes: &mut [Node],
+    ctx: &StyleContext,
+    theme: Option<&crate::theme::Theme>,
+    registered_props: &std::collections::BTreeMap<String, RegisteredCustomProperty>,
+) {
     if let Some(t) = theme {
         apply_theme_to_nodes(nodes, t);
     }
     let root = ComputedTextStyle::root(ctx);
     let empty_vars = std::collections::BTreeMap::new();
     for node in nodes {
-        compute_one_node(node, ctx, &root, &empty_vars, true, None);
+        compute_one_node(node, ctx, &root, &empty_vars, true, None, registered_props);
     }
 }
 
@@ -732,6 +746,7 @@ fn compute_one_node(
     parent_vars: &std::collections::BTreeMap<String, String>,
     inherit_text: bool,
     parent_style: Option<&Style>,
+    registered_props: &std::collections::BTreeMap<String, RegisteredCustomProperty>,
 ) {
     let tag = node.tag.to_ascii_lowercase();
     let ua = ua_text_defaults(&tag);
@@ -740,6 +755,22 @@ fn compute_one_node(
     // Custom properties: own vars overlay inherited; resolve each own value
     // against the merged map (recursive refs and cycles handled there).
     let mut own_vars = parent_vars.clone();
+    // `@property` registration: non-inheriting properties never copy the
+    // parent value (they reset to `initial-value`); inheriting ones seed
+    // `initial-value` wherever no propagated value exists yet (the root).
+    for (name, reg) in registered_props {
+        if !reg.inherits {
+            own_vars.remove(name);
+        }
+        if !own_vars.contains_key(name) {
+            if let Some(init) = reg.initial_value.as_deref() {
+                if reg.is_valid_value(init) {
+                    own_vars.insert(name.clone(), init.to_string());
+                }
+            }
+        }
+    }
+    let base_vars = own_vars.clone();
     if let Some(style) = node.style.as_mut() {
         if !style.custom_properties.is_empty() {
             let raw_customs = std::mem::take(&mut style.custom_properties);
@@ -748,7 +779,23 @@ fn compute_one_node(
             }
             for (k, raw) in &raw_customs {
                 if let Some(resolved) = crate::css_math::resolve_css_vars(raw, &own_vars) {
-                    own_vars.insert(k.clone(), resolved);
+                    // A value failing the registered syntax is invalid at
+                    // computed-value time: fall back to inherited/initial.
+                    let invalid = registered_props
+                        .get(k)
+                        .is_some_and(|reg| !reg.is_valid_value(&resolved));
+                    if invalid {
+                        match base_vars.get(k) {
+                            Some(v) => {
+                                own_vars.insert(k.clone(), v.clone());
+                            }
+                            None => {
+                                own_vars.remove(k);
+                            }
+                        }
+                    } else {
+                        own_vars.insert(k.clone(), resolved);
+                    }
                 }
             }
         }
@@ -1014,6 +1061,7 @@ fn compute_one_node(
             &own_vars,
             child_inherit,
             parent_style_snapshot.as_ref(),
+            registered_props,
         );
     }
 }
@@ -2547,6 +2595,52 @@ mod tests {
         let second = nodes[0].children[1].style.as_ref().unwrap();
         assert_eq!(second.color, Color::parse("#00ff00"), "typed value after all wins");
         assert_eq!(second.background_color, None);
+    }
+
+    #[test]
+    fn registered_property_inherits_false_and_syntax_validation() {
+        use crate::style::RegisteredCustomProperty;
+        let mut props = std::collections::BTreeMap::new();
+        props.insert(
+            "--x".to_string(),
+            RegisteredCustomProperty {
+                name: "--x".to_string(),
+                syntax: "<color>".to_string(),
+                inherits: false,
+                initial_value: Some("#ff0000".to_string()),
+            },
+        );
+        props.insert(
+            "--n".to_string(),
+            RegisteredCustomProperty {
+                name: "--n".to_string(),
+                syntax: "<number>".to_string(),
+                inherits: true,
+                initial_value: Some("7".to_string()),
+            },
+        );
+        let parent = child(
+            "div",
+            Some(kw_style("--x: #00ff00; --n: notanumber; color: var(--x)")),
+        )
+        .with_child(child("span", Some(kw_style("color: var(--x)"))));
+        let mut nodes = vec![parent];
+        compute_node_styles_with_theme_and_props(&mut nodes, &ctx(), None, &props);
+        let root_style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(root_style.color, Color::parse("#00ff00"), "own valid --x wins");
+        let kid = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(
+            kid.color,
+            Color::parse("#ff0000"),
+            "inherits:false resets to initial-value"
+        );
+        // Invalid <number> declaration on the root fell back to the seeded
+        // initial (7) — observable only via a var() consumer; assert the
+        // validator directly for the grammar itself.
+        assert!(props["--n"].is_valid_value("7"));
+        assert!(!props["--n"].is_valid_value("7px"));
+        assert!(props["--x"].is_valid_value("#00ff00"));
+        assert!(!props["--x"].is_valid_value("12px"));
     }
 
     impl Node {

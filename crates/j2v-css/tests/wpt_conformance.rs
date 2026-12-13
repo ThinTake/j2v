@@ -14,8 +14,8 @@ use std::collections::HashMap;
 
 use j2v_css::apply_project_stylesheets;
 use j2v_types::{
-    compute_node_styles, Color, LengthPercentageAuto, Node, Project, ProjectMeta, Scene, Style,
-    StyleContext,
+    compute_node_styles_with_theme_and_props, Color, LengthPercentageAuto, Node, Project,
+    ProjectMeta, Scene, Style, StyleContext,
 };
 
 fn cascade_and_compute(css: &str, nodes: Vec<Node>, w: u32, h: u32) -> Vec<Node> {
@@ -38,9 +38,19 @@ fn cascade_and_compute(css: &str, nodes: Vec<Node>, w: u32, h: u32) -> Vec<Node>
         ..Default::default()
     };
     let _ = apply_project_stylesheets(&mut project);
+    // `apply_project_stylesheets` applies rules but discards the compiled
+    // sheet; recompile (cheap, load-time only) to recover `@property`
+    // registrations for the computed-style pass.
+    let meta_ctx = j2v_css::CompileContext::from_meta(&project.meta);
+    let sheet = j2v_css::compile_stylesheets_with_context(&project.styles, &meta_ctx);
     let ctx = StyleContext::new(w as f32, h as f32, 16.0);
     let mut out = project.scenes.remove(0).nodes;
-    compute_node_styles(&mut out, &ctx);
+    compute_node_styles_with_theme_and_props(
+        &mut out,
+        &ctx,
+        None,
+        &sheet.registered_properties,
+    );
     out
 }
 
@@ -916,7 +926,6 @@ fn cascade_css_wide_keywords() {
 
 // WPT: css/selectors/has.html
 #[test]
-#[ignore = "Phase 8"]
 fn selectors_has() {
     let tree = with_children(
         el("div", None, Some("a")),
@@ -935,7 +944,6 @@ fn selectors_has() {
 
 // WPT: css/css-properties-values-api/at-property.html
 #[test]
-#[ignore = "Phase 8"]
 fn property_inherits_false() {
     let tree = with_children(
         el("div", None, Some("a")),
@@ -951,4 +959,130 @@ fn property_inherits_false() {
         color_is(&out[0].children[0], 1.0, 0.0, 0.0),
         "inherits:false resets to initial-value"
     );
+}
+
+// WPT: css/selectors/has.html (relative scopes + negation)
+#[test]
+fn selectors_has_scopes_and_negation() {
+    // Descendant: grandchild counts.
+    let tree = with_children(
+        el("div", None, Some("a")),
+        vec![with_children(el("div", None, None), vec![el("span", None, Some("b"))])],
+    );
+    let out = run(".a:has(.b) { background-color: #ff0000; }", vec![tree]);
+    assert!(bg_is(&out[0], 1.0, 0.0, 0.0), "descendant :has matches grandchild");
+
+    // Child scope must not match the grandchild.
+    let tree = with_children(
+        el("div", None, Some("a")),
+        vec![with_children(el("div", None, None), vec![el("span", None, Some("b"))])],
+    );
+    let out = run(".a:has(> .b) { background-color: #ff0000; }", vec![tree]);
+    assert!(!bg_is(&out[0], 1.0, 0.0, 0.0), "child :has must not match grandchild");
+
+    // Next sibling and later sibling scopes.
+    let tree = with_children(
+        el("div", None, Some("wrap")),
+        vec![
+            el("div", None, Some("lead")),
+            el("p", None, None),
+            el("p", None, Some("tail")),
+        ],
+    );
+    let out = run(
+        ".lead:has(+ p) { background-color: #ff0000; } \
+         .lead:has(~ .tail) { color: #0000ff; }",
+        vec![tree],
+    );
+    let lead = &out[0].children[0];
+    assert!(bg_is(lead, 1.0, 0.0, 0.0), ":has(+ p) matches next sibling");
+    assert!(color_is(lead, 0.0, 0.0, 1.0), ":has(~ .tail) matches later sibling");
+
+    // `:not(:has(...))`.
+    let out = run(
+        "div:not(:has(.b)) { background-color: #ff0000; }",
+        vec![
+            el("div", None, None),
+            with_children(el("div", None, None), vec![el("span", None, Some("b"))]),
+        ],
+    );
+    assert_eq!(red_indices(&out), vec![0], ":not(:has(.b)) negates");
+}
+
+// WPT: css/selectors/nth-child-of.html (`of S` filtering)
+#[test]
+fn selectors_nth_child_of_and_nth_last_child_of() {
+    let tree = with_children(
+        el("div", None, None),
+        vec![
+            el("span", None, Some("item")),
+            el("span", None, None),
+            el("span", None, Some("item")),
+            el("span", None, Some("item")),
+        ],
+    );
+    let out = run(
+        "span:nth-child(2 of .item) { background-color: #ff0000; }",
+        vec![tree],
+    );
+    assert_eq!(
+        red_indices(&out[0].children),
+        vec![2],
+        "2nd .item among siblings"
+    );
+
+    let tree = with_children(
+        el("div", None, None),
+        vec![
+            el("span", None, Some("item")),
+            el("span", None, None),
+            el("span", None, Some("item")),
+            el("span", None, Some("item")),
+        ],
+    );
+    let out = run(
+        "span:nth-last-child(1 of .item) { background-color: #ff0000; }",
+        vec![tree],
+    );
+    assert_eq!(
+        red_indices(&out[0].children),
+        vec![3],
+        "last .item among siblings"
+    );
+}
+
+// WPT: css/css-contain/container-queries.html (size queries)
+#[test]
+fn container_size_query_against_definite_ancestor() {
+    let make = || {
+        vec![with_children(
+            el("div", None, Some("box")),
+            vec![el("span", None, Some("inner"))],
+        )]
+    };
+    let css = ".box { container-type: inline-size; width: 400px; } \
+               @container (min-width: 300px) { .inner { background-color: #ff0000; } } \
+               @container (min-width: 500px) { .inner { color: #0000ff; } }";
+    let out = run(css, make());
+    let inner = &out[0].children[0];
+    assert!(bg_is(inner, 1.0, 0.0, 0.0), "400px container satisfies min-width 300px");
+    assert!(!color_is(inner, 0.0, 0.0, 1.0), "400px container fails min-width 500px");
+
+    // Named queries only see the named container.
+    let named = with_children(
+        el("div", None, Some("box")),
+        vec![
+            el("div", None, Some("side")),
+            el("span", None, Some("inner")),
+        ],
+    );
+    let css_named = ".box { container-type: inline-size; width: 400px; } \
+                     .side { container-type: inline-size; container-name: sidebar; width: 100px; } \
+                     @container sidebar (min-width: 300px) { .inner { background-color: #ff0000; } } \
+                     @container (min-width: 300px) { .inner { color: #0000ff; } }";
+    // `.inner` is a sibling of `.side`, so its nearest container is `.box`.
+    let out = run(css_named, vec![named]);
+    let inner = &out[0].children[1];
+    assert!(!bg_is(inner, 1.0, 0.0, 0.0), "named query must not use unnamed container");
+    assert!(color_is(inner, 0.0, 0.0, 1.0), "unnamed query uses nearest container");
 }

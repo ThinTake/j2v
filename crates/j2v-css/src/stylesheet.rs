@@ -3,12 +3,16 @@
 use crate::declarations::parse_declaration_block;
 use crate::selector::{compile_selector_list_str, CompiledSelector};
 use j2v_types::animation::{KeyframeStop, KeyframesRule};
-use j2v_types::style::{Style, DEFAULT_TEXT_FONT_SIZE};
+use j2v_types::style::{RegisteredCustomProperty, Style, DEFAULT_TEXT_FONT_SIZE};
 use lightningcss::media_query::{
     MediaCondition, MediaFeature, MediaFeatureComparison, MediaFeatureId, MediaFeatureName,
     MediaFeatureValue, MediaList, MediaType, Operator, Qualifier,
 };
 use lightningcss::printer::PrinterOptions;
+use lightningcss::media_query::QueryFeature;
+use lightningcss::rules::container::{
+    ContainerCondition as LcContainerCondition, ContainerSizeFeatureId,
+};
 use lightningcss::rules::keyframes::{KeyframeSelector, KeyframesName};
 use lightningcss::rules::layer::LayerName;
 use lightningcss::rules::style::StyleRule;
@@ -101,6 +105,154 @@ pub struct CompiledRule {
     pub order: usize,
 }
 
+/// One owned `@container` size feature comparison (`actual <cmp> value`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContainerFeatureCheck {
+    pub kind: ContainerFeatureKind,
+    pub cmp: ContainerCmp,
+    pub numeric: Option<f32>,
+    /// Only for `orientation` (`"landscape"` / `"portrait"`).
+    pub ident: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContainerFeatureKind {
+    Width,
+    Height,
+    InlineSize,
+    BlockSize,
+    AspectRatio,
+    Orientation,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContainerCmp {
+    Equal,
+    GreaterThan,
+    GreaterThanEqual,
+    LessThan,
+    LessThanEqual,
+}
+
+impl ContainerCmp {
+    fn from_media(op: MediaFeatureComparison) -> Self {
+        match op {
+            MediaFeatureComparison::Equal => ContainerCmp::Equal,
+            MediaFeatureComparison::GreaterThan => ContainerCmp::GreaterThan,
+            MediaFeatureComparison::GreaterThanEqual => ContainerCmp::GreaterThanEqual,
+            MediaFeatureComparison::LessThan => ContainerCmp::LessThan,
+            MediaFeatureComparison::LessThanEqual => ContainerCmp::LessThanEqual,
+        }
+    }
+
+    /// `a <op> b` is `b <reversed> a`.
+    fn reversed(self) -> Self {
+        match self {
+            ContainerCmp::Equal => ContainerCmp::Equal,
+            ContainerCmp::GreaterThan => ContainerCmp::LessThan,
+            ContainerCmp::GreaterThanEqual => ContainerCmp::LessThanEqual,
+            ContainerCmp::LessThan => ContainerCmp::GreaterThan,
+            ContainerCmp::LessThanEqual => ContainerCmp::GreaterThanEqual,
+        }
+    }
+
+    fn apply(self, lhs: f32, rhs: f32) -> bool {
+        match self {
+            ContainerCmp::Equal => (lhs - rhs).abs() < 0.0001,
+            ContainerCmp::GreaterThan => lhs > rhs,
+            ContainerCmp::GreaterThanEqual => lhs >= rhs,
+            ContainerCmp::LessThan => lhs < rhs,
+            ContainerCmp::LessThanEqual => lhs <= rhs,
+        }
+    }
+}
+
+/// Owned `@container` condition tree (lightningcss conditions borrow).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ContainerConditionOwned {
+    Feature(ContainerFeatureCheck),
+    All(Vec<ContainerConditionOwned>),
+    Any(Vec<ContainerConditionOwned>),
+    Not(Box<ContainerConditionOwned>),
+    /// Scroll-state/style/unknown/calc queries: never match (a `style(...)`
+    /// query additionally emits a compile-time diagnostic).
+    Unsupported,
+}
+
+/// Evaluates an owned container condition against definite ancestor
+/// dimensions. Height-axis features require a `size` container (an
+/// `inline-size` container's block size is indefinite).
+pub fn container_condition_matches(
+    cond: &ContainerConditionOwned,
+    width: Option<f32>,
+    height: Option<f32>,
+    container_type: &str,
+) -> bool {
+    match cond {
+        ContainerConditionOwned::Unsupported => false,
+        ContainerConditionOwned::Not(inner) => {
+            !container_condition_matches(inner, width, height, container_type)
+        }
+        ContainerConditionOwned::All(list) => list
+            .iter()
+            .all(|c| container_condition_matches(c, width, height, container_type)),
+        ContainerConditionOwned::Any(list) => list
+            .iter()
+            .any(|c| container_condition_matches(c, width, height, container_type)),
+        ContainerConditionOwned::Feature(check) => {
+            let is_size = container_type.eq_ignore_ascii_case("size");
+            match check.kind {
+                ContainerFeatureKind::Orientation => {
+                    let (Some(w), Some(h)) = (width, height) else {
+                        return false;
+                    };
+                    let landscape = w >= h;
+                    match check.ident.as_deref() {
+                        Some("landscape") => landscape,
+                        Some("portrait") => !landscape,
+                        _ => false,
+                    }
+                }
+                ContainerFeatureKind::AspectRatio => {
+                    if !is_size {
+                        return false;
+                    }
+                    let (Some(w), Some(h)) = (width, height) else {
+                        return false;
+                    };
+                    let Some(expected) = check.numeric else { return false };
+                    if h == 0.0 {
+                        return false;
+                    }
+                    check.cmp.apply(w / h, expected)
+                }
+                kind => {
+                    let actual = match kind {
+                        ContainerFeatureKind::Width | ContainerFeatureKind::InlineSize => width,
+                        ContainerFeatureKind::Height | ContainerFeatureKind::BlockSize => {
+                            if is_size { height } else { None }
+                        }
+                        _ => None,
+                    };
+                    match (actual, check.numeric) {
+                        (Some(a), Some(expected)) => check.cmp.apply(a, expected),
+                        _ => false,
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CompiledContainerRule {
+    /// `container-name` to qualify, if the query named one.
+    pub name: Option<String>,
+    /// `None` = unconditional (matches any qualifying container ancestor).
+    pub condition: Option<ContainerConditionOwned>,
+    pub rules: Vec<CompiledRule>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct CompiledSheet {
     pub rules: Vec<CompiledRule>,
@@ -109,6 +261,11 @@ pub struct CompiledSheet {
     /// Custom properties declared on `:root`, seeded onto top-level nodes in
     /// the cascade so every scene tree inherits them.
     pub root_custom_properties: std::collections::BTreeMap<String, String>,
+    /// `@property` registrations, keyed by custom property name.
+    pub registered_properties: std::collections::BTreeMap<String, RegisteredCustomProperty>,
+    /// `@container` rules, evaluated per-node in the cascade against the
+    /// nearest qualifying ancestor container.
+    pub container_rules: Vec<CompiledContainerRule>,
 }
 
 impl CompiledSheet {
@@ -420,11 +577,84 @@ impl Compiler<'_> {
                 CssRule::CustomMedia(_) => {
                     self.diag(sheet_index, "unsupported at-rule skipped: '@custom-media'")
                 }
-                CssRule::Property(_) => {
-                    self.diag(sheet_index, "unsupported at-rule skipped: '@property'")
+                CssRule::Property(prop) => {
+                    let name: &str = prop.name.0.as_ref();
+                    let syntax_raw = prop
+                        .syntax
+                        .to_css_string(PrinterOptions::default())
+                        .unwrap_or_default();
+                    let syntax = syntax_raw.trim().trim_matches('"').trim().to_string();
+                    let initial_value = prop.initial_value.as_ref().and_then(|v| {
+                        let s = v
+                            .to_css_string(PrinterOptions::default())
+                            .unwrap_or_default();
+                        let s = s.trim().to_string();
+                        if s.is_empty() { None } else { Some(s) }
+                    });
+                    let reg = RegisteredCustomProperty {
+                        name: name.to_string(),
+                        syntax,
+                        inherits: prop.inherits,
+                        initial_value,
+                    };
+                    if !name.starts_with("--") {
+                        self.diag(
+                            sheet_index,
+                            format!("invalid @property rule skipped: '{name}' is not a custom property name"),
+                        );
+                    } else if reg.syntax != "*" && reg.initial_value.is_none() {
+                        self.diag(
+                            sheet_index,
+                            format!("invalid @property rule skipped: '{name}' is missing initial-value"),
+                        );
+                    } else if reg
+                        .initial_value
+                        .as_deref()
+                        .is_some_and(|v| !reg.is_valid_value(v))
+                    {
+                        self.diag(
+                            sheet_index,
+                            format!("invalid @property rule skipped: initial-value does not match syntax '{}'", reg.syntax),
+                        );
+                    } else {
+                        self.sheet
+                            .registered_properties
+                            .insert(name.to_string(), reg);
+                    }
                 }
-                CssRule::Container(_) => {
-                    self.diag(sheet_index, "unsupported at-rule skipped: '@container'")
+                CssRule::Container(cr) => {
+                    if cr
+                        .condition
+                        .as_ref()
+                        .is_some_and(container_condition_has_style_query)
+                    {
+                        self.diag(
+                            sheet_index,
+                            "unsupported @container style(...) query skipped",
+                        );
+                    } else {
+                        let name = cr.name.as_ref().map(|n| {
+                            let inner: &str = n.0.0.as_ref();
+                            inner.to_string()
+                        });
+                        let condition = cr
+                            .condition
+                            .as_ref()
+                            .map(|c| convert_container_condition(c, self.ctx));
+                        let start = self.sheet.rules.len();
+                        self.walk_rules(&cr.rules.0, sheet_index, parent_selector, current_layer);
+                        // shortcut: @container nested directly inside another
+                        // @container lands in sheet.container_rules as its own
+                        // top-level entry (still ancestor-evaluated), not nested.
+                        let rules: Vec<CompiledRule> = self.sheet.rules.drain(start..).collect();
+                        if !rules.is_empty() {
+                            self.sheet.container_rules.push(CompiledContainerRule {
+                                name,
+                                condition,
+                                rules,
+                            });
+                        }
+                    }
                 }
                 CssRule::Scope(_) => {
                     self.diag(sheet_index, "unsupported at-rule skipped: '@scope'")
@@ -650,6 +880,152 @@ fn split_selector_list(s: &str) -> Vec<String> {
         out.push(part);
     }
     out
+}
+
+fn container_condition_has_style_query(cond: &LcContainerCondition<'_>) -> bool {
+    match cond {
+        LcContainerCondition::Style(_) => true,
+        LcContainerCondition::Not(inner) => container_condition_has_style_query(inner),
+        LcContainerCondition::Operation { conditions, .. } => {
+            conditions.iter().any(container_condition_has_style_query)
+        }
+        _ => false,
+    }
+}
+
+fn container_feature_kind(id: &ContainerSizeFeatureId) -> ContainerFeatureKind {
+    match id {
+        ContainerSizeFeatureId::Width => ContainerFeatureKind::Width,
+        ContainerSizeFeatureId::Height => ContainerFeatureKind::Height,
+        ContainerSizeFeatureId::InlineSize => ContainerFeatureKind::InlineSize,
+        ContainerSizeFeatureId::BlockSize => ContainerFeatureKind::BlockSize,
+        ContainerSizeFeatureId::AspectRatio => ContainerFeatureKind::AspectRatio,
+        ContainerSizeFeatureId::Orientation => ContainerFeatureKind::Orientation,
+    }
+}
+
+fn container_feature_value(
+    kind: ContainerFeatureKind,
+    value: &MediaFeatureValue<'_>,
+    ctx: &CompileContext,
+) -> (Option<f32>, Option<String>) {
+    match kind {
+        ContainerFeatureKind::Orientation => match value {
+            MediaFeatureValue::Ident(ident) => {
+                (None, Some(ident.0.as_ref().to_ascii_lowercase()))
+            }
+            _ => (None, None),
+        },
+        ContainerFeatureKind::AspectRatio => match value {
+            MediaFeatureValue::Ratio(ratio) => {
+                if ratio.1 == 0.0 { (None, None) } else { (Some(ratio.0 / ratio.1), None) }
+            }
+            MediaFeatureValue::Number(n) => (Some(*n), None),
+            _ => (None, None),
+        },
+        _ => match value {
+            MediaFeatureValue::Length(Length::Value(len)) => (length_value_to_px(len, ctx), None),
+            MediaFeatureValue::Length(Length::Calc(_)) => (None, None),
+            MediaFeatureValue::Number(n) => (Some(*n), None),
+            MediaFeatureValue::Integer(n) => (Some(*n as f32), None),
+            _ => (None, None),
+        },
+    }
+}
+
+fn convert_container_feature(
+    feat: &QueryFeature<'_, ContainerSizeFeatureId>,
+    ctx: &CompileContext,
+) -> ContainerConditionOwned {
+    type Name<'a> = MediaFeatureName<'a, ContainerSizeFeatureId>;
+    let kind_of = |name: &Name<'_>| -> Option<ContainerFeatureKind> {
+        match name {
+            MediaFeatureName::Standard(id) => Some(container_feature_kind(id)),
+            _ => None,
+        }
+    };
+    let check = |kind: ContainerFeatureKind,
+                 cmp: ContainerCmp,
+                 value: &MediaFeatureValue<'_>|
+     -> ContainerConditionOwned {
+        let (numeric, ident) = container_feature_value(kind, value, ctx);
+        ContainerConditionOwned::Feature(ContainerFeatureCheck {
+            kind,
+            cmp,
+            numeric,
+            ident,
+        })
+    };
+    match feat {
+        QueryFeature::Plain { name, value } => match kind_of(name) {
+            Some(kind) => check(kind, ContainerCmp::Equal, value),
+            None => ContainerConditionOwned::Unsupported,
+        },
+        QueryFeature::Boolean { name } => match kind_of(name) {
+            Some(kind) => ContainerConditionOwned::Feature(ContainerFeatureCheck {
+                kind,
+                cmp: ContainerCmp::GreaterThan,
+                numeric: Some(0.0),
+                ident: None,
+            }),
+            None => ContainerConditionOwned::Unsupported,
+        },
+        QueryFeature::Range {
+            name,
+            operator,
+            value,
+        } => match kind_of(name) {
+            Some(kind) => check(kind, ContainerCmp::from_media(*operator), value),
+            None => ContainerConditionOwned::Unsupported,
+        },
+        QueryFeature::Interval {
+            name,
+            start,
+            start_operator,
+            end,
+            end_operator,
+        } => match kind_of(name) {
+            Some(kind) => ContainerConditionOwned::All(vec![
+                // `start <start_op> feature`: expressed actual-first via the
+                // reversed comparison.
+                check(
+                    kind,
+                    ContainerCmp::from_media(*start_operator).reversed(),
+                    start,
+                ),
+                check(kind, ContainerCmp::from_media(*end_operator), end),
+            ]),
+            None => ContainerConditionOwned::Unsupported,
+        },
+    }
+}
+
+fn convert_container_condition(
+    cond: &LcContainerCondition<'_>,
+    ctx: &CompileContext,
+) -> ContainerConditionOwned {
+    match cond {
+        LcContainerCondition::Feature(feat) => convert_container_feature(feat, ctx),
+        LcContainerCondition::Not(inner) => {
+            ContainerConditionOwned::Not(Box::new(convert_container_condition(inner, ctx)))
+        }
+        LcContainerCondition::Operation {
+            operator,
+            conditions,
+        } => {
+            let converted: Vec<ContainerConditionOwned> = conditions
+                .iter()
+                .map(|c| convert_container_condition(c, ctx))
+                .collect();
+            match operator {
+                Operator::And => ContainerConditionOwned::All(converted),
+                Operator::Or => ContainerConditionOwned::Any(converted),
+            }
+        }
+        LcContainerCondition::Style(_)
+        | LcContainerCondition::ScrollState(_)
+        | LcContainerCondition::Unknown(_) => ContainerConditionOwned::Unsupported,
+    }
 }
 
 fn eval_media_list(list: &MediaList<'_>, ctx: &CompileContext) -> bool {

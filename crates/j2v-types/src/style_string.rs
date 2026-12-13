@@ -620,6 +620,21 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "boxsizing" => {
             style.box_sizing = serde_json::from_value(serde_json::json!(value)).ok();
         }
+        "containertype" => {
+            let v = value.trim().to_ascii_lowercase();
+            style.container_type = match v.as_str() {
+                "normal" | "inline-size" | "size" => Some(v),
+                _ => None,
+            };
+        }
+        "containername" => {
+            let v = value.trim();
+            style.container_name = if v.is_empty() || v.eq_ignore_ascii_case("none") {
+                None
+            } else {
+                Some(v.to_string())
+            };
+        }
         "padding" => {
             if let Ok(e) = serde_json::from_value::<BoxEdges>(serde_json::json!(value)) {
                 style.padding = Some(e);

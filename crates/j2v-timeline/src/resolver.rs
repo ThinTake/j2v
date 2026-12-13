@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use thiserror::Error;
 
-use j2v_types::{compute_node_styles_with_theme, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+use j2v_types::{compute_node_styles_with_theme_and_props, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 
 use crate::narrator::estimate_narrator_duration;
 use crate::parser::{parse_duration_value, parse_time_value};
@@ -1016,6 +1016,11 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         }
         Some(sheet)
     };
+    let empty_registered = std::collections::BTreeMap::new();
+    let registered_props = compiled_sheets
+        .as_ref()
+        .map(|s| &s.registered_properties)
+        .unwrap_or(&empty_registered);
     let builtin_sheet = j2v_css::get_builtin_animation_sheet();
     for (name, kf) in &builtin_sheet.keyframes {
         keyframes.entry(name.clone()).or_insert_with(|| kf.clone());
@@ -1048,7 +1053,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
             j2v_css::apply_sheets_to_nodes(&mut scene_nodes, compiled);
         }
         j2v_css::apply_sheets_to_nodes(&mut scene_nodes, builtin_sheet);
-        compute_node_styles_with_theme(&mut scene_nodes, &style_context, theme_opt.as_ref());
+        compute_node_styles_with_theme_and_props(&mut scene_nodes, &style_context, theme_opt.as_ref(), registered_props);
 
         let mut resolver = SceneResolver::new(&scene.id, fps);
         resolver.index_nodes(&scene_nodes, None)?;
@@ -1173,7 +1178,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, compiled);
     }
     j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, builtin_sheet);
-    compute_node_styles_with_theme(&mut overlay_nodes, &style_context, theme_opt.as_ref());
+    compute_node_styles_with_theme_and_props(&mut overlay_nodes, &style_context, theme_opt.as_ref(), registered_props);
 
     let resolved_overlays = if !overlay_nodes.is_empty() {
         let mut overlay_resolver = SceneResolver::new("__project_overlays__", fps);

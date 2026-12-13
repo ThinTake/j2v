@@ -5,11 +5,16 @@
 //! rules. Normal rules only fill `None` slots; `!important` overwrites.
 //! Runs once before timeline evaluation; never per-frame.
 
-use crate::dom::{is_pseudo_node, DomArena, DomElement, DomNodeData};
-use crate::selector::PseudoTarget;
-use crate::stylesheet::{
-    compile_stylesheets_with_context, CompileContext, CompiledSheet, CssDiagnostic,
+use crate::dom::{is_pseudo_node, DomArena, DomElement, DomNodeData, LightningSelectors};
+use crate::selector::{
+    compile_selector_list_str, parse_relative_selector, split_selector_list_top, HasClause,
+    HasScope, NthOfClause, PseudoTarget,
 };
+use crate::stylesheet::{
+    compile_stylesheets_with_context, container_condition_matches, CompileContext,
+    CompiledContainerRule, CompiledRule, CompiledSheet, CssDiagnostic,
+};
+use j2v_types::values::LengthPercentageAuto;
 use j2v_types::node::Node;
 use j2v_types::project::Project;
 use j2v_types::style::{CssWideKeyword, Style};
@@ -31,7 +36,352 @@ fn seed_root_custom_properties(nodes: &mut [Node], sheet: &CompiledSheet) {
     }
 }
 
+/// Seeds `initial-value` for `@property`-registered `inherits: false`
+/// properties onto every node that does not declare the property itself.
+/// This makes the reset hold even for callers that run the plain
+/// `compute_node_styles` (which knows no registered properties); the
+/// computed pass enforces the same rule when props are passed explicitly.
+fn seed_registered_initials(nodes: &mut [Node], sheet: &CompiledSheet) {
+    if sheet.registered_properties.is_empty() {
+        return;
+    }
+    for node in nodes {
+        if !is_pseudo_node(node) {
+            let style = node.style.get_or_insert_with(Style::default);
+            for reg in sheet.registered_properties.values() {
+                if reg.inherits {
+                    continue;
+                }
+                if let Some(init) = reg.initial_value.as_deref() {
+                    if reg.is_valid_value(init) {
+                        style
+                            .custom_properties
+                            .entry(reg.name.clone())
+                            .or_insert_with(|| init.to_string());
+                    }
+                }
+            }
+        }
+        seed_registered_initials(&mut node.children, sheet);
+    }
+}
+
 type Matched<'a> = (Option<usize>, u32, usize, &'a Style, &'a Style);
+
+type ParsedSel<'a> = (
+    lightningcss::selector::Selector<'a>,
+    u32,
+    Option<PseudoTarget>,
+    &'a [HasClause],
+    &'a [NthOfClause],
+);
+
+fn parse_compiled_rules<'a>(rules: &'a [CompiledRule]) -> Vec<Vec<ParsedSel<'a>>> {
+    let mut out = Vec::with_capacity(rules.len());
+    for rule in rules {
+        let mut parsed = Vec::with_capacity(rule.selectors.len());
+        for sel in &rule.selectors {
+            if let Ok(list) = SelectorList::parse_string_with_options(
+                &sel.raw,
+                ParserOptions::default(),
+            ) {
+                for parsed_sel in list.0 {
+                    parsed.push((
+                        parsed_sel,
+                        sel.specificity,
+                        sel.pseudo,
+                        sel.has_clauses.as_slice(),
+                        sel.nth_of_clauses.as_slice(),
+                    ));
+                }
+            }
+            // Parse failures were already diagnosed at compile time; skip.
+        }
+        out.push(parsed);
+    }
+    out
+}
+
+/// Matches a base (clause-stripped) selector plus its `:has()` /
+/// `:nth-*(of S)` clauses against arena element `idx`.
+fn selector_matches<'a, 'x>(
+    arena: &DomArena,
+    idx: usize,
+    sel: &lightningcss::selector::Selector<'a>,
+    has_clauses: &[HasClause],
+    nth_of_clauses: &[NthOfClause],
+    ctx: &mut MatchingContext<'x, 'a, LightningSelectors>,
+) -> bool {
+    let el = DomElement { arena, index: idx };
+    if !matches_selector(sel, 0, None, &el, ctx, &mut |_, _| {}) {
+        return false;
+    }
+    for clause in has_clauses {
+        let matched = has_clause_matches(arena, idx, clause);
+        if clause.negated && matched {
+            return false;
+        }
+        if !clause.negated && !matched {
+            return false;
+        }
+    }
+    for clause in nth_of_clauses {
+        let matched = nth_of_matches(arena, idx, clause);
+        if clause.negated && matched {
+            return false;
+        }
+        if !clause.negated && !matched {
+            return false;
+        }
+    }
+    true
+}
+
+/// Matches `idx` against a selector-list text (used for `:has` inners and
+/// `of S` filters), recursively evaluating any nested clauses.
+fn inner_selector_matches(arena: &DomArena, idx: usize, raw: &str) -> bool {
+    if raw.trim().is_empty() {
+        return false;
+    }
+    let (compiled, _) = compile_selector_list_str(raw);
+    let mut cache = parcel_selectors::NthIndexCache::default();
+    for cs in &compiled {
+        let Ok(list) =
+            SelectorList::parse_string_with_options(&cs.raw, ParserOptions::default())
+        else {
+            continue;
+        };
+        let mut ctx = MatchingContext::new(
+            MatchingMode::Normal,
+            None,
+            Some(&mut cache),
+            QuirksMode::NoQuirks,
+        );
+        for sel in &list.0 {
+            if selector_matches(
+                arena,
+                idx,
+                sel,
+                &cs.has_clauses,
+                &cs.nth_of_clauses,
+                &mut ctx,
+            ) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn has_clause_matches(arena: &DomArena, idx: usize, clause: &HasClause) -> bool {
+    for item in split_selector_list_top(&clause.inner_raw) {
+        let trimmed = item.trim();
+        let explicit = trimmed.starts_with(['>', '+', '~']);
+        let (item_scope, inner_text) = parse_relative_selector(trimmed);
+        let scope = if explicit { item_scope } else if item_scope == HasScope::Descendant {
+            clause.scope
+        } else {
+            item_scope
+        };
+        let candidates: Vec<usize> = match scope {
+            HasScope::Child => arena.children(idx).to_vec(),
+            HasScope::NextSibling => arena.nodes[idx].next_sibling.into_iter().collect(),
+            HasScope::LaterSibling => {
+                let mut v = Vec::new();
+                let mut cur = arena.nodes[idx].next_sibling;
+                while let Some(i) = cur {
+                    v.push(i);
+                    cur = arena.nodes[i].next_sibling;
+                }
+                v
+            }
+            HasScope::Descendant => {
+                let mut v = Vec::new();
+                let mut stack: Vec<usize> = arena.children(idx).to_vec().into_iter().rev().collect();
+                while let Some(i) = stack.pop() {
+                    v.push(i);
+                    stack.extend(arena.children(i).iter().rev().copied());
+                }
+                v
+            }
+        };
+        if candidates
+            .iter()
+            .any(|&c| inner_selector_matches(arena, c, &inner_text))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn nth_formula_matches(a: i32, b: i32, index1: i32) -> bool {
+    if a == 0 {
+        return index1 == b;
+    }
+    let diff = index1 - b;
+    diff % a == 0 && diff / a >= 0
+}
+
+fn nth_of_matches(arena: &DomArena, idx: usize, clause: &NthOfClause) -> bool {
+    let siblings: Vec<usize> = match arena.nodes[idx].parent {
+        Some(p) => arena.children(p).to_vec(),
+        None => arena
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| n.parent.is_none())
+            .map(|(i, _)| i)
+            .collect(),
+    };
+    let filtered: Vec<usize> = siblings
+        .into_iter()
+        .filter(|&s| inner_selector_matches(arena, s, &clause.selectors_raw))
+        .collect();
+    let Some(pos) = filtered.iter().position(|&x| x == idx) else {
+        return clause.negated;
+    };
+    let index1 = if clause.is_last {
+        (filtered.len() - pos) as i32
+    } else {
+        pos as i32 + 1
+    };
+    let matched = nth_formula_matches(clause.a, clause.b, index1);
+    if clause.negated { !matched } else { matched }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_rule_matches<'a, 'x>(
+    arena: &DomArena,
+    idx: usize,
+    rule: &'a CompiledRule,
+    parsed_sels: &[ParsedSel<'a>],
+    ctx: &mut MatchingContext<'x, 'a, LightningSelectors>,
+    matched_normal: &mut Vec<Matched<'a>>,
+    matched_before: &mut Vec<Matched<'a>>,
+    matched_after: &mut Vec<Matched<'a>>,
+) {
+    let mut best_normal: Option<u32> = None;
+    let mut best_before: Option<u32> = None;
+    let mut best_after: Option<u32> = None;
+    for (sel, spec, pseudo, has_clauses, nth_of_clauses) in parsed_sels {
+        if selector_matches(arena, idx, sel, has_clauses, nth_of_clauses, ctx) {
+            let slot = match pseudo {
+                None => &mut best_normal,
+                Some(PseudoTarget::Before) => &mut best_before,
+                Some(PseudoTarget::After) => &mut best_after,
+            };
+            if slot.map_or(true, |b| *spec > b) {
+                *slot = Some(*spec);
+            }
+        }
+    }
+    for (bucket, best) in [
+        (matched_normal, best_normal),
+        (matched_before, best_before),
+        (matched_after, best_after),
+    ] {
+        if let Some(spec) = best {
+            bucket.push((
+                rule.layer_rank,
+                spec,
+                rule.order,
+                &rule.style,
+                &rule.important_style,
+            ));
+        }
+    }
+}
+
+fn build_resolved(
+    matched_all: &[(Vec<Matched<'_>>, Vec<Matched<'_>>, Vec<Matched<'_>>)],
+    arena: &DomArena,
+) -> Vec<ResolvedEntry> {
+    matched_all
+        .iter()
+        .enumerate()
+        .map(|(idx, (normal, before, after))| ResolvedEntry {
+            normal: build_overlay_pair(normal),
+            before: build_pseudo(before, &arena.nodes[idx]),
+            after: build_pseudo(after, &arena.nodes[idx]),
+        })
+        .collect()
+}
+
+fn collect_node_styles_preorder(nodes: &[Node], out: &mut Vec<Style>) {
+    for node in nodes {
+        if is_pseudo_node(node) {
+            continue;
+        }
+        out.push(node.style.clone().unwrap_or_default());
+        collect_node_styles_preorder(&node.children, out);
+    }
+}
+
+fn definite_dimension(
+    arena: &DomArena,
+    styles: &[Style],
+    idx: usize,
+    width_axis: bool,
+    depth: usize,
+) -> Option<f32> {
+    if depth > arena.nodes.len() {
+        return None;
+    }
+    let style = styles.get(idx)?;
+    let value = if width_axis { &style.width } else { &style.height };
+    match value.as_ref()? {
+        LengthPercentageAuto::Points(p) => Some(*p),
+        LengthPercentageAuto::Percent(p) => arena
+            .nodes[idx]
+            .parent
+            .and_then(|par| definite_dimension(arena, styles, par, width_axis, depth + 1))
+            .map(|basis| basis * p),
+        LengthPercentageAuto::Calc(calc) => arena
+            .nodes[idx]
+            .parent
+            .and_then(|par| definite_dimension(arena, styles, par, width_axis, depth + 1))
+            .map(|basis| calc.evaluate(basis)),
+        LengthPercentageAuto::Relative(_) | LengthPercentageAuto::Auto => None,
+    }
+}
+
+/// True when `crule`'s nearest qualifying ancestor container exists and its
+/// condition holds against that ancestor's definite dimensions.
+fn container_rule_matches(
+    arena: &DomArena,
+    styles: &[Style],
+    idx: usize,
+    crule: &CompiledContainerRule,
+) -> bool {
+    let mut cur = arena.nodes[idx].parent;
+    while let Some(a) = cur {
+        if let Some(ct_raw) = styles.get(a).and_then(|s| s.container_type.as_deref()) {
+            let ct = ct_raw.trim().to_ascii_lowercase();
+            if ct == "inline-size" || ct == "size" {
+                let name_ok = match &crule.name {
+                    None => true,
+                    Some(want) => styles[a]
+                        .container_name
+                        .as_deref()
+                        .is_some_and(|cn| cn.trim() == want.trim()),
+                };
+                if name_ok {
+                    return match &crule.condition {
+                        None => true,
+                        Some(cond) => {
+                            let w = definite_dimension(arena, styles, a, true, 0);
+                            let h = definite_dimension(arena, styles, a, false, 0);
+                            container_condition_matches(cond, w, h, &ct)
+                        }
+                    };
+                }
+            }
+        }
+        cur = arena.nodes[a].parent;
+    }
+    false
+}
 type StylePair = (Style, Style);
 
 #[derive(Debug, Default)]
@@ -345,33 +695,23 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     if nodes.is_empty() {
         return;
     }
-    if sheet.rules.is_empty() {
+    if sheet.rules.is_empty() && sheet.container_rules.is_empty() {
         seed_root_custom_properties(nodes, sheet);
+        seed_registered_initials(nodes, sheet);
         return;
     }
 
     // Re-parse each stored raw selector once; the parsed selectors borrow
     // `&'s str` from `sheet` for the duration of this call only. `raw` has
-    // any trailing `::before`/`::after` already stripped at compile time, so
-    // parsing it matches the originating element in the arena below.
-    let mut compiled_selectors: Vec<
-        Vec<(lightningcss::selector::Selector<'_>, u32, Option<PseudoTarget>)>,
-    > = Vec::with_capacity(sheet.rules.len());
-    for rule in &sheet.rules {
-        let mut parsed = Vec::with_capacity(rule.selectors.len());
-        for sel in &rule.selectors {
-            if let Ok(list) = SelectorList::parse_string_with_options(
-                &sel.raw,
-                ParserOptions::default(),
-            ) {
-                for parsed_sel in list.0 {
-                    parsed.push((parsed_sel, sel.specificity, sel.pseudo));
-                }
-            }
-            // Parse failures were already diagnosed at compile time; skip.
-        }
-        compiled_selectors.push(parsed);
-    }
+    // any trailing `::before`/`::after` and all `:has()` / `of S` clauses
+    // already stripped at compile time, so parsing it matches the
+    // originating element in the arena below.
+    let compiled_selectors = parse_compiled_rules(&sheet.rules);
+    let compiled_container_selectors: Vec<Vec<Vec<ParsedSel<'_>>>> = sheet
+        .container_rules
+        .iter()
+        .map(|cr| parse_compiled_rules(&cr.rules))
+        .collect();
 
     // Pass 1: match every rule against every arena element. Normal,
     // `::before`, and `::after` matches are bucketed separately (best
@@ -380,10 +720,10 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     // arena — synthetic children are only inserted in Pass 2.
     let arena = DomArena::from_nodes(nodes);
     let mut nth_cache = parcel_selectors::NthIndexCache::default();
-    let mut resolved: Vec<ResolvedEntry> = Vec::with_capacity(arena.nodes.len());
+    let mut matched_all: Vec<(Vec<Matched<'_>>, Vec<Matched<'_>>, Vec<Matched<'_>>)> =
+        Vec::with_capacity(arena.nodes.len());
 
     for idx in 0..arena.nodes.len() {
-        let el = DomElement { arena: &arena, index: idx };
         let mut ctx = MatchingContext::new(
             MatchingMode::Normal,
             None,
@@ -394,43 +734,77 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
         let mut matched_before: Vec<Matched<'_>> = Vec::new();
         let mut matched_after: Vec<Matched<'_>> = Vec::new();
         for (rule, parsed_sels) in sheet.rules.iter().zip(&compiled_selectors) {
-            let mut best_normal: Option<u32> = None;
-            let mut best_before: Option<u32> = None;
-            let mut best_after: Option<u32> = None;
-            for (sel, spec, pseudo) in parsed_sels {
-                if matches_selector(sel, 0, None, &el, &mut ctx, &mut |_, _| {}) {
-                    let slot = match pseudo {
-                        None => &mut best_normal,
-                        Some(PseudoTarget::Before) => &mut best_before,
-                        Some(PseudoTarget::After) => &mut best_after,
-                    };
-                    if slot.map_or(true, |b| *spec > b) {
-                        *slot = Some(*spec);
+            collect_rule_matches(
+                &arena,
+                idx,
+                rule,
+                parsed_sels,
+                &mut ctx,
+                &mut matched_normal,
+                &mut matched_before,
+                &mut matched_after,
+            );
+        }
+        matched_all.push((matched_normal, matched_before, matched_after));
+    }
+
+    // Pass 1b: `@container` rules match against each node's nearest
+    // qualifying ancestor container, using effective (inline + cascaded)
+    // ancestor styles and their definite dimensions.
+    if !sheet.container_rules.is_empty() {
+        let mut original_styles = Vec::with_capacity(arena.nodes.len());
+        collect_node_styles_preorder(nodes, &mut original_styles);
+        let base_resolved = build_resolved(&matched_all, &arena);
+        let effective_styles: Vec<Style> = original_styles
+            .iter()
+            .zip(base_resolved.iter())
+            .map(|(orig, entry)| {
+                let mut style = orig.clone();
+                if let Some((normal, important)) = &entry.normal {
+                    if !normal.is_empty() {
+                        style.fill_missing(normal);
+                    }
+                    if !important.is_empty() {
+                        style.merge_overlay(important);
                     }
                 }
-            }
-            for (bucket, best) in [
-                (&mut matched_normal, best_normal),
-                (&mut matched_before, best_before),
-                (&mut matched_after, best_after),
-            ] {
-                if let Some(spec) = best {
-                    bucket.push((
-                        rule.layer_rank,
-                        spec,
-                        rule.order,
-                        &rule.style,
-                        &rule.important_style,
-                    ));
+                style
+            })
+            .collect();
+        debug_assert_eq!(effective_styles.len(), arena.nodes.len());
+        for idx in 0..arena.nodes.len() {
+            let mut ctx = MatchingContext::new(
+                MatchingMode::Normal,
+                None,
+                Some(&mut nth_cache),
+                QuirksMode::NoQuirks,
+            );
+            let (matched_normal, matched_before, matched_after) = &mut matched_all[idx];
+            for (crule, parsed_rules) in sheet
+                .container_rules
+                .iter()
+                .zip(&compiled_container_selectors)
+            {
+                if !container_rule_matches(&arena, &effective_styles, idx, crule) {
+                    continue;
+                }
+                for (rule, parsed_sels) in crule.rules.iter().zip(parsed_rules) {
+                    collect_rule_matches(
+                        &arena,
+                        idx,
+                        rule,
+                        parsed_sels,
+                        &mut ctx,
+                        matched_normal,
+                        matched_before,
+                        matched_after,
+                    );
                 }
             }
         }
-        resolved.push(ResolvedEntry {
-            normal: build_overlay_pair(&matched_normal),
-            before: build_pseudo(&matched_before, &arena.nodes[idx]),
-            after: build_pseudo(&matched_after, &arena.nodes[idx]),
-        });
     }
+
+    let resolved = build_resolved(&matched_all, &arena);
 
     // Pass 2: apply resolved overlays in the same pre-order DFS.
     let mut cursor = 0usize;
@@ -438,6 +812,7 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     debug_assert_eq!(cursor, arena.nodes.len());
     // Seed after Pass 2 with fill-missing so inline/rule custom properties win.
     seed_root_custom_properties(nodes, sheet);
+    seed_registered_initials(nodes, sheet);
 }
 
 fn apply_resolved(nodes: &mut [Node], resolved: &[ResolvedEntry], cursor: &mut usize) {
@@ -1126,5 +1501,150 @@ mod tests {
         compute(&mut nodes);
         assert!(!is_color(&nodes[0], 1.0, 0.0, 0.0), "revert drops author red");
         assert!(is_color(&nodes[0], 1.0, 1.0, 1.0), "falls back to inherited/root color");
+    }
+
+    fn bg_is_color(node: &Node, r: f32, g: f32, b: f32) -> bool {
+        node.style
+            .as_ref()
+            .and_then(|s| s.background_color)
+            .is_some_and(|c| (c.r - r).abs() < 0.01 && (c.g - g).abs() < 0.01 && (c.b - b).abs() < 0.01)
+    }
+
+    #[test]
+    fn has_scopes_and_negation_match_on_arena() {
+        // Descendant (grandchild) vs child scope.
+        let make = || {
+            vec![{
+                let mut inner = parent_with(vec![kid("span")]);
+                inner.children[0].attrs.insert(
+                    "class".to_string(),
+                    serde_json::Value::String("b".to_string()),
+                );
+                let mut root = node_with("div", None, Some("a"));
+                root.children = vec![inner];
+                root
+            }]
+        };
+        let mut nodes = make();
+        apply(".a:has(.b) { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0), "descendant :has");
+        let mut nodes = make();
+        apply(".a:has(> .b) { color: #ff0000; }", &mut nodes);
+        assert!(!is_color(&nodes[0], 1.0, 0.0, 0.0), "child :has rejects grandchild");
+
+        // Sibling scopes + :not(:has(...)).
+        let mut nodes = vec![parent_with(vec![
+            node_with("div", None, Some("lead")),
+            kid("p"),
+            node_with("p", None, Some("tail")),
+        ])];
+        apply(
+            ".lead:has(+ p) { color: #ff0000; } .lead:has(~ .tail) { background-color: #ff0000; }",
+            &mut nodes,
+        );
+        let lead_fresh = &nodes[0].children[0];
+        assert!(is_color(lead_fresh, 1.0, 0.0, 0.0), ":has(+ p)");
+        assert!(bg_is_color(lead_fresh, 1.0, 0.0, 0.0), ":has(~ .tail)");
+
+        let mut nodes = vec![node_with("div", None, None), parent_with(vec![node_with("span", None, Some("b"))])];
+        apply("div:not(:has(.b)) { color: #ff0000; }", &mut nodes);
+        assert!(is_color(&nodes[0], 1.0, 0.0, 0.0));
+        assert!(!is_color(&nodes[1], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn nth_child_of_selector_filters_siblings() {
+        let make = || {
+            vec![parent_with(vec![
+                node_with("span", None, Some("item")),
+                kid("span"),
+                node_with("span", None, Some("item")),
+                node_with("span", None, Some("item")),
+            ])]
+        };
+        let mut nodes = make();
+        apply("span:nth-child(2 of .item) { background-color: #ff0000; }", &mut nodes);
+        let reds: Vec<usize> = nodes[0]
+            .children
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| bg_is_color(c, 1.0, 0.0, 0.0))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(reds, vec![2]);
+
+        let mut nodes = make();
+        apply("span:nth-last-child(odd of .item) { background-color: #ff0000; }", &mut nodes);
+        let reds: Vec<usize> = nodes[0]
+            .children
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| bg_is_color(c, 1.0, 0.0, 0.0))
+            .map(|(i, _)| i)
+            .collect();
+        // .item positions from the end: idx3=1st(odd), idx2=2nd, idx0=3rd(odd).
+        assert_eq!(reds, vec![0, 3]);
+    }
+
+    #[test]
+    fn container_size_query_matches_definite_ancestor() {
+        let mut box_node = node_with("div", None, Some("box"));
+        box_node.style = Some(j2v_types::style::Style {
+            width: Some(j2v_types::LengthPercentageAuto::Points(400.0)),
+            ..Default::default()
+        });
+        box_node.children = vec![node_with("span", None, Some("inner"))];
+        let mut nodes = vec![box_node];
+        apply(
+            ".box { container-type: inline-size; } \
+             @container (min-width: 300px) { .inner { color: #ff0000; } } \
+             @container (max-width: 300px) { .inner { background-color: #ff0000; } }",
+            &mut nodes,
+        );
+        let inner = &nodes[0].children[0];
+        assert!(is_color(inner, 1.0, 0.0, 0.0), "400px satisfies min-width 300px");
+        assert!(!bg_is_color(inner, 1.0, 0.0, 0.0), "400px fails max-width 300px");
+        let style = nodes[0].style.as_ref().expect("box style");
+        assert_eq!(style.container_type.as_deref(), Some("inline-size"));
+
+        // style(...) queries are diagnosed and skipped, other rules survive.
+        let sheet = compile_stylesheets(&[
+            "@container style(--mode: dark) { .inner { color: #ff0000; } } \
+             .inner { color: #0000ff; }"
+                .to_string(),
+        ]);
+        assert!(sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("style(...)")), "{:?}", sheet.diagnostics);
+        assert!(sheet.container_rules.is_empty());
+        assert_eq!(sheet.rules.len(), 1);
+    }
+
+    #[test]
+    fn property_inherits_false_seeds_initial_even_via_plain_compute() {
+        let sheet = compile_stylesheets(&[(
+            "@property --x { syntax: \"<color>\"; inherits: false; initial-value: #ff0000; } \
+             .a { --x: #00ff00; color: var(--x); } .b { color: var(--x); }"
+        )
+            .to_string()]);
+        let reg = sheet.registered_properties.get("--x").expect("registered --x");
+        assert_eq!(reg.syntax, "<color>");
+        assert!(!reg.inherits);
+        // lightningcss serializes the color in its shortest form.
+        assert_eq!(
+            reg.initial_value.as_deref().and_then(Color::parse),
+            Some(Color::new(1.0, 0.0, 0.0, 1.0))
+        );
+
+        let mut a = node_with("div", None, Some("a"));
+        a.children = vec![node_with("span", None, Some("b"))];
+        let mut nodes = vec![a];
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        // Plain compute (no registered props passed): cascade seeding of the
+        // initial value is what resets the child.
+        compute(&mut nodes);
+        assert!(is_color(&nodes[0], 0.0, 1.0, 0.0));
+        assert!(is_color(&nodes[0].children[0], 1.0, 0.0, 0.0));
     }
 }

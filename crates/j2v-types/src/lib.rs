@@ -29,7 +29,7 @@ pub use math::{
 };
 pub use sfx::{find_sfx, sfx_names, sfx_out_of_range_note, suggest_sfx, SfxError, SfxInfo, SfxSpec, SFX_CATALOG};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
-pub use computed::{compute_node_styles, compute_node_styles_with_theme, expand_style_shorthands, fill_theme_missing, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+pub use computed::{compute_node_styles, compute_node_styles_with_theme, compute_node_styles_with_theme_and_props, expand_style_shorthands, fill_theme_missing, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
@@ -44,7 +44,7 @@ pub use speech_tags::{
 pub use style::{
     default_font_size_for_tag, default_font_weight_for_tag, normalize_style_patch_key,
     parse_css_wide_keyword, ua_font_size_for_tag, ua_text_defaults, BackfaceVisibility,
-    BackgroundRepeat, BorderStyle, CssWideKeyword, Perspective, Style, TransformStyle,
+    BackgroundRepeat, BorderStyle, CssWideKeyword, Perspective, RegisteredCustomProperty, Style, TransformStyle,
     UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
 };
 pub use validator::{
