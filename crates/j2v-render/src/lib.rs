@@ -729,6 +729,73 @@ mod tests {
     }
 
     #[test]
+    fn test_multi_layer_background_image_blends_onto_surface() {
+        use crate::painter::paint_node;
+        use kurbo::Rect as KurboRect;
+
+        let mut ctx = RenderContext::new(200, 200).unwrap();
+        let canvas = ctx.surface.canvas();
+        canvas.clear(skia_safe::Color4f::new(0.0, 0.0, 0.0, 0.0));
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
+
+        let node = j2v_types::Node {
+            tag: "div".to_string(),
+            style: Some(j2v_types::style::Style {
+                background_image: Some(
+                    "linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5)), linear-gradient(#0000ff, #0000ff)"
+                        .to_string(),
+                ),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let resolved = j2v_timeline::types::ResolvedNode {
+            id: None,
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let active = ActiveNodeState {
+            node: &resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        paint_node(
+            canvas,
+            &resolved,
+            &active,
+            KurboRect::new(0.0, 0.0, 200.0, 200.0),
+            None,
+            None,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            None,
+            &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
+        );
+
+        let mut buf = vec![0u8; 200 * 200 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        let i = ((100 * 200 + 100) * 4) as usize;
+        let (r, g, b) = (buf[i], buf[i + 1], buf[i + 2]);
+        assert!(r > 100 && b > 100, "translucent red over blue should blend purple, got R={r} G={g} B={b}");
+    }
+
+    #[test]
     fn test_svg_vector_rendering_in_node_and_img() {
         use crate::painter::paint_node;
         use kurbo::Rect as KurboRect;

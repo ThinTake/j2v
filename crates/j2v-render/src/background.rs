@@ -11,7 +11,56 @@ use std::sync::{Arc, Mutex};
 /// An opaque background makes a preceding `clear()` redundant: the fill
 /// overwrites the whole canvas anyway. That saves a full-frame memset
 /// (~8 MB at 1080p) on every frame.
+/// Splits a comma-separated CSS list on top-level commas only — commas
+/// inside parens (`linear-gradient(90deg, red, blue)`, `rgba(0,0,0,0.5)`)
+/// or quotes (`url("a,b.png")`) never split. Used for `background-image`,
+/// `background-size`, `background-position`, and `background-repeat` lists.
+pub fn split_background_layers(s: &str) -> Vec<&str> {
+    let mut layers = Vec::new();
+    let mut depth: i32 = 0;
+    let mut quote: Option<char> = None;
+    let mut start = 0usize;
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            } else if c == '\\' {
+                i += 1; // skip escaped char inside quote
+            }
+        } else {
+            match c {
+                '\'' | '"' => quote = Some(c),
+                '(' => depth += 1,
+                ')' => depth = (depth - 1).max(0),
+                ',' if depth == 0 => {
+                    let layer = s[start..i].trim();
+                    if !layer.is_empty() {
+                        layers.push(layer);
+                    }
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        i += 1;
+    }
+    let tail = s[start..].trim();
+    if !tail.is_empty() {
+        layers.push(tail);
+    }
+    layers
+}
+
 pub fn background_is_opaque(bg: &str) -> bool {
+    let layers = split_background_layers(bg);
+    if layers.len() > 1 {
+        // A fully-covering opaque layer anywhere in the stack makes the
+        // composite opaque (scene backgrounds paint layers at full size).
+        return layers.iter().any(|layer| background_is_opaque(layer));
+    }
     if let Some(spec) = crate::gradient::parse_gradient(bg) {
         return crate::gradient::gradient_is_opaque(&spec);
     }
@@ -21,6 +70,25 @@ pub fn background_is_opaque(bg: &str) -> bool {
     j2v_types::values::Color::parse(bg)
         .map(|c| c.a >= 1.0)
         .unwrap_or(false)
+}
+
+fn draw_image_tiled(canvas: &Canvas, tile_img: &Image, width: i32, height: i32) {
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    let tile_w = tile_img.width() as f32;
+    let tile_h = tile_img.height() as f32;
+    if tile_w <= 0.0 || tile_h <= 0.0 {
+        return;
+    }
+    let mut y = 0.0;
+    while y < height as f32 {
+        let mut x = 0.0;
+        while x < width as f32 {
+            canvas.draw_image(tile_img, (x, y), Some(&paint));
+            x += tile_w;
+        }
+        y += tile_h;
+    }
 }
 
 /// Cache of pre-shaded static backgrounds (gradients).
@@ -72,27 +140,48 @@ impl BackgroundCache {
             }
         }
 
+        // Multi-layer scene backgrounds: paint back-to-front (last CSS
+        // layer first), each layer at full size.
+        let layers = split_background_layers(bg);
+        if layers.len() > 1 {
+            let mut surface = surfaces::raster_n32_premul((width, height))?;
+            {
+                let canvas = surface.canvas();
+                canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
+                let rect = Rect::from_wh(width as f32, height as f32);
+                for layer in layers.iter().rev() {
+                    if let Some(spec) = crate::gradient::parse_gradient(layer) {
+                        if let Some(shader) = crate::gradient::create_gradient_shader(&spec, rect) {
+                            let mut paint = Paint::default();
+                            paint.set_shader(shader);
+                            paint.set_dither(true);
+                            paint.set_anti_alias(true);
+                            canvas.draw_rect(rect, &paint);
+                        }
+                    } else if let Some(tile) = create_procedural_texture(layer)
+                        .or_else(|| extract_image_url(Some(layer), None).and_then(|u| create_procedural_texture(&u)))
+                    {
+                        draw_image_tiled(canvas, &tile, width, height);
+                    } else if let Some(c) = j2v_types::values::Color::parse(layer) {
+                        let mut paint = Paint::default();
+                        paint.set_color4f(Color4f::new(c.r, c.g, c.b, c.a), None);
+                        canvas.draw_rect(rect, &paint);
+                    }
+                }
+            }
+            let image = surface.image_snapshot();
+            if let Ok(mut inner) = self.entries.lock() {
+                inner.insert(key, image.clone());
+            }
+            return Some(image);
+        }
+
         if let Some(tile_img) = create_procedural_texture(bg) {
             let mut surface = surfaces::raster_n32_premul((width, height))?;
             {
                 let canvas = surface.canvas();
                 canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
-                let mut paint = Paint::default();
-                paint.set_anti_alias(true);
-
-                let tile_w = tile_img.width() as f32;
-                let tile_h = tile_img.height() as f32;
-                if tile_w > 0.0 && tile_h > 0.0 {
-                    let mut y = 0.0;
-                    while y < height as f32 {
-                        let mut x = 0.0;
-                        while x < width as f32 {
-                            canvas.draw_image(&tile_img, (x, y), Some(&paint));
-                            x += tile_w;
-                        }
-                        y += tile_h;
-                    }
-                }
+                draw_image_tiled(canvas, &tile_img, width, height);
             }
             let image = surface.image_snapshot();
             if let Ok(mut inner) = self.entries.lock() {
@@ -166,6 +255,9 @@ pub fn extract_image_url(bg_image: Option<&str>, bg: Option<&str>) -> Option<Str
             && !lower.starts_with("radial-gradient(")
             && !lower.starts_with("conic-gradient(")
             && !lower.starts_with("sweep-gradient(")
+            && !lower.starts_with("repeating-linear-gradient(")
+            && !lower.starts_with("repeating-radial-gradient(")
+            && !lower.starts_with("repeating-conic-gradient(")
         {
             return Some(trimmed.to_string());
         }
@@ -999,6 +1091,26 @@ mod tests {
         assert!(create_procedural_texture("pattern:checkerboard(#112233, 20.0)").is_some());
         assert!(create_procedural_texture("pattern:stripes(#445566, 3.0, 24.0)").is_some());
         assert!(create_procedural_texture("unknown").is_none());
+    }
+
+    #[test]
+    fn test_split_background_layers_top_level_commas_only() {
+        assert_eq!(
+            split_background_layers("linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5)), linear-gradient(#0000ff, #0000ff)"),
+            vec![
+                "linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5))",
+                "linear-gradient(#0000ff, #0000ff)",
+            ]
+        );
+        assert_eq!(split_background_layers("pattern:grid"), vec!["pattern:grid"]);
+        assert_eq!(
+            split_background_layers("url(\"a,b.png\"), url('c,d.png'), pattern:dots(rgba(1,2,3,0.5), 2, 24)"),
+            vec!["url(\"a,b.png\")", "url('c,d.png')", "pattern:dots(rgba(1,2,3,0.5), 2, 24)"]
+        );
+        assert_eq!(split_background_layers("  cover ,  contain "), vec!["cover", "contain"]);
+        assert!(split_background_layers("").is_empty());
+        assert!(background_is_opaque("linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5)), linear-gradient(#0000ff, #0000ff)"));
+        assert!(!background_is_opaque("linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5))"));
     }
 
     #[test]

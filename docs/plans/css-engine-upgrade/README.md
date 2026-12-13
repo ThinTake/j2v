@@ -29,7 +29,7 @@ This plan is split into **9 self-contained phases**. Execute **one phase at a ti
 | **Phase 5** | [`phase-5.md`](./phase-5.md) | Reference & agent docs, skill sync, visual regression smoke test, profiling, full `selfcheck.sh` | `docs/`, `skills/`, `.j2v/` | [x] |
 | **Phase 6** | [`phase-6.md`](./phase-6.md) | Taffy `0.16` upgrade (mixed-unit `calc()`), `::before`/`::after` virtual nodes, CSS logical properties & RTL support | `Cargo.toml`, `j2v-types`, `j2v-css`, `j2v-layout`, `j2v-render`, `docs/` | [x] |
 | **Phase 8** | [`phase-8.md`](./phase-8.md) | Kitesurf-level cascade & values: `inherit`/`initial`/`unset`/`revert`/`revert-layer`/`all`, `:has()`, `:nth-child(... of S)`, `@property`, `@container`, CSS Values 4 units/math & general `CalcExpr` | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-layout`, `j2v-cli` | [x] |
-| **Phase 9** | [`phase-9.md`](./phase-9.md) | Taffy `Display::Block`, `display: contents`, `position: fixed`, cross-node `SkParagraph` Inline Formatting Context (`inline`/`inline-block`), multi-layer backgrounds & repeating gradients | `j2v-types`, `j2v-layout`, `j2v-render`, `docs/` | [ ] |
+| **Phase 9** | [`phase-9.md`](./phase-9.md) | Taffy `Display::Block`, `display: contents`, `position: fixed`, cross-node `SkParagraph` Inline Formatting Context (`inline`/`inline-block`), multi-layer backgrounds & repeating gradients | `j2v-types`, `j2v-layout`, `j2v-render`, `docs/` | [x] |
 
 ---
 

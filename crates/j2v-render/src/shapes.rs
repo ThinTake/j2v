@@ -238,10 +238,23 @@ fn draw_cached_shadow(
     true
 }
 
+/// One `background-image` layer (CSS order: first layer on top).
+/// `size` / `position` are already cycled per-layer by the painter;
+/// `render_box_decoration` also cycles the `BoxStyle`-level lists as a fallback.
+#[derive(Debug, Clone, Default)]
+pub struct BgLayer {
+    pub gradient: Option<crate::gradient::LinearGradientSpec>,
+    pub image: Option<skia_safe::Image>,
+    pub size: Option<String>,
+    pub position: Option<String>,
+    pub repeat: j2v_types::style::BackgroundRepeat,
+}
+
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
     pub bg_color: Option<Color4f>,
     pub bg_gradient: Option<crate::gradient::LinearGradientSpec>,
+    pub bg_layers: Vec<BgLayer>,
     pub border_radius: f32,
     pub border_radii: [f32; 4],
     pub border_width: f32,
@@ -263,6 +276,7 @@ impl Default for BoxStyle {
         Self {
             bg_color: None,
             bg_gradient: None,
+            bg_layers: Vec::new(),
             border_radius: 0.0,
             border_radii: [0.0; 4],
             border_width: 0.0,
@@ -444,6 +458,96 @@ pub fn compute_inset_rrect(rect: Rect, radii: [f32; 4], insets: [f32; 4]) -> RRe
     }
 }
 
+/// Paints one gradient layer, honoring per-layer `background-size` /
+/// `background-position` / `background-repeat` by tiling a gradient-sized
+/// rect clipped to the layer's clip rrect. Default size tiles exactly once.
+fn paint_gradient_layer(
+    canvas: &Canvas,
+    rect: Rect,
+    clip_rrect: RRect,
+    spec: &crate::gradient::LinearGradientSpec,
+    size: Option<&str>,
+    position: Option<&str>,
+    repeat: j2v_types::style::BackgroundRepeat,
+    style: &BoxStyle,
+) {
+    use j2v_types::style::BackgroundRepeat;
+    let (tile_w, tile_h) = crate::background::parse_background_size(
+        size,
+        rect.width(),
+        rect.height(),
+        rect.width(),
+        rect.height(),
+    );
+    if tile_w <= 0.0 || tile_h <= 0.0 {
+        return;
+    }
+    let (pos_x, pos_y) =
+        crate::background::parse_background_position(position, rect.width(), rect.height(), tile_w, tile_h);
+
+    let tile_rects: Vec<Rect> = match repeat {
+        BackgroundRepeat::NoRepeat => {
+            vec![Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h)]
+        }
+        BackgroundRepeat::RepeatX | BackgroundRepeat::RepeatY => {
+            let mut rects = Vec::new();
+            let (start_x, start_y) = if matches!(repeat, BackgroundRepeat::RepeatX) {
+                (rect.left() + ((pos_x % tile_w) - tile_w), rect.top() + pos_y)
+            } else {
+                (rect.left() + pos_x, rect.top() + ((pos_y % tile_h) - tile_h))
+            };
+            let mut y = start_y;
+            while y < rect.bottom() {
+                let mut x = start_x;
+                while x < rect.right() {
+                    rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
+                    x += tile_w;
+                    if matches!(repeat, BackgroundRepeat::RepeatY) {
+                        break;
+                    }
+                }
+                y += tile_h;
+                if matches!(repeat, BackgroundRepeat::RepeatX) {
+                    break;
+                }
+            }
+            rects
+        }
+        BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
+            let mut rects = Vec::new();
+            let mut y = rect.top() + ((pos_y % tile_h) - tile_h);
+            while y < rect.bottom() {
+                let mut x = rect.left() + ((pos_x % tile_w) - tile_w);
+                while x < rect.right() {
+                    rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
+                    x += tile_w;
+                }
+                y += tile_h;
+            }
+            rects
+        }
+    };
+
+    canvas.save();
+    canvas.clip_rrect(clip_rrect, skia_safe::ClipOp::Intersect, true);
+    for tile_rect in tile_rects {
+        if let Some(shader) = crate::gradient::create_gradient_shader(spec, tile_rect) {
+            let mut paint = Paint::default();
+            paint.set_style(PaintStyle::Fill);
+            paint.set_shader(shader);
+            paint.set_dither(true);
+            paint.set_anti_alias(true);
+            if style.bg_color.is_some() {
+                if let Some(mode) = style.bg_blend_mode {
+                    paint.set_blend_mode(crate::filters::to_skia_blend_mode(mode));
+                }
+            }
+            canvas.draw_rect(tile_rect, &paint);
+        }
+    }
+    canvas.restore();
+}
+
 pub fn render_box_decoration(
     canvas: &Canvas,
     rect: Rect,
@@ -523,35 +627,73 @@ pub fn render_box_decoration(
         canvas.draw_rrect(bg_rrect, &bg_paint);
     }
 
-    // 2b. Background gradient (blended on top of background color if present)
-    if let Some(ref grad) = style.bg_gradient {
-        if let Some(shader) = crate::gradient::create_gradient_shader(grad, rect) {
-            let mut bg_paint = Paint::default();
-            bg_paint.set_style(PaintStyle::Fill);
-            bg_paint.set_shader(shader);
-            bg_paint.set_dither(true);
-            bg_paint.set_anti_alias(true);
-            if style.bg_color.is_some() {
-                if let Some(mode) = style.bg_blend_mode {
-                    bg_paint.set_blend_mode(crate::filters::to_skia_blend_mode(mode));
-                }
+    // 2b. Multi-layer backgrounds: `background_color` (2a, bottom-most) then
+    // layers back-to-front (last CSS layer paints first, first layer on top),
+    // cycling size/position lists by layer index.
+    if !style.bg_layers.is_empty() {
+        let sizes: Vec<&str> = style
+            .bg_size
+            .as_deref()
+            .map(crate::background::split_background_layers)
+            .unwrap_or_default();
+        let positions: Vec<&str> = style
+            .bg_position
+            .as_deref()
+            .map(crate::background::split_background_layers)
+            .unwrap_or_default();
+        for (idx, layer) in style.bg_layers.iter().enumerate().rev() {
+            let size = layer
+                .size
+                .as_deref()
+                .or_else(|| sizes.get(idx % sizes.len().max(1)).copied());
+            let position = layer
+                .position
+                .as_deref()
+                .or_else(|| positions.get(idx % positions.len().max(1)).copied());
+            if let Some(ref grad) = layer.gradient {
+                paint_gradient_layer(canvas, rect, bg_rrect, grad, size, position, layer.repeat, style);
+            } else if let Some(ref img) = layer.image {
+                crate::background::render_background_texture(
+                    canvas,
+                    rect,
+                    bg_rrect,
+                    img,
+                    size,
+                    position,
+                    layer.repeat,
+                    style.bg_blend_mode,
+                );
             }
-            canvas.draw_rrect(bg_rrect, &bg_paint);
         }
-    }
-
-    // 2c. Phase 4: Background Image & Texture Patterns
-    if let Some(ref img) = style.bg_image {
-        crate::background::render_background_texture(
-            canvas,
-            rect,
-            bg_rrect,
-            img,
-            style.bg_size.as_deref(),
-            style.bg_position.as_deref(),
-            style.bg_repeat.unwrap_or_default(),
-            style.bg_blend_mode,
-        );
+    } else {
+        // Legacy single-layer path (manual BoxStyle constructions).
+        if let Some(ref grad) = style.bg_gradient {
+            if let Some(shader) = crate::gradient::create_gradient_shader(grad, rect) {
+                let mut bg_paint = Paint::default();
+                bg_paint.set_style(PaintStyle::Fill);
+                bg_paint.set_shader(shader);
+                bg_paint.set_dither(true);
+                bg_paint.set_anti_alias(true);
+                if style.bg_color.is_some() {
+                    if let Some(mode) = style.bg_blend_mode {
+                        bg_paint.set_blend_mode(crate::filters::to_skia_blend_mode(mode));
+                    }
+                }
+                canvas.draw_rrect(bg_rrect, &bg_paint);
+            }
+        }
+        if let Some(ref img) = style.bg_image {
+            crate::background::render_background_texture(
+                canvas,
+                rect,
+                bg_rrect,
+                img,
+                style.bg_size.as_deref(),
+                style.bg_position.as_deref(),
+                style.bg_repeat.unwrap_or_default(),
+                style.bg_blend_mode,
+            );
+        }
     }
 
     // 3. Inset box shadows (inner glows, vignettes, recessed bevels)

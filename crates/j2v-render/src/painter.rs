@@ -30,7 +30,7 @@ use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::progress_node::render_progress_node;
 use crate::qrcode_node::{render_qr_node, QrMatrixCache};
-use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
+use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BgLayer, BoxStyle};
 use crate::svg::{
     is_svg_source, parse_svg_anim, render_usvg_tree_in_box_anim, SvgCache,
 };
@@ -1242,24 +1242,71 @@ pub fn paint_node_with_keyframes(
         }
     }
 
-    let bg_gradient = style.and_then(|s| {
-        s.background_image
-            .as_deref()
-            .or(s.background.as_deref())
-            .and_then(crate::gradient::parse_gradient)
-    });
+    // Multi-layer backgrounds: split `background-image` (or `background`)
+    // on top-level commas, classify each layer, and cycle the size /
+    // position / repeat lists by layer index (CSS Backgrounds 3).
+    let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
+    let layer_strs: Vec<&str> = bg_src.map(crate::background::split_background_layers).unwrap_or_default();
+    let bg_sizes: Vec<&str> = style
+        .and_then(|s| s.background_size.as_deref())
+        .map(crate::background::split_background_layers)
+        .unwrap_or_default();
+    let bg_positions: Vec<&str> = style
+        .and_then(|s| s.background_position.as_deref())
+        .map(crate::background::split_background_layers)
+        .unwrap_or_default();
+    let mut bg_layers: Vec<BgLayer> = Vec::new();
+    for (idx, layer) in layer_strs.iter().enumerate() {
+        if layer.eq_ignore_ascii_case("none") {
+            continue;
+        }
+        let cycle = |list: &[&str]| -> Option<String> {
+            if list.is_empty() {
+                None
+            } else {
+                Some(list[idx % list.len()].to_string())
+            }
+        };
+        let size = cycle(&bg_sizes);
+        let position = cycle(&bg_positions);
+        let repeat = crate::background::resolve_background_repeat(
+            style.and_then(|s| s.background_repeat),
+            Some(layer),
+        );
+        if let Some(grad) = crate::gradient::parse_gradient(layer) {
+            bg_layers.push(BgLayer { gradient: Some(grad), image: None, size, position, repeat });
+        } else if let Some(src) = crate::background::extract_image_url(Some(layer), None)
+            .or_else(|| crate::background::is_procedural_pattern(layer).then(|| layer.to_string()))
+        {
+            let img = crate::background::create_procedural_texture(&src)
+                .or_else(|| image_cache.get_or_load(&src).ok());
+            if let Some(img) = img {
+                bg_layers.push(BgLayer { gradient: None, image: Some(img), size, position, repeat });
+            }
+        }
+    }
+    // Legacy single-layer views (first gradient/image layer) for clip-text
+    // foreground shaders and existing BoxStyle consumers.
+    let bg_gradient = bg_layers.iter().find_map(|l| l.gradient.clone());
+    let bg_image = bg_layers.iter().find_map(|l| l.image.clone());
 
     let bg_color = style.and_then(|s| {
         s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
             .or_else(|| {
-                if bg_gradient.is_none() {
-                    s.background.as_ref().and_then(|b| {
-                        j2v_types::values::Color::parse(b)
-                            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                    })
-                } else {
-                    None
-                }
+                // Final-layer colour in the `background` shorthand.
+                layer_strs.last().and_then(|l| {
+                    j2v_types::values::Color::parse(l)
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                }).or_else(|| {
+                    if bg_gradient.is_none() {
+                        s.background.as_ref().and_then(|b| {
+                            j2v_types::values::Color::parse(b)
+                                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                        })
+                    } else {
+                        None
+                    }
+                })
             })
     });
 
@@ -1278,22 +1325,6 @@ pub fn paint_node_with_keyframes(
         Some(j2v_types::style::BackgroundClip::Text)
     );
 
-    // Phase 4: Background Image & Texture Patterns
-    let bg_img_src = style.and_then(|s| {
-        crate::background::extract_image_url(
-            s.background_image.as_deref(),
-            s.background.as_deref(),
-        )
-    });
-
-    let bg_image = bg_img_src.and_then(|src| {
-        if let Some(proc_img) = crate::background::create_procedural_texture(&src) {
-            Some(proc_img)
-        } else {
-            image_cache.get_or_load(&src).ok()
-        }
-    });
-
     let bg_repeat = style.map(|s| {
         crate::background::resolve_background_repeat(
             s.background_repeat,
@@ -1308,6 +1339,11 @@ pub fn paint_node_with_keyframes(
     let box_style = BoxStyle {
         bg_color: if is_bg_clip_text { None } else { bg_color },
         bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
+        bg_layers: if is_bg_clip_text {
+            bg_layers.iter().filter(|l| l.gradient.is_none()).cloned().collect()
+        } else {
+            bg_layers.clone()
+        },
         border_radius,
         border_radii,
         border_width,
@@ -1330,6 +1366,7 @@ pub fn paint_node_with_keyframes(
     if !table_draws_own_box
         && (box_style.bg_color.is_some()
             || box_style.bg_gradient.is_some()
+            || !box_style.bg_layers.is_empty()
             || box_style.bg_image.is_some()
             || box_style.borders.has_border()
             || box_style.outline.is_some()

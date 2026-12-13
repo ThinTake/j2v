@@ -1601,9 +1601,17 @@ fn natural_table_width(table_style: Option<&Style>, layout: &TableGrid<'_>) -> f
 // ---------------------------------------------------------------------------
 
 fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
-    let bg_gradient = style
-        .and_then(|s| s.background_image.as_deref().or(s.background.as_deref()))
-        .and_then(crate::gradient::parse_gradient);
+    let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
+    let bg_layers: Vec<crate::shapes::BgLayer> = bg_src
+        .map(crate::background::split_background_layers)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|layer| crate::gradient::parse_gradient(layer).map(|grad| crate::shapes::BgLayer {
+            gradient: Some(grad),
+            ..Default::default()
+        }))
+        .collect();
+    let bg_gradient = bg_layers.first().and_then(|l| l.gradient.clone());
     BoxStyle {
         bg_color: if bg_gradient.is_some() {
             None
@@ -1620,6 +1628,7 @@ fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
                 })
         },
         bg_gradient,
+        bg_layers,
         border_radius: style
             .and_then(|s| s.border_radius.clone())
             .map(|r| borders::resolve_radius(r, width, height))
@@ -1644,6 +1653,7 @@ fn table_box_style(style: Option<&Style>, width: f32, height: f32) -> Option<Box
     let table_box = box_style_for(Some(s), width, height);
     let has_bg = table_box.bg_color.is_some()
         || table_box.bg_gradient.is_some()
+        || !table_box.bg_layers.is_empty()
         || table_box.bg_image.is_some();
     if has_bg || table_box.borders.has_border() || !table_box.shadows.is_empty() || table_box.outline.is_some() {
         Some(table_box)

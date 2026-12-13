@@ -24,22 +24,35 @@ The computed style pass (`crates/j2v-types/src/computed.rs`) resolves all relati
 | `vh` | `"50vh"` | Project viewport height | Resolves against `meta.height` (`50vh` in 1920×1080 = `540px`). |
 | `vmin` | `"10vmin"` | Viewport minimum | Resolves against `min(width, height)` (`10vmin` in 1080p = `108px`). |
 | `vmax` | `"10vmax"` | Viewport maximum | Resolves against `max(width, height)` (`10vmax` in 1080p = `192px`). |
+| `pt` | `"72pt"` | Absolute (CSS Values 4) | Points: `1pt = 96/72 px` (`72pt` = `96px`). |
+| `pc` | `"6pc"` | Absolute | Picas: `1pc = 16px`. |
+| `cm` | `"2.54cm"` | Absolute | `1cm = 96/2.54 px` (`2.54cm` = `96px` = `1in`). |
+| `mm` | `"25.4mm"` | Absolute | `1mm = 96/25.4 px`. |
+| `in` | `"1in"` | Absolute | Inches at the CSS reference pixel: `1in = 96px`. |
+| `q` | `"101.6q"` | Absolute | Quarter-millimetres: `1q = 96/101.6 px` (`40q` = `1cm`). |
+| `ch` | `"10ch"` | Font-relative | Advance width of the `0` glyph, approximated as `0.5em` (font metrics are approximated, not shaped). |
+| `ex` | `"1ex"` | Font-relative | x-height, approximated as `0.5em` (same approximation as `ch`). |
+| `lh` | `"1lh"` | Font-relative | The element's own line-height (falls back to `1.2 × fontSize`). |
+| `rlh` | `"1rlh"` | Root font-relative | The root element's line-height. |
 
-> [!IMPORTANT]
-> Units such as `ch`, `ex`, `pt`, `pc`, `cm`, `mm`, and `in` are **not supported**. Supplying these units triggers a validation error with an exact RFC 6902 JSON Pointer path.
+> [!NOTE]
+> Absolute units convert at the CSS reference pixel (`1in = 96px`). `ch`/`ex` are approximations (`0.5em`) because the engine does not shape-measure those font metrics; prefer `em`/`rem` for precise typographic sizing.
 
-### Math Functions: `calc()`, `min()`, `max()`, `clamp()`
+### Math Functions: `calc()`, `min()`, `max()`, `clamp()` & CSS Values 4
 
-Length and angle values (in style objects, declaration strings, stylesheets, and `@keyframes`) may use the CSS Values math functions, evaluated once at load time before layout:
+Length and angle values (in style objects, declaration strings, stylesheets, and `@keyframes`) may use the CSS Values 4 math functions, evaluated once at load time before layout:
 
 ```json
 { "style": { "width": "calc(50vw - 32px)", "fontSize": "clamp(20px, 3vw, 48px)", "padding": "calc(2rem + 8px)" } }
 { "style": { "width": "calc(100% - 48px)", "left": "calc(50% - 200px)", "height": "clamp(200px, 50% - 20px, 400px)" } }
+{ "style": { "width": "round(10px, calc(50vw / 3))", "transform": "rotate(calc(45deg + 0.25turn))" } }
 ```
 
-- **`calc(<expr>)`** — arithmetic with `+`, `-`, `*`, `/`, parentheses, and nested `calc()`/`min()`/`max()`/`clamp()` calls. `*`/`/` bind tighter than `+`/`-`. Supported units inside expressions: `px`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, `%`, and the angle units `deg`/`rad`/`turn` (also `grad`), plus unitless numbers.
+- **`calc(<expr>)`** — arithmetic with `+`, `-`, `*`, `/`, parentheses, and nested math calls. `*`/`/` bind tighter than `+`/`-`. Supported units inside expressions: `px`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, `ch`, `ex`, `lh`, `rlh`, `pt`, `pc`, `cm`, `mm`, `in`, `q`, `%`, and the angle units `deg`/`rad`/`turn` (also `grad`), plus unitless numbers.
 - **`min(a, b, …)` / `max(a, b, …)`** — smallest/largest of one or more arguments.
 - **`clamp(min, preferred, max)`** — exactly three arguments; equivalent to `max(min, min(preferred, max))`.
+- **CSS Values 4 numeric functions** (all evaluated at load time): `abs()`, `sign()`, `round()` (nearest / `round(down|up|to-zero, …)` with an optional step), `mod()`, `rem()`, `pow()`, `sqrt()`, `hypot()`, `log()` (optional base), `exp()`, and the trigonometric family `sin()`, `cos()`, `tan()`, `asin()`, `acos()`, `atan()`, `atan2()` (angle results are in the expression's angle class; `sin(90deg)` etc. all work).
+- **Math constants:** `pi` and `e` are available as unitless numbers inside any math expression (e.g. `calc(2 * pi * 24px)`).
 
 Type rules (enforced at evaluation; a mismatched expression is left unresolved rather than guessed):
 
@@ -115,6 +128,8 @@ Supported selectors (Selectors Level 4, matched at load time via `parcel_selecto
 - Combinators: descendant (`".card h1"`), child (`".card > h1"`), adjacent sibling (`".card + .card"`), general sibling (`".card ~ .card"`).
 - Attributes: `[attr]`, `[attr="value"]`, and the other match operators (`~=`, `[attr*="…"]`, etc.) against `attrs`, including engine attributes such as `[role="..."]` / `[surface="..."]`. Attribute values come from `attrs` (e.g. `"attrs": { "data-featured": "true" }` matches `[data-featured="true"]`).
 - Structural pseudo-classes: `:root` (scene root nodes), `:empty` (no children and no text content), `:first-child`, `:last-child`, `:only-child`, `:nth-child(an+b)` (including `odd`/`even` and plain integers), `:nth-last-child()`, `:nth-of-type()`, `:nth-last-of-type()`, `:first-of-type()`, `:last-of-type()` / `:only-of-type()`.
+- **`An+B of S` filtering:** `:nth-child(2n of .card)`, `:nth-last-child(odd of li)`, and the `of S` form on `:nth-of-type()` count only siblings matching selector `S` (combinators inside `S` are not supported).
+- **Relational `:has()`:** `.card:has(> .icon)` (child scope), `.card:has(.icon)` (any descendant), `.lead:has(+ p)` (next sibling), `.lead:has(~ .tail)` (later sibling) — including `:not(:has(...))` and `:has()` nested in `:is()`/`:where()`. Matched at load time against the static node tree.
 - Functional groups: `:not(...)`, `:is(...)`, `:where()` (specificity-free), including nested combinations.
 
 Specificity is `(id, class/attribute/pseudo-class, tag)` then source order. `:where()` contributes zero specificity; `:is()`/`:not()` take the specificity of their most specific argument.
@@ -131,6 +146,8 @@ At-rules in stylesheets (all evaluated once at load time against `meta`):
 - **`@supports`:** declaration conditions such as `@supports (display: flex)` (and `not`/`and`/`or` combinations) are checked against properties the engine actually accepts; custom-property declarations (`--x: …`) always parse. Matching blocks are unwrapped in place.
 - **`@layer`:** declare order once (`@layer base, theme;`) or in blocks (`@layer base { … }`). For normal declarations, earlier-declared layers lose to later layers, which lose to unlayered rules; layer order beats specificity (a low-specificity rule in `theme` overrides a high-specificity rule in `base`). Within one layer: `(specificity, source order)`.
 - **`!important`:** author `!important` declarations beat inline `node.style`, and invert layer order — unlayered `!important` first, then layers in reverse declaration order (earlier-declared layer wins); within a layer, `(specificity, source order)`. `!important` inside an inline declaration string beats stylesheet `!important`.
+- **`@property`:** registers a custom property with `syntax`, `inherits`, and `initial-value` (`@property --brand { syntax: "<color>"; inherits: false; initial-value: #2563eb; }`). A registration whose `initial-value` does not match `syntax` is skipped with a diagnostic. Non-inheriting registrations (seeded from the registration's initial value) never copy a parent's value; inheriting ones behave like ordinary custom properties.
+- **`@container`:** size queries against a container ancestor (`container-type: inline-size` or `size`, optionally named with `container-name`): `@container sidebar (min-width: 400px) { … }`. Supported features are `width`/`height`/`inline-size`/`block-size` comparisons (`min-`/`max-`, range forms). `style(...)` container queries are diagnosed and skipped. An element's own size never satisfies its own query — only ancestors count.
 
 Full cascade precedence (lowest → highest): UA tag defaults & inherited parent values → brand theme (`theme.surfaces`/`theme.roles`) → built-in `.animate-*` sheet → layered author rules → unlayered author rules → inline `node.style` → `!important` author rules (unlayered, then layers reversed) → `!important` inline declarations.
 
@@ -148,6 +165,22 @@ Declare design tokens once and reference them anywhere a value is expected; reso
 - **Fallbacks:** `var(--token, fallback)` uses the fallback when `--token` is undefined or cyclic; fallbacks may nest (`var(--a, var(--b, #000))`) and may contain commas inside functions (`var(--shadow, 0 2px 8px rgba(0,0,0,0.5))`). A `var()` with no usable value drops that declaration.
 - **Where `var()` works:** inline style objects, inline declaration strings, global stylesheets, free-form strings (`boxShadow`, `transform`, `border`, gradients…), and inside `@keyframes` (resolved against each animated node's inherited custom properties, so one keyframe rule can theme per node — `:root` tokens are the common case).
 - Custom properties are consumed by the computed-style pass and never serialized into the typed `Style`. `${var}` template substitution is a separate, earlier mechanism — don't confuse the two.
+
+### CSS-Wide Keywords (`inherit`, `initial`, `unset`, `revert`, `revert-layer`, `all`)
+
+Any property — in style objects, declaration strings, or stylesheet rules — may take a CSS-wide keyword value, resolved once at load time during the computed-style pass (case-insensitive):
+
+- **`inherit`** — take the parent's computed value (also the default behaviour for inherited properties like `color`).
+- **`initial`** — reset to the property's initial value.
+- **`unset`** — `inherit` for inherited properties, `initial` otherwise.
+- **`revert`** — roll back to the pre-author-stylesheet value: the tag UA default / theme / inherited value, ignoring author rules (works in stylesheet rules and inline styles).
+- **`revert-layer`** — roll back to the value from the previous cascade layer (or the pre-layer origin when in the first layer). `all: revert-layer` rolls back every property the rule touched; in later inline styles it rolls back to the stylesheet-cascade result below the declaring layer.
+- **`all: <keyword>`** — applies the keyword to every property at once (`all: unset`, `all: inherit`, …); a per-property declaration wins over `all`, and `all` never applies to `direction` (per spec).
+
+```json
+{ "style": { "color": "inherit", "marginTop": "unset" } }
+{ "styles": [".card { all: revert-layer; padding: 16px; }"] }
+```
 
 ### Generated Content (`::before` / `::after`)
 
@@ -311,7 +344,7 @@ Declarative container layout powered by Taffy.
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `display` | Enum | `"flex"`, `"grid"`, `"block"`, `"none"` | `"flex"` | Formatting context. Containers default to flex. `"none"` removes from layout. |
+| `display` | Enum | `"flex"`, `"grid"`, `"block"`, `"flow-root"`, `"contents"`, `"inline"`, `"inline-block"`, `"none"` | `"flex"` | Formatting context. Containers default to flex (an omitted `display` keeps the historical vertical-flex behaviour). `"block"`/`"flow-root"` use real block layout (auto width fill, vertical margin collapsing, `margin: 0 auto` centering) when no flex properties are set; with flex properties they stay flex for backwards compatibility. `"contents"` generates no box — children participate directly in the parent's formatting context. `"inline"`/`"inline-block"` flow inline inside a text container (sharing one line box with surrounding inline siblings and wrapping together). `"none"` removes from layout. |
 | `flexDirection` | Enum | `"row"`, `"column"`, `"rowReverse"`, `"columnReverse"` | `"row"` | Direction of the main axis. |
 | `flexWrap` | Enum | `"nowrap"`, `"wrap"`, `"wrapReverse"` | `"nowrap"` | Multi-line wrapping behavior. |
 | `justifyContent`| Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"spaceBetween"`, `"spaceAround"`, `"spaceEvenly"` | `"flexStart"` | Main-axis alignment of children. |
@@ -400,7 +433,7 @@ Controls whether elements follow the natural layout flow or are placed at absolu
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `position` | Enum | `"relative"`, `"absolute"` | `"relative"` | Positioning context. `"absolute"` removes the node from layout flow. |
+| `position` | Enum | `"static"`, `"relative"`, `"absolute"`, `"fixed"`, `"sticky"` | `"relative"` | Positioning context. `"absolute"` removes the node from layout flow. `"fixed"` anchors to the **viewport** (the `width × height` video canvas) regardless of nesting — `top`/`right`/`bottom`/`left` and `%` sizes resolve against the canvas. `"sticky"` behaves like `"relative"` (no scrolling in rendered frames). |
 | `top` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `"auto"` | Vertical offset from top edge of reference container. |
 | `right` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `"auto"` | Horizontal offset from right edge of reference container. |
 | `bottom` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `"auto"` | Vertical offset from bottom edge of reference container. |
@@ -478,10 +511,10 @@ Visual surfaces, solid colors, CSS gradients, procedural textures, and corner ra
 | :--- | :--- | :--- | :--- | :--- |
 | `backgroundColor` | Color | Hex, RGB, RGBA, named color | `transparent` | Solid color surface fill. |
 | `background` | Shorthand | Color, gradient string, procedural pattern, or `url(...)` | None | Unified background fill shorthand. |
-| `backgroundImage` | String | `url(...)`, `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)`, procedural pattern | None | Background graphic, gradient, or procedural texture. |
-| `backgroundSize` | String | `"cover"`, `"contain"`, `"auto"`, `"100% 100%"`, `"40px 40px"` | `"auto"` | Scaling applied to background graphic or pattern tiles. |
-| `backgroundPosition` | String | `"center"`, `"top left"`, `"50% 50%"`, `"0 0"` | `"0 0"` | Coordinate offset of the background image. |
-| `backgroundRepeat` | Enum | `"repeat"`, `"no-repeat"`, `"repeat-x"`, `"repeat-y"`, `"round"`, `"space"` | `"repeat"` | Tiling behavior for background textures. |
+| `backgroundImage` | String | Comma-separated **layers**: `url(...)`, `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)`, `repeating-*-gradient(...)`, procedural pattern | None | Background graphic, gradient, or procedural texture. Multiple layers stack (see Multi-Layer Backgrounds). |
+| `backgroundSize` | String | `"cover"`, `"contain"`, `"auto"`, `"100% 100%"`, `"40px 40px"` — comma list cycles per layer | `"auto"` | Scaling applied to background graphic or pattern tiles. |
+| `backgroundPosition` | String | `"center"`, `"top left"`, `"50% 50%"`, `"0 0"` — comma list cycles per layer | `"0 0"` | Coordinate offset of the background image. |
+| `backgroundRepeat` | Enum | `"repeat"`, `"no-repeat"`, `"repeat-x"`, `"repeat-y"`, `"round"`, `"space"` | `"repeat"` | Tiling behavior for background textures. A repeat keyword inside a `background` shorthand layer applies to that layer. |
 | `backgroundBlendMode` | Enum | Blend mode (e.g. `"overlay"`, `"screen"`, `"multiply"`) | None | Blends background graphic with `backgroundColor`. |
 | `backgroundClip` | Enum | `"border-box"`, `"padding-box"`, `"content-box"`, `"text"` | `"border-box"` | Clipping boundary. When `"text"`, fills text glyphs with the background gradient/image. |
 | `borderRadius` | Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | `0` | Uniform curvature radius for all 4 corners. |
@@ -500,6 +533,21 @@ Visual surfaces, solid colors, CSS gradients, procedural textures, and corner ra
 - **Linear**: `linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)` or `linear-gradient(to right, #000, #fff)`
 - **Radial**: `radial-gradient(circle at 50% 50%, rgba(59,130,246,0.5), transparent 70%)`
 - **Conic**: `conic-gradient(from 0deg at 50% 50%, #f43f5e, #8b5cf6, #3b82f6, #f43f5e)`
+- **Repeating**: `repeating-linear-gradient(45deg, #000 0px, #000 10px, #fff 10px, #fff 20px)`, `repeating-radial-gradient(...)`, and `repeating-conic-gradient(...)` tile the stop span `[first stop, last stop]` across the whole gradient (stop positions may be `%`, angles, or `px` lengths — `px` converts against the gradient-line length). A zero-span repeating gradient (all stops at one position) fills solid with the last stop's colour.
+
+### Multi-Layer Backgrounds
+
+`backgroundImage` (and comma layers in the `background` shorthand) stack like CSS: `backgroundColor` paints first (bottom-most), then layers paint **back-to-front — the last layer first, the first layer on top**. Commas inside gradients/`rgba()`/quoted URLs never split layers. `backgroundSize` and `backgroundPosition` accept comma lists that cycle per layer (`backgroundSize: "40px 40px, cover"`); each layer may be a gradient, a `url(...)` image, or a procedural pattern:
+
+```json
+{ "style": {
+  "backgroundColor": "#0000ff",
+  "backgroundImage": "linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5)), linear-gradient(#0000ff, #0000ff)",
+  "backgroundSize": "100% 100%, 40px 40px"
+} }
+```
+
+The example blends translucent red over blue into purple. The same stacking applies to scene/project backgrounds.
 
 ### Procedural Background Patterns
 
