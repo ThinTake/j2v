@@ -1600,62 +1600,15 @@ fn natural_table_width(table_style: Option<&Style>, layout: &TableGrid<'_>) -> f
 // Painting
 // ---------------------------------------------------------------------------
 
-fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
-    let from_bg_image = style.and_then(|s| s.background_image.as_deref()).is_some();
-    let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
-    let layer_strs = bg_src
-        .map(crate::background::split_background_layers)
-        .unwrap_or_default();
-    let mut bg_layers: Vec<crate::shapes::BgLayer> = Vec::new();
-    for layer in &layer_strs {
-        if layer.eq_ignore_ascii_case("none") {
-            continue;
-        }
-        let repeat = crate::background::resolve_background_repeat(
-            style.and_then(|s| s.background_repeat),
-            Some(layer),
-        );
-        if let Some(grad) = crate::gradient::parse_gradient(layer) {
-            bg_layers.push(crate::shapes::BgLayer {
-                gradient: Some(grad),
-                repeat,
-                ..Default::default()
-            });
-        } else {
-            let img_src = if from_bg_image {
-                crate::background::extract_image_url(Some(layer), None)
-            } else {
-                crate::background::extract_image_url(None, Some(layer))
-            };
-            if let Some(img) = img_src
-                .or_else(|| crate::background::is_procedural_pattern(layer).then(|| (*layer).to_string()))
-                .and_then(|src| crate::background::create_procedural_texture(&src))
-            {
-                bg_layers.push(crate::shapes::BgLayer {
-                    image: Some(img),
-                    repeat,
-                    ..Default::default()
-                });
-            }
-        }
-    }
+fn box_style_for(
+    style: Option<&Style>,
+    width: f32,
+    height: f32,
+    image_cache: Option<&ImageCache>,
+) -> BoxStyle {
+    let (bg_layers, bg_color) = crate::shapes::collect_background_layers(style, image_cache);
     let bg_gradient = bg_layers.iter().find_map(|l| l.gradient.clone());
     let bg_image = bg_layers.iter().find_map(|l| l.image.clone());
-    let bg_color = style.and_then(|s| {
-        s.background_color
-            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            .or_else(|| {
-                layer_strs
-                    .last()
-                    .and_then(|l| j2v_types::values::Color::parse(l))
-                    .or_else(|| {
-                        s.background
-                            .as_deref()
-                            .and_then(j2v_types::values::Color::parse)
-                    })
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            })
-    });
     BoxStyle {
         bg_color,
         bg_gradient,
@@ -1690,9 +1643,14 @@ fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
 
 /// The table's own box decoration. `paint_node` skips its generic pass for
 /// `<table>` (see the "table" arm) so the box can hug the visible grid.
-fn table_box_style(style: Option<&Style>, width: f32, height: f32) -> Option<BoxStyle> {
+fn table_box_style(
+    style: Option<&Style>,
+    width: f32,
+    height: f32,
+    image_cache: Option<&ImageCache>,
+) -> Option<BoxStyle> {
     let s = style?;
-    let table_box = box_style_for(Some(s), width, height);
+    let table_box = box_style_for(Some(s), width, height, image_cache);
     let has_bg = table_box.bg_color.is_some()
         || table_box.bg_gradient.is_some()
         || !table_box.bg_layers.is_empty()
@@ -1850,7 +1808,7 @@ pub fn render_table_node(
         .map(|c| c.rect.bottom().max(grid_bottom))
         .unwrap_or(grid_bottom)
         .max(0.0);
-    if let Some(table_box) = table_box_style(style, w, box_h) {
+    if let Some(table_box) = table_box_style(style, w, box_h, Some(image_cache)) {
         let content_rect = Rect::from_xywh(0.0, 0.0, w, box_h);
         render_box_decoration(canvas, content_rect, &table_box);
         if style.and_then(|s| s.overflow).is_some() {
@@ -1916,6 +1874,7 @@ pub fn render_table_node(
         let rect = Rect::from_xywh(section.rect.left, top, section.rect.width(), bottom - top);
         if style.background_color.is_none()
             && style.background.is_none()
+            && style.background_image.is_none()
             && !borders::resolve_borders(Some(style)).has_border()
         {
             continue;
@@ -1923,7 +1882,7 @@ pub fn render_table_node(
         render_box_decoration(
             canvas,
             rect,
-            &box_style_for(Some(style), rect.width(), rect.height()),
+            &box_style_for(Some(style), rect.width(), rect.height(), Some(image_cache)),
         );
     }
 
@@ -1935,6 +1894,7 @@ pub fn render_table_node(
         let row_borders = borders::resolve_borders(Some(row_style));
         if row_style.background_color.is_none()
             && row_style.background.is_none()
+            && row_style.background_image.is_none()
             && !row_borders.has_border()
         {
             continue;
@@ -1943,7 +1903,12 @@ pub fn render_table_node(
         render_box_decoration(
             canvas,
             row.rect,
-            &box_style_for(Some(row_style), row.rect.width(), row.rect.height()),
+            &box_style_for(
+                Some(row_style),
+                row.rect.width(),
+                row.rect.height(),
+                Some(image_cache),
+            ),
         );
     }
 
@@ -2001,6 +1966,7 @@ pub fn render_table_node(
             caption,
             caption_state,
             fonts,
+            image_cache,
             paragraph_cache,
             keyframes,
             fps,
@@ -2069,7 +2035,7 @@ fn paint_cell(
 
     let local = Rect::from_wh(w, h);
     let own = cell.own_style;
-    let box_style = box_style_for(own, w, h);
+    let box_style = box_style_for(own, w, h, Some(image_cache));
     if box_style.bg_color.is_some()
         || box_style.bg_gradient.is_some()
         || !box_style.bg_layers.is_empty()
@@ -2290,11 +2256,13 @@ fn paint_block_children(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn paint_caption(
     canvas: &Canvas,
     caption: &TableCaption<'_>,
     state: &ActiveNodeState<'_>,
     fonts: &FontRegistry,
+    image_cache: &ImageCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
     fps: f32,
@@ -2334,7 +2302,7 @@ fn paint_caption(
         rec = rec.bounds(&layer_rect).paint(&layer);
         canvas.save_layer(&rec);
     }
-    let box_style = box_style_for(caption.node.node.style.as_ref(), w, h);
+    let box_style = box_style_for(caption.node.node.style.as_ref(), w, h, Some(image_cache));
     if box_style.bg_color.is_some()
         || box_style.bg_gradient.is_some()
         || !box_style.bg_layers.is_empty()
@@ -3625,9 +3593,45 @@ mod tests {
     fn test_table_percentage_radius_uses_box_size() {
         let mut style = Style::default();
         style.border_radius = Some(LengthPercentage::Percent(0.5));
-        let box_style = box_style_for(Some(&style), 200.0, 80.0);
+        let box_style = box_style_for(Some(&style), 200.0, 80.0, None);
         assert_eq!(box_style.border_radius, 40.0);
         assert_eq!(box_style.border_radii, [40.0, 40.0, 40.0, 40.0]);
+    }
+
+    #[test]
+    fn test_table_row_and_section_render_background_image_only() {
+        let px = render_table(
+            serde_json::json!({
+                "tag": "table",
+                "style": {"width": "120px", "borderCollapse": "collapse"},
+                "children": [{
+                    "tag": "tbody",
+                    "style": {"backgroundImage": "linear-gradient(#0000ff, #0000ff)"},
+                    "children": [{
+                        "tag": "tr",
+                        "style": {
+                            "height": "60px",
+                            "backgroundImage": "linear-gradient(rgba(255,0,0,0.5), rgba(255,0,0,0.5))"
+                        },
+                        "children": [{
+                            "tag": "td",
+                            "content": "",
+                            "style": {"width": "120px"}
+                        }]
+                    }]
+                }]
+            }),
+            140,
+            80,
+            1.0,
+            true,
+        );
+        let i = ((30 * 140 + 60) * 4) as usize;
+        let (r, b) = (px[i], px[i + 2]);
+        assert!(
+            r > 100 && b > 100,
+            "section blue gradient + row translucent red gradient should blend purple, got R={r} B={b}"
+        );
     }
 
     #[test]

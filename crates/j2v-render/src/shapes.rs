@@ -239,8 +239,8 @@ fn draw_cached_shadow(
 }
 
 /// One `background-image` layer (CSS order: first layer on top).
-/// `size` / `position` are already cycled per-layer by the painter;
-/// `render_box_decoration` also cycles the `BoxStyle`-level lists as a fallback.
+/// `size` / `position` may be set per layer or cycled from `BoxStyle`'s
+/// lists using `layer_index` (the original authored CSS comma-list index).
 #[derive(Debug, Clone, Default)]
 pub struct BgLayer {
     pub gradient: Option<crate::gradient::LinearGradientSpec>,
@@ -248,6 +248,94 @@ pub struct BgLayer {
     pub size: Option<String>,
     pub position: Option<String>,
     pub repeat: j2v_types::style::BackgroundRepeat,
+    /// Original 0-based index in the authored `background-image` / `background`
+    /// layer list so skipped `none`/color entries do not shift `background-size`
+    /// or `background-position` cycling.
+    pub layer_index: Option<usize>,
+}
+
+/// Shared multi-layer background and fallback solid-color collector used by
+/// both `painter.rs` and `table_node.rs`.
+pub fn collect_background_layers(
+    style: Option<&j2v_types::style::Style>,
+    image_cache: Option<&crate::assets::ImageCache>,
+) -> (Vec<BgLayer>, Option<Color4f>) {
+    let from_bg_image = style.and_then(|s| s.background_image.as_deref()).is_some();
+    let bg_src = style.and_then(|s| s.background_image.as_deref().or(s.background.as_deref()));
+    let layer_strs: Vec<&str> = bg_src
+        .map(crate::background::split_background_layers)
+        .unwrap_or_default();
+    let mut bg_layers: Vec<BgLayer> = Vec::new();
+    for (idx, layer) in layer_strs.iter().enumerate() {
+        if layer.eq_ignore_ascii_case("none") {
+            continue;
+        }
+        let repeat = crate::background::resolve_background_repeat(
+            style.and_then(|s| s.background_repeat),
+            Some(layer),
+        );
+        if let Some(grad) = crate::gradient::parse_gradient(layer) {
+            bg_layers.push(BgLayer {
+                gradient: Some(grad),
+                image: None,
+                size: None,
+                position: None,
+                repeat,
+                layer_index: Some(idx),
+            });
+        } else {
+            // Only `background-image` accepts bare file paths; passing a
+            // `background` shorthand color (e.g. `#ff0000`) as `bg_image`
+            // would trigger disk loads on every frame.
+            let img_src = if from_bg_image {
+                crate::background::extract_image_url(Some(layer), None)
+            } else {
+                crate::background::extract_image_url(None, Some(layer))
+            };
+            if let Some(src) = img_src
+                .or_else(|| crate::background::is_procedural_pattern(layer).then(|| (*layer).to_string()))
+            {
+                let img = crate::background::create_procedural_texture(&src)
+                    .or_else(|| image_cache.and_then(|c| c.get_or_load(&src).ok()));
+                if let Some(img) = img {
+                    bg_layers.push(BgLayer {
+                        gradient: None,
+                        image: Some(img),
+                        size: None,
+                        position: None,
+                        repeat,
+                        layer_index: Some(idx),
+                    });
+                }
+            }
+        }
+    }
+
+    let bg_color = style.and_then(|s| {
+        s.background_color
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or_else(|| {
+                // Final-layer color in the `background` shorthand, or a solid
+                // `background` underneath a `background-image` layer.
+                let shorthand_last = if !from_bg_image {
+                    layer_strs.last().copied()
+                } else {
+                    s.background.as_deref().and_then(|b| {
+                        crate::background::split_background_layers(b).into_iter().last()
+                    })
+                };
+                shorthand_last
+                    .and_then(j2v_types::values::Color::parse)
+                    .or_else(|| {
+                        s.background
+                            .as_deref()
+                            .and_then(j2v_types::values::Color::parse)
+                    })
+                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            })
+    });
+
+    (bg_layers, bg_color)
 }
 
 #[derive(Debug, Clone)]
@@ -472,78 +560,45 @@ fn paint_gradient_layer(
     style: &BoxStyle,
 ) {
     use j2v_types::style::BackgroundRepeat;
-    let (tile_w, tile_h) = crate::background::parse_background_size(
-        size,
-        rect.width(),
-        rect.height(),
-        rect.width(),
-        rect.height(),
-    );
-    if tile_w <= 0.0 || tile_h <= 0.0 {
-        return;
-    }
-    let (pos_x, pos_y) =
-        crate::background::parse_background_position(position, rect.width(), rect.height(), tile_w, tile_h);
-
-    let tile_rects: Vec<Rect> = if tile_w >= rect.width()
-        && tile_h >= rect.height()
-        && pos_x == 0.0
-        && pos_y == 0.0
-    {
-        // Default un-sized / un-offset gradient covers the whole box in 1 draw.
-        vec![Rect::from_xywh(rect.left(), rect.top(), tile_w, tile_h)]
-    } else {
-        let axis_start = |base: f32, pos: f32, step: f32| -> f32 {
-            let rem = pos.rem_euclid(step);
-            base + if rem == 0.0 { 0.0 } else { rem - step }
-        };
-        match repeat {
-            BackgroundRepeat::NoRepeat => {
-                vec![Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h)]
-            }
-            BackgroundRepeat::RepeatX | BackgroundRepeat::RepeatY => {
-                let mut rects = Vec::new();
-                let (start_x, start_y) = if matches!(repeat, BackgroundRepeat::RepeatX) {
-                    (axis_start(rect.left(), pos_x, tile_w), rect.top() + pos_y)
-                } else {
-                    (rect.left() + pos_x, axis_start(rect.top(), pos_y, tile_h))
-                };
-                let mut y = start_y;
-                while y < rect.bottom() {
-                    let mut x = start_x;
-                    while x < rect.right() {
-                        rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
-                        x += tile_w;
-                        if matches!(repeat, BackgroundRepeat::RepeatY) {
-                            break;
-                        }
-                    }
-                    y += tile_h;
-                    if matches!(repeat, BackgroundRepeat::RepeatX) {
-                        break;
-                    }
-                }
-                rects
-            }
-            BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
-                let mut rects = Vec::new();
-                let mut y = axis_start(rect.top(), pos_y, tile_h);
-                while y < rect.bottom() {
-                    let mut x = axis_start(rect.left(), pos_x, tile_w);
-                    while x < rect.right() {
-                        rects.push(Rect::from_xywh(x, y, tile_w, tile_h));
-                        x += tile_w;
-                    }
-                    y += tile_h;
-                }
-                rects
+    let Some((tile_w, tile_h)) = ({
+        if !rect.left().is_finite()
+            || !rect.top().is_finite()
+            || !rect.width().is_finite()
+            || !rect.height().is_finite()
+            || rect.width() <= 0.0
+            || rect.height() <= 0.0
+        {
+            None
+        } else {
+            let (tw, th) = crate::background::parse_background_size(
+                size,
+                rect.width(),
+                rect.height(),
+                rect.width(),
+                rect.height(),
+            );
+            if !tw.is_finite() || !th.is_finite() || tw <= 0.0 || th <= 0.0 {
+                None
+            } else {
+                Some((tw, th))
             }
         }
+    }) else {
+        return;
     };
+    let (pos_x, pos_y) =
+        crate::background::parse_background_position(position, rect.width(), rect.height(), tile_w, tile_h);
+    if !pos_x.is_finite() || !pos_y.is_finite() {
+        return;
+    }
 
-    canvas.save();
-    canvas.clip_rrect(clip_rrect, skia_safe::ClipOp::Intersect, true);
-    for tile_rect in tile_rects {
+    const MAX_GRADIENT_TILES: usize = 4096;
+    let mut drawn_tiles = 0usize;
+    let mut draw_tile = |tile_rect: Rect| -> bool {
+        if drawn_tiles >= MAX_GRADIENT_TILES {
+            return false;
+        }
+        drawn_tiles += 1;
         if let Some(shader) = crate::gradient::create_gradient_shader(spec, tile_rect) {
             let mut paint = Paint::default();
             paint.set_style(PaintStyle::Fill);
@@ -557,7 +612,70 @@ fn paint_gradient_layer(
             }
             canvas.draw_rect(tile_rect, &paint);
         }
+        true
+    };
+
+    canvas.save();
+    canvas.clip_rrect(clip_rrect, skia_safe::ClipOp::Intersect, true);
+
+    if tile_w >= rect.width()
+        && tile_h >= rect.height()
+        && pos_x == 0.0
+        && pos_y == 0.0
+    {
+        // Default un-sized / un-offset gradient covers the whole box in 1 draw.
+        draw_tile(Rect::from_xywh(rect.left(), rect.top(), tile_w, tile_h));
+    } else {
+        let axis_start = |base: f32, pos: f32, step: f32| -> f32 {
+            let rem = pos.rem_euclid(step);
+            base + if rem == 0.0 { 0.0 } else { rem - step }
+        };
+        match repeat {
+            BackgroundRepeat::NoRepeat => {
+                draw_tile(Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h));
+            }
+            BackgroundRepeat::RepeatX => {
+                if tile_w >= 0.5 {
+                    let mut x = axis_start(rect.left(), pos_x, tile_w);
+                    let y = rect.top() + pos_y;
+                    while x < rect.right() {
+                        if !draw_tile(Rect::from_xywh(x, y, tile_w, tile_h)) {
+                            break;
+                        }
+                        x += tile_w;
+                    }
+                }
+            }
+            BackgroundRepeat::RepeatY => {
+                if tile_h >= 0.5 {
+                    let x = rect.left() + pos_x;
+                    let mut y = axis_start(rect.top(), pos_y, tile_h);
+                    while y < rect.bottom() {
+                        if !draw_tile(Rect::from_xywh(x, y, tile_w, tile_h)) {
+                            break;
+                        }
+                        y += tile_h;
+                    }
+                }
+            }
+            BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
+                if tile_w >= 0.5 && tile_h >= 0.5 {
+                    let mut y = axis_start(rect.top(), pos_y, tile_h);
+                    'outer: while y < rect.bottom() {
+                        let mut x = axis_start(rect.left(), pos_x, tile_w);
+                        while x < rect.right() {
+                            if !draw_tile(Rect::from_xywh(x, y, tile_w, tile_h)) {
+                                break 'outer;
+                            }
+                            x += tile_w;
+                        }
+                        y += tile_h;
+                    }
+                }
+            }
+        }
     }
+
     canvas.restore();
 }
 
@@ -655,14 +773,15 @@ pub fn render_box_decoration(
             .map(crate::background::split_background_layers)
             .unwrap_or_default();
         for (idx, layer) in style.bg_layers.iter().enumerate().rev() {
+            let list_idx = layer.layer_index.unwrap_or(idx);
             let size = layer
                 .size
                 .as_deref()
-                .or_else(|| sizes.get(idx % sizes.len().max(1)).copied());
+                .or_else(|| sizes.get(list_idx % sizes.len().max(1)).copied());
             let position = layer
                 .position
                 .as_deref()
-                .or_else(|| positions.get(idx % positions.len().max(1)).copied());
+                .or_else(|| positions.get(list_idx % positions.len().max(1)).copied());
             if let Some(ref grad) = layer.gradient {
                 paint_gradient_layer(canvas, rect, bg_rrect, grad, size, position, layer.repeat, style);
             } else if let Some(ref img) = layer.image {

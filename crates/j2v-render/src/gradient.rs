@@ -308,11 +308,11 @@ fn parse_color_stops(parts: &[String]) -> Option<Vec<(Color4f, Option<StopPos>)>
             } else if let Some(px) = possible_pos.strip_suffix("px") {
                 px.trim().parse::<f32>().map_or((part_trimmed, None), |px| (head, Some(StopPos::Px(px))))
             } else if let Some(deg) = possible_pos.strip_suffix("deg") {
-                deg.trim().parse::<f32>().map_or((part_trimmed, None), |deg| (head, Some(StopPos::Fraction((deg / 360.0).clamp(0.0, 1.0)))))
+                deg.trim().parse::<f32>().map_or((part_trimmed, None), |deg| (head, Some(StopPos::Fraction(deg / 360.0))))
             } else if let Some(turn) = possible_pos.strip_suffix("turn") {
-                turn.trim().parse::<f32>().map_or((part_trimmed, None), |turn| (head, Some(StopPos::Fraction(turn.clamp(0.0, 1.0)))))
+                turn.trim().parse::<f32>().map_or((part_trimmed, None), |turn| (head, Some(StopPos::Fraction(turn))))
             } else if let Some(rad) = possible_pos.strip_suffix("rad") {
-                rad.trim().parse::<f32>().map_or((part_trimmed, None), |rad| (head, Some(StopPos::Fraction((rad.to_degrees() / 360.0).clamp(0.0, 1.0)))))
+                rad.trim().parse::<f32>().map_or((part_trimmed, None), |rad| (head, Some(StopPos::Fraction(rad.to_degrees() / 360.0))))
             } else if let Ok(val) = possible_pos.parse::<f32>() {
                 (head, Some(StopPos::Fraction(val)))
             } else {
@@ -448,7 +448,7 @@ pub fn create_gradient_shader(
             let skia_start = start_angle_deg - 90.0;
 
             if *repeating {
-                // Conic lengths are not valid CSS; treat raw px (>1) as degrees.
+                // Conic lengths are not valid CSS; convert any px fallback against 360.
                 return match repeating_span(stops, 360.0) {
                     Some((first, last, positions)) => {
                         let s0 = skia_start + first * 360.0;
@@ -460,7 +460,10 @@ pub fn create_gradient_shader(
                     None => solid_linear_shader(colors.last().copied().unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0)), rect, cs),
                 };
             }
-            let positions = resolve_positions(stops, 360.0);
+            let positions: Vec<f32> = resolve_positions(stops, 360.0)
+                .into_iter()
+                .map(|p| p.clamp(0.0, 1.0))
+                .collect();
             let skia_end = skia_start + 360.0;
             let colors_spec = Colors::new(&colors, Some(positions.as_slice()), TileMode::Clamp, Some(cs));
             let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
@@ -734,5 +737,19 @@ mod tests {
         assert!(p0[0] < 40, "x=0 should be black, got {p0:?}");
         assert!(p2[0] > 200, "x=2 should be white, got {p2:?}");
         assert!(p4[0] < 40, "x=4 should tile back to black, got {p4:?}");
+    }
+
+    #[test]
+    fn test_conic_angle_stops_preserve_out_of_range_values() {
+        let grad = parse_gradient("repeating-conic-gradient(#ff0000 -45deg, #0000ff 45deg)")
+            .expect("out-of-range conic stops parse");
+        match grad {
+            GradientSpec::Conic { stops, repeating, .. } => {
+                assert!(repeating);
+                assert_eq!(stops[0].1, Some(StopPos::Fraction(-45.0 / 360.0)));
+                assert_eq!(stops[1].1, Some(StopPos::Fraction(45.0 / 360.0)));
+            }
+            _ => panic!("Expected Conic gradient"),
+        }
     }
 }

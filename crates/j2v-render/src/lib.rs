@@ -819,6 +819,65 @@ mod tests {
     }
 
     #[test]
+    fn test_skipped_none_layer_preserves_authored_bg_size_index_and_bg_color_fallback() {
+        use crate::shapes::{collect_background_layers, render_box_decoration, BoxStyle};
+        let mut style = j2v_types::style::Style::default();
+        style.background = Some("#0000ff".to_string());
+        style.background_image = Some(
+            "none, linear-gradient(90deg, rgba(255,0,0,0.5) 0%, rgba(255,0,0,0.5) 100%)".to_string(),
+        );
+        style.background_size = Some("100px 40px, 40px 40px".to_string());
+        style.background_repeat = Some(j2v_types::style::BackgroundRepeat::NoRepeat);
+
+        let (bg_layers, bg_color) = collect_background_layers(Some(&style), None);
+        assert_eq!(bg_layers.len(), 1);
+        assert_eq!(bg_layers[0].layer_index, Some(1));
+        assert!(bg_color.is_some(), "solid `background` must survive beneath `background-image`");
+
+        let mut ctx = RenderContext::new(100, 40).unwrap();
+        let canvas = ctx.surface.canvas();
+        canvas.clear(skia_safe::Color4f::new(0.0, 0.0, 0.0, 1.0));
+        let box_style = BoxStyle {
+            bg_color,
+            bg_layers,
+            bg_size: style.background_size.clone(),
+            ..Default::default()
+        };
+        render_box_decoration(canvas, skia_safe::Rect::from_wh(100.0, 40.0), &box_style);
+        let mut buf = vec![0u8; 100 * 40 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        // Layer 1 has width 40px (not layer 0's 100px): x=20 is purple (red over blue), x=80 is pure blue.
+        let p_left = ((20 * 100 + 20) * 4) as usize;
+        let p_right = ((20 * 100 + 80) * 4) as usize;
+        assert!(buf[p_left] > 100 && buf[p_left + 2] > 100, "x=20 should blend purple, got {:?}", &buf[p_left..p_left+4]);
+        assert!(buf[p_right] < 20 && buf[p_right + 2] > 200, "x=80 should remain blue, got {:?}", &buf[p_right..p_right+4]);
+    }
+
+    #[test]
+    fn test_subpixel_and_nan_gradient_tiles_do_not_oom_or_panic() {
+        use crate::shapes::{render_box_decoration, BgLayer, BoxStyle};
+        let mut ctx = RenderContext::new(64, 64).unwrap();
+        let canvas = ctx.surface.canvas();
+        let grad = crate::gradient::parse_gradient("linear-gradient(#ff0000, #0000ff)").unwrap();
+        for bad_size in ["0.001px 0.001px", "0px 10px"] {
+            let box_style = BoxStyle {
+                bg_layers: vec![BgLayer { gradient: Some(grad.clone()), ..Default::default() }],
+                bg_size: Some(bad_size.to_string()),
+                ..Default::default()
+            };
+            render_box_decoration(canvas, skia_safe::Rect::from_wh(64.0, 64.0), &box_style);
+        }
+        render_box_decoration(
+            canvas,
+            skia_safe::Rect::from_xywh(0.0, 0.0, f32::NAN, 64.0),
+            &BoxStyle {
+                bg_layers: vec![BgLayer { gradient: Some(grad), ..Default::default() }],
+                ..Default::default()
+            },
+        );
+    }
+
+    #[test]
     fn test_svg_vector_rendering_in_node_and_img() {
         use crate::painter::paint_node;
         use kurbo::Rect as KurboRect;
