@@ -978,9 +978,9 @@ async fn test_mcp_list_sfx() {
         _ => panic!("Expected text content"),
     };
     let val: serde_json::Value = serde_json::from_str(text).unwrap();
-    assert_eq!(val["count"].as_u64(), Some(15));
+    assert_eq!(val["count"].as_u64(), Some(j2v_types::SFX_CATALOG.len() as u64));
     let names: Vec<&str> = val["effects"].as_array().unwrap().iter().filter_map(|e| e["name"].as_str()).collect();
-    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter", "pop", "tick", "swoosh", "ding", "riser", "notification", "keypress"] {
+    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter", "pop", "tick", "swoosh", "ding", "riser", "notification", "keypress", "soft_pop", "soft_click", "pen_scratch", "subtle_whoosh"] {
         assert!(names.contains(&n), "{names:?}");
     }
     let whoosh = val["effects"].as_array().unwrap().iter().find(|e| e["name"] == "whoosh").unwrap();

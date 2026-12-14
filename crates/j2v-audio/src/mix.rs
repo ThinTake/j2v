@@ -580,7 +580,7 @@ mod tests {
 
     #[test]
     fn test_ducking_dips_under_voice_window() {
-        let mut cache = AudioCache::new();
+        let cache = AudioCache::new();
         cache.insert("m", AudioClip::constant(48000, 1, 3.0, 1.0));
         cache.insert("v", AudioClip::constant(48000, 1, 1.0, 1.0));
         let (music, voice) = duck_pair(0.2, 0.05, 0.1);
@@ -598,7 +598,7 @@ mod tests {
 
     #[test]
     fn test_ducking_ramps_have_no_clicks() {
-        let mut cache = AudioCache::new();
+        let cache = AudioCache::new();
         cache.insert("m", AudioClip::constant(48000, 1, 3.0, 1.0));
         cache.insert("v", AudioClip::constant(48000, 1, 1.0, 1.0));
         let (music, voice) = duck_pair(0.1, 0.02, 0.02);
@@ -612,7 +612,7 @@ mod tests {
 
     #[test]
     fn test_ducking_without_voice_is_inert() {
-        let mut cache = AudioCache::new();
+        let cache = AudioCache::new();
         cache.insert("m", AudioClip::constant(48000, 1, 2.0, 1.0));
         let mut music = seg("m", 0.0, 2.0);
         music.pan = -1.0;

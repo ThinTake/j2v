@@ -369,7 +369,7 @@ mod tests {
         // Template root has an object style; the instance overrides with a
         // CSS declaration string. The declaration must survive (previously
         // dropped) and reactive entries must hoist immediately.
-        let mut root = json!({ "style": { "padding": "28px", "color": "#000000" } });
+        let root = json!({ "style": { "padding": "28px", "color": "#000000" } });
         let caller = json!({ "style": "color: #ffffff; padding: ={{ pad }};" });
         let (merged, hoists) = merge_caller_style(
             root.get("style"),

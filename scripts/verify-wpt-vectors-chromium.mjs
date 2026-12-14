@@ -3,7 +3,7 @@
 // Usage: node scripts/verify-wpt-vectors-chromium.mjs [--allow-skip]
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const allowSkip = process.argv.includes("--allow-skip");
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -16,8 +16,20 @@ function skipOrFail() {
 }
 
 async function loadPlaywright() {
-  for (const specifier of ["playwright", "playwright-core"]) {
+  const candidates = [
+    "playwright",
+    "playwright-core",
+    process.env.PLAYWRIGHT_PATH,
+    join(repoRoot, ".j2v", "oracle-deps", "node_modules", "playwright-core", "index.mjs"),
+    join(repoRoot, ".j2v", "oracle-deps", "node_modules", "playwright", "index.mjs"),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
     try {
+      const specifier =
+        candidate.includes("/") || candidate.includes("\\")
+          ? (existsSync(candidate) ? pathToFileURL(candidate).href : null)
+          : candidate;
+      if (!specifier) continue;
       const mod = await import(specifier);
       const chromium = mod.chromium ?? mod.default?.chromium;
       if (chromium) return chromium;
@@ -45,13 +57,24 @@ function loadVectorFiles() {
 const chromium = await loadPlaywright();
 if (!chromium) skipOrFail();
 
-let browser;
-try {
-  browser = await chromium.launch({ headless: true });
-} catch {
-  // Library present but no usable Chromium binary: treat as not installed.
-  skipOrFail();
+async function launchBrowser(chromium) {
+  const attempts = [
+    { headless: true },
+    { headless: true, channel: "chrome" },
+    { headless: true, channel: "msedge" },
+  ];
+  for (const opts of attempts) {
+    try {
+      return await chromium.launch(opts);
+    } catch {
+      // Try the next browser binary / channel.
+    }
+  }
+  return null;
 }
+
+const browser = await launchBrowser(chromium);
+if (!browser) skipOrFail();
 
 const mismatches = [];
 let checked = 0;
@@ -63,13 +86,11 @@ try {
   });
   const page = await context.newPage();
 
-  async function evaluateCase(caseData, setupCss) {
+  async function evaluateFileCases(cases, setupCss) {
     return page.evaluate(
-      ({ caseData, setupCss }) => {
+      ({ cases, setupCss }) => {
         const container = document.getElementById("container");
         const target = document.getElementById("target");
-        container.removeAttribute("style");
-        target.removeAttribute("style");
         let styleEl = document.getElementById("wpt-setup");
         if (!styleEl) {
           styleEl = document.createElement("style");
@@ -77,44 +98,47 @@ try {
           document.head.appendChild(styleEl);
         }
         styleEl.textContent = setupCss ?? "";
-        const prop = caseData.property;
-        const computed = (el) => getComputedStyle(el).getPropertyValue(prop);
-        let actual = "";
-        if (caseData.kind === "valid" || caseData.kind === "computed") {
-          target.style.setProperty(prop, caseData.value);
-          actual =
-            caseData.kind === "computed"
-              ? computed(target)
-              : target.style.getPropertyValue(prop);
-        } else if (caseData.kind === "invalid") {
-          target.style.setProperty(prop, caseData.value);
-          actual = target.style.getPropertyValue(prop);
-        } else if (caseData.kind === "inherited") {
-          const before = computed(target);
-          container.style.setProperty(prop, caseData.value);
-          actual = computed(target);
-          return { actual, containerActual: computed(container), before };
-        } else if (caseData.kind === "not_inherited") {
-          const before = computed(target);
-          container.style.setProperty(prop, caseData.value);
-          actual = computed(target);
-          return { actual, containerActual: computed(container), before };
-        }
-        return { actual };
+        return cases.map((caseData) => {
+          container.removeAttribute("style");
+          target.removeAttribute("style");
+          const prop = caseData.property;
+          const computed = (el) => getComputedStyle(el).getPropertyValue(prop);
+          let actual = "";
+          if (caseData.kind === "valid" || caseData.kind === "computed") {
+            target.style.setProperty(prop, caseData.value);
+            actual =
+              caseData.kind === "computed"
+                ? computed(target)
+                : target.style.getPropertyValue(prop);
+          } else if (caseData.kind === "invalid") {
+            target.style.setProperty(prop, caseData.value);
+            actual = target.style.getPropertyValue(prop);
+          } else if (caseData.kind === "inherited" || caseData.kind === "not_inherited") {
+            const before = computed(target);
+            container.style.setProperty(prop, caseData.value);
+            actual = computed(target);
+            return { actual, containerActual: computed(container), before };
+          }
+          return { actual };
+        });
       },
-      { caseData, setupCss },
+      { cases, setupCss },
     );
   }
 
   for (const { name, data } of loadVectorFiles()) {
     for (const fileEntry of data.files ?? []) {
+      const cases = fileEntry.cases ?? [];
+      if (cases.length === 0) continue;
       await page.setContent(
         `<!doctype html><html><head><style>html { font-size: 16px; }</style></head>` +
           `<body><div id="container"><div id="target"></div></div></body></html>`,
       );
-      for (const caseData of fileEntry.cases ?? []) {
+      const results = await evaluateFileCases(cases, fileEntry.setup_css);
+      for (let i = 0; i < cases.length; i++) {
+        const caseData = cases[i];
+        const result = results[i];
         checked += 1;
-        const result = await evaluateCase(caseData, fileEntry.setup_css);
         const actual = normalize(result.actual);
         let ok = false;
         let reason = "";
