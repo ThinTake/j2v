@@ -1262,14 +1262,16 @@ pub fn paint_node_with_keyframes(
         .map(parse_box_shadows)
         .unwrap_or_default();
 
-    let is_bg_clip_text = matches!(
-        style.and_then(|s| s.background_clip),
-        Some(j2v_types::style::BackgroundClip::Text)
-    );
+    let is_bg_clip_text = style
+        .and_then(|s| s.background_clip.as_deref())
+        .is_some_and(|css| {
+            css.split(',')
+                .any(|layer| layer.split_whitespace().any(|t| t.eq_ignore_ascii_case("text")))
+        });
 
     let bg_repeat = style.map(|s| {
         crate::background::resolve_background_repeat(
-            s.background_repeat,
+            s.background_repeat.as_deref(),
             s.background.as_deref(),
         )
     });
@@ -1297,8 +1299,12 @@ pub fn paint_node_with_keyframes(
         bg_size: style.and_then(|s| s.background_size.clone()),
         bg_position: style.and_then(|s| s.background_position.clone()),
         bg_repeat,
-        bg_blend_mode: style.and_then(|s| s.background_blend_mode),
-        bg_clip: style.and_then(|s| s.background_clip),
+        bg_blend_mode: style
+            .and_then(|s| s.background_blend_mode.as_deref())
+            .and_then(crate::background::first_blend_mode),
+        bg_clip: style
+            .and_then(|s| s.background_clip.as_deref())
+            .map(crate::background::first_background_clip),
         padding: resolve_padding_px(style, local_rect.width(), local_rect.height()),
     };
 

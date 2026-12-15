@@ -626,8 +626,11 @@ pub struct Style {
     // --- Phase 1: Cinematic Visual FX ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backdrop_filter: Option<String>,
+    /// Canonical CSS `background-clip` list (comma-separated layers, each
+    /// layer a `<box>` or `<box> text`). Single keywords keep the historic
+    /// JSON string form (`"border-box"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub background_clip: Option<BackgroundClip>,
+    pub background_clip: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filter: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -707,9 +710,12 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_position: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub background_repeat: Option<BackgroundRepeat>,
+    /// Canonical CSS `background-repeat` list (comma-separated layers; each
+    /// layer a single keyword or two-value `<repeat-style>` pair).
+    pub background_repeat: Option<String>,
+    /// Canonical CSS `background-blend-mode` list (comma-separated keywords).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub background_blend_mode: Option<MixBlendMode>,
+    pub background_blend_mode: Option<String>,
 
     // --- Phase 6: Vector Clipping & Advanced Masking ---
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "clip-path")]
@@ -722,8 +728,9 @@ pub struct Style {
     pub mask_size: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-position")]
     pub mask_position: Option<String>,
+    /// Canonical CSS `mask-repeat` list (same shape as `background-repeat`).
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-repeat")]
-    pub mask_repeat: Option<BackgroundRepeat>,
+    pub mask_repeat: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-type")]
     pub mask_type: Option<MaskType>,
 
@@ -1775,13 +1782,213 @@ pub enum TextDecoration {
     Overline,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BackgroundClip {
+    #[default]
     BorderBox,
     PaddingBox,
     ContentBox,
+    BorderArea,
     Text,
+}
+
+impl BackgroundClip {
+    /// Parses one serialized clip keyword (`border-box`, `text`, …).
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "border-box" | "borderbox" => Self::BorderBox,
+            "padding-box" | "paddingbox" => Self::PaddingBox,
+            "content-box" | "contentbox" => Self::ContentBox,
+            "border-area" | "borderarea" => Self::BorderArea,
+            "text" => Self::Text,
+            _ => return None,
+        })
+    }
+
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::BorderBox => "border-box",
+            Self::PaddingBox => "padding-box",
+            Self::ContentBox => "content-box",
+            Self::BorderArea => "border-area",
+            Self::Text => "text",
+        }
+    }
+}
+
+/// One axis of a two-value `<repeat-style>` (`repeat-x` expands to
+/// `repeat no-repeat`, a lone keyword to that keyword on both axes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RepeatStyle {
+    Repeat,
+    NoRepeat,
+    Space,
+    Round,
+}
+
+impl RepeatStyle {
+    pub fn from_keyword(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "repeat" => Self::Repeat,
+            "no-repeat" | "norepeat" => Self::NoRepeat,
+            "space" => Self::Space,
+            "round" => Self::Round,
+            _ => return None,
+        })
+    }
+
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Repeat => "repeat",
+            Self::NoRepeat => "no-repeat",
+            Self::Space => "space",
+            Self::Round => "round",
+        }
+    }
+}
+
+/// Per-axis background/mask repetition for one layer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RepeatAxes {
+    pub x: RepeatStyle,
+    pub y: RepeatStyle,
+}
+
+impl Default for RepeatAxes {
+    fn default() -> Self {
+        Self {
+            x: RepeatStyle::Repeat,
+            y: RepeatStyle::Repeat,
+        }
+    }
+}
+
+impl RepeatAxes {
+    /// Resolves one canonical repeat layer (`repeat-x`, `space round`, …)
+    /// to its axes. Unknown layers fall back to `repeat` on both axes.
+    pub fn from_css_layer(layer: &str) -> Self {
+        let tokens: Vec<&str> = layer.split_whitespace().collect();
+        match tokens.as_slice() {
+            ["repeat-x"] | ["repeatx"] => Self {
+                x: RepeatStyle::Repeat,
+                y: RepeatStyle::NoRepeat,
+            },
+            ["repeat-y"] | ["repeaty"] => Self {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::Repeat,
+            },
+            [single] => match RepeatStyle::from_keyword(single) {
+                Some(style) => Self { x: style, y: style },
+                None => Self::default(),
+            },
+            [first, second] => Self {
+                x: RepeatStyle::from_keyword(first).unwrap_or(RepeatStyle::Repeat),
+                y: RepeatStyle::from_keyword(second).unwrap_or(RepeatStyle::Repeat),
+            },
+            _ => Self::default(),
+        }
+    }
+
+    /// Layers of a canonical comma-separated repeat list.
+    pub fn layers(css: &str) -> Vec<&str> {
+        css.split(',').map(|l| l.trim()).filter(|l| !l.is_empty()).collect()
+    }
+
+    /// Axes for layer `index` of a canonical repeat list (cycling).
+    pub fn for_layer(css: Option<&str>, index: usize) -> Self {
+        match css {
+            Some(css) => {
+                let layers = Self::layers(css);
+                match layers.get(index % layers.len().max(1)) {
+                    Some(layer) => Self::from_css_layer(layer),
+                    None => Self::default(),
+                }
+            }
+            None => Self::default(),
+        }
+    }
+}
+
+impl BackgroundRepeat {
+    pub fn axes(self) -> RepeatAxes {
+        match self {
+            Self::Repeat => RepeatAxes {
+                x: RepeatStyle::Repeat,
+                y: RepeatStyle::Repeat,
+            },
+            Self::NoRepeat => RepeatAxes {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::NoRepeat,
+            },
+            Self::RepeatX => RepeatAxes {
+                x: RepeatStyle::Repeat,
+                y: RepeatStyle::NoRepeat,
+            },
+            Self::RepeatY => RepeatAxes {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::Repeat,
+            },
+            Self::Round => RepeatAxes {
+                x: RepeatStyle::Round,
+                y: RepeatStyle::Round,
+            },
+            Self::Space => RepeatAxes {
+                x: RepeatStyle::Space,
+                y: RepeatStyle::Space,
+            },
+        }
+    }
+}
+
+impl MixBlendMode {
+    /// Parses one serialized blend-mode keyword.
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        use MixBlendMode::*;
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "normal" => Normal,
+            "multiply" => Multiply,
+            "screen" => Screen,
+            "overlay" => Overlay,
+            "darken" => Darken,
+            "lighten" => Lighten,
+            "color-dodge" | "colordodge" => ColorDodge,
+            "color-burn" | "colorburn" => ColorBurn,
+            "hard-light" | "hardlight" => HardLight,
+            "soft-light" | "softlight" => SoftLight,
+            "difference" => Difference,
+            "exclusion" => Exclusion,
+            "hue" => Hue,
+            "saturation" => Saturation,
+            "color" => Color,
+            "luminosity" => Luminosity,
+            "plus-lighter" | "pluslighter" => PlusLighter,
+            _ => return None,
+        })
+    }
+
+    pub fn as_css_str(self) -> &'static str {
+        use MixBlendMode::*;
+        match self {
+            Normal => "normal",
+            Multiply => "multiply",
+            Screen => "screen",
+            Overlay => "overlay",
+            Darken => "darken",
+            Lighten => "lighten",
+            ColorDodge => "color-dodge",
+            ColorBurn => "color-burn",
+            HardLight => "hard-light",
+            SoftLight => "soft-light",
+            Difference => "difference",
+            Exclusion => "exclusion",
+            Hue => "hue",
+            Saturation => "saturation",
+            Color => "color",
+            Luminosity => "luminosity",
+            PlusLighter => "plus-lighter",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2182,7 +2389,7 @@ mod tests {
         assert_eq!(style.mask_image.as_deref(), Some("url(mask.png)"));
         assert_eq!(style.mask_size.as_deref(), Some("cover"));
         assert_eq!(style.mask_position.as_deref(), Some("center"));
-        assert_eq!(style.mask_repeat, Some(BackgroundRepeat::NoRepeat));
+        assert_eq!(style.mask_repeat.as_deref(), Some("no-repeat"));
 
         // Test kebab-case aliases
         let json_kebab = r#"{
@@ -2193,7 +2400,7 @@ mod tests {
         let style_kebab: Style = serde_json::from_str(json_kebab).unwrap();
         assert_eq!(style_kebab.clip_path.as_deref(), Some("polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)"));
         assert_eq!(style_kebab.mask_image.as_deref(), Some("radial-gradient(circle, black, transparent)"));
-        assert_eq!(style_kebab.mask_repeat, Some(BackgroundRepeat::RepeatX));
+        assert_eq!(style_kebab.mask_repeat.as_deref(), Some("repeat-x"));
     }
 
     #[test]

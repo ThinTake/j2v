@@ -14,6 +14,75 @@ pub struct ParsedDeclarationBlock {
     pub warnings: Vec<String>,
 }
 
+/// Rewrites a valid `transform-origin: <top|bottom> <left|right|center> <z>`
+/// declaration into percentage form (`100% 100% <z>`), which lightningcss
+/// leaves unparsed so the authored Z offset survives via the rescue path.
+fn transform_origin_z_rewrite(value: &str) -> Option<String> {
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    if tokens.len() != 3 {
+        return None;
+    }
+    let y_pct = match tokens[0].to_ascii_lowercase().as_str() {
+        "top" => "0%",
+        "bottom" => "100%",
+        _ => return None,
+    };
+    let x_pct = match tokens[1].to_ascii_lowercase().as_str() {
+        "left" => "0%",
+        "right" => "100%",
+        "center" => "50%",
+        _ => return None,
+    };
+    if !j2v_types::style_string::is_valid_transform_origin_value(value) {
+        return None;
+    }
+    Some(format!("{x_pct} {y_pct} {}", tokens[2]))
+}
+
+/// True when a `var()` fallback starts a `{...}` block but has trailing
+/// tokens after it (invalid per CSS Variables; a fallback consisting of
+/// exactly one brace block is valid and unwraps at substitution time).
+fn has_invalid_var_brace_fallback(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    let Some(var_pos) = lower.find("var(") else {
+        return false;
+    };
+    let rest = &value[var_pos + 4..];
+    let Some(comma) = rest.find(',') else {
+        return false;
+    };
+    let fallback = rest[comma + 1..].trim();
+    let Some(stripped) = fallback.strip_prefix('{') else {
+        return false;
+    };
+    // Find the matching close brace; anything beyond it (other than the
+    // var()'s own closing paren) makes the fallback invalid.
+    let bytes = stripped.as_bytes();
+    let mut depth = 1i32;
+    let mut quote: Option<u8> = None;
+    for (idx, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    let tail = stripped[idx + 1..].trim();
+                    return !(tail.is_empty() || tail == ")");
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// Rejects `display` declarations repeating `list-item` (e.g.
 /// `display: list-item list-item`), which `lightningcss` silently
 /// deduplicates into a valid-looking `list-item` (`DisplayPair` stores it
@@ -248,6 +317,76 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("backdrop-filter")
             {
                 Some(("backdrop-filter", 15))
+            } else if rest_len >= 18
+                && chars[i..i + 18]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("perspective-origin")
+            {
+                Some(("perspective-origin", 18))
+            } else if rest_len >= 16
+                && chars[i..i + 16]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("transform-origin")
+            {
+                Some(("transform-origin", 16))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("object-position")
+            {
+                Some(("object-position", 15))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("background-size")
+            {
+                Some(("background-size", 15))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("mask-position")
+            {
+                Some(("mask-position", 13))
+            } else if rest_len >= 11
+                && chars[i..i + 11]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-shadow")
+            {
+                Some(("text-shadow", 11))
+            } else if rest_len >= 10
+                && chars[i..i + 10]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("box-shadow")
+            {
+                Some(("box-shadow", 10))
+            } else if rest_len >= 9
+                && chars[i..i + 9]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("clip-path")
+            {
+                Some(("clip-path", 9))
+            } else if rest_len >= 9
+                && chars[i..i + 9]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("mask-size")
+            {
+                Some(("mask-size", 9))
+            } else if rest_len >= 5
+                && chars[i..i + 5]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("color")
+            {
+                Some(("color", 5))
             } else if rest_len >= 6
                 && chars[i..i + 6]
                     .iter()
@@ -361,6 +500,65 @@ pub(crate) fn strip_duplicate_list_item_display(
                                 && !j2v_types::css_math::contains_var_fn(cleaned_val)
                         }
                         "outline-style" => cleaned_val.eq_ignore_ascii_case("hidden"),
+                        // Phase-2 strictness on original text: `lightningcss`
+                        // leniently accepts/reserializes several invalid
+                        // forms (3-value positions, negative sizes, unitless
+                        // shape radii, var() brace fallbacks).
+                        "object-position" => {
+                            !j2v_types::style_string::is_valid_object_position_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "perspective-origin" => {
+                            !j2v_types::style_string::is_valid_perspective_origin_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "transform-origin" => {
+                            !j2v_types::style_string::is_valid_transform_origin_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "mask-position" => {
+                            !j2v_types::style_string::is_valid_mask_position_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "background-size" | "mask-size" => {
+                            !j2v_types::style_string::is_valid_background_size_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "clip-path" => {
+                            // `shape()` is a draft function passed through
+                            // verbatim only when it arrived via var()
+                            // substitution (handled by the var guard).
+                            let is_shape_fn = cleaned_val
+                                .trim_start()
+                                .to_ascii_lowercase()
+                                .starts_with("shape(");
+                            (is_shape_fn
+                                || !j2v_types::style_string::is_valid_clip_path_value(cleaned_val))
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "box-shadow" => {
+                            (!j2v_types::style_string::is_valid_box_shadow_value(cleaned_val)
+                                || j2v_types::style_string::shadow_has_negative_blur_literal(
+                                    cleaned_val, false,
+                                ))
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "text-shadow" => {
+                            (!j2v_types::style_string::is_valid_text_shadow_value(cleaned_val)
+                                || j2v_types::style_string::shadow_has_negative_blur_literal(
+                                    cleaned_val, true,
+                                ))
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "color" => has_invalid_var_brace_fallback(cleaned_val),
                         "align-items"
                         | "align-self"
                         | "align-content"
@@ -376,6 +574,21 @@ pub(crate) fn strip_duplicate_list_item_display(
                         }
                         _ => false,
                     };
+                    // `transform-origin: <y-kw> <x-kw> <z>` misparses in
+                    // lightningcss as an x-offset position; rewrite to the
+                    // equivalent percentage form it leaves unparsed (the
+                    // lean rescue path then stores the authored Z offset).
+                    if !is_invalid && prop_name == "transform-origin" {
+                        if let Some(new_val) = transform_origin_z_rewrite(cleaned_val) {
+                            out.extend("transform-origin: ".chars());
+                            out.extend(new_val.chars());
+                            if raw_val.contains("!important") {
+                                out.extend(" !important".chars());
+                            }
+                            i = k;
+                            continue;
+                        }
+                    }
                     if is_invalid {
                         warnings.push(format!(
                             "invalid value for CSS property '{prop_name}' (ignored)"
@@ -559,10 +772,13 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                             || vlow.starts_with("rect(")
                             || vlow.starts_with("path(")
                     };
-                    let is_bg_img = align_norm == "backgroundimage" && {
-                        let vlow = value.trim().to_ascii_lowercase();
-                        vlow.starts_with("light-dark(") || vlow.starts_with("image(")
-                    };
+                    let is_bg_img = (align_norm == "backgroundimage"
+                        || align_norm == "maskimage"
+                        || align_norm == "mask")
+                        && {
+                            let vlow = value.trim().to_ascii_lowercase();
+                            vlow.starts_with("light-dark(") || vlow.starts_with("image(")
+                        };
                     if (is_rescuable_typed_property(name.trim()) || is_clip_shape || is_bg_img)
                         && (!is_align_prop
                             || single_token
@@ -570,6 +786,8 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                                 &align_norm,
                                 value.trim(),
                             ))
+                        && !(align_norm == "clippath"
+                            && value.trim().to_ascii_lowercase().starts_with("shape("))
                         && apply_declaration_checked(dst, name.trim(), value.trim())
                     {
                         continue;
@@ -712,6 +930,31 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "flex"
             | "objectfit"
             | "outlinestyle"
+            | "color"
+            | "backgroundcolor"
+            | "bordercolor"
+            | "bordertopcolor"
+            | "borderrightcolor"
+            | "borderbottomcolor"
+            | "borderleftcolor"
+            | "outlinecolor"
+            | "textdecorationcolor"
+            | "textstrokecolor"
+            | "boxshadow"
+            | "textshadow"
+            | "transformorigin"
+            | "perspectiveorigin"
+            | "objectposition"
+            | "clippath"
+            | "backgroundsize"
+            | "masksize"
+            | "maskposition"
+            | "maskrepeat"
+            | "backgroundrepeat"
+            | "backgroundclip"
+            | "backgroundblendmode"
+            | "backgroundposition"
+            | "mask"
             | "top"
             | "right"
             | "bottom"
@@ -1024,5 +1267,39 @@ mod tests {
             style.outline_style.map(|s| format!("{s:?}")),
             Some("Auto".to_string())
         );
+    }
+
+    #[test]
+    fn phase2_values_round_trip_through_declaration_parser() {
+        // Z-offset transform-origin survives the lightningcss misparse via
+        // the scanner rewrite + lean rescue.
+        let (style, warnings) = style_from_declaration_str("transform-origin: bottom right 7px;");
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(style.transform_origin.as_deref(), Some("100% 100% 7px"));
+
+        let (style, _warnings) = style_from_declaration_str("box-shadow: none;");
+        assert_eq!(style.box_shadow.as_deref(), Some("none"));
+        let (style, _warnings) = style_from_declaration_str("text-shadow: none;");
+        assert_eq!(style.text_shadow.as_deref(), Some("none"));
+
+        let (style, _warnings) =
+            style_from_declaration_str("clip-path: ellipse(60% closest-side at 50% 50%);");
+        assert!(style.clip_path.is_some(), "ellipse with at must survive: {style:?}");
+
+        // Invalid originals are stripped before lightningcss sees them.
+        for (css, needle) in [
+            (".t { object-position: auto; color: red; }", "object-position"),
+            (".t { object-position: left 4px top; color: red; }", "object-position"),
+            (".t { transform-origin: bottom 10% right 20%; color: red; }", "transform-origin"),
+            (".t { background-size: -1px; color: red; }", "background-size"),
+            (".t { clip-path: circle(-10px at 20px 30px); color: red; }", "clip-path"),
+            (".t { box-shadow: 1px 1px -1px; color: red; }", "box-shadow"),
+            (".t { clip-path: shape(from 0px 0px, line to 10px 10px); color: red; }", "clip-path"),
+        ] {
+            let (cleaned, warnings) = strip_duplicate_list_item_display(css, false);
+            assert_eq!(warnings.len(), 1, "{css}: {warnings:?}");
+            assert!(warnings[0].contains(needle), "{css}: {}", warnings[0]);
+            assert!(cleaned.contains("color: red"), "{css}: {cleaned}");
+        }
     }
 }

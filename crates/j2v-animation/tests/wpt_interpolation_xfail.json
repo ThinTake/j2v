@@ -701,21 +701,9 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/css-masking/animations/clip-path-interpolation-001.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine animation evaluator produces no sampled value for 'clip-path' (polygon(round 0px, 0px 0px, 100px 0px, 100px 100px) -> polygon(round 20px, 0px 0px, 100px 0px, 100px 100px))"
-    },
-    "css/css-masking/animations/clip-path-interpolation-001.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'clip-path' (polygon(0px 0px, 100px 0px, 100px 100px) -> polygon(round 20px, 0px 0px, 100px 0px, 100px 100px)) differently than WPT expects"
-    },
     "css/css-masking/animations/clip-path-interpolation-001.html#7": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-masking/animations/clip-path-interpolation-001.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'clip-path' (circle(25% at right 5% bottom 15px) -> circle(45% at right 25% bottom 35px)) differently than WPT expects"
     },
     "css/css-masking/animations/clip-path-interpolation-002.html#0": {
       "category": "intentional_scope",
@@ -892,10 +880,6 @@
     "css/css-masking/animations/mask-position-interpolation.html#5": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-masking/clip-path/animations/clip-path-interpolation-discrete.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'clip-path' (circle(10px) -> inset(20px)) differently than WPT expects"
     },
     "css/css-masking/clip-path/animations/clip-path-interpolation-discrete.html#2": {
       "category": "intentional_scope",

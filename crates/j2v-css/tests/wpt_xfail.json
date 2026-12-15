@@ -161,42 +161,6 @@
     "writing-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES"
   },
   "entries": {
-    "css/compositing/parsing/background-blend-mode-computed-multiple.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: normal, luminosity'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed-multiple.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: screen, overlay'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed-multiple.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: color, saturation'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed-multiple.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: normal, luminosity, color'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed-multiple.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: screen, overlay, screen'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: normal, luminosity'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: screen, overlay'"
-    },
-    "css/compositing/parsing/background-blend-mode-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-blend-mode: color, saturation'"
-    },
-    "css/compositing/parsing/background-blend-mode-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-blend-mode: normal, luminosity' instead of recording a computed value"
-    },
     "css/css-align/parsing/align-content-computed.html#10": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
@@ -569,110 +533,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'animation-name: \"\"' that WPT requires to be dropped"
     },
-    "css/css-backgrounds/inheritance.sub.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine inheritance of 'box-shadow' differs from WPT (must not inherit)"
-    },
-    "css/css-backgrounds/inheritance.sub.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-repeat: space round' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-clip-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-box, padding-box, content-box'"
-    },
-    "css/css-backgrounds/parsing/background-clip-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-area'"
-    },
-    "css/css-backgrounds/parsing/background-clip-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-box, padding-box, content-box, border-area'"
-    },
-    "css/css-backgrounds/parsing/background-clip-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-area text'"
-    },
-    "css/css-backgrounds/parsing/background-clip-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: text border-area'"
-    },
-    "css/css-backgrounds/parsing/background-clip-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-box, padding-box'"
-    },
-    "css/css-backgrounds/parsing/background-clip-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-clip: border-area' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-clip-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-clip: border-area text' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-clip-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-clip: text border-area' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-clip-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-clip: border-box, padding-box, content-box, border-area' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-clip-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-clip: border-area text, content-box' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-color-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-color: currentcolor'"
-    },
-    "css/css-backgrounds/parsing/background-color-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-color: currentcolor' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-color-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-color: currentColor' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: content-box, border-box'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-box, padding-box, content-box'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#26": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat-x, repeat'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#27": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat space, round no-repeat, repeat-x'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#28": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat-y, round no-repeat, repeat-x, repeat'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: content-box, border-box, padding-box, content-box'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: content-box, border-box, padding-box'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: content-box, border-box, border-area'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-area text'"
-    },
-    "css/css-backgrounds/parsing/background-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-clip: border-area text, content-box'"
-    },
     "css/css-backgrounds/parsing/background-image-computed.sub.html#31": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
@@ -725,98 +585,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background: red, green' that WPT requires to be dropped"
     },
-    "css/css-backgrounds/parsing/background-repeat-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat-x, repeat-y'"
-    },
-    "css/css-backgrounds/parsing/background-repeat-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat-x, repeat-y, repeat'"
-    },
-    "css/css-backgrounds/parsing/background-repeat-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat space'"
-    },
-    "css/css-backgrounds/parsing/background-repeat-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: round no-repeat'"
-    },
-    "css/css-backgrounds/parsing/background-repeat-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-repeat: repeat-x, repeat-y, repeat'"
-    },
-    "css/css-backgrounds/parsing/background-repeat-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-repeat: repeat-x, repeat-y, repeat' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-repeat-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-repeat: repeat space, round no-repeat, repeat-x' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-repeat-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-repeat: no-repeat space' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-repeat-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-repeat: space repeat' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-size-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-size: 1px' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-size-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-size: 1px auto' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-size-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-size: auto, 100%' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-size-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-size: 100%' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-size-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-size: calc(10px + 0.5em) calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-size-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-size: calc(10px - 0.5em) calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-size-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-size: -1px' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/background-size-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-size: 2% -3%' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/box-shadow-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'box-shadow: none'"
-    },
-    "css/css-backgrounds/parsing/box-shadow-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'box-shadow: rgb(0, 255, 0) 1px 2px 3px 4px inset' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/box-shadow-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'box-shadow: 1 2' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/box-shadow-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'box-shadow: 1px calc(2px + 2%)' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/box-shadow-invalid.html#60": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'box-shadow: 1px 1px -1px' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/box-shadow-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'box-shadow: none' instead of recording a computed value"
-    },
     "css/css-borders/border-width-hairline.html#0": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'border: hairline dotted green' instead of recording a computed value"
@@ -832,18 +600,6 @@
     "css/css-borders/border-width-hairline.html#3": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'border-left-width: hairline' instead of recording a computed value"
-    },
-    "css/css-borders/parsing/border-color-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-color: currentcolor' instead of recording a computed value"
-    },
-    "css/css-borders/parsing/border-color-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-color: currentColor' instead of recording a computed value"
-    },
-    "css/css-borders/parsing/border-color-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-color: red yellow green blue' instead of recording a computed value"
     },
     "css/css-borders/parsing/border-invalid.html#2": {
       "category": "engine_bug",
@@ -1005,10 +761,6 @@
       "category": "unsupported_syntax",
       "reason": "Modern/relative color syntax is not supported by J2V's color parser"
     },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#15": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
     "css/css-color/parsing/alpha-color-parsing-valid.html#21": {
       "category": "unsupported_syntax",
       "reason": "Modern/relative color syntax is not supported by J2V's color parser"
@@ -1029,35 +781,7 @@
       "category": "unsupported_syntax",
       "reason": "Modern/relative color syntax is not supported by J2V's color parser"
     },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#38": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#39": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
     "css/css-color/parsing/alpha-color-parsing-valid.html#4": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#40": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#41": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#42": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#43": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/alpha-color-parsing-valid.html#44": {
       "category": "unsupported_syntax",
       "reason": "Modern/relative color syntax is not supported by J2V's color parser"
     },
@@ -1076,70 +800,6 @@
     "css/css-color/parsing/color-computed-color-function.html#178": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#48": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 1.00 0.50 0.200)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#49": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% 50% 20%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#50": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% 0.5 20%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#51": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 1.00 50% 0.2)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#52": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear none none none)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#53": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 1.00 none 0.2)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#54": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% none 20%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#55": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% none 0.2)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#56": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 1.00 0.50 0.200 / 0.6)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#57": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% 50% 20% / 60%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#58": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% 0.5 20% / 0.6)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#59": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 1.00 50% 0.2 / 60%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#60": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear none none none / none)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#61": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 1.00 none 0.2 / none)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#62": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% none 20% / 30%)' to a different value than WPT expects"
-    },
-    "css/css-color/parsing/color-computed-color-function.html#63": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: color(display-p3-linear 100% none 0.2 / 23.7%)' to a different value than WPT expects"
     },
     "css/css-color/parsing/color-computed-contrast-color-function.html#0": {
       "category": "unsupported_syntax",
@@ -1360,10 +1020,6 @@
     "css/css-color/parsing/color-valid-contrast-color-function.html#9": {
       "category": "unsupported_syntax",
       "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/color-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: currentcolor' instead of recording a computed value"
     },
     "css/css-color/parsing/color-valid.html#16": {
       "category": "unsupported_syntax",
@@ -3581,10 +3237,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-image: linear-gradient(color-mix(in srgb, rgb(85 85 85)), blue)'"
     },
-    "css/css-images/parsing/gradient-position-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(at bottom right 8%, red, blue)' that WPT requires to be dropped"
-    },
     "css/css-images/parsing/gradient-position-invalid.html#3": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: radial-gradient(at center left 1px, red, blue)' that WPT requires to be dropped"
@@ -3593,85 +3245,13 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: radial-gradient(at center top 2px, red, blue)' that WPT requires to be dropped"
     },
-    "css/css-images/parsing/gradient-position-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(at right 3% center, red, blue)' that WPT requires to be dropped"
-    },
     "css/css-images/parsing/gradient-position-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: radial-gradient(at left 4px top, red, blue)' that WPT requires to be dropped"
     },
-    "css/css-images/parsing/gradient-position-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(at right top 5px, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/gradient-position-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(at bottom 6% center, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/gradient-position-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(at bottom 7% left, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/image-function-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-image: image(red)' instead of recording a computed value"
-    },
     "css/css-images/parsing/image-function-valid.html#9": {
       "category": "unsupported_syntax",
       "reason": "Bleeding-edge/browser-draft syntax (cross-fade() is unsupported by intentional design. Original: Engine rejects/drops valid 'background-image: cross-fade(image(green), red)' instead of recording a computed value"
-    },
-    "css/css-images/parsing/object-position-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: auto' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: 1px 2px 3px' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: bottom 6% center' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: bottom 7% left' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: bottom right 8%' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: left right' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: bottom 10%' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: bottom 10% top 20%' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: center left 1px' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: center top 2px' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: right 3% center' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: left 4px top' that WPT requires to be dropped"
-    },
-    "css/css-images/parsing/object-position-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'object-position: right top 5px' that WPT requires to be dropped"
     },
     "css/css-inline/inheritance.html#1": {
       "category": "engine_bug",
@@ -4005,14 +3585,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'block-size: 60' that WPT requires to be dropped"
     },
-    "css/css-logical/parsing/border-block-color-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'border-block-start-color: currentcolor'"
-    },
-    "css/css-logical/parsing/border-block-color-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-block-start-color: currentcolor' instead of recording a computed value"
-    },
     "css/css-logical/parsing/border-block-width-computed.html#1": {
       "category": "engine_bug",
       "reason": "Engine computes 'border-block-start-width: calc(10px - 0.5em)' to a different value than WPT expects"
@@ -4024,14 +3596,6 @@
     "css/css-logical/parsing/border-block-width-invalid.html#3": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'border-block-end-width: 10' that WPT requires to be dropped"
-    },
-    "css/css-logical/parsing/border-inline-color-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'border-inline-start-color: currentcolor'"
-    },
-    "css/css-logical/parsing/border-inline-color-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'border-inline-start-color: currentcolor' instead of recording a computed value"
     },
     "css/css-logical/parsing/border-inline-width-computed.html#1": {
       "category": "engine_bug",
@@ -4205,90 +3769,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'padding-inline-end: -20%' that WPT requires to be dropped"
     },
-    "css/css-masking/inheritance.sub.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: space round' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'clip-path: circle(calc(10px + 0.5em) at -50% 50%)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'clip-path: circle(calc(10px - 0.5em) at 50% -50%)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'clip-path: ellipse(at 50% 50%)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'clip-path: ellipse(60% closest-side at 50% 50%)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: polygon(round 1em, 1px 2px, 3em 4em)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: polygon(evenodd round 6pt, 1px 2px, 3em 4em, 6pt 6%)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: polygon(round 0px, 1px 2px, 3px 4px)'"
-    },
-    "css/css-masking/parsing/clip-path-half-border-box-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: half-border-box' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-half-border-box-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: circle(7% at 8% 9%) half-border-box' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-half-border-box-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: half-border-box circle(7% at 8% 9%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-half-border-box-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: inset(0px) half-border-box' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: inset(10px round -20px)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: inset(30% round -40%)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: circle(123)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: circle(-10px at 20px 30px)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: circle(-10% at 20% 30%)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: ellipse(10% -20% at 30% 40%)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: ellipse(-50px 60px at 70% 80%)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: inset(123)' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/clip-path-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'clip-path: inset(0px round 123)' that WPT requires to be dropped"
-    },
     "css/css-masking/parsing/clip-path-shape-parsing.html#0": {
       "category": "unsupported_syntax",
       "reason": "Bleeding-edge/browser-draft syntax (shape() is unsupported by intentional design. Original: Engine rejects/drops valid 'clip-path: shape(from 0px 0px, line to 10px 10px)' instead of recording a computed value"
@@ -4377,85 +3857,9 @@
       "category": "unsupported_syntax",
       "reason": "Bleeding-edge/browser-draft syntax (shape() is unsupported by intentional design. Original: Engine rejects/drops valid 'clip-path: shape(from 10px 10px, hline by 10px, vline to 5rem)' instead of recording a computed value"
     },
-    "css/css-masking/parsing/clip-path-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: ellipse(3%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: ellipse(3% at 100% 0%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: ellipse(closest-side)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: ellipse(farthest-side at 100% 0%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#28": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: polygon(round 1px, 1% 2%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#29": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: polygon(round 0px, 1px 2px, 3px 4px)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#30": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: polygon(nonzero round 1px, 1px 2px, 3em 4em)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#31": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: repeat-y' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: content-box' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: view-box' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: no-clip' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: subtract' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: alpha' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#26": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: content-box content-box' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#27": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: border-box content-box' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-computed.html#28": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: border-box no-clip' to a different value than WPT expects"
-    },
     "css/css-masking/parsing/mask-computed.html#3": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'mask: linear-gradient(calc(90deg - 45deg), rgb(0, 128, 0), rgb(0, 0, 255)'"
-    },
-    "css/css-masking/parsing/mask-computed.html#30": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-masking/parsing/mask-computed.html#31": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask: none alpha' to a different value than WPT expects"
     },
     "css/css-masking/parsing/mask-computed.html#7": {
       "category": "engine_bug",
@@ -4472,178 +3876,6 @@
     "css/css-masking/parsing/mask-image-computed.html#17": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-masking/parsing/mask-invalid.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask: margin-box' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: left 4px top' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: left 10px center' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: left 20% top' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: right top 5px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: right top 15px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: bottom 6% center' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: bottom 7% left' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: bottom right 8%' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: center left 1px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: center top 2px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: center top 20px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: center left 30px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-position-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-position: right 3% center' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: space repeat'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: space round'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: space no-repeat'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: round repeat'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: round space'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: round no-repeat'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: no-repeat space'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: no-repeat round'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: repeat space'"
-    },
-    "css/css-masking/parsing/mask-repeat-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'mask-repeat: repeat round'"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: repeat-x, repeat-y' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: space repeat' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: space round' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: space no-repeat' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: round repeat' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: round space' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: round no-repeat' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: no-repeat space' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: no-repeat round' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: repeat space' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-repeat-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'mask-repeat: repeat round' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/mask-size-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask-size: 1px' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-size-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask-size: 1px auto' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-size-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask-size: auto, 100%' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-size-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask-size: 100%' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-size-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask-size: calc(10px + 0.5em) calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-size-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'mask-size: calc(10px - 0.5em) calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/mask-size-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-size: -1px' that WPT requires to be dropped"
-    },
-    "css/css-masking/parsing/mask-size-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'mask-size: 2% -3%' that WPT requires to be dropped"
     },
     "css/css-overflow/parsing/line-clamp-invalid.html#0": {
       "category": "engine_bug",
@@ -4764,18 +3996,6 @@
     "css/css-overflow/parsing/text-overflow-valid.html#4": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-overflow: \"marker string\"' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/path-function-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: path(nonzero, 'M10,10h80v80h-80zM25,25h50v50h-50z')'"
-    },
-    "css/css-shapes/shape-functions/path-function-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50z')'"
-    },
-    "css/css-shapes/shape-functions/path-function-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')'"
     },
     "css/css-shapes/shape-functions/shape-function-computed.html#0": {
       "category": "unsupported_syntax",
@@ -5181,22 +4401,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'border-spacing: 30' that WPT requires to be dropped"
     },
-    "css/css-text-decor/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-shadow' on an unstyled element"
-    },
-    "css/css-text-decor/parsing/text-decoration-color-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration-color: currentcolor'"
-    },
-    "css/css-text-decor/parsing/text-decoration-color-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration-color: inherit'"
-    },
-    "css/css-text-decor/parsing/text-decoration-color-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration-color: currentcolor' instead of recording a computed value"
-    },
     "css/css-text-decor/parsing/text-decoration-computed.html#11": {
       "category": "engine_bug",
       "reason": "Engine computes 'text-decoration: from-font' to a different value than WPT expects"
@@ -5292,22 +4496,6 @@
     "css/css-text-decor/text-decoration-thickness-valid.html#1": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-decoration-thickness: from-font' instead of recording a computed value"
-    },
-    "css/css-text-decor/text-shadow/parsing/text-shadow-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-shadow: none'"
-    },
-    "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'text-shadow: 10px 20px -30px' that WPT requires to be dropped"
-    },
-    "css/css-text-decor/text-shadow/parsing/text-shadow-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'text-shadow: 10px 20px 30px 40px' that WPT requires to be dropped"
-    },
-    "css/css-text-decor/text-shadow/parsing/text-shadow-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-shadow: none' instead of recording a computed value"
     },
     "css/css-text/inheritance.html#11": {
       "category": "engine_bug",
@@ -5449,81 +4637,13 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'perspective: -10' that WPT requires to be dropped"
     },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: bottom 7% left' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: bottom right 8%' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: center left 1px' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: center top 2px' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: right 3% center' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: left 4px top' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: right top 5px' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/perspective-origin-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'perspective-origin: bottom 6% center' that WPT requires to be dropped"
-    },
     "css/css-transforms/parsing/transform-invalid.html#19": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'transform: perspective(1000)' that WPT requires to be dropped"
     },
-    "css/css-transforms/parsing/transform-origin-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'transform-origin: -1px bottom 5px'"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'transform-origin: left center 6px'"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'transform-origin: -1px -2px -3px'"
-    },
-    "css/css-transforms/parsing/transform-origin-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'transform-origin: bottom 10% right 20%' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/transform-origin-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'transform-origin: right 30% top -60px' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/transform-origin-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'transform-origin: right 20px bottom 30px' that WPT requires to be dropped"
-    },
-    "css/css-transforms/parsing/transform-origin-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'transform-origin: -1px bottom 5px' instead of recording a computed value"
-    },
-    "css/css-transforms/parsing/transform-origin-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'transform-origin: -1px -2px -3px' instead of recording a computed value"
-    },
     "css/css-transforms/parsing/transform-valid.html#40": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'transform: perspective(none)' instead of recording a computed value"
-    },
-    "css/css-ui/parsing/outline-color-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'outline-color: auto' instead of recording a computed value"
     },
     "css/css-ui/parsing/outline-offset-computed.html#3": {
       "category": "engine_bug",
@@ -6824,26 +5944,6 @@
     "css/css-values/using-font-relative-units-in-font-properties.html#6": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: calc(1em / 1px)' to a different value than WPT expects"
-    },
-    "css/css-variables/var-fallback-braces.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: var(--missing, {rgb(1, 2, 3)})' to a different value than WPT expects"
-    },
-    "css/css-variables/var-fallback-braces.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: var(--missing, { rgb(1, 2, 3) })' to a different value than WPT expects"
-    },
-    "css/css-variables/var-fallback-braces.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'color: var(--missing, {rgb(1, 2, 3)} )' to a different value than WPT expects"
-    },
-    "css/css-variables/var-fallback-braces.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-family: var(--missing, {Arial, sans-serif})' to a different value than WPT expects"
-    },
-    "css/css-variables/var-fallback-braces.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'color: var(--missing, {rgb(1, 2, 3)} rgb(4, 5, 6))' that WPT requires to be dropped"
     },
     "css/css-variables/var-fallback-braces.html#5": {
       "category": "engine_bug",

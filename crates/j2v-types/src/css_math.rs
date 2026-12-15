@@ -46,6 +46,44 @@ pub fn resolve_css_vars(input: &str, vars: &BTreeMap<String, String>) -> Option<
     resolve_vars_inner(input, vars, &mut visiting, 0)
 }
 
+/// If `s` (trimmed) is exactly one balanced `{...}` block, returns its inner
+/// contents; otherwise `None`.
+fn unwrap_whole_brace_block(s: &str) -> Option<&str> {
+    let t = s.trim();
+    let bytes = t.as_bytes();
+    if bytes.len() < 2 || bytes[0] != b'{' || bytes[bytes.len() - 1] != b'}' {
+        return None;
+    }
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    for (idx, &b) in bytes.iter().enumerate() {
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            continue;
+        }
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 && idx != bytes.len() - 1 {
+                    return None;
+                }
+                if depth < 0 {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    Some(t[1..t.len() - 1].trim())
+}
+
 fn resolve_vars_inner(
     input: &str,
     vars: &BTreeMap<String, String>,
@@ -107,7 +145,14 @@ fn resolve_vars_inner(
 
             let try_fallback = |visiting: &mut Vec<String>| -> Option<String> {
                 match &fallback {
-                    Some(fb) => resolve_vars_inner(fb, vars, visiting, depth + 1),
+                    Some(fb) => {
+                        // A fallback that is exactly one `{...}` block
+                        // unwraps to its contents (CSS Variables: the block
+                        // is a single token sequence); a block followed by
+                        // more tokens stays as-is and fails property parsing.
+                        let inner = unwrap_whole_brace_block(fb).unwrap_or(fb.as_str());
+                        resolve_vars_inner(inner, vars, visiting, depth + 1)
+                    }
                     None => None,
                 }
             };

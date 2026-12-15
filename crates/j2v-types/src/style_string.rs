@@ -29,7 +29,10 @@ where
                 let logical = is_direction_dependent_logical_key(&nk)
                     || is_direction_independent_logical_key(&nk);
                 if let Some(s) = v.as_str() {
-                    if crate::css_math::contains_deferred_css_fn(s) {
+                    if crate::css_math::contains_deferred_css_fn(s)
+                        || crate::values::contains_currentcolor(s)
+                        || (norm_key(&key) == "outlinecolor" && s.trim().eq_ignore_ascii_case("auto"))
+                    {
                         raw_decls.insert(key, s.trim().to_string());
                         continue;
                     }
@@ -1605,7 +1608,7 @@ fn collapse_round_radii(items: &[String]) -> Vec<String> {
     }
 }
 
-fn parse_shape_round_clause(tokens: &[String]) -> Option<Option<String>> {
+fn parse_shape_round_clause(tokens: &[String], allow_percent: bool) -> Option<Option<String>> {
     if tokens.is_empty() {
         return Some(None);
     }
@@ -1629,9 +1632,16 @@ fn parse_shape_round_clause(tokens: &[String]) -> Option<Option<String>> {
     if h_raw.is_empty() || h_raw.len() > 4 {
         return None;
     }
+    // Polygon corner radii are lengths only: percentages are invalid there.
+    let radius_ok = |t: &str| -> Option<String> {
+        if !allow_percent && t.contains('%') {
+            return None;
+        }
+        is_valid_shape_lp_token(t, false)
+    };
     let mut h = Vec::with_capacity(h_raw.len());
     for t in h_raw {
-        h.push(is_valid_shape_lp_token(t, false)?);
+        h.push(radius_ok(t)?);
     }
     let h = collapse_round_radii(&h);
     if let Some(vr) = v_raw {
@@ -1640,7 +1650,7 @@ fn parse_shape_round_clause(tokens: &[String]) -> Option<Option<String>> {
         }
         let mut v = Vec::with_capacity(vr.len());
         for t in vr {
-            v.push(is_valid_shape_lp_token(t, false)?);
+            v.push(radius_ok(t)?);
         }
         let v = collapse_round_radii(&v);
         if h.iter().all(|x| x == "0px") && v.iter().all(|x| x == "0px") {
@@ -1701,7 +1711,7 @@ fn parse_xywh_or_rect(raw: &str) -> Option<String> {
             args.push(is_valid_shape_lp_token(tok, allow_neg)?);
         }
     }
-    let round_suffix = parse_shape_round_clause(&tokens[4..])?;
+    let round_suffix = parse_shape_round_clause(&tokens[4..], true)?;
     Some(match round_suffix {
         Some(r) => format!("{fn_name}({} {r})", args.join(" ")),
         None => format!("{fn_name}({})", args.join(" ")),
@@ -1876,35 +1886,590 @@ fn is_valid_svg_path_data(d: &str) -> bool {
     true
 }
 
+// ---------------------------------------------------------------------------
+// `mask` shorthand decomposition
+// ---------------------------------------------------------------------------
+
+#[derive(Default)]
+struct MaskLayerParts {
+    image: Option<String>,
+    position: Vec<String>,
+    size: Vec<String>,
+    repeat_tokens: Vec<String>,
+    boxes: Vec<String>,
+    composite: Option<String>,
+    mode: Option<String>,
+}
+
+fn is_mask_image_token(tok: &str) -> bool {
+    let lower = tok.to_ascii_lowercase();
+    lower == "none"
+        || [
+            "url(",
+            "linear-gradient(",
+            "repeating-linear-gradient(",
+            "radial-gradient(",
+            "repeating-radial-gradient(",
+            "conic-gradient(",
+            "repeating-conic-gradient(",
+            "image(",
+            "cross-fade(",
+            "element(",
+            "light-dark(",
+        ]
+        .iter()
+        .any(|p| lower.starts_with(p))
+}
+
+fn parse_mask_layer(layer: &str) -> Option<MaskLayerParts> {
+    // Expand top-level `/` (position/size separator) into its own token.
+    let mut expanded = String::with_capacity(layer.len() + 4);
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    for ch in layer.chars() {
+        match quote {
+            Some(q) => {
+                expanded.push(ch);
+                if ch == q {
+                    quote = None;
+                }
+            }
+            None => match ch {
+                '\'' | '"' => {
+                    quote = Some(ch);
+                    expanded.push(ch);
+                }
+                '(' => {
+                    depth += 1;
+                    expanded.push(ch);
+                }
+                ')' => {
+                    depth -= 1;
+                    expanded.push(ch);
+                }
+                '/' if depth == 0 => expanded.push_str(" / "),
+                _ => expanded.push(ch),
+            },
+        }
+    }
+    let tokens = split_css_tokens(&expanded);
+    if tokens.is_empty() {
+        return None;
+    }
+    const BOXES: [&str; 7] = [
+        "border-box",
+        "padding-box",
+        "content-box",
+        "view-box",
+        "fill-box",
+        "stroke-box",
+        "no-clip",
+    ];
+    let mut parts = MaskLayerParts::default();
+    let mut in_size = false;
+    let mut position_closed = false;
+    let mut repeat_closed = false;
+    let lower_of = |t: &str| t.to_ascii_lowercase();
+    for tok in &tokens {
+        let lower = lower_of(tok);
+        if lower == "/" {
+            if in_size || parts.position.is_empty() {
+                return None;
+            }
+            in_size = true;
+            position_closed = true;
+            continue;
+        }
+        if in_size {
+            let is_size_tok = lower == "cover"
+                || lower == "contain"
+                || lower == "auto"
+                || parse_lp_strict(tok, false, false).is_some();
+            if is_size_tok && parts.size.len() < 2 {
+                parts.size.push(tok.clone());
+                continue;
+            }
+            in_size = false;
+        }
+        if is_mask_image_token(tok) {
+            if parts.image.is_some() {
+                return None;
+            }
+            parts.image = Some(tok.clone());
+            if !parts.position.is_empty() {
+                position_closed = true;
+            }
+            if !parts.repeat_tokens.is_empty() {
+                repeat_closed = true;
+            }
+            continue;
+        }
+        if REPEAT_SINGLE.contains(&lower.as_str()) {
+            if repeat_closed {
+                return None;
+            }
+            parts.repeat_tokens.push(lower);
+            if !parts.position.is_empty() {
+                position_closed = true;
+            }
+            continue;
+        }
+        if BOXES.contains(&lower.as_str()) {
+            parts.boxes.push(lower);
+            if parts.boxes.len() > 2 {
+                return None;
+            }
+            if !parts.position.is_empty() {
+                position_closed = true;
+            }
+            if !parts.repeat_tokens.is_empty() {
+                repeat_closed = true;
+            }
+            continue;
+        }
+        if matches!(lower.as_str(), "add" | "subtract" | "intersect" | "exclude") {
+            if parts.composite.is_some() {
+                return None;
+            }
+            parts.composite = Some(lower);
+            continue;
+        }
+        if matches!(lower.as_str(), "alpha" | "luminance" | "match-source") {
+            if parts.mode.is_some() {
+                return None;
+            }
+            parts.mode = Some(lower);
+            continue;
+        }
+        // Anything else must be a contiguous `<position>` run.
+        if position_closed || pos_tok_class(tok).is_none() {
+            return None;
+        }
+        if !parts.repeat_tokens.is_empty() {
+            repeat_closed = true;
+        }
+        parts.position.push(tok.clone());
+    }
+    // Repeat pair validation.
+    match parts.repeat_tokens.len() {
+        0 | 1 => {}
+        2 => {
+            if !parts
+                .repeat_tokens
+                .iter()
+                .all(|t| REPEAT_PAIR.contains(&t.as_str()))
+            {
+                return None;
+            }
+        }
+        _ => return None,
+    }
+    // Position grammar (no three-value form in mask shorthand).
+    if !parts.position.is_empty() && !is_strict_position_tokens(&parts.position, false) {
+        return None;
+    }
+    // Size grammar: cover/contain must stand alone.
+    if parts.size.len() > 1
+        && parts
+            .size
+            .iter()
+            .any(|t| t.eq_ignore_ascii_case("cover") || t.eq_ignore_ascii_case("contain"))
+    {
+        return None;
+    }
+    Some(parts)
+}
+
+fn mask_repeat_canonical(tokens: &[String]) -> String {
+    match tokens {
+        [] => String::new(),
+        [only] => only.clone(),
+        [a, b] => {
+            if a == b {
+                a.clone()
+            } else if a == "repeat" && b == "no-repeat" {
+                "repeat-x".to_string()
+            } else if a == "no-repeat" && b == "repeat" {
+                "repeat-y".to_string()
+            } else {
+                format!("{a} {b}")
+            }
+        }
+        _ => String::new(),
+    }
+}
+
+fn mask_layer_serialize(parts: &MaskLayerParts) -> String {
+    let mut out: Vec<String> = Vec::new();
+    if let Some(image) = &parts.image {
+        if image != "none" {
+            out.push(image.clone());
+        }
+    }
+    if !parts.position.is_empty() {
+        let mut segment = parts.position.join(" ");
+        let size_is_auto = parts.size.is_empty()
+            || parts.size.iter().all(|t| t.eq_ignore_ascii_case("auto"));
+        if !size_is_auto {
+            segment.push_str(&format!(" / {}", parts.size.join(" ")));
+        }
+        out.push(segment);
+    }
+    let repeat = mask_repeat_canonical(&parts.repeat_tokens);
+    if !repeat.is_empty() && repeat != "repeat" {
+        out.push(repeat);
+    }
+    match parts.boxes.as_slice() {
+        [] => {}
+        [only] => {
+            if only != "border-box" {
+                out.push(only.clone());
+            }
+        }
+        [origin, clip] => {
+            if clip == "no-clip" && origin == "border-box" {
+                out.push("no-clip".to_string());
+            } else if origin == clip {
+                if origin != "border-box" {
+                    out.push(origin.clone());
+                }
+            } else {
+                out.push(format!("{origin} {clip}"));
+            }
+        }
+        _ => {}
+    }
+    if let Some(composite) = &parts.composite {
+        if composite != "add" {
+            out.push(composite.clone());
+        }
+    }
+    if let Some(mode) = &parts.mode {
+        if mode != "match-source" {
+            out.push(mode.clone());
+        }
+    }
+    if out.is_empty() {
+        "none".to_string()
+    } else {
+        out.join(" ")
+    }
+}
+
+/// Parses and canonicalizes a `mask` shorthand, returning the canonical
+/// string plus the first layer's parts (for longhand decomposition).
+fn parse_mask_shorthand(value: &str) -> Option<(String, MaskLayerParts)> {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    let mut canonical_layers = Vec::with_capacity(layers.len());
+    let mut first: Option<MaskLayerParts> = None;
+    for layer in layers {
+        let parts = parse_mask_layer(layer)?;
+        canonical_layers.push(mask_layer_serialize(&parts));
+        if first.is_none() {
+            first = Some(parts);
+        }
+    }
+    Some((canonical_layers.join(", "), first?))
+}
+
+// ---------------------------------------------------------------------------
+// `clip-path` basic shapes
+// ---------------------------------------------------------------------------
+
+const GEOMETRY_BOXES: [&str; 8] = [
+    "margin-box",
+    "border-box",
+    "padding-box",
+    "content-box",
+    "fill-box",
+    "stroke-box",
+    "view-box",
+    "half-border-box",
+];
+
+fn shape_fn_inner<'a>(tok: &'a str, name: &str) -> Option<&'a str> {
+    let lower = tok.to_ascii_lowercase();
+    let prefix = format!("{name}(");
+    if lower.starts_with(&prefix) && tok.ends_with(')') {
+        Some(&tok[prefix.len()..tok.len() - 1])
+    } else {
+        None
+    }
+}
+
+/// Splits shape arguments at a standalone `at` token.
+fn split_at_position(tokens: &[String]) -> (Vec<String>, Vec<String>) {
+    match tokens.iter().position(|t| t.eq_ignore_ascii_case("at")) {
+        Some(idx) => (tokens[..idx].to_vec(), tokens[idx + 1..].to_vec()),
+        None => (tokens.to_vec(), Vec::new()),
+    }
+}
+
+fn canonicalize_position_tokens(tokens: &[String]) -> Option<String> {
+    if tokens.is_empty() || !is_strict_position_tokens(tokens, false) {
+        return None;
+    }
+    tokens
+        .iter()
+        .map(|t| {
+            if let Some(kw) = match t.to_ascii_lowercase().as_str() {
+                "left" => Some("left"),
+                "right" => Some("right"),
+                "top" => Some("top"),
+                "bottom" => Some("bottom"),
+                "center" => Some("center"),
+                _ => None,
+            } {
+                if matches!(kw, "left" | "right" | "top" | "bottom" | "center") {
+                    return Some(kw.to_string());
+                }
+            }
+            is_valid_shape_lp_token(t, true)
+        })
+        .collect::<Option<Vec<String>>>()
+        .map(|v| v.join(" "))
+}
+
+fn parse_circle_shape(inner: &str) -> Option<String> {
+    let tokens = split_css_tokens(inner.trim());
+    let (radii, pos) = split_at_position(&tokens);
+    if radii.len() > 1 {
+        return None;
+    }
+    let radius_str = match radii.as_slice() {
+        [] => String::new(),
+        [only] => {
+            let lower = only.to_ascii_lowercase();
+            if lower == "closest-side" || lower == "farthest-side" {
+                lower
+            } else {
+                is_valid_shape_lp_token(only, false)?
+            }
+        }
+        _ => return None,
+    };
+    let pos_str = if pos.is_empty() && !tokens.iter().any(|t| t.eq_ignore_ascii_case("at")) {
+        String::new()
+    } else {
+        format!(" at {}", canonicalize_position_tokens(&pos)?)
+    };
+    let body = if radius_str.is_empty() {
+        pos_str.trim_start().to_string()
+    } else {
+        format!("{radius_str}{pos_str}")
+    };
+    Some(format!("circle({body})"))
+}
+
+fn parse_ellipse_shape(inner: &str) -> Option<String> {
+    let tokens = split_css_tokens(inner.trim());
+    let (radii, pos) = split_at_position(&tokens);
+    if radii.len() > 2 {
+        return None;
+    }
+    let mut radius_tokens: Vec<String> = Vec::with_capacity(radii.len());
+    for tok in &radii {
+        let lower = tok.to_ascii_lowercase();
+        if lower == "closest-side" || lower == "farthest-side" {
+            radius_tokens.push(lower);
+        } else {
+            radius_tokens.push(is_valid_shape_lp_token(tok, false)?);
+        }
+    }
+    // All-`closest-side` radii serialize away entirely.
+    if !radius_tokens.is_empty() && radius_tokens.iter().all(|t| t == "closest-side") {
+        radius_tokens.clear();
+    }
+    let pos_str = if pos.is_empty() && !tokens.iter().any(|t| t.eq_ignore_ascii_case("at")) {
+        String::new()
+    } else {
+        format!(" at {}", canonicalize_position_tokens(&pos)?)
+    };
+    let radii_str = radius_tokens.join(" ");
+    let body = match (radii_str.is_empty(), pos_str.is_empty()) {
+        (true, true) => String::new(),
+        (true, false) => pos_str.trim_start().to_string(),
+        (false, true) => radii_str,
+        (false, false) => format!("{radii_str}{pos_str}"),
+    };
+    Some(format!("ellipse({body})"))
+}
+
+fn parse_inset_shape(inner: &str) -> Option<String> {
+    let tokens = split_css_tokens(inner.trim());
+    let round_idx = tokens.iter().position(|t| t.eq_ignore_ascii_case("round"));
+    let (value_tokens, round_tokens) = match round_idx {
+        Some(idx) => (&tokens[..idx], Some(&tokens[idx..])),
+        None => (&tokens[..], None),
+    };
+    if value_tokens.is_empty() || value_tokens.len() > 4 {
+        return None;
+    }
+    let mut values = Vec::with_capacity(value_tokens.len());
+    for tok in value_tokens {
+        values.push(is_valid_shape_lp_token(tok, true)?);
+    }
+    let body = values.join(" ");
+    match round_tokens {
+        Some(rt) => match parse_shape_round_clause(rt, true)? {
+            Some(clause) => Some(format!("inset({body} {clause})")),
+            None => Some(format!("inset({body})")),
+        },
+        None => Some(format!("inset({body})")),
+    }
+}
+
+fn parse_polygon_shape(inner: &str) -> Option<String> {
+    let segments = crate::values::split_top_level_commas(inner);
+    if segments.is_empty() {
+        return None;
+    }
+    let first_tokens = split_css_tokens(segments[0].trim());
+    let mut idx = 0usize;
+    let mut fill_rule: Option<String> = None;
+    if idx < first_tokens.len() {
+        let lower = first_tokens[idx].to_ascii_lowercase();
+        if lower == "nonzero" || lower == "evenodd" {
+            fill_rule = Some(lower);
+            idx += 1;
+        }
+    }
+    let mut round_clause: Option<String> = None;
+    let mut header_consumed = false;
+    if idx < first_tokens.len() && first_tokens[idx].eq_ignore_ascii_case("round") {
+        round_clause = parse_shape_round_clause(&first_tokens[idx..], false)?;
+        header_consumed = true;
+        idx = first_tokens.len();
+    }
+    if fill_rule.is_some() {
+        header_consumed = true;
+    }
+    let point_segments: &[&str] = if header_consumed {
+        if idx < first_tokens.len() {
+            return None;
+        }
+        &segments[1..]
+    } else {
+        &segments[..]
+    };
+    if point_segments.is_empty() {
+        return None;
+    }
+    let mut points = Vec::with_capacity(point_segments.len());
+    for seg in point_segments {
+        let toks = split_css_tokens(seg.trim());
+        if toks.len() != 2 {
+            return None;
+        }
+        let x = is_valid_shape_lp_token(&toks[0], true)?;
+        let y = is_valid_shape_lp_token(&toks[1], true)?;
+        points.push(format!("{x} {y}"));
+    }
+    let mut header_parts: Vec<String> = Vec::new();
+    if fill_rule.as_deref() == Some("evenodd") {
+        header_parts.push("evenodd".to_string());
+    }
+    if let Some(clause) = round_clause {
+        header_parts.push(clause);
+    }
+    let header = header_parts.join(" ");
+    let body = if header.is_empty() {
+        points.join(", ")
+    } else {
+        format!("{header}, {}", points.join(", "))
+    };
+    Some(format!("polygon({body})"))
+}
+
+fn parse_path_shape(tok: &str) -> Option<String> {
+    let inner = shape_fn_inner(tok, "path")?.trim();
+    let parts = crate::values::split_top_level_commas(inner);
+    let (fill_rule, path_raw) = match parts.as_slice() {
+        [only] => (None, *only),
+        [rule, path] => (Some(rule.trim()), *path),
+        _ => return None,
+    };
+    if let Some(rule) = fill_rule {
+        if !rule.eq_ignore_ascii_case("nonzero") && !rule.eq_ignore_ascii_case("evenodd") {
+            return None;
+        }
+    }
+    let unquoted = parse_single_css_string(path_raw)?;
+    if !is_valid_svg_path_data(&unquoted) {
+        return None;
+    }
+    Some(tok.to_string())
+}
+
+/// Validates and canonicalizes one basic-shape token.
+fn parse_basic_shape_token(tok: &str) -> Option<String> {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("xywh(") || lower.starts_with("rect(") {
+        return parse_xywh_or_rect(t);
+    }
+    if lower.starts_with("path(") {
+        return parse_path_shape(t);
+    }
+    if lower.starts_with("url(") || lower.starts_with("shape(") {
+        // References and the Shapes 2 draft pass through verbatim (rendered
+        // as no clip); they are never rescued from dropped declarations.
+        return t.ends_with(')').then(|| t.to_string());
+    }
+    if let Some(inner) = shape_fn_inner(t, "circle") {
+        return parse_circle_shape(inner);
+    }
+    if let Some(inner) = shape_fn_inner(t, "ellipse") {
+        return parse_ellipse_shape(inner);
+    }
+    if let Some(inner) = shape_fn_inner(t, "inset") {
+        return parse_inset_shape(inner);
+    }
+    if let Some(inner) = shape_fn_inner(t, "polygon") {
+        return parse_polygon_shape(inner);
+    }
+    None
+}
+
 fn parse_clip_path_value(value: &str) -> Option<String> {
     let t = value.trim();
     if t.is_empty() {
         return None;
     }
-    let lower = t.to_ascii_lowercase();
-    if lower.starts_with("xywh(") || lower.starts_with("rect(") {
-        return parse_xywh_or_rect(t);
+    if t.eq_ignore_ascii_case("none") {
+        return Some("none".to_string());
     }
-    if lower.starts_with("path(") && t.ends_with(')') {
-        let inner = t[5..t.len() - 1].trim();
-        let parts = crate::values::split_top_level_commas(inner);
-        let (fill_rule, path_raw) = match parts.as_slice() {
-            [only] => (None, *only),
-            [rule, path] => (Some(rule.trim()), *path),
-            _ => return None,
-        };
-        if let Some(rule) = fill_rule {
-            if !rule.eq_ignore_ascii_case("nonzero") && !rule.eq_ignore_ascii_case("evenodd") {
-                return None;
+    let tokens = split_css_tokens(t);
+    match tokens.as_slice() {
+        [only] => {
+            let lower = only.to_ascii_lowercase();
+            if GEOMETRY_BOXES.contains(&lower.as_str()) {
+                Some(lower)
+            } else {
+                parse_basic_shape_token(only)
             }
         }
-        let unquoted = parse_single_css_string(path_raw)?;
-        if !is_valid_svg_path_data(&unquoted) {
-            return None;
+        [first, second] => {
+            let f_lower = first.to_ascii_lowercase();
+            let s_lower = second.to_ascii_lowercase();
+            if GEOMETRY_BOXES.contains(&s_lower.as_str()) {
+                let shape = parse_basic_shape_token(first)?;
+                Some(format!("{shape} {s_lower}"))
+            } else if GEOMETRY_BOXES.contains(&f_lower.as_str()) {
+                let shape = parse_basic_shape_token(second)?;
+                Some(format!("{shape} {f_lower}"))
+            } else {
+                None
+            }
         }
-        return Some(t.to_string());
+        _ => None,
     }
-    Some(t.to_string())
+}
+
+/// True when `value` is a valid standard `clip-path` (basic shape with
+/// optional `<geometry-box>`, a lone geometry box, or `none`).
+pub fn is_valid_clip_path_value(value: &str) -> bool {
+    parse_clip_path_value(value).is_some()
 }
 
 fn parse_overflow_keyword(tok: &str) -> Option<crate::style::Overflow> {
@@ -2486,8 +3051,695 @@ pub fn is_valid_background_image_value(value: &str) -> bool {
     if t.is_empty() {
         return false;
     }
+    if crate::values::contains_sign_percentage(t) || !is_valid_gradient_value(t) {
+        return false;
+    }
     let layers = crate::values::split_top_level_commas(t);
     layers.iter().all(|l| is_valid_background_image_layer(l))
+}
+
+/// Operand kinds inside a `calc()` segment for mixed-unit rejection.
+#[derive(Clone, Copy, PartialEq)]
+enum CalcOperand {
+    Percent,
+    Angle,
+    Length,
+    PlainNumber,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum CalcContext {
+    /// Linear/radial color stops (`<length-percentage>` positions).
+    StopLengthPercentage,
+    /// Conic color stops (`<angle-percentage>` positions).
+    StopAnglePercentage,
+    /// Radial prelude sizes (`<length-percentage>`).
+    PreludeSize,
+    /// Linear-gradient angles and conic `from` angles (`<angle>` only).
+    AngleOnly,
+}
+
+/// Scans one `calc()` body for `+`/`-` operand mixing that CSS calc
+/// forbids in the given context (e.g. `calc(50% + 30deg)` in a linear
+/// stop, `calc(50% + 0)` anywhere). `*`/`/` scaling (`calc(100% / 2)`)
+/// stays valid.
+fn calc_has_mixed_percent(seg: &str, context: CalcContext) -> bool {
+    let bytes = seg.as_bytes();
+    let mut operands: Vec<(CalcOperand, Option<u8>)> = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        let starts_number = b.is_ascii_digit()
+            || (b == b'.' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit())
+            || ((b == b'-' || b == b'+')
+                && i + 1 < bytes.len()
+                && (bytes[i + 1].is_ascii_digit() || bytes[i + 1] == b'.'));
+        if starts_number {
+            if b == b'-' || b == b'+' {
+                i += 1;
+            }
+            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                i += 1;
+            }
+            let mut kind = CalcOperand::PlainNumber;
+            if i < bytes.len() && bytes[i] == b'%' {
+                kind = CalcOperand::Percent;
+                i += 1;
+            } else if i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+                let start = i;
+                while i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+                    i += 1;
+                }
+                let unit = &seg[start..i];
+                kind = if matches!(
+                    unit.to_ascii_lowercase().as_str(),
+                    "deg" | "grad" | "rad" | "turn"
+                ) {
+                    CalcOperand::Angle
+                } else {
+                    CalcOperand::Length
+                };
+            }
+            let mut j = i;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            let op = if j < bytes.len() && matches!(bytes[j], b'*' | b'/' | b'+' | b'-') {
+                Some(bytes[j])
+            } else {
+                None
+            };
+            operands.push((kind, op));
+        } else {
+            i += 1;
+        }
+    }
+    if context == CalcContext::AngleOnly
+        && operands.iter().any(|(k, _)| *k == CalcOperand::Percent)
+    {
+        return true;
+    }
+    for pair in operands.windows(2) {
+        if matches!(pair[0].1, Some(b'+') | Some(b'-')) {
+            let (a, b) = (pair[0].0, pair[1].0);
+            if a == b {
+                continue;
+            }
+            let pair_ok = match context {
+                CalcContext::StopLengthPercentage | CalcContext::PreludeSize => {
+                    matches!(
+                        (a, b),
+                        (CalcOperand::Percent, CalcOperand::Length)
+                            | (CalcOperand::Length, CalcOperand::Percent)
+                    )
+                }
+                CalcContext::StopAnglePercentage => {
+                    matches!(
+                        (a, b),
+                        (CalcOperand::Percent, CalcOperand::Angle)
+                            | (CalcOperand::Angle, CalcOperand::Percent)
+                    )
+                }
+                CalcContext::AngleOnly => false,
+            };
+            if !pair_ok {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Matching `)` for the `(` at `open` in `s` (quote-aware).
+fn matching_paren_str(s: &str, open: usize) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut i = open;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'\'' || b == b'"' {
+            quote = Some(b);
+        } else if b == b'(' {
+            depth += 1;
+        } else if b == b')' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Validates every gradient function in `value`: `at <position>` preludes
+/// must be strict two/four-value CSS `<position>`s (no three-value form),
+/// and `calc()` color-stop/from positions must not mix percentages with
+/// angles, lengths, or plain numbers under `+`/`-`.
+pub fn is_valid_gradient_value(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    const GRADIENTS: [&str; 6] = [
+        "linear-gradient(",
+        "repeating-linear-gradient(",
+        "radial-gradient(",
+        "repeating-radial-gradient(",
+        "conic-gradient(",
+        "repeating-conic-gradient(",
+    ];
+    let mut search_from = 0usize;
+    while let Some(rel) = GRADIENTS
+        .iter()
+        .filter_map(|name| lower[search_from..].find(name).map(|p| (p + search_from, *name)))
+        .min_by_key(|(p, _)| *p)
+    {
+        let (fn_start, name) = rel;
+        let open = fn_start + name.len() - 1;
+        let Some(close) = matching_paren_str(value, open) else {
+            return false;
+        };
+        let inner = &value[open + 1..close];
+        let is_conic = name.contains("conic");
+        let is_radial = name.contains("radial");
+        let args = crate::values::split_top_level_commas(inner);
+        // Per-argument calc() unit-mixing checks by argument role.
+        for (arg_idx, arg) in args.iter().enumerate() {
+            let tokens = split_css_tokens(arg.trim());
+            if tokens.is_empty() {
+                continue;
+            }
+            let at_idx = tokens.iter().position(|t| t.eq_ignore_ascii_case("at"));
+            let from_idx = tokens.iter().position(|t| t.eq_ignore_ascii_case("from"));
+            let first_lower = tokens[0].to_ascii_lowercase();
+            let is_angle_token = first_lower.starts_with("calc(")
+                || first_lower.ends_with("deg")
+                || first_lower.ends_with("rad")
+                || first_lower.ends_with("grad")
+                || first_lower.ends_with("turn");
+            let is_prelude = arg_idx == 0
+                && (at_idx.is_some()
+                    || from_idx.is_some()
+                    || is_radial
+                    || first_lower == "to"
+                    || is_angle_token);
+            let from_before_at = match (from_idx, at_idx) {
+                (Some(_), None) => true,
+                (Some(f), Some(a)) => f < a,
+                (None, _) => false,
+            };
+            let context = if is_prelude {
+                if is_conic && from_before_at {
+                    CalcContext::AngleOnly
+                } else if is_radial {
+                    CalcContext::PreludeSize
+                } else if is_conic {
+                    // Conic prelude without `from` (bare `at ...`): positions
+                    // are length-percentages.
+                    CalcContext::PreludeSize
+                } else {
+                    CalcContext::AngleOnly
+                }
+            } else if is_conic {
+                CalcContext::StopAnglePercentage
+            } else {
+                CalcContext::StopLengthPercentage
+            };
+            let arg_lower = arg.to_ascii_lowercase();
+            let mut ci = 0usize;
+            while let Some(cp) = arg_lower[ci..].find("calc(") {
+                let copen = ci + cp + 4;
+                let Some(cclose) = matching_paren_str(arg, copen) else {
+                    return false;
+                };
+                if calc_has_mixed_percent(&arg[copen + 1..cclose], context) {
+                    return false;
+                }
+                ci = cclose + 1;
+            }
+        }
+        if name.contains("radial") || name.contains("conic") {
+            if let Some(first) = args.first() {
+                let tokens = split_css_tokens(first.trim());
+                if let Some(at_idx) = tokens.iter().position(|t| t.eq_ignore_ascii_case("at")) {
+                    let pos_tokens = &tokens[at_idx + 1..];
+                    if pos_tokens.is_empty()
+                        || !is_strict_position_tokens(pos_tokens, false)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        search_from = close + 1;
+    }
+    true
+}
+
+/// `background` shorthand: a color may appear only in the final layer, and
+/// embedded gradients must satisfy the gradient-position rules.
+pub fn is_valid_background_shorthand_value(value: &str) -> bool {
+    let t = value.trim();
+    if t.is_empty() {
+        return false;
+    }
+    if crate::values::contains_sign_percentage(t) || !is_valid_gradient_value(t) {
+        return false;
+    }
+    let layers = crate::values::split_top_level_commas(t);
+    let last = layers.len().saturating_sub(1);
+    for (idx, layer) in layers.iter().enumerate() {
+        if idx == last {
+            break;
+        }
+        for tok in split_css_tokens(layer) {
+            if is_bare_color_token(&tok) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn is_bare_color_token(tok: &str) -> bool {
+    let lower = tok.to_ascii_lowercase();
+    if lower.starts_with("rgb(")
+        || lower.starts_with("rgba(")
+        || lower.starts_with("hsl(")
+        || lower.starts_with("hsla(")
+        || lower.starts_with("hwb(")
+        || lower.starts_with("lab(")
+        || lower.starts_with("lch(")
+        || lower.starts_with("oklch(")
+        || lower.starts_with("oklab(")
+        || lower.starts_with("color(")
+        || lower.starts_with("color-mix(")
+    {
+        return true;
+    }
+    if tok.starts_with('#') {
+        return tok.len() > 1 && tok[1..].chars().all(|c| c.is_ascii_hexdigit());
+    }
+    crate::values::contains_currentcolor(tok) || Color::parse(tok).is_some()
+}
+
+// ---------------------------------------------------------------------------
+// Strict CSS `<position>` grammar (shared parser)
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PosTok {
+    XKw,
+    YKw,
+    Center,
+    Lp,
+}
+
+fn pos_tok_class(tok: &str) -> Option<PosTok> {
+    match tok.trim().to_ascii_lowercase().as_str() {
+        "left" | "right" => Some(PosTok::XKw),
+        "top" | "bottom" => Some(PosTok::YKw),
+        "center" => Some(PosTok::Center),
+        _ => {
+            if parse_lp_strict(tok.trim(), true, false).is_some() {
+                Some(PosTok::Lp)
+            } else {
+                None
+            }
+        }
+    }
+}
+
+fn pos_axis(c: PosTok) -> Option<bool> {
+    match c {
+        PosTok::XKw => Some(true),
+        PosTok::YKw => Some(false),
+        _ => None,
+    }
+}
+
+/// One `<position>` layer: 1 or 2 values always allowed; 3 values only when
+/// `allow_three` (the `background-position` grammar); 4 values are
+/// keyword+offset pairs on distinct axes.
+fn is_strict_position_tokens(tokens: &[String], allow_three: bool) -> bool {
+    let classes: Vec<PosTok> = tokens.iter().filter_map(|t| pos_tok_class(t)).collect();
+    if classes.len() != tokens.len() {
+        return false;
+    }
+    match tokens.len() {
+        1 => true,
+        2 => {
+            let (a, b) = (classes[0], classes[1]);
+            match (a, b) {
+                (PosTok::Lp, PosTok::Lp) => true,
+                (PosTok::Lp, PosTok::YKw | PosTok::Center) => true,
+                (PosTok::XKw | PosTok::Center, PosTok::Lp) => true,
+                (PosTok::Lp, _) => false,
+                (_, PosTok::Lp) => false,
+                (x, y) => x == PosTok::Center || y == PosTok::Center || pos_axis(x) != pos_axis(y),
+            }
+        }
+        3 => {
+            if !allow_three {
+                return false;
+            }
+            let (a, b, c) = (classes[0], classes[1], classes[2]);
+            match (a, b, c) {
+                // `<edge> <offset> <edge|center>`
+                (PosTok::XKw | PosTok::YKw, PosTok::Lp, PosTok::XKw | PosTok::YKw | PosTok::Center) => {
+                    c == PosTok::Center || pos_axis(a) != pos_axis(c)
+                }
+                // `<edge|center> <edge> <offset>`
+                (PosTok::XKw | PosTok::YKw | PosTok::Center, PosTok::XKw | PosTok::YKw, PosTok::Lp) => {
+                    a == PosTok::Center || pos_axis(a) != pos_axis(b)
+                }
+                _ => false,
+            }
+        }
+        4 => {
+            let (a, b, c, d) = (classes[0], classes[1], classes[2], classes[3]);
+            matches!((a, b, c, d), (PosTok::XKw | PosTok::YKw, PosTok::Lp, PosTok::XKw | PosTok::YKw, PosTok::Lp))
+                && pos_axis(a) != pos_axis(c)
+        }
+        _ => false,
+    }
+}
+
+fn is_strict_position_str(value: &str, allow_three: bool, allow_list: bool) -> bool {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    if !allow_list && layers.len() > 1 {
+        return false;
+    }
+    layers.iter().all(|layer| {
+        let tokens = split_css_tokens(layer.trim());
+        !tokens.is_empty() && is_strict_position_tokens(&tokens, allow_three)
+    })
+}
+
+/// `background-position` (full 1–4 value grammar, comma lists allowed).
+pub fn is_valid_background_position_value(value: &str) -> bool {
+    is_strict_position_str(value, true, true)
+}
+
+/// `object-position` / `perspective-origin` (no three-value form, single).
+pub fn is_valid_object_position_value(value: &str) -> bool {
+    is_strict_position_str(value, false, false)
+}
+
+/// Alias used by gradient/clip-path `at <position>` validation.
+pub fn is_valid_perspective_origin_value(value: &str) -> bool {
+    is_strict_position_str(value, false, false)
+}
+
+/// `mask-position` (no three-value form, comma lists allowed).
+pub fn is_valid_mask_position_value(value: &str) -> bool {
+    is_strict_position_str(value, false, true)
+}
+
+/// `transform-origin`: a 1–2 value position plus an optional Z `<length>`
+/// (percentages and keywords are not valid Z offsets).
+pub fn is_valid_transform_origin_value(value: &str) -> bool {
+    let t = value.trim();
+    if t.is_empty() || crate::values::split_top_level_commas(t).len() > 1 {
+        return false;
+    }
+    let tokens = split_css_tokens(t);
+    match tokens.len() {
+        1 | 2 => is_strict_position_tokens(&tokens, false),
+        3 => {
+            is_strict_position_tokens(&tokens[..2], false) && is_valid_z_length_token(&tokens[2])
+        }
+        _ => false,
+    }
+}
+
+fn is_valid_z_length_token(tok: &str) -> bool {
+    let t = tok.trim();
+    if t.contains('%') {
+        return false;
+    }
+    parse_lp_strict(t, true, false).is_some()
+}
+
+// ---------------------------------------------------------------------------
+// `background-size` / `mask-size`
+// ---------------------------------------------------------------------------
+
+fn is_valid_size_token(tok: &str) -> bool {
+    let t = tok.trim();
+    t.eq_ignore_ascii_case("auto")
+        || crate::css_math::contains_deferred_css_fn(t)
+        || parse_lp_strict(t, false, false).is_some()
+}
+
+/// `cover`/`contain` alone, or 1–2 non-negative `<length-percentage>`/`auto`
+/// per comma-separated layer.
+pub fn is_valid_background_size_value(value: &str) -> bool {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    !layers.is_empty()
+        && layers.iter().all(|layer| {
+            let tokens = split_css_tokens(layer.trim());
+            match tokens.len() {
+                1 => {
+                    tokens[0].eq_ignore_ascii_case("cover")
+                        || tokens[0].eq_ignore_ascii_case("contain")
+                        || is_valid_size_token(&tokens[0])
+                }
+                2 => tokens.iter().all(|t| is_valid_size_token(t)),
+                _ => false,
+            }
+        })
+}
+
+/// Canonicalizes one already-validated size layer: `cover`/`contain` stay,
+/// `auto auto` collapses to `auto`, a lone non-`auto` dimension gains
+/// ` auto` (`1px` → `1px auto` per CSSOM).
+pub fn canonicalize_background_size_layer(layer: &str) -> String {
+    let tokens = split_css_tokens(layer.trim());
+    match tokens.as_slice() {
+        [only] => {
+            let lower = only.to_ascii_lowercase();
+            if lower == "cover" || lower == "contain" || lower == "auto" {
+                lower
+            } else {
+                format!("{} auto", tokens[0])
+            }
+        }
+        [a, b] => {
+            if a.eq_ignore_ascii_case("auto") && b.eq_ignore_ascii_case("auto") {
+                "auto".to_string()
+            } else {
+                format!("{a} {b}")
+            }
+        }
+        _ => layer.trim().to_string(),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Multi-layer repeat / clip / blend-mode lists
+// ---------------------------------------------------------------------------
+
+const REPEAT_SINGLE: [&str; 6] = ["repeat", "no-repeat", "repeat-x", "repeat-y", "space", "round"];
+const REPEAT_PAIR: [&str; 4] = ["repeat", "no-repeat", "space", "round"];
+
+/// Canonicalizes a `background-repeat`/`mask-repeat` list: single keywords
+/// and two-value `<repeat-style>` pairs per comma-separated layer.
+pub fn canonicalize_repeat_list(value: &str) -> Option<String> {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    let mut out = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens = split_css_tokens(layer.trim());
+        match tokens.as_slice() {
+            [only] => {
+                let lower = only.to_ascii_lowercase();
+                if REPEAT_SINGLE.contains(&lower.as_str()) {
+                    out.push(lower);
+                } else {
+                    return None;
+                }
+            }
+            [first, second] => {
+                let a = first.to_ascii_lowercase();
+                let b = second.to_ascii_lowercase();
+                if REPEAT_PAIR.contains(&a.as_str()) && REPEAT_PAIR.contains(&b.as_str()) {
+                    out.push(format!("{a} {b}"));
+                } else {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out.join(", "))
+    }
+}
+
+/// Canonicalizes a `background-clip` list. Per layer: one box keyword,
+/// `text` alone, or the `border-area text` pair (either order).
+pub fn canonicalize_background_clip_list(value: &str) -> Option<String> {
+    const BOXES: [&str; 4] = ["border-box", "padding-box", "content-box", "border-area"];
+    let layers = crate::values::split_top_level_commas(value.trim());
+    let mut out = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens: Vec<String> = split_css_tokens(layer.trim())
+            .iter()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        match tokens.as_slice() {
+            [only] if BOXES.contains(&only.as_str()) || only == "text" => {
+                out.push(tokens[0].clone());
+            }
+            [a, b] if (a == "border-area" && b == "text") || (a == "text" && b == "border-area") => {
+                out.push("border-area text".to_string());
+            }
+            _ => return None,
+        }
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out.join(", "))
+    }
+}
+
+/// Canonicalizes a `background-blend-mode` list.
+pub fn canonicalize_blend_mode_list(value: &str) -> Option<String> {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    let mut out = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens = split_css_tokens(layer.trim());
+        if tokens.len() != 1 {
+            return None;
+        }
+        match crate::style::MixBlendMode::from_css_str(&tokens[0]) {
+            Some(mode) => out.push(mode.as_css_str().to_string()),
+            None => return None,
+        }
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out.join(", "))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// `box-shadow` / `text-shadow`
+// ---------------------------------------------------------------------------
+
+fn is_shadow_color_token(tok: &str) -> bool {
+    let t = tok.trim();
+    if t.eq_ignore_ascii_case("currentcolor") || crate::values::contains_currentcolor(t) {
+        return true;
+    }
+    if Color::parse(t).is_some() || Color::parse_display_p3_linear(t).is_some() {
+        return true;
+    }
+    let lower = t.to_ascii_lowercase();
+    [
+        "rgb(", "rgba(", "hsl(", "hsla(", "hwb(", "lab(", "lch(", "oklch(", "oklab(", "color(",
+        "color-mix(",
+    ]
+    .iter()
+    .any(|p| lower.starts_with(p))
+}
+
+fn is_shadow_length_token(tok: &str) -> bool {
+    // Lengths only: percentages (outside color functions) and unitless
+    // non-zero numbers are invalid. Negative literals pass here (the
+    // blur-radius check lives in `shadow_has_negative_blur_literal`, used
+    // on original declaration text; upstream parsers fold `calc(-1px)` to
+    // a plain `-1px`, which must stay valid).
+    !tok.contains('%') && is_valid_shape_lp_token(tok, true).is_some()
+}
+
+fn is_valid_shadow_value(value: &str, is_text: bool) -> bool {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    if t.is_empty() {
+        return false;
+    }
+    let layers = crate::values::split_top_level_commas(t);
+    layers.iter().all(|layer| {
+        let tokens = split_css_tokens(layer.trim());
+        // Grammar: [inset]? [color]? <length>{2,4} [color]? [inset]? — the
+        // length run must be consecutive; color/inset may not split it.
+        let mut i = 0usize;
+        let mut seen_inset = false;
+        let mut seen_color = false;
+        let mut take_prefix = true;
+        while take_prefix && i < tokens.len() {
+            let tok = &tokens[i];
+            if tok.eq_ignore_ascii_case("inset") && !seen_inset && !is_text {
+                seen_inset = true;
+                i += 1;
+            } else if is_shadow_color_token(tok) && !seen_color {
+                seen_color = true;
+                i += 1;
+            } else {
+                take_prefix = false;
+            }
+            if i > 2 {
+                return false;
+            }
+        }
+        let len_start = i;
+        while i < tokens.len() && is_shadow_length_token(&tokens[i]) {
+            i += 1;
+        }
+        let (min, max) = if is_text { (2, 3) } else { (2, 4) };
+        let count = i - len_start;
+        if count < min || count > max {
+            return false;
+        }
+        while i < tokens.len() {
+            let tok = &tokens[i];
+            if tok.eq_ignore_ascii_case("inset") && !seen_inset && !is_text {
+                seen_inset = true;
+            } else if is_shadow_color_token(tok) && !seen_color {
+                seen_color = true;
+            } else {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    })
+}
+
+/// True when any shadow layer's blur radius (third length) is a negative
+/// literal in the given (original) text. Applied by the `j2v-css`
+/// pre-strip scanner on authored text only.
+pub fn shadow_has_negative_blur_literal(value: &str, is_text: bool) -> bool {
+    let _ = is_text;
+    let layers = crate::values::split_top_level_commas(value.trim());
+    layers.iter().any(|layer| {
+        let tokens = split_css_tokens(layer.trim());
+        let lengths: Vec<&String> = tokens
+            .iter()
+            .filter(|tok| is_shadow_length_token(tok))
+            .collect();
+        lengths.get(2).is_some_and(|tok| {
+            parse_lp_strict(tok, true, false).is_some_and(|lp| lp_is_negative(&lp))
+        })
+    })
+}
+
+pub fn is_valid_box_shadow_value(value: &str) -> bool {
+    is_valid_shadow_value(value, false)
+}
+
+pub fn is_valid_text_shadow_value(value: &str) -> bool {
+    is_valid_shadow_value(value, true)
 }
 
 fn is_valid_grid_track_list(value: &str) -> bool {
@@ -2626,6 +3878,38 @@ pub fn apply_declaration_checked(style: &mut Style, name: &str, value: &str) -> 
     let populated = !probe.is_empty();
     apply_declaration_inner(style, name, value);
     populated
+}
+
+/// Applies one color declaration to a typed `Color` slot. Values mentioning
+/// `currentcolor` defer into `raw_css_decls` (resolved against the node's
+/// own computed color in the computed pass); other values set the slot on
+/// success and supersede any deferred raw declaration.
+fn apply_color_value(
+    slot: &mut Option<Color>,
+    raw_decls: &mut std::collections::BTreeMap<String, String>,
+    name: &str,
+    value: &str,
+) {
+    let trimmed = value.trim();
+    if crate::values::is_invalid_color_syntax(trimmed) {
+        return;
+    }
+    if crate::values::contains_currentcolor(trimmed) {
+        *slot = None;
+        raw_decls.insert(name.trim().to_string(), trimmed.to_string());
+        return;
+    }
+    if let Some((c, _canonical)) = Color::parse_display_p3_linear(trimmed) {
+        *slot = Some(c);
+        let nk = norm_key(name);
+        raw_decls.retain(|k, _| norm_key(k) != nk);
+        return;
+    }
+    if let Some(c) = Color::parse(trimmed) {
+        *slot = Some(c);
+        let nk = norm_key(name);
+        raw_decls.retain(|k, _| norm_key(k) != nk);
+    }
 }
 
 fn parse_grid_placement(value: &str) -> GridPlacementValue {
@@ -2872,10 +4156,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.visibility = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "color" => {
-            if let Some(c) = Color::parse(value) {
-                style.color = Some(c);
-                style.raw_css_decls.retain(|k, _| norm_key(k) != "color");
-            }
+            apply_color_value(&mut style.color, &mut style.raw_css_decls, name, value);
         }
         "fontsize" => {
             // Negative sizes are invalid; unitless numbers stay accepted
@@ -2942,23 +4223,38 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         }
         "content" => style.content = Some(value.trim().to_string()),
         "backgroundcolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.background_color = Some(c);
+            apply_color_value(
+                &mut style.background_color,
+                &mut style.raw_css_decls,
+                name,
+                value,
+            );
+        }
+        "background" => {
+            if is_valid_background_shorthand_value(value) {
+                style.background = Some(value.to_string());
             }
         }
-        "background" => style.background = Some(value.to_string()),
         "backgroundimage" => {
             if is_valid_background_image_value(value) {
                 style.background_image = Some(value.to_string());
             }
         }
-        "backgroundsize" => style.background_size = Some(value.to_string()),
-        "backgroundposition" => style.background_position = Some(value.to_string()),
+        "backgroundsize" => {
+            if is_valid_background_size_value(value) {
+                style.background_size = Some(value.trim().to_string());
+            }
+        }
+        "backgroundposition" => {
+            if is_valid_background_position_value(value) {
+                style.background_position = Some(value.trim().to_string());
+            }
+        }
         "backgroundrepeat" => {
-            style.background_repeat = serde_json::from_value(serde_json::json!(value)).ok();
+            style.background_repeat = canonicalize_repeat_list(value);
         }
         "backgroundblendmode" => {
-            style.background_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
+            style.background_blend_mode = canonicalize_blend_mode_list(value);
         }
         "borderradius" => {
             match parse_border_radius_corners(value) {
@@ -3009,8 +4305,34 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         }
         "borderwidth" => style.border_width = parse_border_width_shorthand(value),
         "bordercolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.border_color = Some(c);
+            if crate::values::contains_currentcolor(value) {
+                style.border_color = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                let tokens = split_css_tokens(value.trim());
+                let colors: Option<Vec<Color>> =
+                    tokens.iter().map(|t| Color::parse(t)).collect();
+                if let Some(colors) = colors {
+                    if (1..=4).contains(&colors.len()) {
+                        let (top, right, bottom, left) = match colors.as_slice() {
+                            [a] => (*a, *a, *a, *a),
+                            [a, b] => (*a, *b, *a, *b),
+                            [a, b, c] => (*a, *b, *c, *b),
+                            [a, b, c, d] => (*a, *b, *c, *d),
+                            _ => (colors[0], colors[0], colors[0], colors[0]),
+                        };
+                        style.border_color = Some(top);
+                        style.border_top_color = Some(top);
+                        style.border_right_color = Some(right);
+                        style.border_bottom_color = Some(bottom);
+                        style.border_left_color = Some(left);
+                        style
+                            .raw_css_decls
+                            .retain(|k, _| norm_key(k) != "bordercolor");
+                    }
+                }
             }
         }
         "borderstyle" => {
@@ -3026,30 +4348,29 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "borderbottomwidth" => style.border_bottom_width = parse_single_line_width(value),
         "borderleftwidth" => style.border_left_width = parse_single_line_width(value),
         "bordertopcolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.border_top_color = Some(c);
-            }
+            apply_color_value(&mut style.border_top_color, &mut style.raw_css_decls, name, value);
         }
         "borderrightcolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.border_right_color = Some(c);
-            }
+            apply_color_value(&mut style.border_right_color, &mut style.raw_css_decls, name, value);
         }
         "borderbottomcolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.border_bottom_color = Some(c);
-            }
+            apply_color_value(&mut style.border_bottom_color, &mut style.raw_css_decls, name, value);
         }
         "borderleftcolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.border_left_color = Some(c);
-            }
+            apply_color_value(&mut style.border_left_color, &mut style.raw_css_decls, name, value);
         }
         "outline" => style.outline = Some(value.to_string()),
         "outlinewidth" => style.outline_width = parse_single_line_width(value),
         "outlinecolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.outline_color = Some(c);
+            if value.trim().eq_ignore_ascii_case("auto") {
+                // `auto` has no typed color form; keep the recorded raw
+                // declaration (the computed pass preserves it verbatim).
+                style.outline_color = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), "auto".to_string());
+            } else {
+                apply_color_value(&mut style.outline_color, &mut style.raw_css_decls, name, value);
             }
         }
         "outlinestyle" => {
@@ -3058,7 +4379,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
                 .filter(|s| *s != crate::style::BorderStyle::Hidden);
         }
         "outlineoffset" => style.outline_offset = parse_lp(value),
-        "boxshadow" => style.box_shadow = Some(value.to_string()),
+        "boxshadow" => {
+            if is_valid_box_shadow_value(value) {
+                style.box_shadow = Some(value.trim().to_string());
+            }
+        }
         "opacity" => {
             let t = value.trim();
             style.opacity = if let Some(pct) = t.strip_suffix('%') {
@@ -3077,7 +4402,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.overflow_y = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "transform" => style.transform = Some(value.to_string()),
-        "transformorigin" => style.transform_origin = Some(value.to_string()),
+        "transformorigin" => {
+            if is_valid_transform_origin_value(value) {
+                style.transform_origin = Some(value.trim().to_string());
+            }
+        }
         "objectfit" => {
             use crate::style::ObjectFit;
             let from_token = |t: &str| -> Option<ObjectFit> {
@@ -3144,7 +4473,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
                 }
             }
         }
-        "objectposition" => style.object_position = Some(value.to_string()),
+        "objectposition" => {
+            if is_valid_object_position_value(value) {
+                style.object_position = Some(value.trim().to_string());
+            }
+        }
         "filter" => {
             if is_valid_filter_list(value, true) {
                 style.filter = Some(value.trim().to_string());
@@ -3156,7 +4489,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             }
         }
         "backgroundclip" => {
-            style.background_clip = serde_json::from_value(serde_json::json!(value)).ok();
+            style.background_clip = canonicalize_background_clip_list(value);
         }
         "mixblendmode" => {
             style.mix_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
@@ -3167,20 +4500,46 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "textstroke" => style.text_stroke = Some(value.to_string()),
         "textstrokewidth" => style.text_stroke_width = parse_lp(value),
         "textstrokecolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.text_stroke_color = Some(c);
+            apply_color_value(&mut style.text_stroke_color, &mut style.raw_css_decls, name, value);
+        }
+        "textshadow" => {
+            if is_valid_text_shadow_value(value) {
+                style.text_shadow = Some(value.trim().to_string());
             }
         }
-        "textshadow" => style.text_shadow = Some(value.to_string()),
         "clippath" => {
             if let Some(normalized) = parse_clip_path_value(value) {
                 style.clip_path = Some(normalized);
             }
         }
-        "mask" => style.mask = Some(value.to_string()),
+        "mask" => {
+            if let Some((canonical, first)) = parse_mask_shorthand(value) {
+                style.mask = Some(canonical);
+                if let Some(image) = first.image {
+                    style.mask_image = Some(image);
+                }
+                if !first.position.is_empty() {
+                    style.mask_position = Some(first.position.join(" "));
+                }
+                if !first.size.is_empty() {
+                    style.mask_size = Some(first.size.join(" "));
+                }
+                if !first.repeat_tokens.is_empty() {
+                    style.mask_repeat = Some(mask_repeat_canonical(&first.repeat_tokens));
+                }
+            }
+        }
         "maskimage" => style.mask_image = Some(value.to_string()),
-        "masksize" => style.mask_size = Some(value.to_string()),
-        "maskposition" => style.mask_position = Some(value.to_string()),
+        "masksize" => {
+            if is_valid_background_size_value(value) {
+                style.mask_size = Some(value.trim().to_string());
+            }
+        }
+        "maskposition" => {
+            if is_valid_mask_position_value(value) {
+                style.mask_position = Some(value.trim().to_string());
+            }
+        }
         "animation" => style.animation = Some(value.to_string()),
         "animationname" => style.animation_name = Some(value.to_string()),
         "animationduration" => style.animation_duration = Some(value.to_string()),
@@ -3320,9 +4679,12 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.text_decoration_style = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "textdecorationcolor" => {
-            if let Some(c) = Color::parse(value) {
-                style.text_decoration_color = Some(c);
-            }
+            apply_color_value(
+                &mut style.text_decoration_color,
+                &mut style.raw_css_decls,
+                name,
+                value,
+            );
         }
         "textdecorationthickness" => style.text_decoration_thickness = parse_lp(value),
         "baselineshift" => style.baseline_shift = parse_lp(value),
@@ -3354,7 +4716,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "perspective" => {
             style.perspective = serde_json::from_value(serde_json::json!(value)).ok();
         }
-        "perspectiveorigin" => style.perspective_origin = Some(value.to_string()),
+        "perspectiveorigin" => {
+            if is_valid_perspective_origin_value(value) {
+                style.perspective_origin = Some(value.trim().to_string());
+            }
+        }
         "backfacevisibility" => {
             style.backface_visibility = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -3362,7 +4728,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.transform_style = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "maskrepeat" => {
-            style.mask_repeat = serde_json::from_value(serde_json::json!(value)).ok();
+            style.mask_repeat = canonicalize_repeat_list(value);
         }
         "masktype" => {
             style.mask_type = serde_json::from_value(serde_json::json!(value)).ok();
@@ -3963,5 +5329,123 @@ mod tests {
         assert_eq!(s.object_fit, Some(ObjectFit::ScaleDown));
         let s = parse_inline_style_str("object-fit: fill scale-down").unwrap();
         assert_eq!(s.object_fit, None);
+    }
+
+    #[test]
+    fn phase2_repeat_clip_blend_lists() {
+        assert_eq!(
+            canonicalize_repeat_list("space round").as_deref(),
+            Some("space round")
+        );
+        assert_eq!(
+            canonicalize_repeat_list("Repeat Space, repeat-x").as_deref(),
+            Some("repeat space, repeat-x")
+        );
+        assert_eq!(canonicalize_repeat_list("repeat-x repeat"), None);
+        assert_eq!(canonicalize_repeat_list("bounce"), None);
+        assert_eq!(
+            canonicalize_background_clip_list("text border-area").as_deref(),
+            Some("border-area text")
+        );
+        assert_eq!(
+            canonicalize_background_clip_list("border-box, padding-box, content-box, border-area").as_deref(),
+            Some("border-box, padding-box, content-box, border-area")
+        );
+        assert_eq!(canonicalize_background_clip_list("padding-box text"), None);
+        assert_eq!(canonicalize_background_clip_list("margin-box"), None);
+        assert_eq!(
+            canonicalize_blend_mode_list("normal, luminosity").as_deref(),
+            Some("normal, luminosity")
+        );
+        assert_eq!(canonicalize_blend_mode_list("normal luminosity"), None);
+    }
+
+    #[test]
+    fn phase2_strict_positions() {
+        for ok in ["left", "10% center", "bottom right", "bottom 10% right 20%", "right 30% top -60px"] {
+            assert!(is_valid_object_position_value(ok), "object-position: {ok}");
+            assert!(is_valid_perspective_origin_value(ok), "perspective-origin: {ok}");
+            assert!(is_valid_mask_position_value(ok), "mask-position: {ok}");
+        }
+        for bad in ["auto", "left 4px top", "bottom 10%", "center left 1px", "bottom right 8%", "1px 2px 3px", "left right"] {
+            assert!(!is_valid_object_position_value(bad), "object-position: {bad}");
+        }
+        // background-position keeps the full three-value grammar.
+        for ok in ["left 10px center", "bottom 16% left", "center right 7%", "right top 14%"] {
+            assert!(is_valid_background_position_value(ok), "background-position: {ok}");
+        }
+        for bad in ["50% top 8px", "right 7% 50%", "1% center 2px"] {
+            assert!(!is_valid_background_position_value(bad), "background-position: {bad}");
+        }
+        // transform-origin: 1-2 value position + optional Z length.
+        for ok in ["bottom right 7px", "-1px bottom 5px", "-1px -2px -3px", "left center 6px", "center"] {
+            assert!(is_valid_transform_origin_value(ok), "transform-origin: {ok}");
+        }
+        for bad in ["1px 2px 3%", "1px 2px left", "bottom 10% right 20%", "top 1px", "1px left"] {
+            assert!(!is_valid_transform_origin_value(bad), "transform-origin: {bad}");
+        }
+    }
+
+    #[test]
+    fn phase2_sizes_shadows_and_clip_path() {
+        assert!(is_valid_background_size_value("1px"));
+        assert!(is_valid_background_size_value("calc(10px + 0.5em) auto"));
+        assert!(!is_valid_background_size_value("-1px"));
+        assert!(!is_valid_background_size_value("cover 10px"));
+        assert!(!is_valid_background_size_value("1px 2px 3px"));
+        assert_eq!(canonicalize_background_size_layer("1px"), "1px auto");
+        assert_eq!(canonicalize_background_size_layer("auto auto"), "auto");
+        assert_eq!(canonicalize_background_size_layer("auto"), "auto");
+
+        assert!(is_valid_box_shadow_value("none"));
+        assert!(is_valid_box_shadow_value("1px 1px calc(-1px)"));
+        assert!(is_valid_box_shadow_value("rgb(0, 255, 0) 1px 2px 3px 4px inset"));
+        assert!(!is_valid_box_shadow_value("-4px red 4px"));
+        assert!(!is_valid_box_shadow_value("4px inset -4px"));
+        assert!(!is_valid_box_shadow_value("1 2"));
+        assert!(!is_valid_text_shadow_value("10px 20px 30px 40px"));
+        assert!(shadow_has_negative_blur_literal("1px 1px -1px", false));
+        assert!(!shadow_has_negative_blur_literal("1px 1px calc(-1px)", false));
+
+        assert!(is_valid_clip_path_value("circle(calc(10px + 0.5em) at -50% 50%)"));
+        assert!(!is_valid_clip_path_value("circle(-10px at 20px 30px)"));
+        assert!(!is_valid_clip_path_value("circle(123)"));
+        assert!(!is_valid_clip_path_value("ellipse(10% -20% at 30% 40%)"));
+        assert!(!is_valid_clip_path_value("inset(10px round -20px)"));
+        assert!(!is_valid_clip_path_value("polygon(round 1%, 1px 2px)"));
+        assert_eq!(
+            parse_clip_path_value("ellipse(closest-side)").as_deref(),
+            Some("ellipse()")
+        );
+        assert_eq!(
+            parse_clip_path_value("polygon(round 0px, 1px 2px, 3px 4px)").as_deref(),
+            Some("polygon(1px 2px, 3px 4px)")
+        );
+        assert_eq!(
+            parse_clip_path_value("polygon(nonzero round 1px, 1px 2px, 3em 4em)").as_deref(),
+            Some("polygon(round 1px, 1px 2px, 3em 4em)")
+        );
+        assert_eq!(
+            parse_clip_path_value("half-border-box circle(7% at 8% 9%)").as_deref(),
+            Some("circle(7% at 8% 9%) half-border-box")
+        );
+    }
+
+    #[test]
+    fn phase2_currentcolor_defers_to_raw() {
+        let s = parse_inline_style_str("color: lime; background-color: currentColor").unwrap();
+        assert_eq!(s.color, Color::parse("lime"));
+        assert_eq!(s.background_color, None);
+        assert_eq!(
+            s.raw_css_decls.get("background-color").map(|v| v.as_str()),
+            Some("currentColor")
+        );
+        let s = parse_inline_style_str("border-color: currentcolor").unwrap();
+        assert_eq!(s.border_color, None);
+        let s = parse_inline_style_str("border-color: red yellow green blue").unwrap();
+        assert_eq!(s.border_top_color, Color::parse("red"));
+        assert_eq!(s.border_right_color, Color::parse("yellow"));
+        assert_eq!(s.border_bottom_color, Color::parse("green"));
+        assert_eq!(s.border_left_color, Color::parse("blue"));
     }
 }

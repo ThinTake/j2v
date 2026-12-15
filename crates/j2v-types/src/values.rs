@@ -52,11 +52,317 @@ fn split_color_weight(s: &str) -> (&str, Option<f32>) {
         let (head, tail) = (&s[..idx], s[idx..].trim());
         if let Some(pct) = tail.strip_suffix('%') {
             if let Ok(v) = pct.trim().parse::<f32>() {
-                return (head.trim(), Some((v / 100.0).clamp(0.0, 1.0)));
+                // Unclamped: `color-mix()` rejects out-of-range percentages.
+                return (head.trim(), Some(v / 100.0));
             }
         }
     }
     (s, None)
+}
+
+/// True when `s` contains the `currentcolor` keyword as a standalone token
+/// (case-insensitive, outside quoted strings).
+pub fn contains_currentcolor(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    let kw = b"currentcolor";
+    if bytes.len() < kw.len() {
+        return false;
+    }
+    let mut quote: Option<u8> = None;
+    let mut i = 0usize;
+    while i + kw.len() <= bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'\'' || b == b'"' {
+            quote = Some(b);
+            i += 1;
+            continue;
+        }
+        if bytes[i..i + kw.len()].eq_ignore_ascii_case(kw) {
+            let before_ok = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'-' || bytes[i - 1] == b'_');
+            let after = i + kw.len();
+            let after_ok = after >= bytes.len()
+                || !(bytes[after].is_ascii_alphanumeric() || bytes[after] == b'-' || bytes[after] == b'_');
+            if before_ok && after_ok {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Replaces every standalone `currentcolor` token (outside quotes) with the
+/// `rgb()`/`rgba()` serialization of `color`.
+pub fn substitute_currentcolor(s: &str, color: Color) -> String {
+    let replacement = if (color.a - 1.0).abs() < 0.001 {
+        format!(
+            "rgb({}, {}, {})",
+            (color.r.clamp(0.0, 1.0) * 255.0).round() as u32,
+            (color.g.clamp(0.0, 1.0) * 255.0).round() as u32,
+            (color.b.clamp(0.0, 1.0) * 255.0).round() as u32
+        )
+    } else {
+        format!(
+            "rgba({}, {}, {}, {})",
+            (color.r.clamp(0.0, 1.0) * 255.0).round() as u32,
+            (color.g.clamp(0.0, 1.0) * 255.0).round() as u32,
+            (color.b.clamp(0.0, 1.0) * 255.0).round() as u32,
+            fmt_color_component(color.a.clamp(0.0, 1.0))
+        )
+    };
+    let bytes = s.as_bytes();
+    let kw = b"currentcolor";
+    let mut out = String::with_capacity(s.len());
+    let mut quote: Option<u8> = None;
+    let mut last = 0usize;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'\'' || b == b'"' {
+            quote = Some(b);
+            i += 1;
+            continue;
+        }
+        if i + kw.len() <= bytes.len() && bytes[i..i + kw.len()].eq_ignore_ascii_case(kw) {
+            let before_ok = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'-' || bytes[i - 1] == b'_');
+            let after = i + kw.len();
+            let after_ok = after >= bytes.len()
+                || !(bytes[after].is_ascii_alphanumeric() || bytes[after] == b'-' || bytes[after] == b'_');
+            if before_ok && after_ok {
+                out.push_str(&s[last..i]);
+                out.push_str(&replacement);
+                last = after;
+                i = after;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out.push_str(&s[last..]);
+    out
+}
+
+/// Matching-paren span starting at the '(' at `open` in `bytes`.
+fn matching_paren(bytes: &[u8], open: usize) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut i = open;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'\'' || b == b'"' {
+            quote = Some(b);
+        } else if b == b'(' {
+            depth += 1;
+        } else if b == b')' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+const MATH_FN_NAMES: [&str; 12] = [
+    "calc", "min", "max", "clamp", "sign", "abs", "floor", "ceil", "round", "mod", "rem", "hypot",
+];
+
+/// True when a math-function segment contains a bare alphabetic identifier
+/// (a relative-color channel keyword such as `r`/`h` inside `calc()`), which
+/// calc tokenization forbids.
+fn math_segment_has_bare_ident(seg: &str) -> bool {
+    let bytes = seg.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b.is_ascii_digit() || (b == b'.' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit()) {
+            // Number plus optional unit/`%`.
+            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                i += 1;
+            }
+            while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'%') {
+                i += 1;
+            }
+        } else if b.is_ascii_alphabetic() {
+            let start = i;
+            while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'-') {
+                i += 1;
+            }
+            let word = &seg[start..i];
+            let is_fn = i < bytes.len()
+                && bytes[i] == b'('
+                && MATH_FN_NAMES.iter().any(|f| word.eq_ignore_ascii_case(f));
+            if !is_fn {
+                return true;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+/// True when a calc segment multiplies/divides two dimensioned operands
+/// (e.g. `calc(0.56turn * -0.43turn)`), which CSS calc forbids.
+fn math_segment_has_dim_product(seg: &str) -> bool {
+    // Collect (has_unit, following_operator) operand runs at this level.
+    let bytes = seg.as_bytes();
+    let mut operands: Vec<(bool, Option<u8>)> = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b.is_ascii_digit()
+            || (b == b'.' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit())
+            || ((b == b'-' || b == b'+')
+                && i + 1 < bytes.len()
+                && (bytes[i + 1].is_ascii_digit() || bytes[i + 1] == b'.'))
+        {
+            if b == b'-' || b == b'+' {
+                i += 1;
+            }
+            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                i += 1;
+            }
+            let mut has_unit = false;
+            while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'%') {
+                has_unit = true;
+                i += 1;
+            }
+            // Following operator (skipping whitespace).
+            let mut j = i;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            let op = if j < bytes.len() && matches!(bytes[j], b'*' | b'/' | b'+' | b'-') {
+                Some(bytes[j])
+            } else {
+                None
+            };
+            operands.push((has_unit, op));
+        } else {
+            i += 1;
+        }
+    }
+    for pair in operands.windows(2) {
+        if matches!(pair[0].1, Some(b'*') | Some(b'/')) && pair[0].0 && pair[1].0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// Strict standard-color rejection beyond what the underlying parser checks:
+/// percentage arguments to `sign()` (no percentage context in a color),
+/// channel keywords inside relative-color math functions, and calc()
+/// dimension products.
+pub fn is_invalid_color_syntax(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    // `alpha()` is a CSS Color 5 draft function outside J2V's scope.
+    if lower.trim_start().starts_with("alpha(") {
+        return true;
+    }
+    // Legacy comma `rgb()`/`rgba()` channels must be uniformly numbers or
+    // uniformly percentages (`rgb(10%, 20, 30%)` is invalid).
+    for fname in ["rgb(", "rgba("] {
+        let mut from = 0usize;
+        while let Some(rel) = lower[from..].find(fname) {
+            let open = from + rel + fname.len() - 1;
+            if let Some(close) = matching_paren(lower.as_bytes(), open) {
+                let inner = &lower[open + 1..close];
+                if inner.contains(',') {
+                    let parts: Vec<&str> = inner.split(',').collect();
+                    let mut has_pct = false;
+                    let mut has_num = false;
+                    for part in parts.iter().take(3) {
+                        let p = part.trim();
+                        if p == "none" || p.starts_with("calc(") || p.starts_with("var(") {
+                            continue;
+                        }
+                        if p.ends_with('%') {
+                            has_pct = true;
+                        } else if p.parse::<f32>().is_ok() {
+                            has_num = true;
+                        }
+                    }
+                    if has_pct && has_num {
+                        return true;
+                    }
+                }
+                from = close + 1;
+            } else {
+                break;
+            }
+        }
+    }
+    let bytes = lower.as_bytes();
+    // Scan math-function segments anywhere in the value.
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let mut matched: Option<(&str, usize)> = None;
+        for fname in MATH_FN_NAMES {
+            if lower[i..].starts_with(&format!("{fname}(")) {
+                matched = Some((fname, i + fname.len()));
+                break;
+            }
+        }
+        if let Some((fname, open)) = matched {
+            let Some(close) = matching_paren(bytes, open) else {
+                return true;
+            };
+            let seg = &lower[open + 1..close];
+            if fname == "sign" && seg.contains('%') {
+                return true;
+            }
+            if math_segment_has_bare_ident(seg) {
+                return true;
+            }
+            if fname == "calc" && math_segment_has_dim_product(seg) {
+                return true;
+            }
+            i = open + 1;
+            continue;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// True when a gradient/image value contains `sign()` with a percentage
+/// argument (invalid without a percentage context; CSS Values 4).
+pub fn contains_sign_percentage(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut i = 0usize;
+    while i + 5 <= bytes.len() {
+        if &lower[i..i + 5] == "sign(" {
+            if let Some(close) = matching_paren(bytes, i + 4) {
+                if lower[i + 5..close].contains('%') {
+                    return true;
+                }
+            }
+        }
+        i += 1;
+    }
+    false
 }
 
 /// A CSS relative unit that must be resolved against a computed-style context
@@ -871,7 +1177,13 @@ impl Color {
 
     pub fn parse_color4(s: &str) -> Option<Self> {
         let t = s.trim();
-        if t.is_empty() {
+        if t.is_empty() || contains_currentcolor(t) || is_invalid_color_syntax(t) {
+            return None;
+        }
+        if t.to_ascii_lowercase().contains("display-p3-linear") {
+            if let Some((c, _)) = Self::parse_display_p3_linear(t) {
+                return Some(c);
+            }
             return None;
         }
         if let Ok(d) = t.parse::<color::DynamicColor>() {
@@ -995,6 +1307,32 @@ impl Color {
             return None;
         }
         let space_part = parts[0].trim().to_ascii_lowercase();
+        // `in <space> [<hue-interpolation-method> hue]`: a bare method word
+        // (`in hsl shorter`) or unknown words are invalid.
+        {
+            let mut words = space_part.split_whitespace();
+            let first = words.next();
+            let rest: Vec<&str> = words.collect();
+            let space_ok = matches!(
+                first,
+                Some("in")
+            ) && matches!(
+                rest.first().copied(),
+                Some(
+                    "srgb" | "srgb-linear" | "display-p3" | "a98-rgb" | "prophoto-rgb"
+                    | "rec2020" | "lab" | "lch" | "oklab" | "oklch" | "hsl" | "hwb"
+                )
+            );
+            let method_ok = match rest.len() {
+                1 => true,
+                3 => matches!(rest[1], "shorter" | "longer" | "increasing" | "decreasing")
+                    && rest[2] == "hue",
+                _ => false,
+            };
+            if !space_ok || !method_ok {
+                return None;
+            }
+        }
         let space_tag = if space_part.contains("oklch") {
             color::ColorSpaceTag::Oklch
         } else if space_part.contains("oklab") {
@@ -1012,21 +1350,28 @@ impl Color {
         };
         let (c1_str, w1) = split_color_weight(parts[1].trim());
         let (c2_str, w2) = split_color_weight(parts[2].trim());
+        // Percentages must lie in [0%, 100%] (CSS Color 5); a sum of 0% is
+        // invalid. Compare before any normalization.
+        for w in [w1, w2].into_iter().flatten() {
+            if !(0.0..=1.0).contains(&w) {
+                return None;
+            }
+        }
         // Recursive parse without color-mix to avoid infinite loops.
         let c1 = c1_str.parse::<color::DynamicColor>().ok().map(Self::from_dynamic)?;
         let c2 = c2_str.parse::<color::DynamicColor>().ok().map(Self::from_dynamic)?;
-        let (w1, w2) = match (w1, w2) {
+        let (w1, w2, alpha_multiplier) = match (w1, w2) {
             (Some(a), Some(b)) => {
                 let sum = a + b;
                 if sum <= 0.0 {
-                    (0.5, 0.5)
-                } else {
-                    (a / sum, b / sum)
+                    return None;
                 }
+                // `p1 + p2 < 100%` scales the result alpha by the sum.
+                (a / sum, b / sum, sum.min(1.0))
             }
-            (Some(a), None) => (a, 1.0 - a),
-            (None, Some(b)) => (1.0 - b, b),
-            (None, None) => (0.5, 0.5),
+            (Some(a), None) => (a, 1.0 - a, 1.0),
+            (None, Some(b)) => (1.0 - b, b, 1.0),
+            (None, None) => (0.5, 0.5, 1.0),
         };
         let t = (w2 / (w1 + w2).max(1e-6)).clamp(0.0, 1.0);
         let d1 = c1.to_dynamic().convert(space_tag);
@@ -1038,6 +1383,7 @@ impl Color {
             flags: evaled.flags,
             components: evaled.components,
         });
+        out.a *= alpha_multiplier;
         out.r = out.r.clamp(0.0, 1.0);
         out.g = out.g.clamp(0.0, 1.0);
         out.b = out.b.clamp(0.0, 1.0);
@@ -1110,8 +1456,10 @@ impl Color {
         if let Some(c) = Self::parse_color4(trimmed) {
             return Some(c);
         }
-        if let Some(c) = Self::from_hex(trimmed) {
-            return Some(c);
+        if trimmed.starts_with('#') {
+            if let Some(c) = Self::from_hex(trimmed) {
+                return Some(c);
+            }
         }
         if let Some(c) = Self::from_rgb_str(trimmed) {
             return Some(c);
@@ -1428,5 +1776,30 @@ mod tests {
         // color-mix resolves to a midpoint.
         let mixed = Color::parse("color-mix(in oklch, red 50%, blue)").unwrap();
         assert!(mixed.r > 0.2 && mixed.b > 0.2, "mixed={mixed:?}");
+    }
+
+    #[test]
+    fn phase2_color_mix_alpha_and_strictness() {
+        // p1 + p2 < 100% scales the result alpha by the sum (CSS Color 5).
+        let mixed = Color::parse("color-mix(in srgb, red 20%, blue 30%)").unwrap();
+        assert!((mixed.a - 0.5).abs() < 0.02, "alpha={}", mixed.a);
+        let full = Color::parse("color-mix(in srgb, red 50%, blue 50%)").unwrap();
+        assert!((full.a - 1.0).abs() < 0.02, "alpha={}", full.a);
+        // Out-of-range percentages and malformed interpolation methods.
+        assert_eq!(Color::parse("color-mix(in hsl, red -10%, blue)"), None);
+        assert_eq!(Color::parse("color-mix(in hsl, red 150%, blue)"), None);
+        assert_eq!(Color::parse("color-mix(in hsl hue, red, blue)"), None);
+        assert_eq!(Color::parse("color-mix(in hsl shorter, red, blue)"), None);
+        assert!(Color::parse("color-mix(in hsl longer hue, red, blue)").is_some());
+        // Draft alpha() and bare unitless hex are not standard colors.
+        assert_eq!(Color::parse("alpha(from red / 0.5)"), None);
+        assert_eq!(Color::parse("123"), None);
+        assert!(Color::parse("#123").is_some());
+        // Mixed comma rgb() channel types are invalid.
+        assert_eq!(Color::parse("rgb(10%, 20, 30%)"), None);
+        assert!(Color::parse("rgb(10%, 20%, 30%)").is_some());
+        // currentcolor never parses to a context-free color.
+        assert_eq!(Color::parse("currentcolor"), None);
+        assert_eq!(Color::parse("color-mix(in srgb, currentcolor, white)"), None);
     }
 }

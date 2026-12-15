@@ -1618,12 +1618,16 @@ fn box_style_for(
         bg_position: style.and_then(|s| s.background_position.clone()),
         bg_repeat: style.map(|s| {
             crate::background::resolve_background_repeat(
-                s.background_repeat,
+                s.background_repeat.as_deref(),
                 s.background.as_deref(),
             )
         }),
-        bg_blend_mode: style.and_then(|s| s.background_blend_mode),
-        bg_clip: style.and_then(|s| s.background_clip),
+        bg_blend_mode: style
+            .and_then(|s| s.background_blend_mode.as_deref())
+            .and_then(crate::background::first_blend_mode),
+        bg_clip: style
+            .and_then(|s| s.background_clip.as_deref())
+            .map(crate::background::first_background_clip),
         border_radius: style
             .and_then(|s| s.border_radius.clone())
             .map(|r| borders::resolve_radius(r, width, height))

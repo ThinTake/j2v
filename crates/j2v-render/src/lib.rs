@@ -624,7 +624,7 @@ mod tests {
     fn test_phase4_background_textures_and_patterns() {
         use crate::background::*;
         use crate::painter::paint_node;
-        use j2v_types::style::{BackgroundRepeat, MixBlendMode, Style};
+        use j2v_types::style::{RepeatAxes, RepeatStyle, Style};
         use kurbo::Rect as KurboRect;
         use crate::{ImageCache, VideoCache};
 
@@ -640,12 +640,25 @@ mod tests {
 
         // 2. Verify Background Repeat resolving
         assert_eq!(
-            resolve_background_repeat(Some(BackgroundRepeat::NoRepeat), None),
-            BackgroundRepeat::NoRepeat
+            resolve_background_repeat(Some("no-repeat"), None),
+            RepeatAxes {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::NoRepeat,
+            }
         );
         assert_eq!(
             resolve_background_repeat(None, Some("no-repeat center")),
-            BackgroundRepeat::NoRepeat
+            RepeatAxes {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::NoRepeat,
+            }
+        );
+        assert_eq!(
+            resolve_background_repeat(Some("space round"), None),
+            RepeatAxes {
+                x: RepeatStyle::Space,
+                y: RepeatStyle::Round,
+            }
         );
 
         // 3. Verify Background Size & Position calculation
@@ -682,8 +695,8 @@ mod tests {
                 background_color: Some(j2v_types::values::Color::new(0.1, 0.2, 0.5, 1.0)),
                 background_image: Some("pattern:grid".to_string()),
                 background_size: Some("40px 40px".to_string()),
-                background_repeat: Some(BackgroundRepeat::Repeat),
-                background_blend_mode: Some(MixBlendMode::Overlay),
+                background_repeat: Some("repeat".to_string()),
+                background_blend_mode: Some("overlay".to_string()),
                 border_radius: Some(j2v_types::values::LengthPercentage::Points(16.0)),
                 ..Default::default()
             }),
@@ -827,7 +840,7 @@ mod tests {
             "none, linear-gradient(90deg, rgba(255,0,0,0.5) 0%, rgba(255,0,0,0.5) 100%)".to_string(),
         );
         style.background_size = Some("100px 40px, 40px 40px".to_string());
-        style.background_repeat = Some(j2v_types::style::BackgroundRepeat::NoRepeat);
+        style.background_repeat = Some("no-repeat".to_string());
 
         let (bg_layers, bg_color) = collect_background_layers(Some(&style), None);
         assert_eq!(bg_layers.len(), 1);

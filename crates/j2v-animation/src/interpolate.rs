@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
 use j2v_types::style::{
-    AlignItems, AlignSelf, BackgroundClip, BoxSizing, FontStyle, FontWeight, GridAutoFlow,
+    AlignItems, AlignSelf, BoxSizing, FontStyle, FontWeight, GridAutoFlow,
     GridPlacementValue, GridTemplateAreasValue, MixBlendMode, ObjectFit, Overflow, Perspective,
     Style, TextDecoration, Visibility, WordBreak,
 };
@@ -208,6 +208,13 @@ pub fn lerp_css_string_with_opts(
     // interpolate axis-wise in (percentage, px) space and serialize as
     // calc() sums (`calc(5px + 37.5%)`), matching CSSOM computed values.
     if let Some(v) = lerp_position_value(trimmed1, trimmed2, t) {
+        return v;
+    }
+
+    // 1b2. Basic-shape `clip-path` interpolation (polygon points + round
+    // radii, circle/ellipse radii + positions; mismatched shapes flip
+    // discretely at 50%).
+    if let Some(v) = lerp_clip_path_value(trimmed1, trimmed2, t) {
         return v;
     }
 
@@ -478,6 +485,383 @@ fn lerp_position_value(s1: &str, s2: &str, t: f32) -> Option<String> {
         format_interp_axis(x1, x2, t),
         format_interp_axis(y1, y2, t)
     ))
+}
+
+fn split_top_commas(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    for ch in s.chars() {
+        match quote {
+            Some(q) => {
+                cur.push(ch);
+                if ch == q {
+                    quote = None;
+                }
+            }
+            None => match ch {
+                '\'' | '"' => {
+                    quote = Some(ch);
+                    cur.push(ch);
+                }
+                '(' => {
+                    depth += 1;
+                    cur.push(ch);
+                }
+                ')' => {
+                    depth -= 1;
+                    cur.push(ch);
+                }
+                ',' if depth == 0 => out.push(std::mem::take(&mut cur)),
+                _ => cur.push(ch),
+            },
+        }
+    }
+    out.push(cur);
+    out
+}
+
+/// Splits a numeric CSS token into `(value, unit)`; `None` for non-numbers.
+fn split_numeric_token(tok: &str) -> Option<(f32, String)> {
+    let t = tok.trim();
+    let mut split_at = t.len();
+    for (i, c) in t.char_indices() {
+        if !(c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E')) {
+            split_at = i;
+            break;
+        }
+        // Exponent marker handling: `e` only continues the number when a
+        // digit (or sign+digit) follows.
+        if (c == 'e' || c == 'E') && i > 0 {
+            let rest = &t[i + 1..];
+            let ok = rest.starts_with(|ch: char| ch.is_ascii_digit())
+                || ((rest.starts_with('-') || rest.starts_with('+'))
+                    && rest[1..].starts_with(|ch: char| ch.is_ascii_digit()));
+            if !ok {
+                split_at = i;
+                break;
+            }
+        }
+    }
+    let (num_str, unit) = t.split_at(split_at);
+    let v: f32 = num_str.parse().ok()?;
+    if !v.is_finite() {
+        return None;
+    }
+    Some((v, unit.trim().to_ascii_lowercase()))
+}
+
+fn lerp_numeric_token(a: &str, b: &str, t: f32) -> Option<String> {
+    let (va, ua) = split_numeric_token(a)?;
+    let (vb, ub) = split_numeric_token(b)?;
+    if ua != ub {
+        return None;
+    }
+    Some(format!("{}{}", format_num(va + (vb - va) * t), ua))
+}
+
+/// Basic-shape kind of a `clip-path` value (after stripping an optional
+/// trailing `<geometry-box>`), or `None` when unrecognized.
+fn clip_shape_kind(s: &str) -> Option<(&'static str, &str)> {
+    let t = s.trim();
+    for (name, _) in [
+        ("circle", ()),
+        ("ellipse", ()),
+        ("polygon", ()),
+        ("inset", ()),
+        ("xywh", ()),
+        ("rect", ()),
+        ("path", ()),
+    ] {
+        let prefix = format!("{name}(");
+        if t.to_ascii_lowercase().starts_with(&prefix) {
+            return Some((name, t));
+        }
+    }
+    None
+}
+
+fn clip_shape_inner<'a>(s: &'a str, name: &str) -> Option<&'a str> {
+    let t = s.trim();
+    let prefix = format!("{name}(");
+    if !t.to_ascii_lowercase().starts_with(&prefix) {
+        return None;
+    }
+    // Find the matching close paren for the opening one.
+    let open = prefix.len() - 1;
+    let bytes = t.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut i = open;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'\'' || b == b'"' {
+            quote = Some(b);
+        } else if b == b'(' {
+            depth += 1;
+        } else if b == b')' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(&t[open + 1..i]);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+struct ParsedPolygon {
+    evenodd: bool,
+    round: Option<Vec<String>>,
+    points: Vec<(String, String)>,
+}
+
+fn parse_polygon_clip(s: &str) -> Option<ParsedPolygon> {
+    let inner = clip_shape_inner(s, "polygon")?;
+    let segments = split_top_commas(inner);
+    if segments.is_empty() {
+        return None;
+    }
+    let first_tokens = split_top_level_whitespace(segments[0].trim());
+    let mut idx = 0usize;
+    let mut evenodd = false;
+    let mut header = false;
+    if idx < first_tokens.len() {
+        let lower = first_tokens[idx].to_ascii_lowercase();
+        if lower == "evenodd" || lower == "nonzero" {
+            evenodd = lower == "evenodd";
+            idx += 1;
+            header = true;
+        }
+    }
+    let mut round: Option<Vec<String>> = None;
+    if idx < first_tokens.len() && first_tokens[idx].eq_ignore_ascii_case("round") {
+        let radii = &first_tokens[idx + 1..];
+        if radii.is_empty() || radii.len() > 4 || radii.iter().any(|r| r == "/") {
+            return None;
+        }
+        round = Some(radii.to_vec());
+        header = true;
+        idx = first_tokens.len();
+    }
+    if header && idx < first_tokens.len() {
+        return None;
+    }
+    let point_segs: &[String] = if header { &segments[1..] } else { &segments[..] };
+    if point_segs.is_empty() {
+        return None;
+    }
+    let mut points = Vec::with_capacity(point_segs.len());
+    for seg in point_segs {
+        let toks = split_top_level_whitespace(seg.trim());
+        if toks.len() != 2 {
+            return None;
+        }
+        points.push((toks[0].clone(), toks[1].clone()));
+    }
+    Some(ParsedPolygon {
+        evenodd,
+        round,
+        points,
+    })
+}
+
+fn expand_radii(radii: &[String]) -> Vec<String> {
+    match radii.len() {
+        0 => vec!["0px".to_string(); 4],
+        1 => vec![radii[0].clone(); 4],
+        2 => vec![radii[0].clone(), radii[1].clone(), radii[0].clone(), radii[1].clone()],
+        3 => vec![radii[0].clone(), radii[1].clone(), radii[2].clone(), radii[1].clone()],
+        _ => radii.to_vec(),
+    }
+}
+
+fn collapse_radii(radii: &[String]) -> Vec<String> {
+    if radii.len() == 4 && radii[0] == radii[1] && radii[1] == radii[2] && radii[2] == radii[3] {
+        return vec![radii[0].clone()];
+    }
+    if radii.len() == 4 && radii[0] == radii[2] && radii[1] == radii[3] {
+        return vec![radii[0].clone(), radii[1].clone()];
+    }
+    if radii.len() == 4 && radii[1] == radii[3] {
+        return vec![radii[0].clone(), radii[1].clone(), radii[2].clone()];
+    }
+    radii.to_vec()
+}
+
+fn lerp_polygon_clip(a: &ParsedPolygon, b: &ParsedPolygon, t: f32) -> Option<String> {
+    if a.evenodd != b.evenodd || a.points.len() != b.points.len() {
+        return None;
+    }
+    let ra = expand_radii(a.round.as_deref().unwrap_or(&[]));
+    let rb = expand_radii(b.round.as_deref().unwrap_or(&[]));
+    let mut radii: Vec<String> = Vec::with_capacity(4);
+    for (x, y) in ra.iter().zip(rb.iter()) {
+        radii.push(lerp_numeric_token(x, y, t)?);
+    }
+    let radii = if radii.iter().all(|r| {
+        split_numeric_token(r).is_some_and(|(v, _)| v == 0.0)
+    }) {
+        None
+    } else {
+        Some(collapse_radii(&radii))
+    };
+    let mut point_strs: Vec<String> = Vec::with_capacity(a.points.len());
+    for ((ax, ay), (bx, by)) in a.points.iter().zip(b.points.iter()) {
+        point_strs.push(format!(
+            "{} {}",
+            lerp_numeric_token(ax, bx, t)?,
+            lerp_numeric_token(ay, by, t)?
+        ));
+    }
+    if let Some(radii) = radii {
+        return Some(format!(
+            "polygon({}round {}, {})",
+            if a.evenodd { "evenodd " } else { "" },
+            radii.join(" "),
+            point_strs.join(", ")
+        ));
+    }
+    Some(format!(
+        "polygon({}{})",
+        if a.evenodd { "evenodd, " } else { "" },
+        point_strs.join(", ")
+    ))
+}
+
+fn split_at_tokens(tokens: &[String]) -> (Vec<String>, Vec<String>) {
+    match tokens.iter().position(|x| x.eq_ignore_ascii_case("at")) {
+        Some(idx) => (tokens[..idx].to_vec(), tokens[idx + 1..].to_vec()),
+        None => (tokens.to_vec(), Vec::new()),
+    }
+}
+
+fn lerp_circle_ellipse_clip(
+    s1: &str,
+    s2: &str,
+    t: f32,
+    is_ellipse: bool,
+) -> Option<String> {
+    let name = if is_ellipse { "ellipse" } else { "circle" };
+    let inner1 = clip_shape_inner(s1, name)?;
+    let inner2 = clip_shape_inner(s2, name)?;
+    let toks1 = split_top_level_whitespace(inner1.trim());
+    let toks2 = split_top_level_whitespace(inner2.trim());
+    let (radii1, pos1) = split_at_tokens(&toks1);
+    let (radii2, pos2) = split_at_tokens(&toks2);
+    let has_pos = !pos1.is_empty() || !pos2.is_empty();
+    if radii1.len() != radii2.len() || radii1.len() > 2 {
+        return None;
+    }
+    let mut radii: Vec<String> = Vec::with_capacity(radii1.len());
+    for (a, b) in radii1.iter().zip(radii2.iter()) {
+        if a.eq_ignore_ascii_case(b)
+            && matches!(a.to_ascii_lowercase().as_str(), "closest-side" | "farthest-side")
+        {
+            radii.push(a.to_ascii_lowercase());
+        } else {
+            radii.push(lerp_numeric_token(a, b, t)?);
+        }
+    }
+    let pos_str = if has_pos {
+        let axes1 = parse_position_axes(&pos1.join(" ")).unwrap_or(((50.0, 0.0), (50.0, 0.0)));
+        let axes2 = parse_position_axes(&pos2.join(" ")).unwrap_or(((50.0, 0.0), (50.0, 0.0)));
+        format!(
+            " at {} {}",
+            format_interp_axis(axes1.0, axes2.0, t),
+            format_interp_axis(axes1.1, axes2.1, t)
+        )
+    } else {
+        String::new()
+    };
+    Some(format!("{name}({}{pos_str})", radii.join(" ")))
+}
+
+/// Splits off a trailing `<geometry-box>` token after the shape's closing
+/// paren. Returns `(shape_text, suffix)` with suffix lowercased ("" when
+/// absent).
+fn clip_shape_split_suffix(s: &str) -> (&str, String) {
+    let t = s.trim();
+    let Some(open) = t.find('(') else {
+        return (t, String::new());
+    };
+    let bytes = t.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut i = open;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'\'' || b == b'"' {
+            quote = Some(b);
+        } else if b == b'(' {
+            depth += 1;
+        } else if b == b')' {
+            depth -= 1;
+            if depth == 0 {
+                let rest = t[i + 1..].trim();
+                let suffix = rest.to_ascii_lowercase();
+                const BOXES: [&str; 8] = [
+                    "margin-box",
+                    "border-box",
+                    "padding-box",
+                    "content-box",
+                    "fill-box",
+                    "stroke-box",
+                    "view-box",
+                    "half-border-box",
+                ];
+                if BOXES.contains(&suffix.as_str()) {
+                    return (&t[..i + 1], suffix);
+                }
+                return (t, String::new());
+            }
+        }
+        i += 1;
+    }
+    (t, String::new())
+}
+
+fn clip_serialize_with_suffix(shape: &str, suffix: &str) -> String {
+    if suffix.is_empty() || suffix == "border-box" {
+        shape.to_string()
+    } else {
+        format!("{shape} {suffix}")
+    }
+}
+
+fn lerp_clip_path_value(s1: &str, s2: &str, t: f32) -> Option<String> {
+    let (shape1, suffix1) = clip_shape_split_suffix(s1);
+    let (shape2, suffix2) = clip_shape_split_suffix(s2);
+    let (kind1, _) = clip_shape_kind(shape1)?;
+    let (kind2, _) = clip_shape_kind(shape2)?;
+    if kind1 != kind2 || suffix1 != suffix2 {
+        // Mismatched shapes or reference boxes interpolate discretely.
+        return Some(if t < 0.5 {
+            clip_serialize_with_suffix(shape1, &suffix1)
+        } else {
+            clip_serialize_with_suffix(shape2, &suffix2)
+        });
+    }
+    let lerped = match kind1 {
+        "polygon" => {
+            let a = parse_polygon_clip(shape1)?;
+            let b = parse_polygon_clip(shape2)?;
+            lerp_polygon_clip(&a, &b, t)?
+        }
+        "circle" => lerp_circle_ellipse_clip(shape1, shape2, t, false)?,
+        "ellipse" => lerp_circle_ellipse_clip(shape1, shape2, t, true)?,
+        _ => return None,
+    };
+    Some(clip_serialize_with_suffix(&lerped, &suffix1))
 }
 
 const FILTER_FUNCTIONS: [&str; 10] = [
@@ -1954,34 +2338,24 @@ pub fn evaluate_property_animations(
                     style.box_shadow = Some(lerp_box_shadow_with_opts(&from_str, &to_str, eased_t, color_opts));
                 }
                 "backgroundclip" => {
-                    let fallback = match style.background_clip {
-                        Some(BackgroundClip::BorderBox) => "border-box",
-                        Some(BackgroundClip::PaddingBox) => "padding-box",
-                        Some(BackgroundClip::ContentBox) => "content-box",
-                        Some(BackgroundClip::Text) => "text",
-                        None => "border-box",
-                    };
+                    let fallback = style.background_clip.clone().unwrap_or_else(|| "border-box".to_string());
                     let to_str = json_val_to_str(to_val);
                     let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
                     let val_str = if eased_t < 0.5 { from_str } else { to_str };
-                    style.background_clip = match val_str.trim().to_ascii_lowercase().as_str() {
-                        "border-box" | "borderbox" => Some(BackgroundClip::BorderBox),
-                        "padding-box" | "paddingbox" => Some(BackgroundClip::PaddingBox),
-                        "content-box" | "contentbox" => Some(BackgroundClip::ContentBox),
-                        "text" => Some(BackgroundClip::Text),
-                        _ => style.background_clip,
-                    };
+                    if let Some(c) = j2v_types::style_string::canonicalize_background_clip_list(&val_str) {
+                        style.background_clip = Some(c);
+                    }
                 }
                 "backgroundblendmode" => {
                     let fallback = style
                         .background_blend_mode
-                        .map(mix_blend_mode_name)
-                        .unwrap_or("normal");
+                        .clone()
+                        .unwrap_or_else(|| "normal".to_string());
                     let to_str = json_val_to_str(to_val);
                     let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
                     let val_str = if eased_t < 0.5 { from_str } else { to_str };
-                    if let Some(m) = parse_mix_blend_mode(&val_str) {
-                        style.background_blend_mode = Some(m);
+                    if let Some(c) = j2v_types::style_string::canonicalize_blend_mode_list(&val_str) {
+                        style.background_blend_mode = Some(c);
                     }
                 }
                 "mixblendmode" => {
@@ -3336,8 +3710,8 @@ mod tests {
     #[test]
     fn test_background_clip_and_blend_mode_animation() {
         let mut style = Style::default();
-        style.background_clip = Some(BackgroundClip::BorderBox);
-        style.background_blend_mode = Some(MixBlendMode::Normal);
+        style.background_clip = Some("border-box".to_string());
+        style.background_blend_mode = Some("normal".to_string());
         let mut attrs = std::collections::HashMap::new();
 
         let anims = test_animation(vec![
@@ -3346,12 +3720,12 @@ mod tests {
         ]);
 
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
-        assert_eq!(style.background_clip, Some(BackgroundClip::BorderBox));
-        assert_eq!(style.background_blend_mode, Some(MixBlendMode::Normal));
+        assert_eq!(style.background_clip.as_deref(), Some("border-box"));
+        assert_eq!(style.background_blend_mode.as_deref(), Some("normal"));
 
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.75, 30);
-        assert_eq!(style.background_clip, Some(BackgroundClip::PaddingBox));
-        assert_eq!(style.background_blend_mode, Some(MixBlendMode::Multiply));
+        assert_eq!(style.background_clip.as_deref(), Some("padding-box"));
+        assert_eq!(style.background_blend_mode.as_deref(), Some("multiply"));
     }
 
     #[test]

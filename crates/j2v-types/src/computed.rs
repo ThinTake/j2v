@@ -721,6 +721,21 @@ fn resolve_css_wide_keywords(
         return applied;
     }
     let keywords = std::mem::take(&mut style.css_keywords);
+    // `text-decoration-color: inherit` of a parent-specified `currentcolor`
+    // re-resolves against this node's own color: propagate the specified
+    // marker (Stage C resolves it after wide-keyword resolution).
+    if effective_wide_keyword(&keywords, "textdecorationcolor", style.text_decoration_color.is_some())
+        == Some(WideResolution::Inherit)
+    {
+        if let Some(p) = parent_style {
+            if let Some((k, v)) = p.raw_css_decls.iter().find(|(k, v)| {
+                crate::style_string::norm_key(k) == "textdecorationcolor"
+                    && crate::values::contains_currentcolor(v)
+            }) {
+                style.raw_css_decls.insert(k.clone(), v.clone());
+            }
+        }
+    }
     // Capture effective resolutions for fields needing a concrete
     // post-pass value before the generic loop mutates them.
     let eff = |norm_key: &str, present: bool| effective_wide_keyword(&keywords, norm_key, present);
@@ -1072,6 +1087,33 @@ fn compute_one_node(
                         ));
                         continue;
                     }
+                    if crate::style_string::norm_key(prop) == "clippath" {
+                        // Canonicalize (calc folding + radius clamping)
+                        // before validation: evaluated `calc()` radii may
+                        // go negative, which authored literals may not.
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let canonical = canonicalize_clip_path_shape(&evaluated);
+                        crate::style_string::apply_declaration(style, prop, &canonical);
+                        continue;
+                    }
+                    if matches!(
+                        crate::style_string::norm_key(prop).as_str(),
+                        "backgroundsize" | "masksize"
+                    ) {
+                        // Evaluated calc() sizes may go negative; clamp per
+                        // layer before validation (literal negatives were
+                        // already rejected on the authored text).
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let clamped = crate::values::split_top_level_commas(&evaluated)
+                            .iter()
+                            .map(|layer| clamp_size_layer_negatives(layer))
+                            .collect::<Vec<String>>()
+                            .join(", ");
+                        crate::style_string::apply_declaration(style, prop, &clamped);
+                        continue;
+                    }
                     if crate::style_string::norm_key(prop) == "zindex" {
                         if sub.trim().eq_ignore_ascii_case("auto") {
                             crate::style_string::apply_declaration(style, prop, "auto");
@@ -1128,6 +1170,8 @@ fn compute_one_node(
         for slot in [
             &mut style.background,
             &mut style.background_image,
+            &mut style.background_size,
+            &mut style.mask_size,
             &mut style.box_shadow,
             &mut style.text_shadow,
             &mut style.transform,
@@ -1269,6 +1313,13 @@ fn compute_one_node(
         if let Some(style) = node.style.as_mut() {
             style.font_size = Some(LengthPercentage::Points(own_font_size));
         }
+    }
+
+    // Stage C: resolve deferred `currentcolor` declarations against this
+    // node's computed color (own, else inherited). `color: currentcolor`
+    // itself resolves to the inherited color.
+    if let Some(style) = node.style.as_mut() {
+        resolve_currentcolor_decls(style, parent.color);
     }
 
     // `<table>` is a cascade boundary: the table itself inherits, but its
@@ -1498,6 +1549,55 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         style.clip_path = Some(canonicalize_clip_path_shape(raw));
     }
 
+    // `background-size`/`mask-size` canonicalize per layer (`1px` →
+    // `1px auto`, `auto auto` → `auto`); negative calc results clamp to 0.
+    for slot in [&mut style.background_size, &mut style.mask_size] {
+        if let Some(raw) = slot.as_ref() {
+            let layers = crate::values::split_top_level_commas(raw);
+            let canonical: Vec<String> = layers
+                .iter()
+                .map(|layer| {
+                    crate::style_string::canonicalize_background_size_layer(
+                        &clamp_size_layer_negatives(layer),
+                    )
+                })
+                .collect();
+            *slot = Some(canonical.join(", "));
+        }
+    }
+
+    // Shadows serialize color-first with `inset` last; text-shadow blur
+    // always materializes (including the `0px` initial).
+    if let Some(raw) = style.box_shadow.clone() {
+        style.box_shadow = Some(canonicalize_shadow_value(&raw, false));
+    }
+    if let Some(raw) = style.text_shadow.clone() {
+        style.text_shadow = Some(canonicalize_shadow_value(&raw, true));
+    }
+
+    // Multi-layer list properties authored via JSON object form bypass the
+    // declaration-string canonicalizers; normalize when parseable.
+    if let Some(raw) = style.background_repeat.clone() {
+        if let Some(c) = crate::style_string::canonicalize_repeat_list(&raw) {
+            style.background_repeat = Some(c);
+        }
+    }
+    if let Some(raw) = style.mask_repeat.clone() {
+        if let Some(c) = crate::style_string::canonicalize_repeat_list(&raw) {
+            style.mask_repeat = Some(c);
+        }
+    }
+    if let Some(raw) = style.background_clip.clone() {
+        if let Some(c) = crate::style_string::canonicalize_background_clip_list(&raw) {
+            style.background_clip = Some(c);
+        }
+    }
+    if let Some(raw) = style.background_blend_mode.clone() {
+        if let Some(c) = crate::style_string::canonicalize_blend_mode_list(&raw) {
+            style.background_blend_mode = Some(c);
+        }
+    }
+
     // CSS Overflow 3: `visible` paired with `hidden`/`scroll`/`auto` on the
     // other axis computes to `auto`, whereas `clip` leaves `visible` intact.
     if style.overflow.is_none() && (style.overflow_x.is_some() || style.overflow_y.is_some()) {
@@ -1677,9 +1777,499 @@ fn collapse_inset_edges(edges: [String; 4]) -> String {
     }
 }
 
-fn canonicalize_clip_path_shape(raw: &str) -> String {
+/// Clamps negative px/% size tokens in one size layer to zero (computed
+/// `calc()` results may go negative; literal negatives never reach here).
+fn clamp_size_layer_negatives(layer: &str) -> String {
+    split_css_tokens(layer.trim())
+        .iter()
+        .map(|tok| {
+            let t = tok.trim();
+            let num_str = t.strip_suffix("px").unwrap_or(t).trim();
+            if t.ends_with("px") {
+                if let Ok(v) = num_str.parse::<f32>() {
+                    if v < 0.0 && v.is_finite() {
+                        return "0px".to_string();
+                    }
+                }
+            }
+            tok.clone()
+        })
+        .collect::<Vec<String>>()
+        .join(" ")
+}
+
+fn fmt_shadow_color(c: Color) -> String {
+    let r = (c.r.clamp(0.0, 1.0) * 255.0).round() as u32;
+    let g = (c.g.clamp(0.0, 1.0) * 255.0).round() as u32;
+    let b = (c.b.clamp(0.0, 1.0) * 255.0).round() as u32;
+    if (c.a - 1.0).abs() < 0.001 {
+        format!("rgb({r}, {g}, {b})")
+    } else {
+        format!("rgba({r}, {g}, {b}, {})", format_number(c.a.clamp(0.0, 1.0)))
+    }
+}
+
+/// Re-emits a shadow list in CSSOM order: `[color] <lengths> [inset]` per
+/// layer. Text-shadow blur always materializes (`0px` when absent).
+fn canonicalize_shadow_value(raw: &str, is_text: bool) -> String {
     let t = raw.trim();
+    if t.eq_ignore_ascii_case("none") || t.is_empty() {
+        return t.to_string();
+    }
+    let layers = crate::values::split_top_level_commas(t);
+    let mut out_layers = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens = split_css_tokens(layer.trim());
+        let mut color_tok: Option<String> = None;
+        let mut lengths: Vec<String> = Vec::new();
+        let mut inset = false;
+        for tok in &tokens {
+            if tok.eq_ignore_ascii_case("inset") {
+                inset = true;
+            } else if let Some(c) = Color::parse(tok) {
+                color_tok = Some(fmt_shadow_color(c));
+            } else if crate::values::contains_currentcolor(tok) {
+                // Stage C substitutes the resolved rgb() in place later.
+                color_tok = Some(tok.clone());
+            } else {
+                lengths.push(tok.clone());
+            }
+        }
+        if is_text && lengths.len() == 2 {
+            lengths.push("0px".to_string());
+        }
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(c) = color_tok {
+            parts.push(c);
+        }
+        parts.extend(lengths);
+        if inset {
+            parts.push("inset".to_string());
+        }
+        out_layers.push(parts.join(" "));
+    }
+    out_layers.join(", ")
+}
+
+/// Resolves deferred `currentcolor` raw declarations and string-valued
+/// shorthand/shadow slots against the node's computed color. Declarations
+/// are consumed (typed fields materialize); `text-decoration-color` keeps
+/// its specified `currentcolor` marker so `inherit` on descendants
+/// re-resolves against their own color (CSS Color 4).
+fn resolve_currentcolor_decls(style: &mut Style, parent_color: Color) {
+    let mut touched_shorthand = false;
+    // `color: currentcolor` first so other properties see the final color.
+    let color_key = style
+        .raw_css_decls
+        .keys()
+        .find(|k| {
+            crate::style_string::norm_key(k) == "color"
+                && style
+                    .raw_css_decls
+                    .get(*k)
+                    .is_some_and(|v| crate::values::contains_currentcolor(v))
+        })
+        .cloned();
+    if let Some(key) = color_key {
+        if let Some(raw) = style.raw_css_decls.remove(&key) {
+            let resolved = crate::values::substitute_currentcolor(&raw, parent_color);
+            crate::style_string::apply_declaration(style, "color", &resolved);
+        }
+    }
+    let own_color = style.color.unwrap_or(parent_color);
+
+    let pending: Vec<(String, String)> = style
+        .raw_css_decls
+        .iter()
+        .filter(|(_, v)| crate::values::contains_currentcolor(v))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    for (prop, raw) in pending {
+        let nk = crate::style_string::norm_key(&prop);
+        let resolved = crate::values::substitute_currentcolor(&raw, own_color);
+        style
+            .raw_css_decls
+            .retain(|k, _| crate::style_string::norm_key(k) != nk);
+        crate::style_string::apply_declaration(style, &prop, &resolved);
+        if nk == "textdecorationcolor" {
+            style.raw_css_decls.insert(prop, raw);
+        }
+        touched_shorthand = true;
+    }
+
+    // String slots (shorthands and shadows) substitute the keyword token.
+    for slot in [
+        &mut style.background,
+        &mut style.box_shadow,
+        &mut style.text_shadow,
+        &mut style.text_stroke,
+        &mut style.border,
+        &mut style.border_top,
+        &mut style.border_right,
+        &mut style.border_bottom,
+        &mut style.border_left,
+        &mut style.outline,
+    ] {
+        if let Some(raw) = slot.clone() {
+            if crate::values::contains_currentcolor(&raw) {
+                *slot = Some(crate::values::substitute_currentcolor(&raw, own_color));
+                touched_shorthand = true;
+            }
+        }
+    }
+    if touched_shorthand {
+        // Border/outline shorthand colors may only materialize now.
+        expand_style_shorthands(style);
+    }
+}
+
+/// Folds `calc()` spans whose operands are all plain px/unitless numbers
+/// (relative units were already resolved; percentages need a basis and
+/// stay as `calc()`).
+fn fold_px_calc_spans(s: &str) -> String {
+    let lower = s.to_ascii_lowercase();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0usize;
+    let bytes = s.as_bytes();
+    while i < bytes.len() {
+        if lower[i..].starts_with("calc(") {
+            let open = i + 4;
+            if let Some(close) = matching_paren_at(s, open) {
+                let inner = &s[open + 1..close];
+                if let Some(v) = eval_px_calc_expr(inner) {
+                    out.push_str(&format_px(v));
+                    i = close + 1;
+                    continue;
+                }
+            }
+        }
+        let ch_len = s[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+        out.push_str(&s[i..i + ch_len]);
+        i += ch_len;
+    }
+    out
+}
+
+fn matching_paren_at(s: &str, open: usize) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut i = open;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'\'' || b == b'"' {
+            quote = Some(b);
+        } else if b == b'(' {
+            depth += 1;
+        } else if b == b')' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Evaluates a px-only calc body (`+ - * /`, parentheses, unary signs).
+fn eval_px_calc_expr(expr: &str) -> Option<f32> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Tok {
+        Num(f32),
+        Plus,
+        Minus,
+        Star,
+        Slash,
+        LParen,
+        RParen,
+    }
+    let bytes = expr.as_bytes();
+    let mut toks: Vec<Tok> = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        match b {
+            b' ' | b'\t' | b'\n' | b'\r' => i += 1,
+            b'+' => {
+                toks.push(Tok::Plus);
+                i += 1;
+            }
+            b'-' => {
+                toks.push(Tok::Minus);
+                i += 1;
+            }
+            b'*' => {
+                toks.push(Tok::Star);
+                i += 1;
+            }
+            b'/' => {
+                toks.push(Tok::Slash);
+                i += 1;
+            }
+            b'(' => {
+                toks.push(Tok::LParen);
+                i += 1;
+            }
+            b')' => {
+                toks.push(Tok::RParen);
+                i += 1;
+            }
+            b'0'..=b'9' | b'.' => {
+                let start = i;
+                while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                    i += 1;
+                }
+                let num_str = &expr[start..i];
+                if expr[i..].starts_with("px") {
+                    i += 2;
+                } else if i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+                    // Any other unit (including %) cannot fold without a basis.
+                    return None;
+                } else if i < bytes.len() && bytes[i] == b'%' {
+                    return None;
+                }
+                let v: f32 = num_str.parse().ok()?;
+                toks.push(Tok::Num(v));
+            }
+            _ => return None,
+        }
+    }
+    fn parse_expr(toks: &[Tok], pos: &mut usize) -> Option<f32> {
+        let mut lhs = parse_term(toks, pos)?;
+        loop {
+            match toks.get(*pos) {
+                Some(Tok::Plus) => {
+                    *pos += 1;
+                    lhs += parse_term(toks, pos)?;
+                }
+                Some(Tok::Minus) => {
+                    *pos += 1;
+                    lhs -= parse_term(toks, pos)?;
+                }
+                _ => return Some(lhs),
+            }
+        }
+    }
+    fn parse_term(toks: &[Tok], pos: &mut usize) -> Option<f32> {
+        let mut lhs = parse_factor(toks, pos)?;
+        loop {
+            match toks.get(*pos) {
+                Some(Tok::Star) => {
+                    *pos += 1;
+                    lhs *= parse_factor(toks, pos)?;
+                }
+                Some(Tok::Slash) => {
+                    *pos += 1;
+                    let rhs = parse_factor(toks, pos)?;
+                    if rhs == 0.0 {
+                        return None;
+                    }
+                    lhs /= rhs;
+                }
+                _ => return Some(lhs),
+            }
+        }
+    }
+    fn parse_factor(toks: &[Tok], pos: &mut usize) -> Option<f32> {
+        match toks.get(*pos) {
+            Some(Tok::Num(v)) => {
+                *pos += 1;
+                Some(*v)
+            }
+            Some(Tok::Minus) => {
+                *pos += 1;
+                Some(-parse_factor(toks, pos)?)
+            }
+            Some(Tok::Plus) => {
+                *pos += 1;
+                parse_factor(toks, pos)
+            }
+            Some(Tok::LParen) => {
+                *pos += 1;
+                let v = parse_expr(toks, pos)?;
+                if toks.get(*pos) != Some(&Tok::RParen) {
+                    return None;
+                }
+                *pos += 1;
+                Some(v)
+            }
+            _ => None,
+        }
+    }
+    let mut pos = 0usize;
+    let value = parse_expr(&toks, &mut pos)?;
+    if pos != toks.len() || !value.is_finite() {
+        return None;
+    }
+    Some(value)
+}
+
+/// Reserializes SVG path data as space-separated commands/numbers
+/// (`M10,10h80…z` → `M 10 10 h 80 … Z`).
+fn reserialize_svg_path_data(data: &str) -> String {
+    let bytes = data.as_bytes();
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b.is_ascii_alphabetic() {
+            if b == b'z' {
+                out.push("Z".to_string());
+            } else {
+                out.push((b as char).to_string());
+            }
+            i += 1;
+        } else if b.is_ascii_digit()
+            || b == b'-'
+            || b == b'+'
+            || b == b'.'
+        {
+            let start = i;
+            if bytes[i] == b'-' || bytes[i] == b'+' {
+                i += 1;
+            }
+            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                i += 1;
+            }
+            if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {
+                let mut j = i + 1;
+                if j < bytes.len() && (bytes[j] == b'-' || bytes[j] == b'+') {
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j].is_ascii_digit() {
+                    i = j;
+                    while i < bytes.len() && bytes[i].is_ascii_digit() {
+                        i += 1;
+                    }
+                }
+            }
+            let num_str = &data[start..i];
+            match num_str.parse::<f32>() {
+                Ok(v) if v.is_finite() => out.push(format_number(v)),
+                _ => out.push(num_str.to_string()),
+            }
+        } else {
+            i += 1;
+        }
+    }
+    out.join(" ")
+}
+
+/// Canonicalizes `circle()`/`ellipse()` after calc folding: negative radii
+/// clamp to `0px`, a lone `<length-percentage>` position gains its `50%`
+/// counterpart, and `ellipse` gains the default `at 50% 50%` position
+/// (the upstream CSS parser drops default positions on serialization).
+fn canonicalize_circle_ellipse_shape(t: &str, is_ellipse: bool) -> String {
+    let name = if is_ellipse { "ellipse" } else { "circle" };
+    let Some(open) = t.find('(') else {
+        return t.to_string();
+    };
+    let Some(close) = matching_paren_at(t, open) else {
+        return t.to_string();
+    };
+    let inner = &t[open + 1..close];
+    let suffix = t[close + 1..].trim();
+    let tokens = split_css_tokens(inner.trim());
+    let at_idx = tokens.iter().position(|x| x.eq_ignore_ascii_case("at"));
+    let (radii_tokens, pos_tokens): (Vec<String>, Vec<String>) = match at_idx {
+        Some(idx) => (tokens[..idx].to_vec(), tokens[idx + 1..].to_vec()),
+        None => (tokens.clone(), Vec::new()),
+    };
+    let clamp_radius = |tok: &str| -> String {
+        let trimmed = tok.trim();
+        let num = trimmed.strip_suffix("px").unwrap_or(trimmed).trim();
+        if let Ok(v) = num.parse::<f32>() {
+            if v < 0.0 && v.is_finite() {
+                let unit = if trimmed.ends_with("px") { "px" } else { "" };
+                return format!("0{unit}");
+            }
+        }
+        tok.to_string()
+    };
+    let radii: Vec<String> = radii_tokens.iter().map(|x| clamp_radius(x)).collect();
+    let mut pos: Vec<String> = pos_tokens;
+    if pos.len() == 1 {
+        // A lone length/percentage position serializes with `50%` for y.
+        let only = pos[0].clone();
+        let is_keyword = matches!(
+            only.to_ascii_lowercase().as_str(),
+            "left" | "right" | "top" | "bottom" | "center"
+        );
+        if !is_keyword {
+            pos.push("50%".to_string());
+        }
+    }
+    if at_idx.is_none() && is_ellipse {
+        pos = vec!["50%".to_string(), "50%".to_string()];
+    }
+    let mut body_parts: Vec<String> = Vec::new();
+    if !radii.is_empty() {
+        body_parts.push(radii.join(" "));
+    }
+    if !pos.is_empty() {
+        body_parts.push(format!("at {}", pos.join(" ")));
+    }
+    let body = body_parts.join(" ");
+    if suffix.is_empty() {
+        format!("{name}({body})")
+    } else {
+        format!("{name}({body}) {suffix}")
+    }
+}
+
+/// Reserializes a `path()` shape (fill rule + spaced path data, double
+/// quotes), preserving any trailing `<geometry-box>`.
+fn canonicalize_path_shape(t: &str) -> String {
+    let Some(open) = t.find('(') else {
+        return t.to_string();
+    };
+    let Some(close) = matching_paren_at(t, open) else {
+        return t.to_string();
+    };
+    let inner = t[open + 1..close].trim();
+    let suffix = t[close + 1..].trim();
+    let parts = crate::values::split_top_level_commas(inner);
+    let (fill_rule, path_raw) = match parts.as_slice() {
+        [only] => (None, only.trim()),
+        [rule, path] => (Some(rule.trim().to_ascii_lowercase()), path.trim()),
+        _ => return t.to_string(),
+    };
+    // Strip surrounding quotes.
+    let data = path_raw
+        .strip_prefix('"')
+        .and_then(|s| s.strip_suffix('"'))
+        .or_else(|| path_raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+        .unwrap_or(path_raw);
+    let reserialized = reserialize_svg_path_data(data);
+    let body = match fill_rule.as_deref() {
+        Some("evenodd") => format!("evenodd, \"{reserialized}\""),
+        _ => format!("\"{reserialized}\""),
+    };
+    if suffix.is_empty() {
+        format!("path({body})")
+    } else {
+        format!("path({body}) {suffix}")
+    }
+}
+
+fn canonicalize_clip_path_shape(raw: &str) -> String {
+    let folded_owned = fold_px_calc_spans(raw.trim());
+    let t = folded_owned.as_str();
     let lower = t.to_ascii_lowercase();
+    if lower.starts_with("circle(") {
+        return canonicalize_circle_ellipse_shape(t, false);
+    }
+    if lower.starts_with("ellipse(") {
+        return canonicalize_circle_ellipse_shape(t, true);
+    }
+    if lower.starts_with("path(") {
+        return canonicalize_path_shape(t);
+    }
     let (is_xywh, inner) = if lower.starts_with("xywh(") && t.ends_with(')') {
         (true, &t[5..t.len() - 1])
     } else if lower.starts_with("rect(") && t.ends_with(')') {
@@ -3113,7 +3703,7 @@ mod tests {
             style.transform.as_deref(),
             Some("translateX(40px) translateY(50px) translateZ(100px)")
         );
-        assert_eq!(style.box_shadow.as_deref(), Some("0 10px 20px #000"));
+        assert_eq!(style.box_shadow.as_deref(), Some("rgb(0, 0, 0) 0 10px 20px"));
         assert_eq!(
             style.background_image.as_deref(),
             Some("url(data:image/svg+xml;base64,2em)")
@@ -3320,7 +3910,7 @@ mod tests {
         }))];
         compute_node_styles(&mut nodes, &ctx());
         let style = nodes[0].style.as_ref().unwrap();
-        assert_eq!(style.box_shadow.as_deref(), Some("0 0 20px #ff0000"));
+        assert_eq!(style.box_shadow.as_deref(), Some("rgb(255, 0, 0) 0 0 20px"));
         assert_eq!(style.transform.as_deref(), Some("translateX(10px)"));
     }
 
@@ -3489,7 +4079,7 @@ mod tests {
             Some(FontVariantNumeric::TabularNums)
         );
         assert_eq!(style.font_feature_settings.as_deref(), Some("'kern'"));
-        assert_eq!(style.text_shadow.as_deref(), Some("0 0 1px #000"));
+        assert_eq!(style.text_shadow.as_deref(), Some("rgb(0, 0, 0) 0 0 1px"));
         assert_eq!(style.white_space, Some(WhiteSpace::Pre));
         assert_eq!(style.word_break, Some(WordBreak::BreakAll));
         assert_eq!(style.overflow_wrap, Some(OverflowWrap::Anywhere));
@@ -3589,6 +4179,66 @@ mod tests {
 
     fn kw_style(decls: &str) -> Style {
         crate::style_string::parse_inline_style_str(decls).unwrap()
+    }
+
+    #[test]
+    fn phase2_currentcolor_resolves_against_own_color() {
+        let mut nodes = vec![node(kw_style(
+            "color: lime; background-color: currentcolor; border-top-color: currentcolor",
+        ))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        let lime = Color::parse("lime").unwrap();
+        assert_eq!(style.background_color, Some(lime));
+        assert_eq!(style.border_top_color, Some(lime));
+        assert!(
+            style.raw_css_decls.is_empty(),
+            "currentcolor must not leak raw decls: {:?}",
+            style.raw_css_decls
+        );
+
+        // color-mix with currentcolor resolves after substitution.
+        let mut nodes = vec![node(kw_style(
+            "color: red; background-color: color-mix(in srgb, currentcolor, white)",
+        ))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        let mixed = style.background_color.unwrap();
+        assert!(mixed.r > 0.9 && mixed.g > 0.4 && mixed.g < 0.6 && mixed.b > 0.4 && mixed.b < 0.6, "{mixed:?}");
+    }
+
+    #[test]
+    fn phase2_text_decoration_color_inherit_re_resolves_currentcolor() {
+        let parent = node(kw_style("color: rgb(255, 0, 0); text-decoration-color: currentcolor"))
+            .with_child(node(kw_style("color: rgb(0, 255, 0); text-decoration-color: inherit")));
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+        let parent_style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(parent_style.text_decoration_color, Color::parse("rgb(255, 0, 0)"));
+        let child = &nodes[0].children[0];
+        assert_eq!(
+            child.style.as_ref().unwrap().text_decoration_color,
+            Color::parse("rgb(0, 255, 0)")
+        );
+    }
+
+    #[test]
+    fn phase2_clip_path_calc_and_size_canonicalization() {
+        let mut nodes = vec![node(kw_style(
+            "font-size: 40px; clip-path: circle(calc(10px + 0.5em) at -50% 50%); background-size: calc(10px + 0.5em) calc(10px - 0.5em)",
+        ))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.clip_path.as_deref(), Some("circle(30px at -50% 50%)"));
+        assert_eq!(style.background_size.as_deref(), Some("30px 0px"));
+
+        let mut nodes = vec![node(kw_style(
+            "font-size: 40px; clip-path: circle(calc(10px - 0.5em) at 50% -50%); background-size: 1px",
+        ))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.clip_path.as_deref(), Some("circle(0px at 50% -50%)"));
+        assert_eq!(style.background_size.as_deref(), Some("1px auto"));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use j2v_types::style::{BackgroundRepeat, Style};
+use j2v_types::style::{RepeatAxes, Style};
 use skia_safe::{BlendMode, Canvas, Paint, Rect};
 use crate::assets::ImageCache;
 use crate::background::{
@@ -67,39 +67,36 @@ pub fn render_mask(
         let img_h = img.height() as f32;
         let size_str = s.mask_size.as_deref();
         let pos_str = s.mask_position.as_deref();
-        let repeat = s.mask_repeat.unwrap_or(BackgroundRepeat::NoRepeat);
+        let repeat = RepeatAxes::for_layer(s.mask_repeat.as_deref(), 0);
 
         let (tile_w, tile_h) = parse_background_size(size_str, rect.width(), rect.height(), img_w, img_h);
         if tile_w > 0.0 && tile_h > 0.0 {
             let (pos_x, pos_y) = parse_background_position(pos_str, rect.width(), rect.height(), tile_w, tile_h);
             let src_rect = Rect::from_wh(img_w, img_h);
 
-            match repeat {
-                BackgroundRepeat::NoRepeat => {
-                    let dest_rect = Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h);
+            let xs = crate::background::tile_axis_positions(
+                rect.left(),
+                rect.width(),
+                tile_w,
+                pos_x,
+                repeat.x,
+            );
+            let ys = crate::background::tile_axis_positions(
+                rect.top(),
+                rect.height(),
+                tile_h,
+                pos_y,
+                repeat.y,
+            );
+            for (y, th) in &ys {
+                for (x, tw) in &xs {
+                    let dest_rect = Rect::from_xywh(*x, *y, *tw, *th);
                     canvas.draw_image_rect(
                         &img,
                         Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
                         dest_rect,
                         &mask_paint,
                     );
-                }
-                _ => {
-                    let mut cur_y = rect.top() + (pos_y % tile_h) - tile_h;
-                    while cur_y < rect.bottom() {
-                        let mut cur_x = rect.left() + (pos_x % tile_w) - tile_w;
-                        while cur_x < rect.right() {
-                            let dest_rect = Rect::from_xywh(cur_x, cur_y, tile_w, tile_h);
-                            canvas.draw_image_rect(
-                                &img,
-                                Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
-                                dest_rect,
-                                &mask_paint,
-                            );
-                            cur_x += tile_w;
-                        }
-                        cur_y += tile_h;
-                    }
                 }
             }
             return;

@@ -96,6 +96,32 @@ fn opt_color(v: &Option<Color>) -> Option<String> {
     v.as_ref().map(|c| fmt_color(*c))
 }
 
+/// `border-color` shorthand synthesized from the four side colors with
+/// CSSOM 4→3→2→1 collapse.
+fn border_color_css(style: &Style) -> Option<String> {
+    let sides = [
+        style.border_top_color,
+        style.border_right_color,
+        style.border_bottom_color,
+        style.border_left_color,
+    ];
+    if sides.iter().all(|s| s.is_some()) {
+        let fmt: Vec<String> = sides.iter().map(|s| fmt_color(s.unwrap())).collect();
+        let collapsed = if fmt[0] == fmt[1] && fmt[1] == fmt[2] && fmt[2] == fmt[3] {
+            fmt[0].clone()
+        } else if fmt[0] == fmt[2] && fmt[1] == fmt[3] {
+            format!("{} {}", fmt[0], fmt[1])
+        } else if fmt[1] == fmt[3] {
+            format!("{} {} {}", fmt[0], fmt[1], fmt[2])
+        } else {
+            fmt.join(" ")
+        };
+        Some(collapsed)
+    } else {
+        opt_color(&style.border_color)
+    }
+}
+
 fn opt_str(v: &Option<String>) -> Option<String> {
     v.clone()
 }
@@ -907,9 +933,9 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "border-left-style" => opt_enum(&style.border_left_style),
         "outline-style" => opt_enum(&style.outline_style),
         "object-fit" => opt_enum(&style.object_fit),
-        "background-clip" => opt_enum(&style.background_clip),
+        "background-clip" => opt_str(&style.background_clip),
         "mix-blend-mode" => opt_enum(&style.mix_blend_mode),
-        "background-blend-mode" => opt_enum(&style.background_blend_mode),
+        "background-blend-mode" => opt_str(&style.background_blend_mode),
         "isolation" => opt_enum(&style.isolation),
         "font-variant-numeric" => opt_enum(&style.font_variant_numeric),
         "text-transform" => style.text_transform.map(|t| t.as_css_str().to_string()),
@@ -925,8 +951,8 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "caption-side" => opt_enum(&style.caption_side),
         "backface-visibility" => opt_enum(&style.backface_visibility),
         "transform-style" => opt_enum(&style.transform_style),
-        "background-repeat" => opt_enum(&style.background_repeat),
-        "mask-repeat" => opt_enum(&style.mask_repeat),
+        "background-repeat" => opt_str(&style.background_repeat),
+        "mask-repeat" => opt_str(&style.mask_repeat),
         "mask-type" => opt_enum(&style.mask_type),
         // Lengths with `auto`.
         "flex-basis" => opt_lpa(&style.flex_basis),
@@ -992,7 +1018,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         // Colors.
         "color" => opt_color(&style.color),
         "background-color" => opt_color(&style.background_color),
-        "border-color" => opt_color(&style.border_color),
+        "border-color" => border_color_css(style),
         "border-top-color" => opt_color(&style.border_top_color),
         "border-right-color" => opt_color(&style.border_right_color),
         "border-bottom-color" => opt_color(&style.border_bottom_color),

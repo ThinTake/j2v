@@ -9,13 +9,54 @@ use skia_safe::{Path, PathBuilder, PathFillType, Point, RRect, Rect};
 /// - `polygon([<fill-rule>,] <x1> <y1>, <x2> <y2>, ...)`
 /// - `inset(<top> [<right> <bottom> <left>] [round <radius>])`
 /// - `path([<fill-rule>,] "<svg-path-data>")`
+const GEOMETRY_BOXES: [&str; 8] = [
+    "margin-box",
+    "border-box",
+    "padding-box",
+    "content-box",
+    "fill-box",
+    "stroke-box",
+    "view-box",
+    "half-border-box",
+];
+
 pub fn parse_clip_path(input: &str, rect: Rect) -> Option<Path> {
     let s = input.trim();
     if s.is_empty() || s.eq_ignore_ascii_case("none") {
         return None;
     }
 
-    if s.starts_with("circle(") && s.ends_with(')') {
+    // Strip a trailing (or leading) `<geometry-box>` reference box. The
+    // caller passes the border-box rect; other boxes need border/padding
+    // metrics that live in the painter, so they share this reference rect.
+    // shortcut: geometry-boxes other than border-box share the given rect;
+    // upgrade when the painter passes per-box reference rects.
+    let mut shape_str: &str = s;
+    if let Some(idx) = s.find(|c: char| c.is_whitespace()) {
+        let (head, tail) = s.split_at(idx);
+        if GEOMETRY_BOXES.iter().any(|b| head.trim().eq_ignore_ascii_case(b)) {
+            shape_str = tail.trim();
+        }
+    }
+    if let Some(idx) = shape_str.rfind(|c: char| c.is_whitespace()) {
+        let (before, after) = shape_str.split_at(idx);
+        let tail = after.trim();
+        if GEOMETRY_BOXES.iter().any(|b| tail.eq_ignore_ascii_case(b)) {
+            shape_str = before.trim();
+        }
+    }
+    if GEOMETRY_BOXES.iter().any(|b| shape_str.eq_ignore_ascii_case(b)) {
+        let mut builder = PathBuilder::new();
+        builder.add_rect(rect, None, None);
+        return Some(builder.detach());
+    }
+    let s = shape_str;
+
+    if s.starts_with("xywh(") && s.ends_with(')') {
+        parse_xywh(&s[5..s.len() - 1].trim(), rect)
+    } else if s.starts_with("rect(") && s.ends_with(')') {
+        parse_rect_fn(&s[5..s.len() - 1].trim(), rect)
+    } else if s.starts_with("circle(") && s.ends_with(')') {
         parse_circle(&s[7..s.len() - 1].trim(), rect)
     } else if s.starts_with("ellipse(") && s.ends_with(')') {
         parse_ellipse(&s[8..s.len() - 1].trim(), rect)
@@ -28,6 +69,68 @@ pub fn parse_clip_path(input: &str, rect: Rect) -> Option<Path> {
     } else {
         None
     }
+}
+
+/// Parses `xywh(<x> <y> <width> <height> [round <radius>]?)` directly
+/// (computed styles canonicalize to `inset()`, this covers raw values).
+fn parse_xywh(inner: &str, rect: Rect) -> Option<Path> {
+    let expanded = inner.replace('/', " / ");
+    let tokens: Vec<&str> = expanded.split_whitespace().collect();
+    if tokens.len() < 4 {
+        return None;
+    }
+    let x = parse_length_or_pct(tokens[0], rect.width())?;
+    let y = parse_length_or_pct(tokens[1], rect.height())?;
+    let w = parse_length_or_pct(tokens[2], rect.width())?;
+    let h = parse_length_or_pct(tokens[3], rect.height())?;
+    let inset_rect = Rect::from_xywh(rect.left() + x, rect.top() + y, w.max(0.0), h.max(0.0));
+    Some(inset_path(inset_rect, &tokens[4..], rect))
+}
+
+/// Parses `rect(<top> <right> <bottom> <left> [round <radius>]?)` directly.
+fn parse_rect_fn(inner: &str, rect: Rect) -> Option<Path> {
+    let expanded = inner.replace('/', " / ");
+    let tokens: Vec<&str> = expanded.split_whitespace().collect();
+    if tokens.len() < 4 {
+        return None;
+    }
+    let edge = |tok: &str, basis: f32, from_far: bool| -> Option<f32> {
+        if tok.eq_ignore_ascii_case("auto") {
+            Some(0.0)
+        } else {
+            let v = parse_length_or_pct(tok, basis)?;
+            Some(if from_far { basis - v } else { v })
+        }
+    };
+    let top = edge(tokens[0], rect.height(), false)?;
+    let right = edge(tokens[1], rect.width(), true)?;
+    let bottom = edge(tokens[2], rect.height(), true)?;
+    let left = edge(tokens[3], rect.width(), false)?;
+    let inset_rect = Rect::from_xywh(
+        rect.left() + left,
+        rect.top() + top,
+        (rect.width() - left - right).max(0.0),
+        (rect.height() - top - bottom).max(0.0),
+    );
+    Some(inset_path(inset_rect, &tokens[4..], rect))
+}
+
+fn inset_path(inset_rect: Rect, round_tokens: &[&str], rect: Rect) -> Path {
+    let mut builder = PathBuilder::new();
+    if round_tokens.first().is_some_and(|t| t.eq_ignore_ascii_case("round")) {
+        let basis = rect.width().min(rect.height());
+        let r_val = round_tokens
+            .get(1)
+            .and_then(|t| parse_length_or_pct(t, basis))
+            .unwrap_or(0.0)
+            .max(0.0);
+        if r_val > 0.0 {
+            builder.add_rrect(RRect::new_rect_xy(inset_rect, r_val, r_val), None, None);
+            return builder.detach();
+        }
+    }
+    builder.add_rect(inset_rect, None, None);
+    builder.detach()
 }
 
 /// Parses `circle([<shape-radius>] [at <position>])`
@@ -53,7 +156,7 @@ fn parse_circle(inner: &str, rect: Rect) -> Option<Path> {
             } else if radius_part.eq_ignore_ascii_case("farthest-side") {
                 radius = w.max(h) * 0.5;
             } else if let Some(r) = parse_length_or_pct(radius_part, diag) {
-                radius = r;
+                radius = r.max(0.0);
             }
         }
 
@@ -90,15 +193,15 @@ fn parse_ellipse(inner: &str, rect: Rect) -> Option<Path> {
             let parts: Vec<&str> = radii_part.split_whitespace().collect();
             if parts.len() >= 2 {
                 if let Some(r) = parse_length_or_pct(parts[0], w) {
-                    rx = r;
+                    rx = r.max(0.0);
                 }
                 if let Some(r) = parse_length_or_pct(parts[1], h) {
-                    ry = r;
+                    ry = r.max(0.0);
                 }
             } else if parts.len() == 1 {
                 if let Some(r) = parse_length_or_pct(parts[0], w.min(h)) {
-                    rx = r;
-                    ry = r;
+                    rx = r.max(0.0);
+                    ry = r.max(0.0);
                 }
             }
         }
@@ -127,13 +230,29 @@ fn parse_polygon(inner: &str, rect: Rect) -> Option<Path> {
     }
 
     let mut fill_type = PathFillType::Winding;
-    let first = raw_points[0].to_lowercase();
-    if first == "evenodd" {
-        fill_type = PathFillType::EvenOdd;
-        raw_points.remove(0);
-    } else if first == "nonzero" {
-        fill_type = PathFillType::Winding;
-        raw_points.remove(0);
+    // Header segment may carry a fill rule and/or a `round <radius>` clause
+    // (corner rounding is not applied to the Skia polygon; the clause is
+    // consumed so the remaining segments parse as points).
+    {
+        let mut header: Vec<String> = raw_points[0]
+            .split_whitespace()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        let mut consumed = false;
+        if header.first().is_some_and(|t| t == "evenodd") {
+            fill_type = PathFillType::EvenOdd;
+            header.remove(0);
+            consumed = true;
+        } else if header.first().is_some_and(|t| t == "nonzero") {
+            header.remove(0);
+            consumed = true;
+        }
+        if header.first().is_some_and(|t| t == "round") {
+            consumed = true;
+        }
+        if consumed {
+            raw_points.remove(0);
+        }
     }
 
     let mut pts: Vec<Point> = Vec::with_capacity(raw_points.len());

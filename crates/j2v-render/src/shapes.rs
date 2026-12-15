@@ -247,7 +247,11 @@ pub struct BgLayer {
     pub image: Option<skia_safe::Image>,
     pub size: Option<String>,
     pub position: Option<String>,
-    pub repeat: j2v_types::style::BackgroundRepeat,
+    pub repeat: j2v_types::style::RepeatAxes,
+    /// Per-layer `background-clip` box (cycled from the authored list).
+    pub clip: j2v_types::style::BackgroundClip,
+    /// Per-layer `background-blend-mode` (cycled from the authored list).
+    pub blend_mode: Option<j2v_types::style::MixBlendMode>,
     /// Original 0-based index in the authored `background-image` / `background`
     /// layer list so skipped `none`/color entries do not shift `background-size`
     /// or `background-position` cycling.
@@ -270,9 +274,17 @@ pub fn collect_background_layers(
         if layer.eq_ignore_ascii_case("none") {
             continue;
         }
-        let repeat = crate::background::resolve_background_repeat(
-            style.and_then(|s| s.background_repeat),
-            Some(layer),
+        let repeat = match style.and_then(|s| s.background_repeat.as_deref()) {
+            Some(list) => j2v_types::style::RepeatAxes::for_layer(Some(list), idx),
+            None => crate::background::resolve_background_repeat(None, Some(layer)),
+        };
+        let clip = crate::background::clip_for_layer(
+            style.and_then(|s| s.background_clip.as_deref()),
+            idx,
+        );
+        let blend_mode = crate::background::blend_mode_for_layer(
+            style.and_then(|s| s.background_blend_mode.as_deref()),
+            idx,
         );
         if let Some(grad) = crate::gradient::parse_gradient(layer) {
             bg_layers.push(BgLayer {
@@ -281,6 +293,8 @@ pub fn collect_background_layers(
                 size: None,
                 position: None,
                 repeat,
+                clip,
+                blend_mode,
                 layer_index: Some(idx),
             });
         } else {
@@ -304,6 +318,8 @@ pub fn collect_background_layers(
                         size: None,
                         position: None,
                         repeat,
+                        clip,
+                        blend_mode,
                         layer_index: Some(idx),
                     });
                 }
@@ -353,7 +369,7 @@ pub struct BoxStyle {
     pub bg_image: Option<skia_safe::Image>,
     pub bg_size: Option<String>,
     pub bg_position: Option<String>,
-    pub bg_repeat: Option<j2v_types::style::BackgroundRepeat>,
+    pub bg_repeat: Option<j2v_types::style::RepeatAxes>,
     pub bg_blend_mode: Option<j2v_types::style::MixBlendMode>,
     pub bg_clip: Option<j2v_types::style::BackgroundClip>,
     pub padding: [f32; 4],
@@ -556,10 +572,10 @@ fn paint_gradient_layer(
     spec: &crate::gradient::LinearGradientSpec,
     size: Option<&str>,
     position: Option<&str>,
-    repeat: j2v_types::style::BackgroundRepeat,
+    repeat: j2v_types::style::RepeatAxes,
+    blend_mode: Option<j2v_types::style::MixBlendMode>,
     style: &BoxStyle,
 ) {
-    use j2v_types::style::BackgroundRepeat;
     let Some((tile_w, tile_h)) = ({
         if !rect.left().is_finite()
             || !rect.top().is_finite()
@@ -606,7 +622,7 @@ fn paint_gradient_layer(
             paint.set_dither(true);
             paint.set_anti_alias(true);
             if style.bg_color.is_some() {
-                if let Some(mode) = style.bg_blend_mode {
+                if let Some(mode) = blend_mode {
                     paint.set_blend_mode(crate::filters::to_skia_blend_mode(mode));
                 }
             }
@@ -622,61 +638,63 @@ fn paint_gradient_layer(
         && tile_h >= rect.height()
         && pos_x == 0.0
         && pos_y == 0.0
+        && repeat.x != j2v_types::style::RepeatStyle::Round
+        && repeat.y != j2v_types::style::RepeatStyle::Round
     {
         // Default un-sized / un-offset gradient covers the whole box in 1 draw.
         draw_tile(Rect::from_xywh(rect.left(), rect.top(), tile_w, tile_h));
-    } else {
-        let axis_start = |base: f32, pos: f32, step: f32| -> f32 {
-            let rem = pos.rem_euclid(step);
-            base + if rem == 0.0 { 0.0 } else { rem - step }
-        };
-        match repeat {
-            BackgroundRepeat::NoRepeat => {
-                draw_tile(Rect::from_xywh(rect.left() + pos_x, rect.top() + pos_y, tile_w, tile_h));
-            }
-            BackgroundRepeat::RepeatX => {
-                if tile_w >= 0.5 {
-                    let mut x = axis_start(rect.left(), pos_x, tile_w);
-                    let y = rect.top() + pos_y;
-                    while x < rect.right() {
-                        if !draw_tile(Rect::from_xywh(x, y, tile_w, tile_h)) {
-                            break;
-                        }
-                        x += tile_w;
-                    }
-                }
-            }
-            BackgroundRepeat::RepeatY => {
-                if tile_h >= 0.5 {
-                    let x = rect.left() + pos_x;
-                    let mut y = axis_start(rect.top(), pos_y, tile_h);
-                    while y < rect.bottom() {
-                        if !draw_tile(Rect::from_xywh(x, y, tile_w, tile_h)) {
-                            break;
-                        }
-                        y += tile_h;
-                    }
-                }
-            }
-            BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
-                if tile_w >= 0.5 && tile_h >= 0.5 {
-                    let mut y = axis_start(rect.top(), pos_y, tile_h);
-                    'outer: while y < rect.bottom() {
-                        let mut x = axis_start(rect.left(), pos_x, tile_w);
-                        while x < rect.right() {
-                            if !draw_tile(Rect::from_xywh(x, y, tile_w, tile_h)) {
-                                break 'outer;
-                            }
-                            x += tile_w;
-                        }
-                        y += tile_h;
-                    }
+    } else if tile_w >= 0.5 && tile_h >= 0.5 {
+        let xs = crate::background::tile_axis_positions(
+            rect.left(),
+            rect.width(),
+            tile_w,
+            pos_x,
+            repeat.x,
+        );
+        let ys = crate::background::tile_axis_positions(
+            rect.top(),
+            rect.height(),
+            tile_h,
+            pos_y,
+            repeat.y,
+        );
+        'outer: for (y, th) in &ys {
+            for (x, tw) in &xs {
+                if !draw_tile(Rect::from_xywh(*x, *y, *tw, *th)) {
+                    break 'outer;
                 }
             }
         }
     }
 
     canvas.restore();
+}
+
+/// Background clip bounds for one layer's `background-clip` box.
+fn clip_rrect_for(
+    style: &BoxStyle,
+    rect: Rect,
+    border_rrect: RRect,
+    clip: j2v_types::style::BackgroundClip,
+) -> RRect {
+    use j2v_types::style::BackgroundClip;
+    match clip {
+        BackgroundClip::BorderBox | BackgroundClip::BorderArea | BackgroundClip::Text => border_rrect,
+        BackgroundClip::PaddingBox => {
+            let bt = if style.borders.top.width > 0.0 { style.borders.top.width } else { style.border_width };
+            let br = if style.borders.right.width > 0.0 { style.borders.right.width } else { style.border_width };
+            let bb = if style.borders.bottom.width > 0.0 { style.borders.bottom.width } else { style.border_width };
+            let bl = if style.borders.left.width > 0.0 { style.borders.left.width } else { style.border_width };
+            compute_inset_rrect(rect, style.border_radii, [bt, br, bb, bl])
+        }
+        BackgroundClip::ContentBox => {
+            let bt = (if style.borders.top.width > 0.0 { style.borders.top.width } else { style.border_width }) + style.padding[0];
+            let br = (if style.borders.right.width > 0.0 { style.borders.right.width } else { style.border_width }) + style.padding[1];
+            let bb = (if style.borders.bottom.width > 0.0 { style.borders.bottom.width } else { style.border_width }) + style.padding[2];
+            let bl = (if style.borders.left.width > 0.0 { style.borders.left.width } else { style.border_width }) + style.padding[3];
+            compute_inset_rrect(rect, style.border_radii, [bt, br, bb, bl])
+        }
+    }
 }
 
 pub fn render_box_decoration(
@@ -731,23 +749,12 @@ pub fn render_box_decoration(
     }
 
     // Determine the clipped bounds for background painting based on `background-clip`
-    let bg_rrect = match style.bg_clip.unwrap_or(j2v_types::style::BackgroundClip::BorderBox) {
-        j2v_types::style::BackgroundClip::BorderBox | j2v_types::style::BackgroundClip::Text => rrect,
-        j2v_types::style::BackgroundClip::PaddingBox => {
-            let bt = if style.borders.top.width > 0.0 { style.borders.top.width } else { style.border_width };
-            let br = if style.borders.right.width > 0.0 { style.borders.right.width } else { style.border_width };
-            let bb = if style.borders.bottom.width > 0.0 { style.borders.bottom.width } else { style.border_width };
-            let bl = if style.borders.left.width > 0.0 { style.borders.left.width } else { style.border_width };
-            compute_inset_rrect(rect, style.border_radii, [bt, br, bb, bl])
-        }
-        j2v_types::style::BackgroundClip::ContentBox => {
-            let bt = (if style.borders.top.width > 0.0 { style.borders.top.width } else { style.border_width }) + style.padding[0];
-            let br = (if style.borders.right.width > 0.0 { style.borders.right.width } else { style.border_width }) + style.padding[1];
-            let bb = (if style.borders.bottom.width > 0.0 { style.borders.bottom.width } else { style.border_width }) + style.padding[2];
-            let bl = (if style.borders.left.width > 0.0 { style.borders.left.width } else { style.border_width }) + style.padding[3];
-            compute_inset_rrect(rect, style.border_radii, [bt, br, bb, bl])
-        }
-    };
+    let bg_rrect = clip_rrect_for(
+        style,
+        rect,
+        rrect,
+        style.bg_clip.unwrap_or(j2v_types::style::BackgroundClip::BorderBox),
+    );
 
     // 2a. Background fill (color)
     if let Some(bg) = style.bg_color {
@@ -782,18 +789,19 @@ pub fn render_box_decoration(
                 .position
                 .as_deref()
                 .or_else(|| positions.get(list_idx % positions.len().max(1)).copied());
+            let layer_rrect = clip_rrect_for(style, rect, rrect, layer.clip);
             if let Some(ref grad) = layer.gradient {
-                paint_gradient_layer(canvas, rect, bg_rrect, grad, size, position, layer.repeat, style);
+                paint_gradient_layer(canvas, rect, layer_rrect, grad, size, position, layer.repeat, layer.blend_mode, style);
             } else if let Some(ref img) = layer.image {
                 crate::background::render_background_texture(
                     canvas,
                     rect,
-                    bg_rrect,
+                    layer_rrect,
                     img,
                     size,
                     position,
                     layer.repeat,
-                    style.bg_blend_mode,
+                    layer.blend_mode,
                 );
             }
         }

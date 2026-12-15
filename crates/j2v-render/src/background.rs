@@ -1,4 +1,4 @@
-use j2v_types::style::{BackgroundRepeat, MixBlendMode};
+use j2v_types::style::{BackgroundClip, MixBlendMode, RepeatAxes, RepeatStyle};
 use skia_safe::{
     surfaces, Canvas, Color4f, Image, Paint, PaintStyle, Point, RRect, Rect,
 };
@@ -396,29 +396,142 @@ fn parse_url_token(s: &str) -> Option<String> {
     }
 }
 
-/// Parses or falls back to background-repeat.
+/// Parses or falls back to background-repeat for one layer.
 pub fn resolve_background_repeat(
-    explicit: Option<BackgroundRepeat>,
+    explicit: Option<&str>,
     bg_str: Option<&str>,
-) -> BackgroundRepeat {
+) -> RepeatAxes {
     if let Some(rep) = explicit {
-        return rep;
+        return RepeatAxes::for_layer(Some(rep), 0);
     }
 
     if let Some(s) = bg_str {
         let lower = s.to_lowercase();
         if lower.contains("no-repeat") {
-            return BackgroundRepeat::NoRepeat;
+            return RepeatAxes {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::NoRepeat,
+            };
         } else if lower.contains("repeat-x") {
-            return BackgroundRepeat::RepeatX;
+            return RepeatAxes {
+                x: RepeatStyle::Repeat,
+                y: RepeatStyle::NoRepeat,
+            };
         } else if lower.contains("repeat-y") {
-            return BackgroundRepeat::RepeatY;
+            return RepeatAxes {
+                x: RepeatStyle::NoRepeat,
+                y: RepeatStyle::Repeat,
+            };
+        } else if lower.contains("round") {
+            return RepeatAxes {
+                x: RepeatStyle::Round,
+                y: RepeatStyle::Round,
+            };
+        } else if lower.contains("space") {
+            return RepeatAxes {
+                x: RepeatStyle::Space,
+                y: RepeatStyle::Space,
+            };
         } else if lower.contains("repeat") {
-            return BackgroundRepeat::Repeat;
+            return RepeatAxes::default();
         }
     }
 
-    BackgroundRepeat::Repeat
+    RepeatAxes::default()
+}
+
+/// First layer's blend mode from a canonical `background-blend-mode` list.
+pub fn first_blend_mode(css: &str) -> Option<MixBlendMode> {
+    let first = css.split(',').next()?;
+    MixBlendMode::from_css_str(first.trim())
+}
+
+/// Per-layer blend mode from a canonical list (cycling by index).
+pub fn blend_mode_for_layer(css: Option<&str>, index: usize) -> Option<MixBlendMode> {
+    let css = css?;
+    let layers: Vec<&str> = css.split(',').map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    let layer = layers.get(index % layers.len().max(1))?;
+    MixBlendMode::from_css_str(layer)
+}
+
+/// First layer's clip box from a canonical `background-clip` list.
+pub fn first_background_clip(css: &str) -> BackgroundClip {
+    clip_for_layer(Some(css), 0)
+}
+
+/// Per-layer clip box from a canonical `background-clip` list (cycling).
+/// A layer of bare `text` maps to `Text`; `border-area text` maps to
+/// `BorderArea` (the text-clip foreground path checks the full list).
+pub fn clip_for_layer(css: Option<&str>, index: usize) -> BackgroundClip {
+    let Some(css) = css else {
+        return BackgroundClip::BorderBox;
+    };
+    let layers: Vec<&str> = css.split(',').map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    let Some(layer) = layers.get(index % layers.len().max(1)) else {
+        return BackgroundClip::BorderBox;
+    };
+    let mut found: Option<BackgroundClip> = None;
+    for tok in layer.split_whitespace() {
+        match BackgroundClip::from_css_str(tok) {
+            Some(BackgroundClip::Text) => {
+                if found.is_none() {
+                    found = Some(BackgroundClip::Text);
+                }
+            }
+            Some(clip) => found = Some(clip),
+            None => {}
+        }
+    }
+    found.unwrap_or(BackgroundClip::BorderBox)
+}
+
+/// Computes `(start, size)` tile placements along one axis for a repeat
+/// style. `space` distributes whole tiles flush to both edges with even
+/// gaps (a single tile honors the position offset); `round` scales the
+/// tile size so an integer count fits the box exactly.
+pub fn tile_axis_positions(
+    box_start: f32,
+    box_len: f32,
+    tile_len: f32,
+    pos: f32,
+    style: RepeatStyle,
+) -> Vec<(f32, f32)> {
+    const MAX_TILES_PER_AXIS: usize = 4096;
+    if box_len <= 0.0 || tile_len <= 0.0 || !tile_len.is_finite() {
+        return Vec::new();
+    }
+    match style {
+        RepeatStyle::NoRepeat => vec![(box_start + pos, tile_len)],
+        RepeatStyle::Repeat => {
+            let rem = pos.rem_euclid(tile_len);
+            let mut start = box_start + if rem == 0.0 { 0.0 } else { rem - tile_len };
+            let mut out = Vec::new();
+            while start < box_start + box_len && out.len() < MAX_TILES_PER_AXIS {
+                out.push((start, tile_len));
+                start += tile_len;
+            }
+            out
+        }
+        RepeatStyle::Space => {
+            let count = (box_len / tile_len).floor();
+            if count < 2.0 {
+                return vec![(box_start + pos, tile_len)];
+            }
+            let count = count.min(MAX_TILES_PER_AXIS as f32) as usize;
+            let gap = (box_len - count as f32 * tile_len) / (count - 1) as f32;
+            (0..count)
+                .map(|i| (box_start + i as f32 * (tile_len + gap), tile_len))
+                .collect()
+        }
+        RepeatStyle::Round => {
+            let count = (box_len / tile_len).round().max(1.0);
+            let count = count.min(MAX_TILES_PER_AXIS as f32) as usize;
+            let scaled = box_len / count as f32;
+            (0..count)
+                .map(|i| (box_start + i as f32 * scaled, scaled))
+                .collect()
+        }
+    }
 }
 
 /// Calculates destination tile size (tile_w, tile_h) from CSS background-size.
@@ -837,7 +950,7 @@ pub fn render_background_texture(
     image: &Image,
     bg_size_str: Option<&str>,
     bg_pos_str: Option<&str>,
-    repeat: BackgroundRepeat,
+    repeat: RepeatAxes,
     blend_mode: Option<MixBlendMode>,
 ) {
     let img_w = image.width() as f32;
@@ -864,66 +977,17 @@ pub fn render_background_texture(
 
     let src_rect = Rect::from_wh(img_w, img_h);
 
-    match repeat {
-        BackgroundRepeat::NoRepeat => {
-            let dest_x = rect.left() + pos_x;
-            let dest_y = rect.top() + pos_y;
-            let dest_rect = Rect::from_xywh(dest_x, dest_y, tile_w, tile_h);
+    let xs = tile_axis_positions(rect.left(), rect.width(), tile_w, pos_x, repeat.x);
+    let ys = tile_axis_positions(rect.top(), rect.height(), tile_h, pos_y, repeat.y);
+    for (y, th) in &ys {
+        for (x, tw) in &xs {
+            let dest_rect = Rect::from_xywh(*x, *y, *tw, *th);
             canvas.draw_image_rect(
                 image,
                 Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
                 dest_rect,
                 &paint,
             );
-        }
-        BackgroundRepeat::RepeatX => {
-            let start_x = rect.left() + ((pos_x % tile_w) - tile_w);
-            let dest_y = rect.top() + pos_y;
-            let mut curr_x = start_x;
-            while curr_x < rect.right() {
-                let dest_rect = Rect::from_xywh(curr_x, dest_y, tile_w, tile_h);
-                canvas.draw_image_rect(
-                    image,
-                    Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
-                    dest_rect,
-                    &paint,
-                );
-                curr_x += tile_w;
-            }
-        }
-        BackgroundRepeat::RepeatY => {
-            let dest_x = rect.left() + pos_x;
-            let start_y = rect.top() + ((pos_y % tile_h) - tile_h);
-            let mut curr_y = start_y;
-            while curr_y < rect.bottom() {
-                let dest_rect = Rect::from_xywh(dest_x, curr_y, tile_w, tile_h);
-                canvas.draw_image_rect(
-                    image,
-                    Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
-                    dest_rect,
-                    &paint,
-                );
-                curr_y += tile_h;
-            }
-        }
-        BackgroundRepeat::Repeat | BackgroundRepeat::Round | BackgroundRepeat::Space => {
-            let start_x = rect.left() + ((pos_x % tile_w) - tile_w);
-            let start_y = rect.top() + ((pos_y % tile_h) - tile_h);
-            let mut curr_y = start_y;
-            while curr_y < rect.bottom() {
-                let mut curr_x = start_x;
-                while curr_x < rect.right() {
-                    let dest_rect = Rect::from_xywh(curr_x, curr_y, tile_w, tile_h);
-                    canvas.draw_image_rect(
-                        image,
-                        Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
-                        dest_rect,
-                        &paint,
-                    );
-                    curr_x += tile_w;
-                }
-                curr_y += tile_h;
-            }
         }
     }
 
