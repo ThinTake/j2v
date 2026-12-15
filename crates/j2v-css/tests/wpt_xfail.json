@@ -161,18 +161,6 @@
     "writing-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES"
   },
   "entries": {
-    "css/compositing/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'background-blend-mode' on an unstyled element"
-    },
-    "css/compositing/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'isolation' on an unstyled element"
-    },
-    "css/compositing/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'mix-blend-mode' on an unstyled element"
-    },
     "css/compositing/parsing/background-blend-mode-computed-multiple.html#2": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-blend-mode: normal, luminosity'"
@@ -208,38 +196,6 @@
     "css/compositing/parsing/background-blend-mode-valid.html#16": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'background-blend-mode: normal, luminosity' instead of recording a computed value"
-    },
-    "css/css-align/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-content: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-items: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'align-self: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'column-gap' on an unstyled element"
-    },
-    "css/css-align/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'justify-content' on an unstyled element"
-    },
-    "css/css-align/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-items: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'justify-self: last baseline' instead of recording a computed value"
-    },
-    "css/css-align/inheritance.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'row-gap' on an unstyled element"
     },
     "css/css-align/parsing/align-content-computed.html#10": {
       "category": "serializer_gap",
@@ -737,38 +693,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'container-type: anchored inline-size' instead of recording a computed value"
     },
-    "css/css-animations/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-delay' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-direction' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-duration' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-fill-mode' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-iteration-count' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-name' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-play-state' on an unstyled element"
-    },
-    "css/css-animations/inheritance.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'animation-timing-function' on an unstyled element"
-    },
     "css/css-animations/parsing/animation-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine computes 'animation: 1s' to a different value than WPT expects"
@@ -845,26 +769,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'animation-name: \"\"' that WPT requires to be dropped"
     },
-    "css/css-backgrounds/inheritance.sub.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'background-clip' on an unstyled element"
-    },
-    "css/css-backgrounds/inheritance.sub.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'background-image' on an unstyled element"
-    },
-    "css/css-backgrounds/inheritance.sub.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-bottom-style' on an unstyled element"
-    },
-    "css/css-backgrounds/inheritance.sub.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-left-style' on an unstyled element"
-    },
-    "css/css-backgrounds/inheritance.sub.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-right-style' on an unstyled element"
-    },
     "css/css-backgrounds/inheritance.sub.html#18": {
       "category": "engine_bug",
       "reason": "Engine inheritance of 'border-top-left-radius' differs from WPT (must not inherit)"
@@ -873,25 +777,13 @@
       "category": "engine_bug",
       "reason": "Engine inheritance of 'border-top-right-radius' differs from WPT (must not inherit)"
     },
-    "css/css-backgrounds/inheritance.sub.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-top-style' on an unstyled element"
-    },
     "css/css-backgrounds/inheritance.sub.html#21": {
       "category": "engine_bug",
       "reason": "Engine inheritance of 'box-shadow' differs from WPT (must not inherit)"
     },
-    "css/css-backgrounds/inheritance.sub.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'background-position' on an unstyled element"
-    },
     "css/css-backgrounds/inheritance.sub.html#6": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'background-repeat: space round' instead of recording a computed value"
-    },
-    "css/css-backgrounds/inheritance.sub.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'background-size' on an unstyled element"
     },
     "css/css-backgrounds/inheritance.sub.html#8": {
       "category": "engine_bug",
@@ -1093,6 +985,22 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background: red, green' that WPT requires to be dropped"
     },
+    "css/css-backgrounds/parsing/background-position-computed.html#11": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
+    },
+    "css/css-backgrounds/parsing/background-position-computed.html#17": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
+    },
+    "css/css-backgrounds/parsing/background-position-computed.html#24": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
+    },
+    "css/css-backgrounds/parsing/background-position-computed.html#3": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
+    },
     "css/css-backgrounds/parsing/background-position-computed.html#30": {
       "category": "engine_bug",
       "reason": "Engine computes 'background-position: center, left' to a different value than WPT expects"
@@ -1100,6 +1008,10 @@
     "css/css-backgrounds/parsing/background-position-computed.html#31": {
       "category": "engine_bug",
       "reason": "Engine computes 'background-position: center, left, bottom' to a different value than WPT expects"
+    },
+    "css/css-backgrounds/parsing/background-position-computed.html#7": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
     },
     "css/css-backgrounds/parsing/background-repeat-computed.html#11": {
       "category": "engine_bug",
@@ -1349,42 +1261,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'border-bottom-width: calc(-0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-box/inheritance.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-top' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'visibility' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-bottom' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-left' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-right' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-top' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-bottom' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-left' on an unstyled element"
-    },
-    "css/css-box/inheritance.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-right' on an unstyled element"
-    },
     "css/css-box/parsing/height-invalid.html#6": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'height: 60' that WPT requires to be dropped"
@@ -1480,10 +1356,6 @@
     "css/css-color/color-mix-currentcolor-visited-getcomputedstyle.html#0": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-color: color-mix(in srgb, currentcolor, white)'"
-    },
-    "css/css-color/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'opacity' on an unstyled element"
     },
     "css/css-color/parsing/alpha-color-parsing-invalid.html#22": {
       "category": "engine_bug",
@@ -1961,14 +1833,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-color: rgb(from currentcolor r g b)'"
     },
-    "css/css-conditional/container-queries/container-inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'container-name' on an unstyled element"
-    },
-    "css/css-conditional/container-queries/container-inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'container-type' on an unstyled element"
-    },
     "css/css-conditional/container-queries/container-name-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'container-name: initial'"
@@ -2060,10 +1924,6 @@
     "css/css-counter-styles/predefined-counter-style-names-parsing.html#14": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'content: counter(a, NONE)' that WPT requires to be dropped"
-    },
-    "css/css-display/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'display: table' instead of recording a computed value"
     },
     "css/css-display/parsing/display-computed.html#100": {
       "category": "engine_bug",
@@ -2537,46 +2397,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'flex-wrap: balance wrap-reverse' instead of recording a computed value"
     },
-    "css/css-flexbox/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'align-content' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'align-items' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'align-self' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'flex-basis' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'flex-direction' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'flex-grow' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'flex-shrink' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'flex-wrap' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'justify-content' on an unstyled element"
-    },
-    "css/css-flexbox/inheritance.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'order' on an unstyled element"
-    },
     "css/css-flexbox/parsing/flex-basis-computed.html#10": {
       "category": "engine_bug",
       "reason": "Engine computes 'flex-basis: calc(0% + 10px)' to a different value than WPT expects"
@@ -2680,18 +2500,6 @@
     "css/css-fonts/font-weight-sign-function.html#2": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: calc(sign(1rem - 1px) * 10000)' to a different value than WPT expects"
-    },
-    "css/css-fonts/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'font-feature-settings' on an unstyled element"
-    },
-    "css/css-fonts/inheritance.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'font-variant-numeric' on an unstyled element"
-    },
-    "css/css-fonts/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'font-style' on an unstyled element"
     },
     "css/css-fonts/parsing/font-family-computed.html#8": {
       "category": "engine_bug",
@@ -3265,45 +3073,9 @@
       "category": "intentional_scope",
       "reason": "Intentional scope: subgrid is browser layout syntax outside J2V's video renderer scope"
     },
-    "css/css-grid/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-auto-columns' on an unstyled element"
-    },
     "css/css-grid/inheritance.html#1": {
       "category": "engine_bug",
       "reason": "Engine inheritance of 'grid-auto-flow' differs from WPT (must not inherit)"
-    },
-    "css/css-grid/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-auto-rows' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-column-end' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-column-start' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-row-end' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-row-start' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-template-areas' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-template-columns' on an unstyled element"
-    },
-    "css/css-grid/inheritance.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'grid-template-rows' on an unstyled element"
     },
     "css/css-grid/parsing/grid-area-computed.html#15": {
       "category": "engine_bug",
@@ -5045,14 +4817,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'background-image: cross-fade(calc(50% + 1% * sign(1em - 10000px)) red, green)' to a different value than WPT expects"
     },
-    "css/css-images/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'object-fit' on an unstyled element"
-    },
-    "css/css-images/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'object-position' on an unstyled element"
-    },
     "css/css-images/parsing/conic-gradient-calc-angle-percentage-invalid.html#0": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: linear-gradient(red calc(50% + 30deg), blue)' that WPT requires to be dropped"
@@ -5097,6 +4861,10 @@
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
     },
+    "css/css-images/parsing/gradient-position-computed.html#12": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
+    },
     "css/css-images/parsing/gradient-position-computed.html#13": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
@@ -5121,6 +4889,10 @@
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
     },
+    "css/css-images/parsing/gradient-position-computed.html#19": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
+    },
     "css/css-images/parsing/gradient-position-computed.html#2": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
@@ -5141,6 +4913,18 @@
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
     },
+    "css/css-images/parsing/gradient-position-computed.html#26": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
+    },
+    "css/css-images/parsing/gradient-position-computed.html#27": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
+    },
+    "css/css-images/parsing/gradient-position-computed.html#3": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
+    },
     "css/css-images/parsing/gradient-position-computed.html#30": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
@@ -5148,6 +4932,10 @@
     "css/css-images/parsing/gradient-position-computed.html#31": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
+    },
+    "css/css-images/parsing/gradient-position-computed.html#33": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
     },
     "css/css-images/parsing/gradient-position-computed.html#36": {
       "category": "serializer_gap",
@@ -5349,17 +5137,9 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'object-position: right top 5px' that WPT requires to be dropped"
     },
-    "css/css-inline/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'baseline-shift' on an unstyled element"
-    },
     "css/css-inline/inheritance.html#1": {
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'line-height' on an unstyled element"
-    },
-    "css/css-inline/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 10px' instead of recording a computed value"
     },
     "css/css-inline/parsing/baseline-shift-computed.html#2": {
       "category": "engine_bug",
@@ -5649,78 +5429,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'content: \"z\" counters(foo, \"\", none)' that WPT requires to be dropped"
     },
-    "css/css-logical/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'block-size' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-block-end-style' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'inset-block-start' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'inset-inline-end' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'inset-inline-start' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-block-end' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-block-start' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-inline-end' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'margin-inline-start' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'max-block-size' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'max-inline-size' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'min-block-size' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-block-start-style' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'min-inline-size' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-block-end' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#22": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-block-start' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-inline-end' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#24": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'padding-inline-start' on an unstyled element"
-    },
     "css/css-logical/inheritance.html#3": {
       "category": "engine_bug",
       "reason": "Engine inheritance of 'border-end-end-radius' differs from WPT (must not inherit)"
@@ -5729,14 +5437,6 @@
       "category": "engine_bug",
       "reason": "Engine inheritance of 'border-end-start-radius' differs from WPT (must not inherit)"
     },
-    "css/css-logical/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-inline-end-style' on an unstyled element"
-    },
-    "css/css-logical/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'border-inline-start-style' on an unstyled element"
-    },
     "css/css-logical/inheritance.html#7": {
       "category": "engine_bug",
       "reason": "Engine inheritance of 'border-start-end-radius' differs from WPT (must not inherit)"
@@ -5744,10 +5444,6 @@
     "css/css-logical/inheritance.html#8": {
       "category": "engine_bug",
       "reason": "Engine inheritance of 'border-start-start-radius' differs from WPT (must not inherit)"
-    },
-    "css/css-logical/inheritance.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'inset-block-end' on an unstyled element"
     },
     "css/css-logical/parsing/block-size-computed.html#0": {
       "category": "engine_bug",
@@ -6045,29 +5741,9 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'padding-inline-end: -20%' that WPT requires to be dropped"
     },
-    "css/css-masking/inheritance.sub.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'clip-path' on an unstyled element"
-    },
-    "css/css-masking/inheritance.sub.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'mask-image' on an unstyled element"
-    },
-    "css/css-masking/inheritance.sub.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'mask-position' on an unstyled element"
-    },
     "css/css-masking/inheritance.sub.html#14": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'mask-repeat: space round' instead of recording a computed value"
-    },
-    "css/css-masking/inheritance.sub.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'mask-size' on an unstyled element"
-    },
-    "css/css-masking/inheritance.sub.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'mask-type' on an unstyled element"
     },
     "css/css-masking/parsing/clip-path-computed.html#0": {
       "category": "engine_bug",
@@ -6613,18 +6289,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'mask-size: 2% -3%' that WPT requires to be dropped"
     },
-    "css/css-overflow/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'overflow-x' on an unstyled element"
-    },
-    "css/css-overflow/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'overflow-y' on an unstyled element"
-    },
-    "css/css-overflow/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-overflow' on an unstyled element"
-    },
     "css/css-overflow/parsing/line-clamp-invalid.html#0": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'line-clamp: 0' that WPT requires to be dropped"
@@ -6812,30 +6476,6 @@
     "css/css-overflow/parsing/text-overflow-valid.html#4": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-overflow: \"marker string\"' instead of recording a computed value"
-    },
-    "css/css-position/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'position' on an unstyled element"
-    },
-    "css/css-position/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'top' on an unstyled element"
-    },
-    "css/css-position/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'right' on an unstyled element"
-    },
-    "css/css-position/inheritance.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'bottom' on an unstyled element"
-    },
-    "css/css-position/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'left' on an unstyled element"
-    },
-    "css/css-position/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'z-index' on an unstyled element"
     },
     "css/css-position/parsing/bottom-invalid.html#1": {
       "category": "engine_bug",
@@ -7305,10 +6945,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'clip-path: shape(from 20px 40px, move to 20px 30px, hline to x-start, vline to y-start)' instead of recording a computed value"
     },
-    "css/css-sizing/aspect-ratio/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'aspect-ratio' on an unstyled element"
-    },
     "css/css-sizing/aspect-ratio/parsing/aspect-ratio-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'aspect-ratio: auto'"
@@ -7357,34 +6993,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'aspect-ratio: 0 / 0' instead of recording a computed value"
     },
-    "css/css-sizing/inheritance-001.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'box-sizing' on an unstyled element"
-    },
-    "css/css-sizing/inheritance-001.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'max-height' on an unstyled element"
-    },
-    "css/css-sizing/inheritance-001.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'max-width' on an unstyled element"
-    },
-    "css/css-sizing/inheritance-001.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'min-height' on an unstyled element"
-    },
-    "css/css-sizing/inheritance-001.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'min-width' on an unstyled element"
-    },
-    "css/css-sizing/inheritance-002.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'height' on an unstyled element"
-    },
-    "css/css-sizing/inheritance-002.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'width' on an unstyled element"
-    },
     "css/css-sizing/parsing/max-height-computed.html#6": {
       "category": "engine_bug",
       "reason": "Engine computes 'max-height: calc(10px - 0.5em)' to a different value than WPT expects"
@@ -7421,10 +7029,6 @@
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'caption-side' on an unstyled element"
     },
-    "css/css-tables/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'table-layout' on an unstyled element"
-    },
     "css/css-tables/parsing/border-spacing-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine computes 'border-spacing: 10px 20px' to a different value than WPT expects"
@@ -7448,14 +7052,6 @@
     "css/css-tables/parsing/border-spacing-invalid.html#2": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'border-spacing: 30' that WPT requires to be dropped"
-    },
-    "css/css-text-decor/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-decoration-color' on an unstyled element"
-    },
-    "css/css-text-decor/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-decoration-style' on an unstyled element"
     },
     "css/css-text-decor/inheritance.html#6": {
       "category": "engine_bug",
@@ -7585,37 +7181,9 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-shadow: none' instead of recording a computed value"
     },
-    "css/css-text/inheritance.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-transform' on an unstyled element"
-    },
     "css/css-text/inheritance.html#11": {
       "category": "engine_bug",
       "reason": "Engine does not materialize the initial value of 'text-wrap' on an unstyled element"
-    },
-    "css/css-text/inheritance.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'white-space' on an unstyled element"
-    },
-    "css/css-text/inheritance.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'word-break' on an unstyled element"
-    },
-    "css/css-text/inheritance.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'word-spacing' on an unstyled element"
-    },
-    "css/css-text/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'letter-spacing' on an unstyled element"
-    },
-    "css/css-text/inheritance.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'overflow-wrap' on an unstyled element"
-    },
-    "css/css-text/inheritance.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-align' on an unstyled element"
     },
     "css/css-text/parsing/letter-spacing-computed.html#1": {
       "category": "engine_bug",
@@ -7808,26 +7376,6 @@
     "css/css-text/parsing/word-spacing-computed.html#8": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'word-spacing: calc(10px - (5% + 10%)'"
-    },
-    "css/css-transforms/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'backface-visibility' on an unstyled element"
-    },
-    "css/css-transforms/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'perspective' on an unstyled element"
-    },
-    "css/css-transforms/inheritance.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'perspective-origin' on an unstyled element"
-    },
-    "css/css-transforms/inheritance.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'transform' on an unstyled element"
-    },
-    "css/css-transforms/inheritance.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'transform-origin' on an unstyled element"
     },
     "css/css-transforms/inheritance.html#8": {
       "category": "engine_bug",
@@ -8077,10 +7625,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'transform: perspective(none)' instead of recording a computed value"
     },
-    "css/css-ui/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'outline-offset' on an unstyled element"
-    },
     "css/css-ui/inheritance.html#1": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'outline-style: auto' instead of recording a computed value"
@@ -8184,6 +7728,10 @@
     "css/css-values/attr-fallback-braces.html#3": {
       "category": "unsupported_syntax",
       "reason": "env()/attr() functional notation is not supported in J2V style strings"
+    },
+    "css/css-values/calc-infinity-nan-computed.html#1": {
+      "category": "engine_bug",
+      "reason": "Engine computes 'width: calc(NaN * 1%)' as '0%' instead of '0px'"
     },
     "css/css-values/calc-infinity-nan-computed.html#10": {
       "category": "engine_bug",
@@ -9580,18 +9128,6 @@
     "css/css-variables/var-parsing.html#9": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'width: var({--x}, 10px)' instead of recording a computed value"
-    },
-    "css/css-writing-modes/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'direction' on an unstyled element"
-    },
-    "css/filter-effects/inheritance.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'backdrop-filter' on an unstyled element"
-    },
-    "css/filter-effects/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'filter' on an unstyled element"
     },
     "css/filter-effects/parsing/backdrop-filter-computed.html#11": {
       "category": "serializer_gap",

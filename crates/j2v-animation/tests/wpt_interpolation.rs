@@ -840,8 +840,9 @@ fn tokens_equivalent(a: &str, b: &str) -> bool {
         return true;
     }
     // Functional notation (`translateX(20px)`, `rgb(...)`): same name,
-    // comma-separated arguments compared recursively. Trailing zero
-    // arguments are dropped (`translate(50px)` == `translate(50px, 0px)`).
+    // comma-separated arguments compared recursively. Only functions whose
+    // CSS grammar omits a trailing zero second argument (`translate`, `skew`)
+    // may drop it.
     if let (Some((name_a, args_a)), Some((name_b, args_b))) = (split_function(a), split_function(b))
     {
         if name_a != name_b {
@@ -849,12 +850,14 @@ fn tokens_equivalent(a: &str, b: &str) -> bool {
         }
         let mut parts_a = split_top_level_commas(args_a);
         let mut parts_b = split_top_level_commas(args_b);
-        let is_zero = |t: &str| parse_number_unit(t.trim()).is_some_and(|(v, _)| v == 0.0);
-        while parts_a.len() > parts_b.len() && parts_a.last().is_some_and(|t| is_zero(t)) {
-            parts_a.pop();
-        }
-        while parts_b.len() > parts_a.len() && parts_b.last().is_some_and(|t| is_zero(t)) {
-            parts_b.pop();
+        if matches!(name_a, "translate" | "skew") {
+            let is_zero = |t: &str| parse_number_unit(t.trim()).is_some_and(|(v, _)| v == 0.0);
+            while parts_a.len() > parts_b.len() && parts_a.last().is_some_and(|t| is_zero(t)) {
+                parts_a.pop();
+            }
+            while parts_b.len() > parts_a.len() && parts_b.last().is_some_and(|t| is_zero(t)) {
+                parts_b.pop();
+            }
         }
         if parts_a.len() != parts_b.len() {
             return false;
@@ -871,13 +874,15 @@ fn tokens_equivalent(a: &str, b: &str) -> bool {
         }
     }
     // Numeric tokens: units must match exactly (never px vs %, px vs
-    // em), except angle units which canonicalize to degrees.
+    // em), except angle units which canonicalize to degrees and zero
+    // lengths (`0` == `0px`, never `0%`).
     if let (Some((va, ua)), Some((vb, ub))) = (parse_number_unit(a), parse_number_unit(b)) {
         if ua != ub {
-            // Zero lengths are unit-agnostic (`0` == `0px` == `0%`).
+            // Zero lengths are equivalent across length units (`0` == `0px`),
+            // but percentages (`0%`) are a distinct CSS type.
             let len_units = [
-                "", "px", "%", "em", "rem", "vw", "vh", "vmin", "vmax", "cm", "mm", "in", "pt",
-                "pc", "ch", "ex", "svw", "svh", "lvw", "lvh", "dvw", "dvh",
+                "", "px", "em", "rem", "vw", "vh", "vmin", "vmax", "cm", "mm", "in", "pt", "pc",
+                "ch", "ex", "svw", "svh", "lvw", "lvh", "dvw", "dvh",
             ];
             if va == 0.0
                 && vb == 0.0

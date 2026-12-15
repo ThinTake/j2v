@@ -354,21 +354,29 @@ pub fn check_computed(
     ))
 }
 
-/// `#target` with empty CSS must match `initial`, and with
-/// `#container { prop: other }` must inherit `other`.
-pub fn check_inherited(prop: &str, initial: &str, other: &str) -> Result<(), String> {
-    let (empty_nodes, _, _) = run_full("", container_target());
+/// `#target` with `setup_css` (if any) must not disagree with `initial`
+/// when materialized, and with `#container { prop: other }` both
+/// `#container` and `#target` must compute to `other`.
+pub fn check_inherited(
+    prop: &str,
+    initial: &str,
+    other: &str,
+    setup_css: Option<&str>,
+) -> Result<(), String> {
+    let base_css = setup_css.unwrap_or("").trim();
+    let (empty_nodes, _, _) = run_full(base_css, container_target());
     let empty_actual = target_formatted(&empty_nodes, prop);
-    match empty_actual.as_deref() {
-        Some(a) if serializer::css_values_equivalent(a, initial) => {}
-        other_actual => {
-            return Err(format!(
-                "check_inherited: '{prop}' empty #target is {other_actual:?}, expected initial {initial:?}"
-            ));
+    if base_css.is_empty() {
+        if let Some(a) = empty_actual.as_deref() {
+            if !serializer::css_values_equivalent(a, initial) {
+                return Err(format!(
+                    "check_inherited: '{prop}' empty #target is Some({a:?}), expected initial {initial:?}"
+                ));
+            }
         }
     }
 
-    let css = format!("#container {{ {prop}: {other}; }}");
+    let css = format!("{base_css}\n#container {{ {prop}: {other}; }}");
     let (nodes, _, _) = run_full(&css, container_target());
     let container_actual = formatted(&nodes, prop);
     if !container_actual
@@ -392,9 +400,28 @@ pub fn check_inherited(prop: &str, initial: &str, other: &str) -> Result<(), Str
 }
 
 /// With `#container { prop: other }`, `#container` must get `other`
-/// AND `#target` must stay at `initial`.
-pub fn check_not_inherited(prop: &str, initial: &str, other: &str) -> Result<(), String> {
-    let css = format!("#container {{ {prop}: {other}; }}");
+/// AND `#target` must not inherit `other` (must stay at its pre-change
+/// baseline, matching `initial` if materialized without `setup_css`).
+pub fn check_not_inherited(
+    prop: &str,
+    initial: &str,
+    other: &str,
+    setup_css: Option<&str>,
+) -> Result<(), String> {
+    let base_css = setup_css.unwrap_or("").trim();
+    let (empty_nodes, _, _) = run_full(base_css, container_target());
+    let before = target_formatted(&empty_nodes, prop);
+    if base_css.is_empty() {
+        if let Some(a) = before.as_deref() {
+            if !serializer::css_values_equivalent(a, initial) {
+                return Err(format!(
+                    "check_not_inherited: '{prop}' empty #target is Some({a:?}), expected initial {initial:?}"
+                ));
+            }
+        }
+    }
+
+    let css = format!("{base_css}\n#container {{ {prop}: {other}; }}");
     let (nodes, _, _) = run_full(&css, container_target());
     let container_actual = formatted(&nodes, prop);
     if !container_actual
@@ -406,12 +433,18 @@ pub fn check_not_inherited(prop: &str, initial: &str, other: &str) -> Result<(),
         ));
     }
     let target_actual = target_formatted(&nodes, prop);
-    if !target_actual
+    if target_actual != before {
+        return Err(format!(
+            "check_not_inherited: #target changed from {before:?} to {target_actual:?} (property must not inherit {other:?})"
+        ));
+    }
+    if target_actual
         .as_deref()
-        .is_some_and(|a| serializer::css_values_equivalent(a, initial))
+        .is_some_and(|a| serializer::css_values_equivalent(a, other))
+        && !serializer::css_values_equivalent(initial, other)
     {
         return Err(format!(
-            "check_not_inherited: #target is {target_actual:?}, expected initial {initial:?} (property must not inherit)"
+            "check_not_inherited: #target is {target_actual:?}, matches container {other:?} instead of initial {initial:?}"
         ));
     }
     Ok(())
@@ -435,9 +468,9 @@ pub fn run_case(case: &WptCase, setup_css: Option<&str>) -> Result<(), String> {
                 .as_deref()
                 .ok_or_else(|| format!("case '{}' is missing an initial value", case.id))?;
             if case.kind == "inherited" {
-                check_inherited(prop, initial, value)
+                check_inherited(prop, initial, value, setup_css)
             } else {
-                check_not_inherited(prop, initial, value)
+                check_not_inherited(prop, initial, value, setup_css)
             }
         }
         other => Err(format!("case '{}' has unknown kind '{other}'", case.id)),

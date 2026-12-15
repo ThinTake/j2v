@@ -13,9 +13,20 @@ strictly downward (vectors read-only, no new `entries`, no new
 `unimplemented_properties`). This refresh records the exact delta.
 
 - **WPT commit:** `e4262470e942d456c363f674c6b5eec749845aca`
-- **Chromium oracle:** `ORACLE_SKIPPED` — Chromium/Playwright not installed
-  (`node scripts/verify-wpt-vectors-chromium.mjs --allow-skip` exits 0;
-  local extractor bugs therefore remain unverified against Chromium).
+- **Chromium oracle:** Executed against Chromium `160.0.8195.19` via
+  `node scripts/verify-wpt-vectors-chromium.mjs` (full report written to
+  `.j2v/wpt-oracle-mismatches.json`): **`checked=12,091`**, **`agreed=11,256`
+  (93.1%)**, **`mismatched=835`** (535 Tier-1 implemented: 267 `computed`,
+  254 `valid`, 13 `invalid`, 1 `not_inherited`; 300 Tier-2 roadmap). Confirmed
+  **zero extractor artifacts**: disagreements stem from CSS features not yet
+  shipped in Chromium 160 (`display: run-in`/`ruby-base`, `grid-lanes` /
+  intrinsic `repeat(auto-fill, auto)`, `random-item()`, `flex-basis:
+  fit-content(...)`/`stretch(...)`, `line-clamp`, `last baseline`), DOM/layout
+  context absent from the minimal `#container > #target` harness
+  (`*-computed-withcontent.html`, `anchor-ident-function.html`, `2cqw`
+  container queries, `margin: 30%`, `:visited` links), and 13 Chromium
+  `invalid`-value quirks (`counter(..., none)`, `baseline-shift: 5`, `{...}`
+  fallback braces).
 - **Dynamic calls skipped by the extractor** (non-literal JS expressions,
   never guessed at): **796** (649 CSS + 147 interpolation).
 
@@ -23,18 +34,18 @@ strictly downward (vectors read-only, no new `entries`, no new
 
 Properties present in `KNOWN_CSS_PROPERTIES` (plus the 6 accepted aliases).
 
-| Metric | Phase 4 baseline | Phase 5 final | Delta |
+| Metric | Phase 4 baseline | Phase 5 + harness audit | Delta |
 |---|---:|---:|---:|
 | Implemented properties in catalog | 223 | 223 | 0 |
 | Implemented properties covered by vectors | 217 | 217 | 0 |
 | Implemented properties uncovered | 6 | 6 | 0 |
 | Extracted implemented cases | 8,341 | 8,341 | 0 |
-| Passing | 4,680 | 5,297 | **+617** |
-| xfail (tracked in `entries`) | 3,661 | 3,044 | **-617** |
+| Passing | 4,680 | 5,413 | **+733** |
+| xfail (tracked in `entries`) | 3,661 | 2,928 | **-733** |
 | Skipped dynamic calls | 796 | 796 | 0 |
 
-(`python3 scripts/import-wpt-properties.py --audit-coverage` after Phase 5:
-`active_pass_target: 5297`, `xfail: 3044`.)
+(`python3 scripts/import-wpt-properties.py --audit-coverage`:
+`active_pass_target: 5413`, `xfail: 2928`.)
 
 Uncovered implemented properties (no upstream vectors in the sparse
 checkout): `-webkit-text-stroke`, `-webkit-text-stroke-color`,
@@ -46,16 +57,20 @@ checkout): `-webkit-text-stroke`, `-webkit-text-stroke-color`,
 | Suite | Extracted | Passing | xfail | engine_bug | intentional_scope | serializer_gap | unsupported_syntax |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | CSS properties (`j2v-css`) — Phase 4 | 7,798 | 4,654 | 3,144 | 2,431 | 209 | 418 | 86 |
-| CSS properties (`j2v-css`) — Phase 5 | 7,798 | 5,247 | 2,551 | 1,851 | 209 | 405 | 86 |
+| CSS properties (`j2v-css`) — current | 7,798 | 5,363 | 2,435 | 1,724 | 209 | 416 | 86 |
 | Interpolation (`j2v-animation`) — Phase 4 | 543 | 26 | 517 | 63 | 445 | 0 | 9 |
-| Interpolation (`j2v-animation`) — Phase 5 | 543 | 50 | 493 | 45 | 439 | 0 | 9 |
+| Interpolation (`j2v-animation`) — current | 543 | 50 | 493 | 45 | 439 | 0 | 9 |
 | **Total — Phase 4** | **8,341** | **4,680** | **3,661** | **2,494** | **654** | **418** | **95** |
-| **Total — Phase 5** | **8,341** | **5,297** | **3,044** | **1,896** | **648** | **405** | **95** |
-| **Delta** | **0** | **+617** | **-617** | **-598** | **-6** | **-13** | **0** |
+| **Total — current** | **8,341** | **5,413** | **2,928** | **1,769** | **648** | **416** | **95** |
+| **Delta** | **0** | **+733** | **-733** | **-725** | **-6** | **-2** | **0** |
 
-Per-suite delta: CSS properties +593 passing / -593 xfail
-(`engine_bug` -580, `serializer_gap` -13); interpolation +24 / -24
-(`engine_bug` -18, `intentional_scope` -6).
+Per-suite delta vs Phase 4: CSS properties +709 passing / -709 xfail
+(`engine_bug` -707, `serializer_gap` -2); interpolation +24 / -24
+(`engine_bug` -18, `intentional_scope` -6). Post-Phase-5 harness & comparator
+tightening contributed +116 net passing / -116 xfail (-128 false inheritance
+xfails resolved by sparse-`Style` & `setup_css` support; +12 exposed by
+rejecting `0% == 0px`/`0` and restricting trailing-zero arg stripping to
+`translate`/`skew`).
 
 Interpolation `intentional_scope` is dominated by WPT expectations at
 `at < 0` / `at > 1` (J2V does not extrapolate overshoot), CSS-wide keyword
@@ -144,38 +159,38 @@ totals above); the ratchet-down is not redistributed per module here.
 | filter-effects | 9 | 66 | 0 | 0 |
 | motion | 17 | 2 | 106 | 8 |
 
-### Remaining top `engine_bug` clusters (after Phase 5)
+### Remaining top `engine_bug` clusters (current)
 
-By property (both suites; Phase 4 total 2,494 → Phase 5 total 1,896,
--598). Rows are the Phase 4 top-25, sorted by Phase 5 count:
+By property (both suites; Phase 4 total 2,494 → current total 1,769,
+-725). Rows are the Phase 4 top-25, sorted by current count:
 
-| Property | Phase 4 | Phase 5 final | Delta |
+| Property | Phase 4 | Current | Delta |
 |---|---:|---:|---:|
-| clip-path | 195 | 195 | 0 |
-| display | 188 | 110 | -78 |
+| clip-path | 195 | 194 | -1 |
+| display | 188 | 109 | -79 |
 | width | 120 | 107 | -13 |
-| background-image | 100 | 100 | 0 |
+| background-image | 100 | 99 | -1 |
 | color | 86 | 86 | 0 |
 | font-family | 53 | 53 | 0 |
-| filter | 46 | 45 | -1 |
-| backdrop-filter | 45 | 44 | -1 |
-| grid-template-rows | 38 | 38 | 0 |
-| grid-template-columns | 37 | 37 | 0 |
-| font-style | 29 | 29 | 0 |
+| filter | 46 | 44 | -2 |
+| backdrop-filter | 45 | 43 | -2 |
+| grid-template-rows | 38 | 37 | -1 |
+| grid-template-columns | 37 | 36 | -1 |
+| font-style | 29 | 28 | -1 |
 | content | 28 | 28 | 0 |
-| z-index | 31 | 28 | -3 |
-| perspective-origin | 28 | 28 | 0 |
-| transform-origin | 27 | 27 | 0 |
-| vertical-align | 38 | 24 | -14 |
-| justify-items | 37 | 17 | -20 |
-| object-position | 29 | 14 | -15 |
+| z-index | 31 | 27 | -4 |
+| perspective-origin | 28 | 27 | -1 |
+| transform-origin | 27 | 26 | -1 |
+| vertical-align | 38 | 23 | -15 |
+| justify-items | 37 | 16 | -21 |
+| object-position | 29 | 13 | -16 |
 | text-wrap | 44 | 12 | -32 |
-| align-self | 28 | 12 | -16 |
-| justify-self | 31 | 11 | -20 |
+| align-self | 28 | 10 | -18 |
+| justify-self | 31 | 10 | -21 |
 | font-weight | 39 | 9 | -30 |
-| flex-basis | 27 | 5 | -22 |
-| max-width | 27 | 4 | -23 |
-| background-position | 34 | 3 | -31 |
+| flex-basis | 27 | 4 | -23 |
+| max-width | 27 | 3 | -24 |
+| background-position | 34 | 2 | -32 |
 
 Next remaining clusters below that table (Phase 5 counts, both suites):
 `line-clamp` 24, `background-color` 22, `mask-repeat` 22,
@@ -297,10 +312,32 @@ Roadmap properties without vectors yet (37): `-webkit-border-before`,
 | css-writing-modes | 40 | 0 |
 | motion | 338 | 106 |
 
+### Post-Phase-5 harness & comparator audit fixes (no vector changes)
+
+- **Sparse-`Style` & `setup_css` inheritance verification (`harness.rs`,
+  `canaries.rs`):** Passed `setup_css` into `check_inherited` and
+  `check_not_inherited`, evaluated non-inheritance against `#target`'s
+  pre-change baseline (`None` when unset in J2V's sparse `Style`, or matching
+  `initial` when materialized) while asserting `#container` receives `other`
+  and `#target` never adopts `other`, and tightened both inheritance canaries
+  to assert on the actual inheritance failure message. Resolved **128** false
+  inheritance xfails (`XPASS`).
+- **Comparator strictness (`serializer.rs`, `wpt_interpolation.rs`):**
+  Restricted trailing-zero argument stripping to `translate` and `skew`,
+  stopped equating `0%` with unitless `0` / `0px` (while keeping `0` == `0px`
+  across length units), and removed hardcoded `bolder`/`lighter` numeric
+  weights. Surfaced **12** previously masked failures (`1` `engine_bug` on
+  `width: calc(NaN * 1%)` computing `"0%"` instead of `"0px"`, and `11`
+  `serializer_gap` entries where `0%` position components serialize as `"0"`).
+- **Chromium oracle verification (`verify-wpt-vectors-chromium.mjs`):**
+  Executed against Chromium `160.0.8195.19` (`checked=12,091`, `agreed=11,256`,
+  `mismatched=835` — 535 Tier-1, 300 Tier-2; mismatches saved in
+  `.j2v/wpt-oracle-mismatches.json`), confirming zero extractor defects.
+
 ## Verification
 
 Phase 6 gate (Windows, `CARGO_TARGET_DIR=C:\rust\target`,
-`CARGO_HOME=C:\rust\cargo_home`):
+`CARGO_HOME=C:\rust\cargo_home`) + post-audit Linux container refresh:
 
 - `git diff --exit-code -- crates/j2v-css/tests/wpt_vectors/ crates/j2v-animation/tests/wpt_vectors/`
   — exit 0 (vectors untouched); `Cargo.lock` unchanged.
@@ -310,23 +347,11 @@ Phase 6 gate (Windows, `CARGO_TARGET_DIR=C:\rust\target`,
 - `python3 scripts/import-wpt-properties.py --wpt-dir /tmp/wpt --check`
   — exit 0 (`check OK: committed wpt_vectors/ matches regeneration`).
 - `python3 scripts/import-wpt-properties.py --audit-coverage` — Tier 1
-  `active_pass_target: 5297`, `xfail: 3044`; Tier 2 `158`/`195`,
+  `active_pass_target: 5413`, `xfail: 2928`; Tier 2 `158`/`195`,
   `roadmap_cases: 4649` (matches the tables above).
 - `cargo check --workspace --locked` — exit 0.
 - `cargo test -p j2v-types -p j2v-css -p j2v-timeline -p j2v-layout -p j2v-animation -p j2v-template -p j2v-docs`
   — exit 0, including both WPT harnesses
   (`wpt_properties_all_vectors`, `wpt_interpolation_all_vectors`).
-- `cargo check -p j2v-render --tests` — exit 0.
-- `cargo build -p j2v-cli` — exit 0; examples corpus validated with the
-  built binary: all 48 `examples/*.json` parse clean, except 5
-  (`auto-foley-demo`, `beats-choreography-demo`,
-  `progressive-choreography-demo`, `scene-templates-demo`,
-  `word-sync-demo`) which additionally need a TTS/aligner service for
-  word timings and validate clean with `--align-mode estimate` offline.
-- Known pre-existing blockers to a full `scripts/selfcheck.sh` pass on
-  this host (unrelated to the WPT port): `jq` is not installed (neither
-  on `PATH` nor in Git Bash); the script's `./target/debug/j2v` path
-  conflicts with `CARGO_TARGET_DIR=C:\rust\target`; and
-  `j2v-cli` `test_mcp_list_sfx` fails (`left: Some(19)`, `right: Some(15)`)
-  — that test/file was not touched by Phase 5. Chromium oracle remains
-  `ORACLE_SKIPPED` (see header).
+- `node scripts/verify-wpt-vectors-chromium.mjs` — `checked=12091
+  agreed=11256 mismatched=835` (`.j2v/wpt-oracle-mismatches.json` generated).

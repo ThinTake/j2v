@@ -36,20 +36,20 @@ fn canary_computed_must_fail_on_wrong_expected() {
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "expected inherited")]
 fn canary_inherited_must_fail_on_non_inherited_property() {
     // `opacity` is not inherited: #target must not take the container's
-    // value, so asserting inheritance has to fail (panic via expect).
-    harness::check_inherited("opacity", "1", "0.5")
+    // value, so asserting inheritance has to fail on the inheritance check.
+    harness::check_inherited("opacity", "1", "0.5", None)
         .expect("canary: check_inherited must fail for non-inherited 'opacity'");
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "property must not inherit")]
 fn canary_not_inherited_must_fail_on_inherited_property() {
     // `color` IS inherited: #target takes the container's red, so
     // asserting non-inheritance has to fail (panic via expect).
-    harness::check_not_inherited("color", "rgb(0, 0, 0)", "rgb(255, 0, 0)")
+    harness::check_not_inherited("color", "rgb(0, 0, 0)", "rgb(255, 0, 0)", None)
         .expect("canary: check_not_inherited must fail for inherited 'color'");
 }
 
