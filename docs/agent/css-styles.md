@@ -194,3 +194,26 @@ Both JSON camelCase objects and CSS declaration strings accept standard animatio
 
 Keyframes can animate far more than transform/opacity: colors, `boxShadow`, borders (color/width/radius per side), `textShadow`, `letterSpacing`/`wordSpacing`, `textStroke*`, `textDecoration*`, `backgroundPosition`/`Size`, `maskPosition`/`Size`, `filter`. `visibility`, `mixBlendMode`, and `borderStyle` flip discretely at the segment midpoint. Keyframe values may use `var(--token)` (resolved per animated node — put tokens on `:root`) and `calc()`/`clamp()`.
 
+## 7. Visual CSS Properties (Layout, Motion, Type, Masks, Lists)
+
+All properties below are fully rendered (parsed, cascaded, laid out, and painted — not parse-only). Full value tables live in `docs/reference/css-styles.md`; the Phase 9 pixel tests in `crates/j2v-render/tests/css_visual_conformance.rs` pin the behaviour.
+
+- **Layout shorthands:** `flexFlow`, `placeContent`, `placeItems`, `placeSelf`, `grid`, `gridTemplate`, `container` (= `containerType` + `containerName`), logical `overflowInline`/`overflowBlock`, legacy alias `wordWrap` (= `overflowWrap`).
+- **Individual transforms & motion path:** `translate`, `scale`, `rotate` compose in `translate → rotate → scale → offset-* → transform` order around the `transformOrigin` pivot; `transformBox` selects the reference box (`border-box` default). Motion path: `offsetPath` (`path("M 0 0 L 200 0")`), `offsetDistance` (`"50%"`), `offsetRotate` (`"auto"` follows the tangent), `offsetAnchor`, `offsetPosition`, plus the `offset` shorthand.
+- **Typography:** `font` shorthand, `fontStretch`/`fontWidth`, `fontKerning`, `fontVariant`/`fontVariantCaps`/`fontVariantLigatures`, `fontVariationSettings` (e.g. `'"wght" 900'` on variable fonts such as Google Sans), `textIndent`, `textAlignLast`, `textDecorationLine`, `textUnderlineOffset`/`textUnderlinePosition`, `textDecorationSkipInk`, `textWrapMode`/`textWrapStyle`, `whiteSpaceCollapse`, `tabSize`. Hollow outlined display text: `"webkitTextFillColor": "transparent"` + `"textStroke": "3px #ff0000"`.
+- **Backgrounds, borders & masks:** `backgroundOrigin`, `backgroundPositionX`/`backgroundPositionY`; nine-patch `borderImage` (+ `borderImageSource`/`Slice`/`Width`/`Outset`/`Repeat`, gradient sources supported) replaces styled border painting; per-layer `maskClip`, `maskOrigin`, `maskMode`, and `maskComposite` (`"add, subtract"`, `"add, intersect"`) composite multi-layer masks (comma lists cycle per layer).
+- **Lists, counters & columns:** `listStyle`/`listStyleType`/`listStylePosition`/`listStyleImage` (markers synthesized for `li`/`display: list-item`), `counterReset`/`counterIncrement`/`counterSet` with `content: counter(...)` step badges in `::before`, and multicol via `columns`/`columnCount`/`columnWidth`/`columnGap` with `columnRule` (+ width/style/color) painted in the gaps and `columnSpan: "all"` spanners.
+- **Media & tables:** `imageRendering: "pixelated"` (nearest-neighbour; use for upscaled pixel sprites), `objectFit: "scale-down"` (never upscales), `emptyCells: "hide"` (empty table cells paint no background/border).
+
+```json
+{ "styles": [
+    ".steps { counter-reset: step 0; } .step { counter-increment: step; } .step::before { content: counter(step) '. '; }"
+  ],
+  "nodes": [{ "tag": "div", "style": {
+    "translate": "0px 12px", "rotate": "0deg",
+    "borderImageSource": "linear-gradient(to right, #f43f5e, #8b5cf6)",
+    "borderImageSlice": "30%", "borderImageWidth": "6px",
+    "columnCount": "2", "columnGap": "24px", "columnRule": "2px solid #ff0000"
+  } }] }
+```
+

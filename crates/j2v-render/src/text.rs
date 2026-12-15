@@ -1083,6 +1083,43 @@ fn variation_typeface(
     Some(cloned)
 }
 
+thread_local! {
+    /// Collections serving one variation-cloned typeface by family name,
+    /// keyed by (family, axes).
+    /// shortcut: only the cloned family plus system fonts resolve in these
+    /// collections; upgrade to a full provider copy if variation headlines
+    /// need bundled emoji/CJK fallbacks.
+    static VARIATION_COLLECTION_CACHE: std::cell::RefCell<
+        std::collections::HashMap<String, skia_safe::textlayout::FontCollection>,
+    > = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// Builds (and caches) a collection whose family matching returns the
+/// variation clone `tf`. MUST be called under `fonts::font_lock()`.
+fn variation_collection(
+    tf: &skia_safe::Typeface,
+    axes_key: &str,
+) -> skia_safe::textlayout::FontCollection {
+    let key = format!("{}|{axes_key}", tf.family_name());
+    VARIATION_COLLECTION_CACHE.with(|c| {
+        if let Some(coll) = c.borrow().get(&key) {
+            return coll.clone();
+        }
+        let family = tf.family_name();
+        let mut provider = skia_safe::textlayout::TypefaceFontProvider::new();
+        provider.register_typeface(tf.clone(), Some(family.as_str()));
+        let mut coll = skia_safe::textlayout::FontCollection::new();
+        coll.set_asset_font_manager(Some(provider.into()));
+        coll.set_default_font_manager(skia_safe::FontMgr::default(), Some("Google Sans"));
+        let mut store = c.borrow_mut();
+        if store.len() >= 64 {
+            store.clear();
+        }
+        store.insert(key, coll.clone());
+        coll
+    })
+}
+
 /// Expands `\t` characters to `tab_size` spaces (number = space count,
 /// length = width in space-width units). True tab stops are approximated
 /// with a fixed count (see `create_rich_paragraph` shortcut note).
@@ -1266,6 +1303,7 @@ pub fn create_rich_paragraph(
 
     // Variable-font axes: swap in a cached cloned typeface (the caller
     // holds `font_lock` for the whole build, per Invariant #3).
+    let mut variation_coll: Option<skia_safe::textlayout::FontCollection> = None;
     if let Some(vs) = params.font_variation_settings {
         if let Some(tf) = variation_typeface(
             &font_registry.collection,
@@ -1273,7 +1311,8 @@ pub fn create_rich_paragraph(
             base_text_style.font_style(),
             vs,
         ) {
-            base_text_style.set_typeface(tf);
+            base_text_style.set_typeface(tf.clone());
+            variation_coll = Some(variation_collection(&tf, vs));
         }
     }
 
@@ -1397,12 +1436,23 @@ pub fn create_rich_paragraph(
     } else {
         raw_segments
     };
-    let mut builder = ParagraphBuilder::new(&para_style, font_registry.collection.clone());
+    // SkParagraph re-matches typefaces through the builder's collection, so
+    // variation axes take effect via `variation_coll`, not the TextStyle.
+    let variation_registry;
+    let effective_registry = match &variation_coll {
+        Some(coll) => {
+            variation_registry = FontRegistry::from_collection(coll.clone());
+            &variation_registry
+        }
+        None => font_registry,
+    };
+    let mut builder =
+        ParagraphBuilder::new(&para_style, effective_registry.collection.clone());
     let (mono_highlights, runs) = build_rich_content(
         &mut builder,
         &base_text_style,
         params.font_family,
-        font_registry,
+        effective_registry,
         &para_style,
         &segments,
     );

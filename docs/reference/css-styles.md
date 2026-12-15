@@ -356,6 +356,10 @@ Declarative container layout powered by Taffy.
 | `flexBasis` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `"auto"` | Initial main size before growing or shrinking. |
 | `flex` | Shorthand | `"1"`, `"0 0 auto"`, `"1 1 200px"`, `1` | None | Combined shorthand for grow, shrink, and basis. |
 | `order` | Integer | Signed integer (`-1`, `0`, `1`, `10`) | `0` | Controls visual display and layout sequence. |
+| `flexFlow` | Shorthand | `"row wrap"`, `"column nowrap"` | None | Combined shorthand for `flexDirection` + `flexWrap`; expanded at parse time. |
+| `placeContent` | Shorthand | `"center"`, `"space-between stretch"` | None | Combined shorthand for `alignContent` + `justifyContent`; expanded at parse time. |
+| `placeItems` | Shorthand | `"center"`, `"start stretch"` | None | Combined shorthand for `alignItems` + `justifyItems`; expanded at parse time. |
+| `placeSelf` | Shorthand | `"center"`, `"end auto"` | None | Combined shorthand for `alignSelf` + `justifySelf`; expanded at parse time. |
 
 ### Flexbox Example
 
@@ -397,6 +401,8 @@ Two-dimensional grid track layout and placement.
 | `gridAutoFlow` | Enum | `"row"`, `"column"`, `"rowDense"`, `"columnDense"` | Auto-placement packing algorithm. |
 | `justifyItems` | Enum | `"start"`, `"center"`, `"end"`, `"stretch"`, `"baseline"` | Inline alignment of children inside their grid cells. |
 | `justifySelf` | Enum | `"auto"`, `"start"`, `"center"`, `"end"`, `"stretch"`, `"baseline"` | Overrides container `justifyItems` on an individual child. |
+| `grid` | Shorthand | Template + auto-flow + gap components | Combined grid shorthand; expanded to `gridTemplate*`/`gridAuto*`/`gap` at parse time. |
+| `gridTemplate` | Shorthand | `"\"a a\" 80px / 1fr 1fr"`, `"none"` | Combined shorthand for `gridTemplateRows` + `gridTemplateColumns` + `gridTemplateAreas`; expanded at parse time. |
 
 ### Grid Example
 
@@ -442,6 +448,9 @@ Controls whether elements follow the natural layout flow or are placed at absolu
 | `y` | Length / Auto | Pixels, percentage, relative units, `"auto"` | `"auto"` | Alias for `top`. |
 | `zIndex` | Integer | Signed integer (`-10` to `9999`) | `0` | Visual stacking order along the z-axis among sibling nodes. |
 | `visibility` | Enum | `"visible"`, `"hidden"`, `"collapse"` | `"visible"` | `"hidden"` skips painting while preserving calculated layout dimensions. |
+| `overflowInline` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | `"visible"` | Logical overflow; resolves to `overflowX`/`overflowY` against `direction` in the computed pass. |
+| `overflowBlock` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | `"visible"` | Logical overflow; resolves against `direction` like `overflowInline`. |
+| `container` | Shorthand | `"sidebar / inline-size"` | None | Combined shorthand for `containerType` + `containerName`; expanded at parse time. |
 
 ---
 
@@ -480,6 +489,26 @@ Text shaping is executed via **HarfBuzz** and **Skia SkParagraph**, supporting m
 | `fontFeatureSettings` | String | OpenType tags: `"\"tnum\" 1, \"zero\" 1"`, `"\"ss01\" 1"` | None | Low-level OpenType feature switch string. |
 | `wordBreak` | Enum | `"normal"`, `"break-all"`, `"keep-all"`, `"break-word"` | `"normal"` | Word break boundary rules. |
 | `overflowWrap` | Enum | `"normal"`, `"break-word"`, `"anywhere"` | `"normal"` | Injects break opportunities into long unbroken tokens (e.g. URLs). |
+| `wordWrap` | Enum | Same values as `overflowWrap` | `"normal"` | Legacy alias spelling of `overflowWrap`, accepted at parse time. |
+| `font` | Shorthand | `"italic bold 24px/1.4 Inter"`, `"16px sans-serif"` | None | Font shorthand; expands to family/size/weight/style/line-height longhands at parse time. |
+| `fontStretch` | Percentage | `"75%"`, `"125%"`, numeric keywords (`condensed`…`expanded`) | Inherited | Variable-font width axis forwarded to the paragraph font style. |
+| `fontWidth` | Percentage / Enum | Same values as `fontStretch` | Inherited | Alias setter for the variable-font width axis. |
+| `fontKerning` | Enum | `"normal"`, `"none"`, `"auto"` | `"normal"` | Toggles the `kern` OpenType feature (`"none"` disables kerning pairs). |
+| `fontVariant` | Shorthand | `"small-caps tabular-nums"`, `"normal"` | None | Expands to `fontVariantCaps`/`fontVariantLigatures`/`fontVariantNumeric` at parse time. |
+| `fontVariantCaps` | Enum | `"normal"`, `"small-caps"`, `"all-small-caps"`, `"petite-caps"`, `"unicase"`, `"titling-caps"` | Inherited | Caps variant mapped to OpenType features in paragraph shaping. |
+| `fontVariantLigatures` | Enum | `"normal"`, `"none"`, `"common-ligatures"`, `"no-common-ligatures"`, `"discretionary-ligatures"`, `"historical-ligatures"` | Inherited | Ligature control mapped to `liga`/`clig` features in paragraph shaping. |
+| `fontVariationSettings` | String | `"\"wght\" 900, \"wdth\" 90"`, `"normal"` | None | Variable-font axes. The cloned typeface is served through a variation font collection, so SkParagraph shaping uses the requested design coordinates. |
+| `textIndent` | Length / % | Pixels (`"40px"`), percentage of containing block | `0` | First-line indent, applied as leading space-width units in paragraph shaping. |
+| `textAlignLast` | Enum | `"auto"`, `"left"`, `"center"`, `"right"`, `"justify"`, `"start"`, `"end"` | Inherited (`textAlign`) | Alignment of the last (potentially short) line of a block. |
+| `textDecorationLine` | Enum | `"none"`, `"underline"`, `"overline"`, `"line-through"` (space-separated combos) | `"none"` | Decoration line set independent of the `textDecoration` shorthand. |
+| `textUnderlineOffset` | Length / `"auto"` | Pixels (`"4px"`), percentage | `"auto"` | Distance from the text baseline down to the underline. |
+| `textUnderlinePosition` | Enum | `"auto"`, `"alphabetic"`, `"under"`, `"from-font"` | `"auto"` | Underline placement mode in paragraph shaping. |
+| `textDecorationSkipInk` | Enum / `"auto"` | `"auto"`, `"none"`, `"all"`, `"ink"` | `"auto"` | Whether underlines skip descender ink in paragraph shaping. |
+| `textWrapMode` | Enum | `"wrap"`, `"nowrap"` | `"wrap"` | Longhand of `textWrap` controlling whether wrapping occurs. |
+| `textWrapStyle` | Enum | `"auto"`, `"balance"`, `"pretty"`, `"stable"` | `"auto"` | Longhand of `textWrap` selecting the line-breaking strategy. |
+| `whiteSpaceCollapse` | Enum | `"collapse"`, `"preserve"`, `"preserve-breaks"`, `"break-spaces"` | Inherited (from `whiteSpace`) | Whitespace-collapsing mode combined with `whiteSpace`. |
+| `tabSize` | Length / Number | Pixels (`"32px"`), space count (`4`) | `8` spaces | Tab advance in text nodes; tabs expand to the configured stop width. |
+| `webkitTextFillColor` | Color | Any valid color, incl. `"transparent"` | Inherited `color` | Glyph fill override (CSS `-webkit-text-fill-color`). With `textStroke`, `"transparent"` paints hollow outlined text. |
 
 ### Typography Example
 
@@ -501,6 +530,32 @@ Text shaping is executed via **HarfBuzz** and **Skia SkParagraph**, supporting m
 }
 ```
 
+### Lists, Counters & Multi-Column Layout
+
+Generated content for editorial video layouts: `ul`/`ol` markers, CSS
+counters (`counter-reset`/`counter-increment`/`counter-set` evaluated in
+document order at load time, `content: counter(...)`/`counters(...)` in
+`::before`/`::after`), and balanced multi-column tracks (children flow
+across column tracks; `columnRule` paints a divider centred in each gap).
+
+| Property | Type | Valid Values | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `listStyle` | Shorthand | `"square inside"`, `"decimal"`, `"none"` | None | Expands to `listStyleType` + `listStylePosition` + `listStyleImage` at parse time. |
+| `listStyleType` | String | `"disc"`, `"circle"`, `"square"`, `"decimal"`, `"lower-roman"`, `"upper-alpha"`, `"none"`, custom string | Inherited (UA: `disc`/`decimal`) | Marker style for `li`/`display: list-item`; synthesized into item content or a marker box at load time. |
+| `listStylePosition` | Enum | `"outside"`, `"inside"` | `"outside"` | Marker placement relative to the item text. |
+| `listStyleImage` | String | `"url(...)"`, `"none"` | `"none"` | Image marker, synthesized as a leading marker box. |
+| `counterReset` | String | `"step 0"`, `"chapter 1, section 0"` | None | Creates/resets named counters in document order at load time. |
+| `counterIncrement` | String | `"step"`, `"step 2"`, `"reversed(step)"` | None | Increments counters before `content: counter()` resolves. |
+| `counterSet` | String | `"step 5"` | None | Sets counter values (before increments) in document order. |
+| `columns` | Shorthand | `"2"`, `"200px"`, `"2 200px"` | None | Expands to `columnCount` + `columnWidth` at parse time. |
+| `columnCount` | String / Integer | Positive integer (`2`), `"auto"` | `"auto"` | Number of balanced column tracks. |
+| `columnWidth` | Length | Pixels (`"200px"`) | `"auto"` | Minimum column width; drives auto-fill tracks when `columnCount` is unset. |
+| `columnRule` | Shorthand | `"2px solid #ff0000"`, `"none"` | None | Expands to `columnRuleWidth` + `columnRuleStyle` + `columnRuleColor` at parse time. |
+| `columnRuleWidth` | String | `"thin"`, `"medium"`, `"thick"`, pixels | `"medium"` | Rule thickness in each column gap. |
+| `columnRuleStyle` | Enum | Border styles (`"solid"`, `"dashed"`, …), `"none"` | `"none"` | Rule line style; `"none"` paints nothing. |
+| `columnRuleColor` | Color | Any valid color | Inherited `color` | Rule colour. |
+| `columnSpan` | Enum | `"none"`, `"all"` | `"none"` | `"all"` makes the item span every column track. |
+
 ---
 
 ## 7. Backgrounds, Surfaces & Shapes
@@ -517,6 +572,9 @@ Visual surfaces, solid colors, CSS gradients, procedural textures, and corner ra
 | `backgroundRepeat` | Enum | `"repeat"`, `"no-repeat"`, `"repeat-x"`, `"repeat-y"`, `"round"`, `"space"` | `"repeat"` | Tiling behavior for background textures. A repeat keyword inside a `background` shorthand layer applies to that layer. |
 | `backgroundBlendMode` | Enum | Blend mode (e.g. `"overlay"`, `"screen"`, `"multiply"`) | None | Blends background graphic with `backgroundColor`. |
 | `backgroundClip` | Enum | `"border-box"`, `"padding-box"`, `"content-box"`, `"text"` | `"border-box"` | Clipping boundary. When `"text"`, fills text glyphs with the background gradient/image. |
+| `backgroundOrigin` | Enum | `"border-box"`, `"padding-box"`, `"content-box"` | `"border-box"` | Background positioning area; layers are positioned and sized against this box. |
+| `backgroundPositionX` | String | `"left"`, `"20px"`, `"50%"` | `"0%"` | Horizontal background offset longhand (composes with `backgroundPositionY`). |
+| `backgroundPositionY` | String | `"top"`, `"20px"`, `"50%"` | `"0%"` | Vertical background offset longhand. |
 | `borderRadius` | Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | `0` | Uniform curvature radius for all 4 corners. |
 | `borderTopLeftRadius` | Length / % | Pixels, percentage | `0` | Curvature radius for top-left corner. |
 | `borderTopRightRadius`| Length / % | Pixels, percentage | `0` | Curvature radius for top-right corner. |
@@ -587,6 +645,12 @@ Borders render inside the border box and join seamlessly around rounded corners.
 | `outlineStyle` | Enum | `"solid"`, `"dashed"`, `"dotted"`, `"double"`, `"none"` | `"solid"` | Outline stroke pattern. |
 | `outlineColor` | Color | Any valid color string | Inherited | Outline stroke color. |
 | `outlineOffset`| Length | Pixels (`4`, `"-2px"`), relative units | `0` | Offset gap between box border edge and outline ring. |
+| `borderImage` | Shorthand | `"linear-gradient(to right, red, blue) 30% / 10px stretch"`, `"url(frame.png) 30% / 10px / 0 repeat"` | None | Nine-patch border shorthand: `source slice / width / outset repeat`; expands to the longhands below at parse time and replaces styled border painting. |
+| `borderImageSource` | String | `url(...)`, gradient, `"none"` | `"none"` | Source image or gradient sliced into the nine regions. |
+| `borderImageSlice` | String | Percentages/lengths (`"30%"`, `"33% 33%"`), optional `fill` | `"100%"` | Source insets for the corners/edges. |
+| `borderImageWidth` | String | Lengths/percentages/`auto` (`"10px"`, `"1"`) | `"1"` | Painted border-image widths (`auto` uses the border width). |
+| `borderImageOutset` | String | Lengths/numbers (`"0"`, `"4px"`, `2`) | `"0"` | Expands the border-image area beyond the border box; numbers multiply the border-image width. |
+| `borderImageRepeat` | String | `"stretch"`, `"repeat"`, `"round"`, `"space"` (one or two keywords) | `"stretch"` | Edge tiling along the horizontal/vertical axes. |
 
 ---
 
@@ -602,6 +666,10 @@ Supports 2D and 3D affine matrix transformations and true projective perspective
 | `perspectiveOrigin` | String | `"50% 50%"`, `"center center"`, `"30% 40%"` | `"50% 50%"` | Vanishing point position for perspective rays. |
 | `backfaceVisibility`| Enum | `"visible"`, `"hidden"` | `"visible"` | When `"hidden"`, surface is culled when rotated away from camera. |
 | `transformStyle` | Enum | `"flat"`, `"preserve-3d"` | `"flat"` | Preserves 3D spatial coordinate planes for child elements. |
+| `translate` | String | `"30px 10px"`, `"50%"`, `"none"` | `"none"` | Individual translate property; composes before `rotate`/`scale`/`transform`. Percentages resolve against the reference box. |
+| `rotate` | String | `"45deg"`, `"0.25turn"`, `"x 20deg"`, `"none"` | `"none"` | Individual rotation property (axis + angle forms supported). |
+| `scale` | String | `"1.5"`, `"2 0.5"`, `"150%"`, `"none"` | `"none"` | Individual scale property (one to three numeric/percentage components). |
+| `transformBox` | Enum | `"border-box"`, `"padding-box"`, `"content-box"`, `"fill-box"`, `"view-box"`, `"stroke-box"`, `"margin-box"` | `"border-box"` | Reference box for `transformOrigin` percentages and individual-transform percentage resolution. |
 
 ### Supported Transform Functions
 
@@ -610,6 +678,23 @@ Supports 2D and 3D affine matrix transformations and true projective perspective
 - **Scaling**: `scale(x, y)`, `scaleX(x)`, `scaleY(y)`, `scaleZ(z)`, `scale3d(x, y, z)`
 - **Skewing**: `skew(x, y)`, `skewX(angle)`, `skewY(angle)`
 - **Matrix**: `matrix(a, b, c, d, e, f)`, `matrix3d(...)`
+
+### Individual Transforms & CSS Motion Path
+
+`translate`, `rotate`, and `scale` compose in CSS Transforms 2 order —
+`translate → rotate → scale → offset-* → transform` — wrapped once by the
+`transform-origin` pivot (resolved against the `transform-box` reference
+box) and then by any `perspective`. The `offset-*` properties place the
+element on a motion path by arc length:
+
+| Property | Type | Valid Values | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `offsetPath` | String | `path("M 0 0 L 200 0")`, `rect(...)`, `xywh(...)`, `"none"` | `"none"` | Motion path geometry in the reference box; sampled by arc length (cached lookup tables, never re-parsed per frame). |
+| `offsetDistance` | String | Length/percentage (`"50%"`, `"120px"`) | `"0%"` | Position along the path (percentage of total path length). |
+| `offsetRotate` | String | `"auto"`, `"auto 45deg"`, `"20deg"`, `"reverse"` | `"auto"` | Element orientation: `auto` aligns with the path tangent, optionally plus a fixed angle. |
+| `offsetAnchor` | String | `"auto"`, `"center"`, percentages/lengths | `"auto"` (= transform origin) | Point of the element pinned to the path. |
+| `offsetPosition` | String | Position (`"center"`, `"20px 40px"`) | `auto` | Ray origin the path is offset from within the reference box. |
+| `offset` | Shorthand | `path("...") 50% auto` components | None | Shorthand expanding to the five `offset-*` longhands at parse time. |
 
 ### 3D Card Example
 
@@ -638,14 +723,19 @@ Professional compositing filters, glassmorphic backdrop blurs, layer blend modes
 | `backdropFilter` | String | Filter function sequence (e.g. `"blur(20px) saturate(180%)"`) | None | Visual filter applied to content behind the element (glassmorphism). |
 | `mixBlendMode` | Enum | See blend mode table below | `"normal"` | Compositing formula blending element pixels with background layers. |
 | `isolation` | Enum | `"auto"`, `"isolate"` | `"auto"` | Creates an isolated stacking context containing blend mode operations. |
-| `objectFit` | Enum | `"fill"`, `"contain"`, `"cover"`, `"none"` | `"cover"` | Sizing behavior for `video` and `img` nodes inside bounds. |
+| `objectFit` | Enum | `"fill"`, `"contain"`, `"cover"`, `"none"`, `"scale-down"` | `"cover"` | Sizing behavior for `video` and `img` nodes inside bounds. `"scale-down"` is `min(none, contain)`: the image never upscales beyond its natural size. |
 | `objectPosition` | String | `"center"`, `"top left"`, `"50% 20%"`, `"bottom right"` | `"center"` | Focal point alignment for scaled/cropped media. |
+| `imageRendering` | Enum | `"auto"`, `"smooth"`, `"high-quality"`, `"pixelated"`, `"crisp-edges"` | `"auto"` | Image sampling: `pixelated`/`crisp-edges` use nearest-neighbour (crisp blocks when upscaling sprites); the smooth values use Mitchell cubic resampling. |
 | `clipPath` | String | Shape functions: `circle()`, `ellipse()`, `inset()`, `polygon()`, `path()` | None | Restricts rasterization area to a geometric boundary. |
 | `mask` / `maskImage` | String | `url(...)`, `linear-gradient(...)`, or procedural pattern | None | Mask layer modulating transparency. |
 | `maskSize` | String | `"cover"`, `"contain"`, `"100% 100%"`, `"40px 40px"` | `"auto"` | Scaling applied to the mask graphic. |
 | `maskPosition` | String | `"center"`, `"50% 50%"`, `"top left"` | `"0 0"` | Coordinate offset of the mask graphic. |
 | `maskRepeat` | Enum | `"no-repeat"`, `"repeat"`, `"repeat-x"`, `"repeat-y"` | `"repeat"` | Tiling behavior for mask graphics. |
 | `maskType` | Enum | `"alpha"`, `"luminance"` | `"alpha"` | Transparency mode: `"alpha"` uses channel opacity; `"luminance"` uses Rec. 709 luma. |
+| `maskClip` | String | `"border-box"`, `"padding-box"`, `"content-box"`, `"no-clip"` (comma list per layer) | `"border-box"` | Clips each mask layer to its clip box before compositing. |
+| `maskOrigin` | String | `"border-box"`, `"padding-box"`, `"content-box"` (comma list per layer) | `"border-box"` | Reference box each mask layer is positioned/sized against. |
+| `maskMode` | String | `"alpha"`, `"luminance"`, `"match-source"` (comma list per layer) | `"match-source"` | Per-layer mask interpretation; overrides `maskType` for that layer. |
+| `maskComposite` | String | `"add"`, `"subtract"`, `"intersect"`, `"exclude"` (comma list per layer) | `"add"` | Composites each layer into the accumulated mask (`subtract` = destination-out, `intersect` = source-in), enabling multi-layer mask wipes. |
 
 ### Supported `filter` and `backdropFilter` Functions
 
@@ -717,6 +807,7 @@ Properties configuring table structure elements (`table`, `thead`, `tbody`, `tr`
 | `borderSpacing` | Length | Pixels (`8`, `"8px"`), relative units | `0` | Gap spacing between cells when `borderCollapse: "separate"`. |
 | `tableLayout` | Enum | `"auto"`, `"fixed"` | `"auto"` | Algorithm calculating column widths and table geometry. |
 | `captionSide` | Enum | `"top"`, `"bottom"` | `"top"` | Stacking position of the `caption` node relative to the table body. |
+| `emptyCells` | Enum | `"show"`, `"hide"` | `"show"` | `"hide"` skips background/border painting for empty cells (the cell still occupies its grid slot). |
 
 ---
 

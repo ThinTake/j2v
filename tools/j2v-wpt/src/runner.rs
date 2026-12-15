@@ -551,7 +551,15 @@ mod tests {
 
     #[test]
     fn ref_fixtures_pass() {
-        for rel in ["ref/cascade-layer-test.html", "ref/selector-nth-test.html"] {
+        for rel in [
+            "ref/cascade-layer-test.html",
+            "ref/selector-nth-test.html",
+            "ref/individual-transforms-test.html",
+            "ref/place-items-test.html",
+            "ref/border-image-test.html",
+            "ref/list-style-type-test.html",
+            "ref/column-count-test.html",
+        ] {
             let result = run(rel);
             assert_eq!(result.status, TestStatus::Pass, "{rel}: {}", result.detail);
         }

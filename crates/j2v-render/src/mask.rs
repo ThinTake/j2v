@@ -78,7 +78,7 @@ fn luminance_paint(paint: &mut Paint) {
 /// (`alpha`/`luminance`/`match-source`) picks the paint filter per layer,
 /// `mask-origin`/`mask-clip` set the reference/clip boxes, and
 /// `mask-composite` (`add`/`subtract`/`intersect`/`exclude`) blends each
-/// layer into the accumulated mask (`SrcOver`/`SrcOut`/`SrcIn`/`Xor`).
+/// layer into the accumulated mask (`SrcOver`/`DstOut`/`SrcIn`/`Xor`).
 pub fn render_mask(
     canvas: &Canvas,
     rect: Rect,
@@ -120,7 +120,7 @@ pub fn render_mask(
         let composite = keyword_for_layer(s.mask_composite.as_deref(), idx)
             .unwrap_or_else(|| "add".to_string());
         let blend = match composite.as_str() {
-            "subtract" => BlendMode::SrcOut,
+            "subtract" => BlendMode::DstOut,
             "intersect" => BlendMode::SrcIn,
             "exclude" => BlendMode::Xor,
             _ => BlendMode::SrcOver,

@@ -931,7 +931,7 @@ test_invalid_value("opacity", "not-a-number");
 test_computed_value("width", "10px", ["10px", "11px"]);
 test_computed_value("height", "2em");
 assert_inherited("color", "rgb(0, 0, 0)", "rgb(255, 0, 0)");
-assert_not_inherited("flex-flow", "row", "column");
+assert_not_inherited("position-anchor", "row", "column");
 test_valid_value("color", someVariable);
 test_valid_value("color", `rgb(${r}, 0, 0)`);
 test_valid_value(dynamicProp, "red");
@@ -959,10 +959,10 @@ def run_self_test(repo_root: Path) -> int:
     try:
         implemented, roadmap = load_catalog(repo_root)
         _check(len(implemented) >= 200, f"implemented props {len(implemented)} < 200")
-        _check(len(roadmap) >= 180, f"roadmap props {len(roadmap)} < 180")
+        _check(len(roadmap) >= 120, f"roadmap props {len(roadmap)} < 120")
         _check("opacity" in implemented, "opacity should be implemented")
         _check("border-radius" in implemented, "border-radius should be implemented")
-        _check("flex-flow" in roadmap, "flex-flow should be roadmap")
+        _check("anchor-name" in roadmap, "anchor-name should be roadmap (excluded)")
 
         parsed = extract_from_html(SYNTHETIC_HTML, implemented, roadmap)
         _check(parsed["setup_css"] is not None and "font-size: 10px" in parsed["setup_css"],
@@ -998,8 +998,8 @@ def run_self_test(repo_root: Path) -> int:
         _check(by_kind_prop[("inherited", "color")][0]["initial"] == "rgb(0, 0, 0)"
                and by_kind_prop[("inherited", "color")][0]["value"] == "rgb(255, 0, 0)",
                "inherited case mismatch")
-        road_case = by_kind_prop[("not_inherited", "flex-flow")][0]
-        _check(road_case["tier"] == "roadmap", "flex-flow must be tier=roadmap")
+        road_case = by_kind_prop[("not_inherited", "position-anchor")][0]
+        _check(road_case["tier"] == "roadmap", "position-anchor must be tier=roadmap")
         _check(road_case["initial"] == "row" and road_case["value"] == "column",
                "not_inherited case mismatch")
         _check(by_kind_prop[("valid", "border-radius")][0]["tier"] == "implemented",
@@ -1027,7 +1027,7 @@ def run_self_test(repo_root: Path) -> int:
                 encoding="utf-8",
             )
             (wpt_dir / "css/css-flexbox/animation/flex-flow-interpolation.html").write_text(
-                '<script>test_interpolation({property: "flex-flow", from: "row",'
+                '<script>test_interpolation({property: "position-anchor", from: "row",'
                 ' to: "column"}, [{at: 0.5, expect: "row"}]);</script>',
                 encoding="utf-8",
             )
@@ -1054,7 +1054,7 @@ def run_self_test(repo_root: Path) -> int:
             _check(css_manifest["implemented_cases"] == 1 and css_manifest["total_files"] == 1,
                    f"css manifest mismatch: {css_manifest}")
             _check(anim_manifest["roadmap_cases"] == 1
-                   and anim_manifest["roadmap_properties_found"] == ["flex-flow"],
+                   and anim_manifest["roadmap_properties_found"] == ["position-anchor"],
                    f"anim manifest mismatch: {anim_manifest}")
             _check(css_out.resolve().is_relative_to(tmp_path.resolve()),
                    "css output escaped the temp dir")

@@ -35,8 +35,11 @@
 
 ## At a glance
 
-- **416 rows total** — 203 ✅ supported · 18 ⚠️ partial · 195 ❌ not implemented.
-- J2V accepts **223** camelCase style names (`KNOWN_CSS_PROPERTIES`), of which
+> **Excluded scope:** the remaining ❌ rows are the 126 properties explicitly excluded by the [CSS Visual Conformance plan §2B](css-visual-conformance/README.md) (bleeding-edge/draft, interactive-only, legacy, and non-visual properties). They are annotated `excluded (plan §2B)` below and stay in `unimplemented_properties`; do not schedule them without revisiting that plan.
+
+
+- **416 rows total** — 273 ✅ supported · 17 ⚠️ partial · 126 ❌ not implemented.
+- J2V accepts **292** camelCase style names (`KNOWN_CSS_PROPERTIES`), of which
   `maxLines` is J2V-only (alias of `line-clamp`) and `x`/`y` are J2V position aliases (not SVG geometry — see cleanup note above).
 - Logical-property names (`marginInlineStart`, `insetBlock`, `borderStartStartRadius`, …) are expanded
   at load/computed-style time — no duplicate typed fields (see css-styles "CSS Logical Properties & RTL").
@@ -47,19 +50,19 @@
 | 1 | Dimensions & Box Model | 19 | 14 | 0 | 5 |
 | 2 | Margin, Padding, Gaps & Inset (incl. logical) | 33 | 32 | 0 | 1 |
 | 3 | Positioning, Stacking & Anchor Positioning | 14 | 5 | 1 | 8 |
-| 4 | Flexbox Layout | 25 | 13 | 0 | 12 |
-| 5 | Grid Layout | 15 | 13 | 0 | 2 |
-| 6 | Display, Visibility, Overflow, Float & Clear | 11 | 1 | 4 | 6 |
-| 7 | Multi-Column Layout | 11 | 0 | 0 | 11 |
-| 8 | Typography, Fonts & Text | 87 | 24 | 2 | 61 |
-| 9 | Lists, Counters & Markers | 11 | 0 | 0 | 11 |
-| 10 | Backgrounds, Borders, Outlines & Corner Shapes | 94 | 66 | 0 | 28 |
-| 11 | Effects: Opacity, Filters, Blending, Masking, Clipping & Media Fit | 34 | 14 | 1 | 19 |
-| 12 | Transforms, Perspective & Motion Path | 16 | 5 | 1 | 10 |
+| 4 | Flexbox Layout | 25 | 17 | 0 | 8 |
+| 5 | Grid Layout | 15 | 15 | 0 | 0 |
+| 6 | Display, Visibility, Overflow, Float & Clear | 11 | 3 | 4 | 4 |
+| 7 | Multi-Column Layout | 11 | 8 | 0 | 3 |
+| 8 | Typography, Fonts & Text | 87 | 42 | 2 | 43 |
+| 9 | Lists, Counters & Markers | 11 | 7 | 0 | 4 |
+| 10 | Backgrounds, Borders, Outlines & Corner Shapes | 94 | 75 | 0 | 19 |
+| 11 | Effects: Opacity, Filters, Blending, Masking, Clipping & Media Fit | 34 | 20 | 0 | 14 |
+| 12 | Transforms, Perspective & Motion Path | 16 | 15 | 1 | 0 |
 | 13 | Animation & Transition Properties | 16 | 8 | 2 | 6 |
-| 14 | Containment, Container Queries & Content Visibility | 5 | 2 | 0 | 3 |
-| 15 | Tables | 5 | 4 | 0 | 1 |
-| 16 | Vendor-Prefixed, Legacy & W3Schools-Only Names | 17 | 0 | 6 | 11 |
+| 14 | Containment, Container Queries & Content Visibility | 5 | 3 | 0 | 2 |
+| 15 | Tables | 5 | 5 | 0 | 0 |
+| 16 | Vendor-Prefixed, Legacy & W3Schools-Only Names | 17 | 2 | 6 | 9 |
 
 Tick = reviewed against current engine. Untick when you change a status.
 
@@ -69,7 +72,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | :---: | :--- | :---: | :--- |
 | ☐ | `--*` (custom properties) | ✅ | custom properties: `--*`/`var(--*)` with fallbacks, `:root` seeding, tree inheritance, `@property` registration |
 | ☐ | `all` | ✅ | CSS-wide keywords on any property: `inherit`/`initial`/`unset`/`revert`/`revert-layer` |
-| ☐ | `content` | ⚠️ | only for `::before`/`::after` synthesis: quoted strings + `attr(name)`; no `counter()`/`open-quote` etc. |
+| ☐ | `content` | ⚠️ | for `::before`/`::after` synthesis: quoted strings + `attr(name)` + `counter()`/`counters()` (CSS counters resolved at load time); `open-quote`/`close-quote`/`leaders()` etc. remain unsupported |
 
 ## 1 · Dimensions & Box Model
 
@@ -89,11 +92,11 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `max-block-size` | ✅ | logical property — expanded to physical `max-height` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `aspect-ratio` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `box-sizing` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `contain-intrinsic-width` | ❌ | content-visibility ecosystem; sizes come from layout |
-| ☐ | `contain-intrinsic-height` | ❌ | see `contain-intrinsic-width` |
-| ☐ | `contain-intrinsic-block-size` | ❌ | see `contain-intrinsic-width` |
-| ☐ | `contain-intrinsic-inline-size` | ❌ | see `contain-intrinsic-width` |
-| ☐ | `contain-intrinsic-size` | ❌ | see `contain-intrinsic-width` |
+| ☐ | `contain-intrinsic-width` | ❌ | content-visibility ecosystem; sizes come from layout · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `contain-intrinsic-height` | ❌ | see `contain-intrinsic-width` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `contain-intrinsic-block-size` | ❌ | see `contain-intrinsic-width` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `contain-intrinsic-inline-size` | ❌ | see `contain-intrinsic-width` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `contain-intrinsic-size` | ❌ | see `contain-intrinsic-width` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 2 · Margin, Padding, Gaps & Inset (incl. logical)
 
@@ -110,7 +113,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `margin-inline` | ✅ | logical property — resolved to `margin-left`/`margin-right` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `margin-inline-start` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `margin-inline-end` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
-| ☐ | `margin-trim` | ❌ | experimental; not exposed |
+| ☐ | `margin-trim` | ❌ | experimental; not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `padding` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `padding-top` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `padding-right` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
@@ -143,14 +146,14 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `bottom` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `left` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `z-index` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `anchor-name` | ❌ | anchor positioning not supported |
-| ☐ | `anchor-scope` | ❌ | anchor positioning not supported |
-| ☐ | `position-anchor` | ❌ | anchor positioning not supported |
-| ☐ | `position-area` | ❌ | anchor positioning not supported |
-| ☐ | `position-try` | ❌ | `@position-try` at-rule also skipped with diagnostic |
-| ☐ | `position-try-fallbacks` | ❌ | anchor positioning not supported |
-| ☐ | `position-try-order` | ❌ | anchor positioning not supported |
-| ☐ | `position-visibility` | ❌ | anchor positioning not supported |
+| ☐ | `anchor-name` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `anchor-scope` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `position-anchor` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `position-area` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `position-try` | ❌ | `@position-try` at-rule also skipped with diagnostic · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `position-try-fallbacks` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `position-try-order` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `position-visibility` | ❌ | anchor positioning not supported · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 4 · Flexbox Layout
 
@@ -159,7 +162,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `flex` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `flex-basis` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `flex-direction` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `flex-flow` | ❌ | no shorthand; use `flex-direction` + `flex-wrap` |
+| ☐ | `flex-flow` | ✅ | shorthand — expanded to `flex-direction`/`flex-wrap` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `flex-grow` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `flex-shrink` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `flex-wrap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
@@ -170,23 +173,23 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `justify-content` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `justify-items` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `justify-self` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `place-content` | ❌ | no shorthand; use `align-content` + `justify-content` |
-| ☐ | `place-items` | ❌ | no shorthand; use `align-items` + `justify-items` |
-| ☐ | `place-self` | ❌ | no shorthand; use `align-self` + `justify-self` |
-| ☐ | `box-align` | ❌ | legacy 2009 flexbox; superseded by `align-items` |
-| ☐ | `box-direction` | ❌ | legacy 2009 flexbox; superseded by `flex-direction` |
-| ☐ | `box-flex` | ❌ | legacy 2009 flexbox; superseded by `flex-grow` |
-| ☐ | `box-flex-group` | ❌ | legacy 2009 flexbox; no equivalent |
-| ☐ | `box-lines` | ❌ | legacy 2009 flexbox; superseded by `flex-wrap` |
-| ☐ | `box-ordinal-group` | ❌ | legacy 2009 flexbox; superseded by `order` |
-| ☐ | `box-orient` | ❌ | legacy 2009 flexbox; superseded by `flex-direction` |
-| ☐ | `box-pack` | ❌ | legacy 2009 flexbox; superseded by `justify-content` |
+| ☐ | `place-content` | ✅ | shorthand — expanded to `align-content`/`justify-content` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `place-items` | ✅ | shorthand — expanded to `align-items`/`justify-items` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `place-self` | ✅ | shorthand — expanded to `align-self`/`justify-self` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `box-align` | ❌ | legacy 2009 flexbox; superseded by `align-items` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-direction` | ❌ | legacy 2009 flexbox; superseded by `flex-direction` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-flex` | ❌ | legacy 2009 flexbox; superseded by `flex-grow` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-flex-group` | ❌ | legacy 2009 flexbox; no equivalent · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-lines` | ❌ | legacy 2009 flexbox; superseded by `flex-wrap` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-ordinal-group` | ❌ | legacy 2009 flexbox; superseded by `order` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-orient` | ❌ | legacy 2009 flexbox; superseded by `flex-direction` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-pack` | ❌ | legacy 2009 flexbox; superseded by `justify-content` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 5 · Grid Layout
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `grid` | ❌ | no shorthand; use `grid-template-*`/`grid-auto-*`/`gap` longhands |
+| ☐ | `grid` | ✅ | shorthand — expanded to `grid-template-*`/`grid-auto-*`/`gap` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `grid-area` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `grid-auto-columns` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `grid-auto-flow` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
@@ -197,7 +200,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `grid-row` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `grid-row-start` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `grid-row-end` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `grid-template` | ❌ | no shorthand; use `grid-template-columns`/`-rows`/`-areas` |
+| ☐ | `grid-template` | ✅ | shorthand — expanded to `grid-template-rows`/`grid-template-columns`/`grid-template-areas` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `grid-template-areas` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `grid-template-columns` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `grid-template-rows` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
@@ -206,33 +209,33 @@ Tick = reviewed against current engine. Untick when you change a status.
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `display` | ⚠️ | values subset: `flex` (default), `inline-flex`, `grid`, `inline-grid`, `block`, `flow-root`, `contents`, `inline`, `inline-block`, `list-item`, `table`/`inline-table`/`table-row`/`table-cell`/`table-caption` family, `run-in`, `ruby` family, `none` (table/ruby layout semantics remain partial) |
+| ☐ | `display` | ⚠️ | values subset: `flex` (default), `inline-flex`, `grid`, `inline-grid`, `block`, `flow-root`, `contents`, `inline`, `inline-block`, `list-item` (renders synthesized markers), `table`/`inline-table`/`table-row`/`table-cell`/`table-caption` family, `run-in`, `ruby` family, `none` (table/ruby layout semantics remain partial) |
 | ☐ | `visibility` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `overflow` | ⚠️ | `visible`/`hidden`/`clip`/`scroll`/`auto` accepted; no scrollbars — `scroll`/`auto` clip like `hidden` |
 | ☐ | `overflow-x` | ⚠️ | same as `overflow` |
 | ☐ | `overflow-y` | ⚠️ | same as `overflow` |
-| ☐ | `overflow-block` | ❌ | use `overflow-y` |
-| ☐ | `overflow-inline` | ❌ | use `overflow-x` |
-| ☐ | `overflow-clip-margin` | ❌ | not exposed |
-| ☐ | `clear` | ❌ | not exposed; no float context |
-| ☐ | `float` | ❌ | not exposed; use flex/grid/block layout |
-| ☐ | `box-decoration-break` | ❌ | not exposed |
+| ☐ | `overflow-block` | ✅ | logical property — resolved to `overflow-y` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `overflow-inline` | ✅ | logical property — resolved to `overflow-x` against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
+| ☐ | `overflow-clip-margin` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `clear` | ❌ | not exposed; no float context · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `float` | ❌ | not exposed; use flex/grid/block layout · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `box-decoration-break` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 7 · Multi-Column Layout
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `columns` | ❌ | multi-column layout not implemented |
-| ☐ | `column-count` | ❌ | multi-column layout not implemented |
-| ☐ | `column-width` | ❌ | multi-column layout not implemented |
-| ☐ | `column-fill` | ❌ | multi-column layout not implemented |
-| ☐ | `column-span` | ❌ | multi-column layout not implemented |
-| ☐ | `column-wrap` | ❌ | multi-column layout not implemented |
-| ☐ | `column-height` | ❌ | multi-column layout not implemented |
-| ☐ | `column-rule` | ❌ | multi-column layout not implemented (`column-rule-break`/`-inset*`/`-visibility-items` sidebar props likewise) |
-| ☐ | `column-rule-color` | ❌ | multi-column layout not implemented |
-| ☐ | `column-rule-style` | ❌ | multi-column layout not implemented |
-| ☐ | `column-rule-width` | ❌ | multi-column layout not implemented |
+| ☐ | `columns` | ✅ | shorthand — expanded to `column-count`/`column-width` at parse time (`crates/j2v-types/src/style_string.rs`); multi-column layout via balanced grid tracks |
+| ☐ | `column-count` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); number of multi-column tracks (balanced grid rows) |
+| ☐ | `column-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); minimum column width driving auto-fill multicol tracks |
+| ☐ | `column-fill` | ❌ | multi-column layout not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `column-span` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `all` children span every multi-column track |
+| ☐ | `column-wrap` | ❌ | multi-column layout not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `column-height` | ❌ | multi-column layout not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `column-rule` | ✅ | shorthand — expanded to `column-rule-width`/`column-rule-style`/`column-rule-color` at parse time (`crates/j2v-types/src/style_string.rs`); rule painted centred in each column gap |
+| ☐ | `column-rule-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); rule colour (defaults to `color`) |
+| ☐ | `column-rule-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); rule line style (`none` paints nothing) |
+| ☐ | `column-rule-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); rule thickness (`thin`/`medium`/`thick`/length) |
 
 ## 8 · Typography, Fonts & Text
 
@@ -240,107 +243,107 @@ Tick = reviewed against current engine. Untick when you change a status.
 | :---: | :--- | :---: | :--- |
 | ☐ | `color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `direction` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `unicode-bidi` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `writing-mode` | ❌ | horizontal writing only; `direction: rtl` + logical props cover RTL |
-| ☐ | `ruby-align` | ❌ | ruby layout not implemented |
-| ☐ | `ruby-overhang` | ❌ | ruby layout not implemented |
-| ☐ | `ruby-position` | ❌ | ruby layout not implemented |
-| ☐ | `font` | ❌ | no shorthand; use `font-family`/`-size`/`-weight`/`-style`/`line-height` longhands |
+| ☐ | `unicode-bidi` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `writing-mode` | ❌ | horizontal writing only; `direction: rtl` + logical props cover RTL · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `ruby-align` | ❌ | ruby layout not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `ruby-overhang` | ❌ | ruby layout not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `ruby-position` | ❌ | ruby layout not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font` | ✅ | shorthand — expanded to `font-family`/`font-size`/`font-weight`/`font-style`/`line-height` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `font-family` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `font-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `font-size-adjust` | ❌ | not exposed |
+| ☐ | `font-size-adjust` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `font-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `font-weight` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `font-stretch` | ❌ | variable-font width axis not exposed (see also `font-width`) |
-| ☐ | `font-width` | ❌ | variable-font width axis not exposed |
-| ☐ | `font-kerning` | ❌ | not exposed; toggle via `font-feature-settings: "kern"` if needed |
+| ☐ | `font-stretch` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); percentage/numeric width axis forwarded to the paragraph font style |
+| ☐ | `font-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); alias axis setter for the variable-font width axis |
+| ☐ | `font-kerning` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); toggles the `kern` OpenType feature in paragraph shaping |
 | ☐ | `font-feature-settings` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `font-variation-settings` | ❌ | not exposed |
-| ☐ | `font-language-override` | ❌ | not exposed |
-| ☐ | `font-optical-sizing` | ❌ | not exposed |
-| ☐ | `font-palette` | ❌ | `@font-palette-values` also skipped with diagnostic |
-| ☐ | `font-smooth` | ❌ | non-standard hint; not exposed |
-| ☐ | `font-synthesis` | ❌ | not exposed |
-| ☐ | `font-synthesis-position` | ❌ | not exposed |
-| ☐ | `font-synthesis-small-caps` | ❌ | not exposed |
-| ☐ | `font-synthesis-style` | ❌ | not exposed |
-| ☐ | `font-synthesis-weight` | ❌ | not exposed |
-| ☐ | `font-variant` | ❌ | shorthand not exposed; use `font-variant-numeric` (✅) + `font-feature-settings` (✅) |
-| ☐ | `font-variant-alternates` | ❌ | use `font-feature-settings` tags |
-| ☐ | `font-variant-caps` | ❌ | use `text-transform` or `font-feature-settings` |
-| ☐ | `font-variant-east-asian` | ❌ | use `font-feature-settings` tags |
-| ☐ | `font-variant-emoji` | ❌ | not exposed |
-| ☐ | `font-variant-ligatures` | ❌ | use `font-feature-settings` (`liga`/`clig` tags) |
+| ☐ | `font-variation-settings` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); variable-font axes applied via a cloned typeface served through a variation font collection |
+| ☐ | `font-language-override` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-optical-sizing` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-palette` | ❌ | `@font-palette-values` also skipped with diagnostic · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-smooth` | ❌ | non-standard hint; not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-synthesis` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-synthesis-position` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-synthesis-small-caps` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-synthesis-style` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-synthesis-weight` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-variant` | ✅ | shorthand — expanded to `font-variant-caps`/`font-variant-ligatures`/`font-variant-numeric` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `font-variant-alternates` | ❌ | use `font-feature-settings` tags · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-variant-caps` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); mapped to OpenType features in paragraph shaping |
+| ☐ | `font-variant-east-asian` | ❌ | use `font-feature-settings` tags · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-variant-emoji` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `font-variant-ligatures` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); mapped to OpenType `liga`/`clig` features in paragraph shaping |
 | ☐ | `font-variant-numeric` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `font-variant-position` | ❌ | use `baseline-shift` (✅) |
+| ☐ | `font-variant-position` | ❌ | use `baseline-shift` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `letter-spacing` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `word-spacing` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `line-height` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `line-height-step` | ❌ | not exposed |
+| ☐ | `line-height-step` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `line-clamp` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `text-align` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `text-align-last` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `text-indent` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `text-justify` | ❌ | not exposed; `text-align: justify` (✅) is the available mode |
+| ☐ | `text-align-last` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); alignment of the last line of a block |
+| ☐ | `text-indent` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); first-line indent applied as leading space-width units in paragraph shaping |
+| ☐ | `text-justify` | ❌ | not exposed; `text-align: justify` (✅) is the available mode · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `text-overflow` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `text-shadow` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `text-transform` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `text-decoration` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `text-decoration-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `text-decoration-line` | ❌ | line set via `text-decoration` shorthand enum |
-| ☐ | `text-decoration-skip` | ❌ | not exposed |
-| ☐ | `text-decoration-skip-ink` | ❌ | not exposed |
+| ☐ | `text-decoration-line` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); line set independent of the `text-decoration` shorthand |
+| ☐ | `text-decoration-skip` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-decoration-skip-ink` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); decoration ink-skip behaviour in paragraph shaping |
 | ☐ | `text-decoration-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `text-decoration-thickness` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `text-emphasis` | ❌ | not exposed |
-| ☐ | `text-emphasis-color` | ❌ | not exposed |
-| ☐ | `text-emphasis-position` | ❌ | not exposed |
-| ☐ | `text-emphasis-style` | ❌ | not exposed |
-| ☐ | `text-underline-offset` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `text-underline-position` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `text-wrap` | ⚠️ | modes `wrap`/`nowrap`/`balance`/`pretty`/`stable` (✅); sub-properties `text-wrap-mode`/`-style` are separate ❌ rows |
-| ☐ | `text-wrap-mode` | ❌ | use `text-wrap` (⚠️) or `white-space` |
-| ☐ | `text-wrap-style` | ❌ | use `text-wrap: balance|pretty|stable` |
-| ☐ | `text-autospace` | ❌ | not exposed |
-| ☐ | `text-box` | ❌ | not exposed |
-| ☐ | `text-box-edge` | ❌ | not exposed |
-| ☐ | `text-box-trim` | ❌ | not exposed |
-| ☐ | `text-combine-upright` | ❌ | vertical text not implemented |
-| ☐ | `text-orientation` | ❌ | vertical text not implemented |
-| ☐ | `text-rendering` | ❌ | hint only in browsers; shaping is HarfBuzz-fixed |
-| ☐ | `text-size-adjust` | ❌ | mobile viewport N/A; not exposed |
-| ☐ | `text-spacing-trim` | ❌ | not exposed |
+| ☐ | `text-emphasis` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-emphasis-color` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-emphasis-position` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-emphasis-style` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-underline-offset` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); distance from the text baseline to the underline in paragraph shaping |
+| ☐ | `text-underline-position` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); underline placement (`auto`/`alphabetic`/`under`/`from-font`) in paragraph shaping |
+| ☐ | `text-wrap` | ⚠️ | `wrap`/`nowrap` modes plus `balance`/`pretty`/`stable` strategies; longhands `text-wrap-mode`/`text-wrap-style` are separate ✅ rows above |
+| ☐ | `text-wrap-mode` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `wrap`/`nowrap` longhand of `text-wrap` |
+| ☐ | `text-wrap-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `balance`/`pretty`/`stable` longhand of `text-wrap` |
+| ☐ | `text-autospace` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-box` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-box-edge` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-box-trim` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-combine-upright` | ❌ | vertical text not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-orientation` | ❌ | vertical text not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-rendering` | ❌ | hint only in browsers; shaping is HarfBuzz-fixed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-size-adjust` | ❌ | mobile viewport N/A; not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `text-spacing-trim` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `white-space` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `white-space-collapse` | ❌ | whitespace mode via `white-space` (✅) |
+| ☐ | `white-space-collapse` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); whitespace-collapse mode combined with `white-space` |
 | ☐ | `word-break` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `overflow-wrap` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `hyphens` | ❌ | no hyphenation exposed |
-| ☐ | `hyphenate-character` | ❌ | no hyphenation exposed |
-| ☐ | `hyphenate-limit-chars` | ❌ | no hyphenation exposed |
-| ☐ | `hyphenate-limit-lines` | ❌ | no hyphenation exposed |
-| ☐ | `hanging-punctuation` | ❌ | not exposed |
+| ☐ | `hyphens` | ❌ | no hyphenation exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `hyphenate-character` | ❌ | no hyphenation exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `hyphenate-limit-chars` | ❌ | no hyphenation exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `hyphenate-limit-lines` | ❌ | no hyphenation exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `hanging-punctuation` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `vertical-align` | ⚠️ | table-cell alignment + inline keywords subset incl. `central`/`mathematical`; full inline formatting is partial (see css-styles §11) |
 | ☐ | `baseline-shift` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `quotes` | ❌ | not exposed (`content` quote functions unsupported) |
-| ☐ | `tab-size` | ❌ | not exposed on `Style` (terminal nodes handle tabs internally) |
-| ☐ | `initial-letter` | ❌ | drop caps not implemented |
-| ☐ | `line-break` | ❌ | line-breaking rules not exposed (HarfBuzz defaults) |
+| ☐ | `quotes` | ❌ | not exposed (`content` quote functions unsupported) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `tab-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); tab advance (`<number>` spaces or length) in paragraph shaping |
+| ☐ | `initial-letter` | ❌ | drop caps not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `line-break` | ❌ | line-breaking rules not exposed (HarfBuzz defaults) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 9 · Lists, Counters & Markers
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `list-style` | ❌ | no CSS marker styling; `ul`/`ol`/`li` are plain containers without generated bullets/numbers |
-| ☐ | `list-style-image` | ❌ | no CSS marker styling |
-| ☐ | `list-style-position` | ❌ | no CSS marker styling |
-| ☐ | `list-style-type` | ❌ | no CSS marker styling |
-| ☐ | `counter-increment` | ❌ | no generated counters (`content: counter()` unsupported) |
-| ☐ | `counter-reset` | ❌ | no generated counters |
-| ☐ | `counter-set` | ❌ | no generated counters |
-| ☐ | `marker` | ❌ | CSS `::marker` also never matches (no list markers rendered) |
-| ☐ | `marker-start` | ❌ | SVG attribute on `<svg>`/`<shape>` only, not `Style` (usvg/SMIL inside `<svg>` documents, not `Style`) |
-| ☐ | `marker-mid` | ❌ | SVG attribute only, not `Style` |
-| ☐ | `marker-end` | ❌ | SVG attribute only, not `Style` |
+| ☐ | `list-style` | ✅ | shorthand — expanded to `list-style-type`/`list-style-position`/`list-style-image` at parse time (`crates/j2v-types/src/style_string.rs`); markers synthesized into `li` content at load time |
+| ☐ | `list-style-image` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `url(...)` marker image synthesized as a leading marker box |
+| ☐ | `list-style-position` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `inside` markers inline with content, `outside` markers as a leading marker box |
+| ☐ | `list-style-type` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); marker styles (disc/circle/square/decimal/…/string) synthesized for `li` at load time |
+| ☐ | `counter-increment` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); applied in document order before `content: counter()` resolution |
+| ☐ | `counter-reset` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); counter scope created in document order at load time |
+| ☐ | `counter-set` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); sets the counter value before incrementing, in document order |
+| ☐ | `marker` | ❌ | CSS `::marker` also never matches (no list markers rendered) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `marker-start` | ❌ | SVG attribute on `<svg>`/`<shape>` only, not `Style` (usvg/SMIL inside `<svg>` documents, not `Style`) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `marker-mid` | ❌ | SVG attribute only, not `Style` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `marker-end` | ❌ | SVG attribute only, not `Style` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 10 · Backgrounds, Borders, Outlines & Corner Shapes
 
@@ -351,13 +354,13 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `background-clip` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `background-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `background-image` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `background-origin` | ❌ | not exposed; `background-clip` (✅) covers the common case |
+| ☐ | `background-origin` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); background positioning area (`border-box`/`padding-box`/`content-box`) in the painter |
 | ☐ | `background-position` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `background-position-x` | ❌ | use `background-position` shorthand (✅) |
-| ☐ | `background-position-y` | ❌ | use `background-position` shorthand (✅) |
+| ☐ | `background-position-x` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); horizontal background offset longhand |
+| ☐ | `background-position-y` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); vertical background offset longhand |
 | ☐ | `background-repeat` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `background-repeat-x` | ❌ | use `background-repeat` keywords `repeat-x`/`repeat-y` (✅) |
-| ☐ | `background-repeat-y` | ❌ | use `background-repeat` keywords (✅) |
+| ☐ | `background-repeat-x` | ❌ | use `background-repeat` keywords `repeat-x`/`repeat-y` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `background-repeat-y` | ❌ | use `background-repeat` keywords (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `background-size` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
@@ -412,34 +415,34 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `border-start-end-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `border-end-start-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
 | ☐ | `border-end-end-radius` | ✅ | logical property — resolved against `direction` in computed pass (`crates/j2v-types/src/computed.rs`) |
-| ☐ | `border-image` | ❌ | nine-patch border images not implemented |
-| ☐ | `border-image-outset` | ❌ | not implemented |
-| ☐ | `border-image-repeat` | ❌ | not implemented |
-| ☐ | `border-image-slice` | ❌ | not implemented |
-| ☐ | `border-image-source` | ❌ | not implemented |
-| ☐ | `border-image-width` | ❌ | not implemented |
+| ☐ | `border-image` | ✅ | shorthand — expanded to the five `border-image-*` longhands at parse time (`crates/j2v-types/src/style_string.rs`); nine-patch painting (url or gradient source) replaces styled borders |
+| ☐ | `border-image-outset` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); expands the border-image area beyond the border box |
+| ☐ | `border-image-repeat` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); edge tiling (`stretch`/`repeat`/`round`/`space`) |
+| ☐ | `border-image-slice` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); source-image insets for the nine regions (with optional `fill`) |
+| ☐ | `border-image-source` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `url(...)` image or gradient sliced into the nine-patch frame |
+| ☐ | `border-image-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); painted border-image area widths |
 | ☐ | `outline` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `outline-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `outline-offset` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `outline-style` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `outline-width` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `corner-shape` | ❌ | experimental (2025–26); use `border-radius` (+ logical corner radii ✅) |
-| ☐ | `corner-block-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-block-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-inline-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-inline-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-start-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-start-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-end-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-end-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-top-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-right-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-bottom-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-left-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-top-left-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-top-right-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-bottom-right-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
-| ☐ | `corner-bottom-left-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) |
+| ☐ | `corner-shape` | ❌ | experimental (2025–26); use `border-radius` (+ logical corner radii ✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-block-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-block-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-inline-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-inline-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-start-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-start-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-end-start-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-end-end-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-top-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-right-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-bottom-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-left-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-top-left-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-top-right-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-bottom-right-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `corner-bottom-left-shape` | ❌ | not a typed `Style` field — accepted nowhere (validator warns on unknown style keys) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 11 · Effects: Opacity, Filters, Blending, Masking, Clipping & Media Fit
 
@@ -451,7 +454,7 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `filter` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `backdrop-filter` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `mix-blend-mode` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `clip` | ❌ | legacy `rect()` clipping; use `clip-path` (✅) |
+| ☐ | `clip` | ❌ | legacy `rect()` clipping; use `clip-path` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `clip-path` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `mask` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `mask-image` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
@@ -459,47 +462,47 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `mask-position` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `mask-repeat` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `mask-type` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `mask-clip` | ❌ | not exposed; `mask`/`mask-image`/`-size`/`-position`/`-repeat`/`-type` are ✅ |
-| ☐ | `mask-composite` | ❌ | not exposed (also `-webkit-mask-composite` ❌) |
-| ☐ | `mask-mode` | ❌ | use `mask-type` (✅) |
-| ☐ | `mask-origin` | ❌ | not exposed |
-| ☐ | `mask-border` | ❌ | not implemented |
-| ☐ | `mask-border-mode` | ❌ | not implemented |
-| ☐ | `mask-border-outset` | ❌ | not implemented |
-| ☐ | `mask-border-repeat` | ❌ | not implemented |
-| ☐ | `mask-border-slice` | ❌ | not implemented |
-| ☐ | `mask-border-source` | ❌ | not implemented |
-| ☐ | `mask-border-width` | ❌ | not implemented |
-| ☐ | `object-fit` | ⚠️ | `fill`/`contain`/`cover`/`none`; no `scale-down` |
+| ☐ | `mask-clip` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); mask clip box per layer (`border-box`/`padding-box`/`content-box`/`no-clip`) |
+| ☐ | `mask-composite` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); per-layer `add`/`subtract`/`intersect`/`exclude` compositing of multi-layer masks |
+| ☐ | `mask-mode` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); per-layer `alpha`/`luminance`/`match-source` mask interpretation |
+| ☐ | `mask-origin` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); mask reference box per layer |
+| ☐ | `mask-border` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `mask-border-mode` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `mask-border-outset` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `mask-border-repeat` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `mask-border-slice` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `mask-border-source` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `mask-border-width` | ❌ | not implemented · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `object-fit` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `fill`/`contain`/`cover`/`none`/`scale-down` (`scale-down` = `min(none, contain)`, never upscales) |
 | ☐ | `object-position` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `object-view-box` | ❌ | not exposed; use `object-fit`/`object-position` |
-| ☐ | `image-rendering` | ❌ | not exposed; Skia sampling is fixed |
-| ☐ | `image-orientation` | ❌ | not exposed |
-| ☐ | `image-resolution` | ❌ | not exposed |
-| ☐ | `shape-outside` | ❌ | text wrap-around shapes not implemented; use `clip-path` (✅) for clipping |
-| ☐ | `shape-margin` | ❌ | not implemented (depends on `shape-outside`) |
-| ☐ | `shape-image-threshold` | ❌ | not implemented (depends on `shape-outside`) |
+| ☐ | `object-view-box` | ❌ | not exposed; use `object-fit`/`object-position` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `image-rendering` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `pixelated`/`crisp-edges` sample nearest-neighbour, other values use smooth cubic sampling in the Skia painter |
+| ☐ | `image-orientation` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `image-resolution` | ❌ | not exposed · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `shape-outside` | ❌ | text wrap-around shapes not implemented; use `clip-path` (✅) for clipping · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `shape-margin` | ❌ | not implemented (depends on `shape-outside`) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `shape-image-threshold` | ❌ | not implemented (depends on `shape-outside`) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 12 · Transforms, Perspective & Motion Path
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
 | ☐ | `transform` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `transform-box` | ❌ | not exposed; `transform-origin` % resolve against the reference box |
+| ☐ | `transform-box` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); selects the reference box `transform-origin` percentages resolve against |
 | ☐ | `transform-origin` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `transform-style` | ⚠️ | parsed into `Style.transform_style` (`flat`/`preserve-3d`) and accepted by validator, but currently a rendering no-op (not read by painter) |
-| ☐ | `translate` | ❌ | individual transform property unsupported; use `transform: translate(...)` |
-| ☐ | `scale` | ❌ | individual transform property unsupported; use `transform: scale(...)` |
-| ☐ | `rotate` | ❌ | individual transform property unsupported; use `transform: rotate(...)` |
+| ☐ | `translate` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); individual transform composed `translate → rotate → scale → transform` about the transform origin |
+| ☐ | `scale` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); individual transform composed `translate → rotate → scale → transform` |
+| ☐ | `rotate` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); individual transform composed `translate → rotate → scale → transform` |
 | ☐ | `perspective` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `perspective-origin` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `backface-visibility` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `offset` | ❌ | CSS motion path unsupported; use timeline path placement / SVG SMIL `<animateMotion>` instead |
-| ☐ | `offset-anchor` | ❌ | CSS motion path unsupported |
-| ☐ | `offset-distance` | ❌ | CSS motion path unsupported |
-| ☐ | `offset-path` | ❌ | CSS motion path unsupported |
-| ☐ | `offset-position` | ❌ | CSS motion path unsupported |
-| ☐ | `offset-rotate` | ❌ | CSS motion path unsupported |
+| ☐ | `offset` | ✅ | shorthand — expanded to `offset-path`/`offset-distance`/`offset-rotate`/`offset-anchor`/`offset-position` at parse time (`crates/j2v-types/src/style_string.rs`); CSS Motion Path placement in the painter |
+| ☐ | `offset-anchor` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); point of the element pinned to the path (`auto` = transform origin) |
+| ☐ | `offset-distance` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); positions the element along `offset-path` by length or percentage of path length |
+| ☐ | `offset-path` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `path()`/`rect()`/`xywh()` motion paths sampled by arc length in the painter |
+| ☐ | `offset-position` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); ray origin offset for the motion path |
+| ☐ | `offset-rotate` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `auto` aligns the element with the path tangent |
 
 ## 13 · Animation & Transition Properties
 
@@ -515,22 +518,22 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `animation-name` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `animation-play-state` | ⚠️ | `paused` disables evaluation (renders base style); no pause/resume timestamps |
 | ☐ | `animation-timing-function` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `transition` | ❌ | CSS transitions not evaluated; use `@keyframes`/`animations[]` (speech-synced) or node/scene `transition{}` objects |
-| ☐ | `transition-behavior` | ❌ | CSS transitions not evaluated (see `transition`) |
-| ☐ | `transition-delay` | ❌ | CSS transitions not evaluated; use `animation-delay`/`animations[].delay` |
-| ☐ | `transition-duration` | ❌ | CSS transitions not evaluated; use `animation-duration` |
-| ☐ | `transition-property` | ❌ | CSS transitions not evaluated |
-| ☐ | `transition-timing-function` | ❌ | CSS transitions not evaluated; easings apply via `animation-timing-function`/`easing` fields |
+| ☐ | `transition` | ❌ | CSS transitions not evaluated; use `@keyframes`/`animations[]` (speech-synced) or node/scene `transition{}` objects · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `transition-behavior` | ❌ | CSS transitions not evaluated (see `transition`) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `transition-delay` | ❌ | CSS transitions not evaluated; use `animation-delay`/`animations[].delay` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `transition-duration` | ❌ | CSS transitions not evaluated; use `animation-duration` · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `transition-property` | ❌ | CSS transitions not evaluated · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `transition-timing-function` | ❌ | CSS transitions not evaluated; easings apply via `animation-timing-function`/`easing` fields · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 14 · Containment, Container Queries & Content Visibility
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `contain` | ❌ | containment shorthand not a `Style` field; `container-type`/`-name` ✅ (see below) |
-| ☐ | `container` | ❌ | no shorthand; use `container-type` + `container-name` (✅) |
+| ☐ | `contain` | ❌ | containment shorthand not a `Style` field; `container-type`/`-name` ✅ (see below) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `container` | ✅ | shorthand — expanded to `container-type`/`container-name` at parse time (`crates/j2v-types/src/style_string.rs`) |
 | ☐ | `container-name` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `container-type` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `content-visibility` | ❌ | not exposed; every frame renders its nodes explicitly |
+| ☐ | `content-visibility` | ❌ | not exposed; every frame renders its nodes explicitly · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 
 ## 15 · Tables
 
@@ -539,27 +542,27 @@ Tick = reviewed against current engine. Untick when you change a status.
 | ☐ | `border-collapse` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `border-spacing` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 | ☐ | `caption-side` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
-| ☐ | `empty-cells` | ❌ | not exposed on table nodes |
+| ☐ | `empty-cells` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); `hide` skips background/border painting for empty table cells |
 | ☐ | `table-layout` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`) |
 
 ## 16 · Vendor-Prefixed, Legacy & W3Schools-Only Names
 
 | ☐ | Property | J2V | Notes |
 | :---: | :--- | :---: | :--- |
-| ☐ | `-webkit-box-reflect` | ❌ | reflections not rendered (mirror via duplicate node + transform if needed) |
-| ☐ | `-webkit-border-before` | ❌ | use `border-block-start` (✅ logical) |
-| ☐ | `-webkit-mask-box-image` | ❌ | use `mask-image` (✅) |
-| ☐ | `-webkit-mask-composite` | ❌ | use plain `mask-composite` — also ❌ |
-| ☐ | `-webkit-mask-position-x` | ❌ | use `mask-position` (✅) |
-| ☐ | `-webkit-mask-position-y` | ❌ | use `mask-position` (✅) |
-| ☐ | `-webkit-mask-repeat-x` | ❌ | use `mask-repeat` (✅) |
-| ☐ | `-webkit-mask-repeat-y` | ❌ | use `mask-repeat` (✅) |
-| ☐ | `-webkit-text-fill-color` | ❌ | not exposed; `background-clip: text` (✅) covers gradient text |
+| ☐ | `-webkit-box-reflect` | ❌ | reflections not rendered (mirror via duplicate node + transform if needed) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-border-before` | ❌ | use `border-block-start` (✅ logical) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-mask-box-image` | ❌ | use `mask-image` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-mask-composite` | ❌ | use plain `mask-composite` — also ❌ · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-mask-position-x` | ❌ | use `mask-position` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-mask-position-y` | ❌ | use `mask-position` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-mask-repeat-x` | ❌ | use `mask-repeat` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-mask-repeat-y` | ❌ | use `mask-repeat` (✅) · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
+| ☐ | `-webkit-text-fill-color` | ✅ | typed `Style` field (`crates/j2v-types/src/style.rs`); glyph fill colour override — `transparent` + `-webkit-text-stroke` paints hollow text |
 | ☐ | `-webkit-text-stroke` | ⚠️ 🔀 | accepted alias of `text-stroke` (✅) in CSS stylesheets, declaration strings, and serde JSON (prefer `textStroke` in JSON objects for validator) |
 | ☐ | `-webkit-text-stroke-color` | ⚠️ 🔀 | accepted alias of `text-stroke-color` (✅) in CSS stylesheets, declaration strings, and serde JSON (prefer `textStrokeColor` in JSON objects for validator) |
 | ☐ | `-webkit-text-stroke-width` | ⚠️ 🔀 | accepted alias of `text-stroke-width` (✅) in CSS stylesheets, declaration strings, and serde JSON (prefer `textStrokeWidth` in JSON objects for validator) |
-| ☐ | `word-wrap` | ❌ | legacy name; use `overflow-wrap` (✅) |
-| ☐ | `box-reflect` | ❌ | W3Schools unprefixed spelling of `-webkit-box-reflect`; also ❌ |
+| ☐ | `word-wrap` | ✅ | legacy alias — accepted spelling of `overflow-wrap` at parse time (`crates/j2v-types/src/style_string.rs`) |
+| ☐ | `box-reflect` | ❌ | W3Schools unprefixed spelling of `-webkit-box-reflect`; also ❌ · **excluded (plan §2B)** — bleeding-edge/draft/legacy/non-video; intentionally not implemented |
 | ☐ | `grid-gap` | ⚠️ 🔀 | legacy alias (accepted): ≡ `gap` |
 | ☐ | `grid-row-gap` | ⚠️ 🔀 | legacy alias (accepted): ≡ `row-gap` |
 | ☐ | `grid-column-gap` | ⚠️ 🔀 | legacy alias (accepted): ≡ `column-gap` |
@@ -617,12 +620,12 @@ against root font size. Animation time = node local time (deterministic, frame-a
 | ☐ | `transition-timing-function` | ❌ | `animation-timing-function`, any `easing` field |
 | ☐ | `transition-behavior` | ❌ | — (discrete-flip keyframe channels cover the use case) |
 
-### Individual transform & motion-path properties — not implemented as CSS
+### Individual transform & motion-path properties
 
 | ☐ | Property | J2V | Use instead |
 | :---: | :--- | :---: | :--- |
-| ☐ | `translate` / `scale` / `rotate` | ❌ | `transform: translate()/scale()/rotate()` function chains |
-| ☐ | `offset`, `offset-path`, `offset-distance`, `offset-position`, `offset-anchor`, `offset-rotate` | ❌ | timeline motion-path placement; SVG `<animateMotion>`/`<mpath>` inside `<svg>` |
+| ☐ | `translate` / `scale` / `rotate` | ✅ | individual transforms; compose `translate → rotate → scale → transform` about the transform origin |
+| ☐ | `offset`, `offset-path`, `offset-distance`, `offset-position`, `offset-anchor`, `offset-rotate` | ✅ | CSS Motion Path placement along `offset-path` (timeline path placement and SVG `<animateMotion>`/`<mpath>` inside `<svg>` also remain available) |
 
 ### Easing / timing functions
 
