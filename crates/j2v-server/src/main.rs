@@ -291,6 +291,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             AuthMode::ApiKey
         };
     }
+    if matches!(mode, AuthMode::None) {
+        warn!(
+            host = %args.host,
+            "J2V_AUTH_MODE resolved to none: this server is UNAUTHENTICATED. \
+             Set J2V_API_KEY or configure OIDC (J2V_OIDC_ISSUER) before exposing it beyond loopback."
+        );
+    }
 
     let needs_oidc = mode.allows_oidc();
     if needs_oidc && !has_oidc {

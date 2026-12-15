@@ -1,6 +1,6 @@
 # Shared environment variables for HF credentials and cache
 x-common-env: &common-env
-  HF_TOKEN: ***REMOVED***
+  HF_TOKEN: ${HF_TOKEN:-}
   HF_HOME: /root/.cache/huggingface
   HF_HUB_CACHE: /root/.cache/huggingface/hub
   TRANSFORMERS_CACHE: /root/.cache/huggingface/hub

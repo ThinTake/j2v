@@ -24,7 +24,7 @@ exclude = ["apps/j2v-preview", "tools/j2v-wpt"]
 [workspace.package]
 version = "0.1.20"
 edition = "2021"
-authors = ["Hardik", "Ai"]
+authors = ["Hardik Choudhary"]
 license = "SEE LICENSE IN LICENSE"
 license-file = "LICENSE"
 

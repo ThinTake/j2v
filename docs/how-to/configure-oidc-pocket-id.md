@@ -292,7 +292,7 @@ is the only way a client that cannot request API permissions can work, and
 it is active solely for explicitly allow-listed client IDs:
 
 ```env
-J2V_OIDC_ADDITIONAL_AUDIENCES=64fa0743-cba5-439f-81bf-2755a7d442cd
+J2V_OIDC_ADDITIONAL_AUDIENCES=<your-gemini-client-id>
 ```
 
 Pocket ID checklist for the Gemini OIDC client (Administration → OIDC Clients):

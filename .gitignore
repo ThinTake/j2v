@@ -46,4 +46,16 @@ __pycache__/
 # instead of duplicated (see scripts/link-skills.ps1 and scripts/link-skills.sh).
 .agents/skills/j2v-*
 
+# Secrets & local environment files (keep the template committable)
 .env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+.cargo/credentials.toml
+id_rsa
+id_rsa.*

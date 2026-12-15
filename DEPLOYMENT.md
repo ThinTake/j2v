@@ -407,7 +407,7 @@ J2V_SESSION_SECRET=<32+ random characters>
      "mcpServers": {
        "j2v": {
          "url": "https://video.yourdomain.com/mcp",
-         "headers": { "Authorization": "Bearer j2v_live_9f83a48e7b1c" }
+         "headers": { "Authorization": "Bearer j2v_live_REPLACE_ME" }
        }
      }
    }
