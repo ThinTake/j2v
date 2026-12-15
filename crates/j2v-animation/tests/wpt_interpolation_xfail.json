@@ -61,10 +61,6 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/css-animations/display-interpolation.html#0": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
     "css/css-backgrounds/animations/background-color-interpolation.html#0": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
@@ -160,10 +156,6 @@
     "css/css-backgrounds/animations/box-shadow-interpolation.html#10": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-backgrounds/animations/box-shadow-interpolation.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'box-shadow' (10px 10px 10px 10px color(srgb 0 0 0) -> 10px 10px 10px 10px color(srgb 1 1 1)) differently than WPT expects"
     },
     "css/css-backgrounds/animations/box-shadow-interpolation.html#2": {
       "category": "intentional_scope",
@@ -336,14 +328,6 @@
     "css/css-color/animation/opacity-interpolation.html#2": {
       "category": "intentional_scope",
       "reason": "WPT expectation at 1.5 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-display/animations/display-interpolation-none.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'display' (flex -> none) differently than WPT expects"
-    },
-    "css/css-display/animations/display-interpolation-none.html#1": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/css-flexbox/animation/flex-basis-interpolation.html#0": {
       "category": "intentional_scope",
@@ -1057,14 +1041,6 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (1em -> 0%) differently than WPT expects"
-    },
-    "css/css-text-decor/animations/text-decoration-thickness-interpolation.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-decoration-thickness' (16px -> 0%) differently than WPT expects"
-    },
     "css/css-text/animations/letter-spacing-interpolation.html#0": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
@@ -1104,62 +1080,6 @@
     "css/css-text/animations/word-spacing-interpolation.html#4": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-transforms/animation/list-interpolation.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/list-interpolation.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
-    },
-    "css/css-transforms/animation/matrix-interpolation.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates mismatched transform lists via matrix decomposition instead of pairwise function interpolation"
     },
     "css/css-transforms/animation/perspective-interpolation.html#0": {
       "category": "intentional_scope",

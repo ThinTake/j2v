@@ -224,6 +224,15 @@ pub fn lerp_css_string_with_opts(
         return v;
     }
 
+    // 1d. Transform lists interpolate pairwise before the generic token
+    // path (which would happily lerp numbers across mismatched function
+    // names like `rotateY(...)` -> `rotateX(...)`).
+    if is_transform_string(trimmed1) && is_transform_string(trimmed2) {
+        if let Some(v) = lerp_transform_value(trimmed1, trimmed2, t) {
+            return v;
+        }
+    }
+
     // 2. Token-based interpolation for matching structures
     let toks1 = tokenize_css(trimmed1);
     let toks2 = tokenize_css(trimmed2);
@@ -1009,6 +1018,25 @@ fn lerp_filter_value(s1: &str, s2: &str, t: f32) -> Option<String> {
         }
     }
     if list1.len() != list2.len() {
+        // Pad the shorter list with identity functions for the missing
+        // trailing functions of the longer list.
+        let target = list1.len().max(list2.len());
+        let pad = |short: &mut Vec<(String, Vec<String>)>, long: &[(String, Vec<String>)]| {
+            while short.len() < target {
+                let (name, args) = &long[short.len()];
+                let counterpart = args.first().cloned().unwrap_or_default();
+                let tok = filter_identity_token(name, &counterpart)?;
+                short.push((name.clone(), vec![tok]));
+            }
+            Some(())
+        };
+        if list1.len() < target {
+            pad(&mut list1, &list2.clone())?;
+        } else {
+            pad(&mut list2, &list1.clone())?;
+        }
+    }
+    if list1.iter().zip(list2.iter()).any(|((n1, _), (n2, _))| n1 != n2) {
         return None;
     }
     let mut out_parts = Vec::new();
@@ -1048,6 +1076,612 @@ fn lerp_filter_value(s1: &str, s2: &str, t: f32) -> Option<String> {
     Some(out_parts.join(" "))
 }
 
+/// Numeric-token lerp that adopts the counterpart unit for unitless
+/// zeroes (`0` from `0px` serialization vs `80px`).
+fn lerp_numeric_token_loose(a: &str, b: &str, t: f32) -> Option<String> {
+    let (va, ua) = split_numeric_token(a)?;
+    let (vb, ub) = split_numeric_token(b)?;
+    let angle_units = ["deg", "grad", "rad", "turn"];
+    let unit = if ua == ub {
+        ua.clone()
+    } else if angle_units.contains(&ua.as_str()) && angle_units.contains(&ub.as_str()) {
+        let to_deg = |v: f32, u: &str| match u {
+            "grad" => v * 0.9,
+            "rad" => v * 57.2957795,
+            "turn" => v * 360.0,
+            _ => v,
+        };
+        return Some(format!(
+            "{}deg",
+            format_num(to_deg(va, &ua) + (to_deg(vb, &ub) - to_deg(va, &ua)) * t)
+        ));
+    } else if va == 0.0 && ua.is_empty() {
+        ub.clone()
+    } else if vb == 0.0 && ub.is_empty() {
+        ua.clone()
+    } else {
+        return None;
+    };
+    Some(format!("{}{}", format_num(va + (vb - va) * t), unit))
+}
+
+/// Whitespace/comma structured numeric interpolation for values like
+/// `background-size` (`0px 0px` -> `80px 80px`, where `0px` may have
+/// serialized as bare `0`). `None` when structures do not align.
+fn lerp_whitespace_numeric(s1: &str, s2: &str, t: f32) -> Option<String> {
+    let layers1 = split_top_commas(s1);
+    let layers2 = split_top_commas(s2);
+    if layers1.is_empty() || layers1.len() != layers2.len() {
+        return None;
+    }
+    let mut out_layers = Vec::new();
+    for (l1, l2) in layers1.iter().zip(layers2.iter()) {
+        let toks1 = split_top_level_whitespace(l1.trim());
+        let toks2 = split_top_level_whitespace(l2.trim());
+        if toks1.is_empty() || toks1.len() != toks2.len() {
+            return None;
+        }
+        let mut out_toks = Vec::new();
+        for (a, b) in toks1.iter().zip(toks2.iter()) {
+            if a.eq_ignore_ascii_case(b) {
+                out_toks.push(a.clone());
+            } else {
+                out_toks.push(lerp_numeric_token_loose(a, b, t)?);
+            }
+        }
+        out_layers.push(out_toks.join(" "));
+    }
+    Some(out_layers.join(", "))
+}
+
+type TFn = (String, Vec<String>);
+
+fn identity_tfn_args(name: &str, argc: usize) -> Vec<String> {
+    let n = argc.max(1);
+    match name {
+        "matrix" => vec![
+            "1".into(),
+            "0".into(),
+            "0".into(),
+            "1".into(),
+            "0".into(),
+            "0".into(),
+        ],
+        "matrix3d" => {
+            let mut v: Vec<String> = (0..16)
+                .map(|i| if [0, 5, 10, 15].contains(&i) { "1" } else { "0" })
+                .map(|s| s.to_string())
+                .collect();
+            v.truncate(n.max(16));
+            v
+        }
+        "scalex" | "scaley" | "scalez" | "scale" | "scale3d" => vec!["1".into(); n],
+        "rotate3d" => vec!["0".into(); n],
+        _ => vec!["0px".into(); n],
+    }
+}
+
+fn identity_tfn(f: &TFn) -> TFn {
+    let (name, args) = f;
+    let vals = match name.as_str() {
+        "rotate" | "rotatex" | "rotatey" | "rotatez" => vec!["0deg".into()],
+        "rotate3d" => {
+            let mut v: Vec<String> = args.iter().take(3).cloned().collect();
+            while v.len() < 3 {
+                v.push("0".into());
+            }
+            v.push("0deg".into());
+            v
+        }
+        "skew" | "skewx" | "skewy" => {
+            vec!["0deg".into(); args.len().max(1)]
+        }
+        _ => identity_tfn_args(name, args.len()),
+    };
+    (name.clone(), vals)
+}
+
+fn translate_family(f: &TFn) -> Option<(bool, Vec<String>)> {
+    let (name, args) = f;
+    let z = || "0px".to_string();
+    Some(match name.as_str() {
+        "translatex" => (false, vec![args.first()?.clone(), z()]),
+        "translatey" => (false, vec![z(), args.first()?.clone()]),
+        "translatez" => (true, vec![z(), z(), args.first()?.clone()]),
+        "translate" => (
+            false,
+            vec![
+                args.first()?.clone(),
+                args.get(1).cloned().unwrap_or_else(z),
+            ],
+        ),
+        "translate3d" => (
+            true,
+            vec![
+                args.first()?.clone(),
+                args.get(1).cloned().unwrap_or_else(z),
+                args.get(2).cloned().unwrap_or_else(z),
+            ],
+        ),
+        _ => return None,
+    })
+}
+
+fn scale_family(f: &TFn) -> Option<(bool, Vec<String>)> {
+    let (name, args) = f;
+    let one = || "1".to_string();
+    Some(match name.as_str() {
+        "scalex" => (false, vec![args.first()?.clone(), one()]),
+        "scaley" => (false, vec![one(), args.first()?.clone()]),
+        "scalez" => (true, vec![one(), one(), args.first()?.clone()]),
+        "scale" => (
+            false,
+            vec![
+                args.first()?.clone(),
+                args.get(1).cloned().unwrap_or_else(|| args[0].clone()),
+            ],
+        ),
+        "scale3d" => (
+            true,
+            vec![
+                args.first()?.clone(),
+                args.get(1).cloned().unwrap_or_else(one),
+                args.get(2).cloned().unwrap_or_else(one),
+            ],
+        ),
+        _ => return None,
+    })
+}
+
+/// `(axis xyz, angle token, function name)` for rotate-family functions.
+fn rotate_family(f: &TFn) -> Option<([f32; 3], String, String)> {
+    let (name, args) = f;
+    Some(match name.as_str() {
+        "rotate" | "rotatez" => ([0.0, 0.0, 1.0], args.first()?.clone(), name.clone()),
+        "rotatex" => ([1.0, 0.0, 0.0], args.first()?.clone(), name.clone()),
+        "rotatey" => ([0.0, 1.0, 0.0], args.first()?.clone(), name.clone()),
+        "rotate3d" => {
+            let x: f32 = args.get(0)?.trim().parse().ok()?;
+            let y: f32 = args.get(1)?.trim().parse().ok()?;
+            let z: f32 = args.get(2)?.trim().parse().ok()?;
+            let len = (x * x + y * y + z * z).sqrt();
+            if len < 1e-9 {
+                return None;
+            }
+            ([x / len, y / len, z / len], args.get(3)?.clone(), name.clone())
+        }
+        _ => return None,
+    })
+}
+
+fn lerp_angle_tokens(a: &str, b: &str, t: f32) -> Option<f32> {
+    let da = j2v_types::style::parse_css_angle_deg(a)?;
+    let db = j2v_types::style::parse_css_angle_deg(b)?;
+    Some(da + (db - da) * t)
+}
+
+fn canonical_tfn_name(lower: &str) -> String {
+    match lower {
+        "translatex" => "translateX".into(),
+        "translatey" => "translateY".into(),
+        "translatez" => "translateZ".into(),
+        "scalex" => "scaleX".into(),
+        "scaley" => "scaleY".into(),
+        "scalez" => "scaleZ".into(),
+        "rotatex" => "rotateX".into(),
+        "rotatey" => "rotateY".into(),
+        "rotatez" => "rotateZ".into(),
+        "skewx" => "skewX".into(),
+        "skewy" => "skewY".into(),
+        other => other.to_string(),
+    }
+}
+
+fn lerp_transform_pair(f1: &TFn, f2: &TFn, t: f32) -> Option<String> {
+    // Same-name pairs keep their function form (`translateX` stays
+    // `translateX`); rotate pairs fall through to the axis-aware path.
+    if f1.0 == f2.0
+        && !matches!(
+            f1.0.as_str(),
+            "rotate" | "rotatex" | "rotatey" | "rotatez" | "rotate3d"
+        )
+    {
+        let mut a1 = f1.1.clone();
+        let mut a2 = f2.1.clone();
+        let target = a1.len().max(a2.len());
+        if f1.0 == "translate" || f1.0 == "skew" {
+            let fill = if f1.0 == "skew" { "0deg" } else { "0px" };
+            while a1.len() < target {
+                a1.push(fill.into());
+            }
+            while a2.len() < target {
+                a2.push(fill.into());
+            }
+        } else if f1.0 == "scale" {
+            while a1.len() < target {
+                a1.push(a1[0].clone());
+            }
+            while a2.len() < target {
+                a2.push(a2[0].clone());
+            }
+        }
+        if a1.len() != a2.len() || a1.is_empty() {
+            return None;
+        }
+        let parts: Option<Vec<String>> = a1
+            .iter()
+            .zip(a2.iter())
+            .map(|(x, y)| lerp_numeric_token_loose(x, y, t))
+            .collect();
+        return Some(format!(
+            "{}({})",
+            canonical_tfn_name(&f1.0),
+            parts?.join(", ")
+        ));
+    }
+    if let (Some((d1, a1)), Some((d2, a2))) = (translate_family(f1), translate_family(f2)) {
+        let is3d = d1 || d2;
+        let pad = |mut v: Vec<String>| {
+            while v.len() < 3 {
+                v.push("0px".into());
+            }
+            v
+        };
+        // Preserve the single-arg form when both sides are `translate(x)`.
+        let single_arg = f1.0 == "translate" && f2.0 == "translate" && f1.1.len() == 1 && f2.1.len() == 1;
+        let (a1, a2) = if is3d {
+            (pad(a1), pad(a2))
+        } else if single_arg {
+            (a1[..1].to_vec(), a2[..1].to_vec())
+        } else {
+            (a1, a2)
+        };
+        let parts: Option<Vec<String>> = a1
+            .iter()
+            .zip(a2.iter())
+            .map(|(x, y)| lerp_numeric_token_loose(x, y, t))
+            .collect();
+        let parts = parts?;
+        return Some(if is3d {
+            format!("translate3d({})", parts.join(", "))
+        } else {
+            format!("translate({})", parts.join(", "))
+        });
+    }
+    if let (Some((d1, a1)), Some((d2, a2))) = (scale_family(f1), scale_family(f2)) {
+        let is3d = d1 || d2;
+        let pad = |mut v: Vec<String>| {
+            while v.len() < 3 {
+                v.push("1".into());
+            }
+            v
+        };
+        let single_arg = f1.0 == "scale" && f2.0 == "scale" && f1.1.len() == 1 && f2.1.len() == 1;
+        let (a1, a2) = if is3d {
+            (pad(a1), pad(a2))
+        } else if single_arg {
+            (a1[..1].to_vec(), a2[..1].to_vec())
+        } else {
+            (a1, a2)
+        };
+        let parts: Option<Vec<String>> = a1
+            .iter()
+            .zip(a2.iter())
+            .map(|(x, y)| lerp_numeric_token_loose(x, y, t))
+            .collect();
+        let parts = parts?;
+        return Some(if is3d {
+            format!("scale3d({})", parts.join(", "))
+        } else {
+            format!("scale({})", parts.join(", "))
+        });
+    }
+    if let (Some((ax1, ang1, _)), Some((ax2, ang2, _))) =
+        (rotate_family(f1), rotate_family(f2))
+    {
+        let dot: f32 = ax1.iter().zip(ax2.iter()).map(|(x, y)| x * y).sum();
+        if dot > 0.9999 {
+            let angle = lerp_angle_tokens(&ang1, &ang2, t)?;
+            return Some(if f1.0 == "rotate3d" {
+                format!(
+                    "rotate3d({}, {}, {}, {}deg)",
+                    f1.1[0],
+                    f1.1[1],
+                    f1.1[2],
+                    format_num(angle)
+                )
+            } else {
+                format!("{}({}deg)", canonical_tfn_name(&f1.0), format_num(angle))
+            });
+        }
+        return None; // caller slerps mismatched axes
+    }
+    if f1.0 == f2.0 {
+        let mut a1 = f1.1.clone();
+        let mut a2 = f2.1.clone();
+        if f1.0 == "skew" {
+            let target = a1.len().max(a2.len());
+            while a1.len() < target {
+                a1.push("0deg".into());
+            }
+            while a2.len() < target {
+                a2.push("0deg".into());
+            }
+        }
+        if a1.len() != a2.len() {
+            return None;
+        }
+        let parts: Option<Vec<String>> = a1
+            .iter()
+            .zip(a2.iter())
+            .map(|(x, y)| lerp_numeric_token_loose(x, y, t))
+            .collect();
+        return Some(format!("{}({})", f1.0, parts?.join(", ")));
+    }
+    None
+}
+
+fn slerp_rotation_pair(f1: &TFn, f2: &TFn, t: f32) -> Option<String> {
+    let (ax1, ang1, _) = rotate_family(f1)?;
+    let (ax2, ang2, _) = rotate_family(f2)?;
+    let quat = |axis: [f32; 3], deg: f32| -> [f32; 4] {
+        let half = deg.to_radians() / 2.0;
+        let s = half.sin();
+        [axis[0] * s, axis[1] * s, axis[2] * s, half.cos()]
+    };
+    let da = j2v_types::style::parse_css_angle_deg(&ang1)?;
+    let db = j2v_types::style::parse_css_angle_deg(&ang2)?;
+    let mut q1 = quat(ax1, da);
+    let mut q2 = quat(ax2, db);
+    let dot: f32 = q1.iter().zip(q2.iter()).map(|(x, y)| x * y).sum();
+    if dot < 0.0 {
+        for v in q2.iter_mut() {
+            *v = -*v;
+        }
+    }
+    let d: f32 = q1.iter().zip(q2.iter()).map(|(x, y)| x * y).sum();
+    let q = if d > 0.9995 {
+        let mut v: Vec<f32> = q1
+            .iter()
+            .zip(q2.iter())
+            .map(|(x, y)| x + (y - x) * t)
+            .collect();
+        let len = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9);
+        v.iter_mut().for_each(|x| *x /= len);
+        [v[0], v[1], v[2], v[3]]
+    } else {
+        let theta = d.clamp(-1.0, 1.0).acos();
+        let sin_theta = theta.sin();
+        let wa = ((theta * (1.0 - t)).sin() / sin_theta).max(0.0);
+        let wb = ((theta * t).sin() / sin_theta).max(0.0);
+        [
+            q1[0] * wa + q2[0] * wb,
+            q1[1] * wa + q2[1] * wb,
+            q1[2] * wa + q2[2] * wb,
+            q1[3] * wa + q2[3] * wb,
+        ]
+    };
+    let _ = &mut q1;
+    let w = q[3].clamp(-1.0, 1.0);
+    let angle_deg = 2.0 * w.acos().to_degrees();
+    let sin_half = (1.0 - w * w).max(0.0).sqrt();
+    if sin_half < 1e-4 || angle_deg < 1e-3 {
+        return Some(
+            if f1.0 == "rotate3d" && f2.0 == "rotate3d" {
+                "rotate3d(0, 0, 1, 0deg)".to_string()
+            } else {
+                "matrix(1, 0, 0, 1, 0, 0)".to_string()
+            },
+        );
+    }
+    let mut axis = [q[0] / sin_half, q[1] / sin_half, q[2] / sin_half];
+    let mut angle = angle_deg;
+    // Canonical sign: dominant axis component positive (angle negates).
+    let dom = axis
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.abs().partial_cmp(&b.1.abs()).unwrap_or(std::cmp::Ordering::Equal))
+        .map(|(i, _)| i)
+        .unwrap_or(0);
+    if axis[dom] < 0.0 {
+        for v in axis.iter_mut() {
+            *v = -*v;
+        }
+        angle = -angle;
+    }
+    let near = |v: f32, target: f32| (v - target).abs() < 1e-3;
+    if f1.0 != "rotate3d" {
+        if near(axis[0].abs(), 1.0) && near(axis[1], 0.0) && near(axis[2], 0.0) {
+            return Some(format!("rotateX({}deg)", format_num(angle)));
+        }
+        if near(axis[1].abs(), 1.0) && near(axis[0], 0.0) && near(axis[2], 0.0) {
+            return Some(format!("rotateY({}deg)", format_num(angle)));
+        }
+        if near(axis[2].abs(), 1.0) && near(axis[0], 0.0) && near(axis[1], 0.0) {
+            let name = if f1.0 == "rotate" { "rotate" } else { "rotateZ" };
+            return Some(format!("{name}({}deg)", format_num(angle)));
+        }
+    }
+    Some(format!(
+        "rotate3d({}, {}, {}, {}deg)",
+        format_num(axis[0]),
+        format_num(axis[1]),
+        format_num(axis[2]),
+        format_num(angle)
+    ))
+}
+
+type Mat2 = [f32; 6];
+
+fn mat2_identity() -> Mat2 {
+    [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+}
+
+fn mat2_mul(m1: Mat2, m2: Mat2) -> Mat2 {
+    [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+    ]
+}
+
+fn tfn_to_mat2(f: &TFn) -> Option<Mat2> {
+    let num = |i: usize, fallback: f32| -> Option<f32> {
+        f.1.get(i)
+            .and_then(|s| split_numeric_token(s))
+            .map(|(v, _)| v)
+            .or(Some(fallback))
+    };
+    let angle = |i: usize| -> Option<f32> {
+        f.1.get(i)
+            .and_then(|s| j2v_types::style::parse_css_angle_deg(s))
+            .map(|d| d.to_radians())
+    };
+    Some(match f.0.as_str() {
+        "translatex" => [1.0, 0.0, 0.0, 1.0, num(0, 0.0)?, 0.0],
+        "translatey" => [1.0, 0.0, 0.0, 1.0, 0.0, num(0, 0.0)?],
+        "translate" => [
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            num(0, 0.0)?,
+            num(1, 0.0)?,
+        ],
+        "scalex" => [num(0, 1.0)?, 0.0, 0.0, 1.0, 0.0, 0.0],
+        "scaley" => [1.0, 0.0, 0.0, num(0, 1.0)?, 0.0, 0.0],
+        "scale" => {
+            let sx = num(0, 1.0)?;
+            [sx, 0.0, 0.0, num(1, sx)?, 0.0, 0.0]
+        }
+        "rotate" | "rotatez" => {
+            let a = angle(0)?;
+            let (s, c) = a.sin_cos();
+            [c, s, -s, c, 0.0, 0.0]
+        }
+        "skew" => {
+            let ax = angle(0).unwrap_or(0.0);
+            let ay = angle(1).unwrap_or(0.0);
+            [1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0]
+        }
+        "skewx" => [1.0, 0.0, angle(0)?.tan(), 1.0, 0.0, 0.0],
+        "skewy" => [1.0, angle(0)?.tan(), 0.0, 1.0, 0.0, 0.0],
+        "matrix" => [
+            num(0, 0.0)?,
+            num(1, 0.0)?,
+            num(2, 0.0)?,
+            num(3, 0.0)?,
+            num(4, 0.0)?,
+            num(5, 0.0)?,
+        ],
+        _ => return None,
+    })
+}
+
+fn decompose2(m: Mat2) -> Option<(f32, f32, f32, f32, f32, f32)> {
+    let (a, b, c, d, e, f) = (m[0], m[1], m[2], m[3], m[4], m[5]);
+    let sx = (a * a + b * b).sqrt();
+    if sx < 1e-9 {
+        return None;
+    }
+    let theta = b.atan2(a);
+    let (sin_t, cos_t) = theta.sin_cos();
+    let u = cos_t * c + sin_t * d;
+    let v = -sin_t * c + cos_t * d;
+    if v.abs() < 1e-12 {
+        return None;
+    }
+    let phi = (u / v).atan();
+    Some((e, f, theta, sx, v, phi))
+}
+
+fn lerp_matrix_suffix(list1: &[TFn], list2: &[TFn], t: f32) -> Option<String> {
+    let to_mat = |list: &[TFn]| -> Option<Mat2> {
+        let mut m = mat2_identity();
+        for f in list {
+            m = mat2_mul(m, tfn_to_mat2(f)?);
+        }
+        Some(m)
+    };
+    let m1 = to_mat(list1)?;
+    let m2 = to_mat(list2)?;
+    let (e1, f1, th1, sx1, sy1, ph1) = decompose2(m1)?;
+    let (e2, f2, th2, sx2, sy2, ph2) = decompose2(m2)?;
+    let lerp = |x: f32, y: f32| x + (y - x) * t;
+    let theta = lerp(th1, th2);
+    let phi = lerp(ph1, ph2);
+    let sx = lerp(sx1, sx2);
+    let sy = lerp(sy1, sy2);
+    let (s, c) = theta.sin_cos();
+    let tan_phi = phi.tan();
+    let a = c * sx;
+    let b = s * sx;
+    let cc = sy * (c * tan_phi - s);
+    let dd = sy * (s * tan_phi + c);
+    Some(format!(
+        "matrix({}, {}, {}, {}, {}, {})",
+        format_num(a),
+        format_num(b),
+        format_num(cc),
+        format_num(dd),
+        format_num(lerp(e1, e2)),
+        format_num(lerp(f1, f2))
+    ))
+}
+
+/// CSS Transforms 2 pairwise interpolation: matching function pairs
+/// (with translate/scale/rotate family conversions) interpolate
+/// pairwise; a mismatched pair sends the remaining suffixes through
+/// 2D matrix decomposition. Multi-turn angles survive on pairs.
+fn lerp_transform_value(s1: &str, s2: &str, t: f32) -> Option<String> {
+    let parse = |s: &str| -> Option<Vec<TFn>> {
+        let t2 = s.trim();
+        if t2.eq_ignore_ascii_case("none") || t2.is_empty() {
+            Some(Vec::new())
+        } else {
+            parse_css_function_list(t2)
+        }
+    };
+    let list1 = parse(s1)?;
+    let list2 = parse(s2)?;
+    if list1.is_empty() && list2.is_empty() {
+        return Some("none".to_string());
+    }
+    let max_len = list1.len().max(list2.len());
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    while i < max_len {
+        if i >= list1.len() {
+            let id = identity_tfn(&list2[i]);
+            out.push(lerp_transform_pair(&id, &list2[i], t)?);
+            i += 1;
+            continue;
+        }
+        if i >= list2.len() {
+            let id = identity_tfn(&list1[i]);
+            out.push(lerp_transform_pair(&list1[i], &id, t)?);
+            i += 1;
+            continue;
+        }
+        if let Some(v) = lerp_transform_pair(&list1[i], &list2[i], t) {
+            out.push(v);
+            i += 1;
+            continue;
+        }
+        if rotate_family(&list1[i]).is_some() && rotate_family(&list2[i]).is_some() {
+            out.push(slerp_rotation_pair(&list1[i], &list2[i], t)?);
+            i += 1;
+            continue;
+        }
+        out.push(lerp_matrix_suffix(&list1[i..], &list2[i..], t)?);
+        break;
+    }
+    Some(out.join(" "))
+}
+
 fn is_transform_string(s: &str) -> bool {
     let lower = s.to_ascii_lowercase();
     lower == "none"
@@ -1058,8 +1692,18 @@ fn is_transform_string(s: &str) -> bool {
         || lower.contains("matrix")
 }
 
-    // 3. Transform fallback via DecomposedTransform
+    // 2b. Structured numeric lists (`background-size` layers etc.) whose
+    // token shapes differ only by a unitless zero.
+    if let Some(v) = lerp_whitespace_numeric(trimmed1, trimmed2, t) {
+        return v;
+    }
+
+    // 3. Transform interpolation: pairwise functions with a 2D matrix
+    // suffix fallback; legacy decomposition only when that fails.
     if is_transform_string(trimmed1) && is_transform_string(trimmed2) {
+        if let Some(v) = lerp_transform_value(trimmed1, trimmed2, t) {
+            return v;
+        }
         let dt1 = DecomposedTransform::parse_css(trimmed1);
         let dt2 = DecomposedTransform::parse_css(trimmed2);
         let dt = dt1.lerp(&dt2, t);
@@ -1245,10 +1889,14 @@ pub fn lerp_box_shadow_with_opts(
         return "none".to_string();
     }
 
-    // If tokenize_css can cleanly interpolate matching structures, preserve exact formatting
+    // If tokenize_css can cleanly interpolate matching structures, preserve exact formatting.
+    // CSS Color 4 `color(...)` tokens must go through the parsed-shadow
+    // path so colors interpolate in Oklab, not component-wise in sRGB.
+    let has_color_fn = s1.to_ascii_lowercase().contains("color(")
+        || s2.to_ascii_lowercase().contains("color(");
     let toks1 = tokenize_css(s1);
     let toks2 = tokenize_css(s2);
-    if toks1.len() == toks2.len() && !toks1.is_empty() {
+    if !has_color_fn && toks1.len() == toks2.len() && !toks1.is_empty() {
         let texts_match = toks1.iter().zip(toks2.iter()).all(|(a, b)| match (a, b) {
             (Token::Text(t1), Token::Text(t2)) => t1.eq_ignore_ascii_case(t2),
             (Token::Num(_), Token::Num(_)) => true,
@@ -1944,18 +2592,33 @@ pub fn evaluate_property_animations(
                 }
                 "fontstyle" => {
                     let to_str = json_val_to_str(to_val);
-                    let fallback = match style.font_style {
-                        Some(FontStyle::Italic) => "italic",
-                        Some(FontStyle::Oblique) => "oblique",
-                        _ => "normal",
+                    let fallback = style
+                        .font_style
+                        .map(|f| f.as_css_str())
+                        .unwrap_or_else(|| "normal".to_string());
+                    let from_str = from_val
+                        .map(json_val_to_str)
+                        .unwrap_or_else(|| fallback.clone());
+                    let from_fs = FontStyle::from_css_str(&from_str);
+                    let to_fs = FontStyle::from_css_str(&to_str);
+                    let oblique_angle = |fs: Option<FontStyle>| match fs {
+                        Some(FontStyle::Oblique(a)) => Some(a.unwrap_or(14.0)),
+                        Some(FontStyle::Normal) => Some(0.0),
+                        _ => None,
                     };
-                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
-                    let chosen = if eased_t < 0.5 { from_str } else { to_str };
-                    style.font_style = match chosen.trim().to_ascii_lowercase().as_str() {
-                        "italic" => Some(FontStyle::Italic),
-                        "oblique" => Some(FontStyle::Oblique),
-                        "normal" => Some(FontStyle::Normal),
-                        _ => style.font_style,
+                    style.font_style = match (oblique_angle(from_fs), oblique_angle(to_fs)) {
+                        (Some(a), Some(b)) => {
+                            let angle = (a + (b - a) * eased_t).clamp(-90.0, 90.0);
+                            if angle.abs() < 1e-6 {
+                                Some(FontStyle::Normal)
+                            } else {
+                                Some(FontStyle::Oblique(Some(angle)))
+                            }
+                        }
+                        _ => {
+                            let chosen = if eased_t < 0.5 { from_fs } else { to_fs };
+                            chosen.or(style.font_style)
+                        }
                     };
                 }
                 "lineheight" => {
@@ -2734,6 +3397,35 @@ mod tests {
         let s2 = "rotate(30deg) scale(1.1)";
         let mid = lerp_css_string(s1, s2, 0.5);
         assert_eq!(mid, "rotate(0deg) scale(1)");
+    }
+
+    #[test]
+    fn test_transform_pairwise_prefix_and_matrix_suffix() {
+        assert_eq!(
+            lerp_css_string("rotate(0deg) translate(100px)", "rotate(720deg) scale(2) translate(200px)", 0.25),
+            "rotate(180deg) matrix(1.25, 0, 0, 1.25, 175, 0)"
+        );
+        assert_eq!(
+            lerp_css_string("scale(2) rotate(0deg) translate(100px)", "rotate(720deg) scale(2) translate(200px)", 0.25),
+            "matrix(2, 0, 0, 2, 250, 0)"
+        );
+        assert_eq!(
+            lerp_css_string("translateX(100px) scaleX(3)", "translateY(200px) scale(5)", 0.25),
+            "translate(75px, 50px) scale(3.5, 2)"
+        );
+        assert_eq!(
+            lerp_css_string("rotateX(90deg) translateX(100px)", "rotateY(0deg) translateY(200px)", 0.25),
+            "rotateX(67.5deg) translate(75px, 50px)"
+        );
+        assert_eq!(
+            lerp_css_string("rotateY(360deg)", "rotateX(720deg)", 0.5),
+            "matrix(1, 0, 0, 1, 0, 0)"
+        );
+        assert_eq!(
+            lerp_css_string("0px 0px", "80px 80px", 0.25),
+            "20px 20px"
+        );
+        assert_eq!(lerp_css_string("0", "80px", 0.25), "20px");
     }
 
     #[test]

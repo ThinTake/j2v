@@ -1756,14 +1756,144 @@ impl FontWeight {
             FontWeight::Named(FontWeightName::Lighter) => 300,
         }
     }
+
+    /// Resolves `bolder`/`lighter` against the inherited weight per the
+    /// CSS Fonts 4 relative-weight step table; other values pass through.
+    pub fn resolve_relative(self, inherited: u16) -> u16 {
+        match self {
+            FontWeight::Named(FontWeightName::Bolder) => {
+                if inherited < 400 {
+                    400
+                } else if inherited < 600 {
+                    700
+                } else {
+                    900
+                }
+            }
+            FontWeight::Named(FontWeightName::Lighter) => {
+                if inherited < 600 {
+                    100
+                } else if inherited < 800 {
+                    300
+                } else if inherited < 900 {
+                    500
+                } else {
+                    700
+                }
+            }
+            _ => self.to_u16(),
+        }
+    }
+
+    pub fn clamp_numeric(n: f32) -> u16 {
+        if !n.is_finite() {
+            return 400;
+        }
+        n.round().clamp(1.0, 1000.0) as u16
+    }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FontStyle {
     Normal,
     Italic,
-    Oblique,
+    /// `oblique` with an optional slant angle in degrees (`None` = the
+    /// bare `oblique` keyword, default slant applied by consumers).
+    Oblique(Option<f32>),
+}
+
+impl FontStyle {
+    /// Parses a CSS `font-style` value (`normal`/`italic`/`oblique` with an
+    /// optional angle in `deg`/`grad`/`rad`/`turn`, clamped to
+    /// `[-90, 90]`). `calc()` angles are left to the computed pass.
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let t = value.trim();
+        let lower = t.to_ascii_lowercase();
+        match lower.as_str() {
+            "normal" => Some(Self::Normal),
+            "italic" => Some(Self::Italic),
+            "oblique" => Some(Self::Oblique(None)),
+            _ => {
+                let rest = lower.strip_prefix("oblique")?;
+                let rest = rest.trim();
+                if rest.is_empty() {
+                    return Some(Self::Oblique(None));
+                }
+                if rest.starts_with("calc(") || rest.starts_with("sign(") {
+                    return Some(Self::Oblique(None));
+                }
+                let angle = parse_css_angle_deg(rest)?;
+                Some(Self::Oblique(Some(angle.clamp(-90.0, 90.0))))
+            }
+        }
+    }
+
+    pub fn as_css_str(self) -> String {
+        match self {
+            Self::Normal => "normal".to_string(),
+            Self::Italic => "italic".to_string(),
+            Self::Oblique(None) => "oblique".to_string(),
+            Self::Oblique(Some(angle)) => {
+                let a = if (angle - angle.round()).abs() < 1e-4 {
+                    format!("{}", angle.round() as i64)
+                } else {
+                    let s = format!("{angle:.4}");
+                    s.trim_end_matches('0').trim_end_matches('.').to_string()
+                };
+                format!("oblique {a}deg")
+            }
+        }
+    }
+
+    /// Stable cache-key discriminant (variant + oblique angle bits).
+    pub fn cache_key(self) -> (u8, u32) {
+        match self {
+            Self::Normal => (0, 0),
+            Self::Italic => (1, 0),
+            Self::Oblique(None) => (2, 0),
+            Self::Oblique(Some(a)) => (3, a.to_bits()),
+        }
+    }
+
+    /// Slant angle in degrees for oblique styles (`None` angle = 14deg default).
+    pub fn oblique_angle(self) -> Option<f32> {
+        match self {
+            Self::Oblique(a) => Some(a.unwrap_or(14.0)),
+            _ => None,
+        }
+    }
+}
+
+pub fn parse_css_angle_deg(token: &str) -> Option<f32> {
+    let t = token.trim().to_ascii_lowercase();
+    if t == "0" || t == "+0" || t == "-0" || t == "0.0" {
+        return Some(0.0);
+    }
+    for (suffix, factor) in [
+        ("deg", 1.0f32),
+        ("grad", 0.9),
+        ("rad", 57.2957795),
+        ("turn", 360.0),
+    ] {
+        if let Some(num) = t.strip_suffix(suffix) {
+            return num.trim().parse::<f32>().ok().map(|v| v * factor);
+        }
+    }
+    None
+}
+
+impl Serialize for FontStyle {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FontStyle {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        FontStyle::from_css_str(&s)
+            .ok_or_else(|| serde::de::Error::custom(format!("invalid font-style '{s}'")))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2013,26 +2143,188 @@ pub enum MixBlendMode {
     PlusLighter,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum FontVariantNumeric {
-    #[serde(rename = "normal")]
-    Normal,
-    #[serde(rename = "tabular-nums", alias = "tabularNums")]
-    TabularNums,
-    #[serde(rename = "proportional-nums", alias = "proportionalNums")]
-    ProportionalNums,
-    #[serde(rename = "oldstyle-nums", alias = "oldstyleNums")]
-    OldstyleNums,
-    #[serde(rename = "lining-nums", alias = "liningNums")]
-    LiningNums,
-    #[serde(rename = "diagonal-fractions", alias = "diagonalFractions")]
-    DiagonalFractions,
-    #[serde(rename = "stacked-fractions", alias = "stackedFractions")]
-    StackedFractions,
-    #[serde(rename = "ordinal")]
-    Ordinal,
-    #[serde(rename = "slashed-zero", alias = "slashedZero")]
-    SlashedZero,
+/// CSS Fonts 4 `font-variant-numeric` keyword set as bitflags. Single
+/// keywords keep the historic JSON string form (`"tabular-nums"`);
+/// combinations serialize as the space-separated keyword list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FontVariantNumeric {
+    pub bits: u8,
+}
+
+#[allow(non_upper_case_globals)]
+impl FontVariantNumeric {
+    pub const OLDSTYLE: u8 = 1 << 0;
+    pub const LINING: u8 = 1 << 1;
+    pub const TABULAR: u8 = 1 << 2;
+    pub const PROPORTIONAL: u8 = 1 << 3;
+    pub const DIAGONAL: u8 = 1 << 4;
+    pub const STACKED: u8 = 1 << 5;
+    pub const ORDINAL: u8 = 1 << 6;
+    pub const SLASHED: u8 = 1 << 7;
+    pub const Normal: Self = Self { bits: 0 };
+    pub const TabularNums: Self = Self {
+        bits: Self::TABULAR,
+    };
+    pub const ProportionalNums: Self = Self {
+        bits: Self::PROPORTIONAL,
+    };
+    pub const OldstyleNums: Self = Self {
+        bits: Self::OLDSTYLE,
+    };
+    pub const LiningNums: Self = Self { bits: Self::LINING };
+    pub const DiagonalFractions: Self = Self {
+        bits: Self::DIAGONAL,
+    };
+    pub const StackedFractions: Self = Self {
+        bits: Self::STACKED,
+    };
+    pub const Ordinal: Self = Self {
+        bits: Self::ORDINAL,
+    };
+    pub const SlashedZero: Self = Self {
+        bits: Self::SLASHED,
+    };
+
+    pub fn has(self, bit: u8) -> bool {
+        self.bits & bit != 0
+    }
+
+    /// Parses a (possibly multi-keyword) CSS `font-variant-numeric` value.
+    /// Conflicting axis keywords (`lining`+`oldstyle`, `tabular`+
+    /// `proportional`, `diagonal`+`stacked`) and `normal` combined with
+    /// any other keyword are invalid.
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let mut bits: u8 = 0;
+        let mut count = 0usize;
+        for tok in value.split_whitespace() {
+            let low = tok.to_ascii_lowercase();
+            let bit = match low.as_str() {
+                // Legacy camelCase JSON aliases.
+                "tabularnums" => Self::TABULAR,
+                "proportionalnums" => Self::PROPORTIONAL,
+                "oldstylenums" => Self::OLDSTYLE,
+                "liningnums" => Self::LINING,
+                "diagonalfractions" => Self::DIAGONAL,
+                "stackedfractions" => Self::STACKED,
+                "slashedzero" => Self::SLASHED,
+                "tabular-nums" => Self::TABULAR,
+                "proportional-nums" => Self::PROPORTIONAL,
+                "oldstyle-nums" => Self::OLDSTYLE,
+                "lining-nums" => Self::LINING,
+                "diagonal-fractions" => Self::DIAGONAL,
+                "stacked-fractions" => Self::STACKED,
+                "ordinal" => Self::ORDINAL,
+                "slashed-zero" => Self::SLASHED,
+                "normal" => {
+                    if count != 0 {
+                        return None;
+                    }
+                    count += 1;
+                    continue;
+                }
+                _ => return None,
+            };
+            if bits & bit != 0 {
+                return None;
+            }
+            bits |= bit;
+            count += 1;
+        }
+        if count == 0 {
+            return None;
+        }
+        if bits != 0 && count > 1 && bits.count_ones() as usize != count {
+            return None; // `normal` was mixed in (already rejected above)
+        }
+        // Axis conflicts.
+        if Self::has(Self { bits }, Self::LINING) && Self::has(Self { bits }, Self::OLDSTYLE) {
+            return None;
+        }
+        if Self::has(Self { bits }, Self::TABULAR) && Self::has(Self { bits }, Self::PROPORTIONAL) {
+            return None;
+        }
+        if Self::has(Self { bits }, Self::DIAGONAL) && Self::has(Self { bits }, Self::STACKED) {
+            return None;
+        }
+        Some(Self { bits })
+    }
+
+    pub fn as_css_str(self) -> String {
+        if self.bits == 0 {
+            return "normal".to_string();
+        }
+        let mut parts: Vec<&str> = Vec::new();
+        if self.has(Self::OLDSTYLE) {
+            parts.push("oldstyle-nums");
+        }
+        if self.has(Self::LINING) {
+            parts.push("lining-nums");
+        }
+        if self.has(Self::TABULAR) {
+            parts.push("tabular-nums");
+        }
+        if self.has(Self::PROPORTIONAL) {
+            parts.push("proportional-nums");
+        }
+        if self.has(Self::DIAGONAL) {
+            parts.push("diagonal-fractions");
+        }
+        if self.has(Self::STACKED) {
+            parts.push("stacked-fractions");
+        }
+        if self.has(Self::ORDINAL) {
+            parts.push("ordinal");
+        }
+        if self.has(Self::SLASHED) {
+            parts.push("slashed-zero");
+        }
+        parts.join(" ")
+    }
+
+    /// Active OpenType feature tags for Skia (`onum`, `lnum`, …).
+    pub fn tags(self) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if self.has(Self::OLDSTYLE) {
+            out.push("onum");
+        }
+        if self.has(Self::LINING) {
+            out.push("lnum");
+        }
+        if self.has(Self::TABULAR) {
+            out.push("tnum");
+        }
+        if self.has(Self::PROPORTIONAL) {
+            out.push("pnum");
+        }
+        if self.has(Self::DIAGONAL) {
+            out.push("frac");
+        }
+        if self.has(Self::STACKED) {
+            out.push("afrc");
+        }
+        if self.has(Self::ORDINAL) {
+            out.push("ordn");
+        }
+        if self.has(Self::SLASHED) {
+            out.push("zero");
+        }
+        out
+    }
+}
+
+impl Serialize for FontVariantNumeric {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FontVariantNumeric {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        FontVariantNumeric::from_css_str(&s).ok_or_else(|| {
+            serde::de::Error::custom(format!("invalid font-variant-numeric '{s}'"))
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

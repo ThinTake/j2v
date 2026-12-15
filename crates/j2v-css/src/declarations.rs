@@ -310,6 +310,13 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("text-transform")
             {
                 Some(("text-transform", 14))
+            } else if rest_len >= 25
+                && chars[i..i + 25]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-decoration-thickness")
+            {
+                Some(("text-decoration-thickness", 25))
             } else if rest_len >= 15
                 && chars[i..i + 15]
                     .iter()
@@ -559,6 +566,19 @@ pub(crate) fn strip_duplicate_list_item_display(
                                 && !j2v_types::css_math::contains_var_fn(cleaned_val)
                         }
                         "color" => has_invalid_var_brace_fallback(cleaned_val),
+                        "text-decoration-thickness" => {
+                            // Authored-value strictness (`lightningcss`
+                            // reprints unitless numbers as px dimensions):
+                            // negatives parse (clamped at computed time),
+                            // unitless/garbage tokens do not.
+                            let mut scratch = Style::default();
+                            !j2v_types::apply_declaration_checked(
+                                &mut scratch,
+                                prop_name,
+                                cleaned_val,
+                            ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
                         "align-items"
                         | "align-self"
                         | "align-content"
@@ -691,6 +711,14 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                     .unwrap_or_default();
                 if let Some((name, value)) = text.split_once(':') {
                     if apply_declaration_checked(dst, name.trim(), value.trim()) {
+                        // Relative-unit math on narrowed properties
+                        // (`baseline-shift: calc(10px - 0.5em)`) must
+                        // re-resolve in the computed pass against the
+                        // node's own font size, not at parse time.
+                        if value_has_relative_unit_math(value.trim()) {
+                            dst.raw_css_decls
+                                .insert(name.trim().to_string(), value.trim().to_string());
+                        }
                         continue;
                     }
                 }
@@ -1221,6 +1249,14 @@ mod tests {
             (".t { z-index: clamp(10, none, 20); color: red; }", "z-index"),
             (".t { outline-style: hidden; color: red; }", "outline-style"),
             (".t { align-items: safe stretch; color: red; }", "align-items"),
+            (
+                ".t { text-decoration-thickness: -10; color: red; }",
+                "text-decoration-thickness",
+            ),
+            (
+                ".t { text-decoration-thickness: 60002020; color: red; }",
+                "text-decoration-thickness",
+            ),
         ] {
             let (cleaned, warnings) = strip_duplicate_list_item_display(css, false);
             assert_eq!(warnings.len(), 1, "{css}: {warnings:?}");
@@ -1240,6 +1276,9 @@ mod tests {
             ".t { justify-items: legacy left; }",
             ".t { outline-style: auto; }",
             ".t { left: 0; }",
+            ".t { text-decoration-thickness: -10px; }",
+            ".t { text-decoration-thickness: auto; }",
+            ".t { text-decoration-thickness: calc(-50em + 13px); }",
         ] {
             let (_cleaned, warnings) = strip_duplicate_list_item_display(css, false);
             assert!(warnings.is_empty(), "{css}: {warnings:?}");

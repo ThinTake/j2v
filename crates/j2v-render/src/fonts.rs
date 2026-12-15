@@ -491,7 +491,8 @@ fn scan_node_fonts(
                 }
                 if let Some(s) = style.font_style {
                     let s_str = match s {
-                        j2v_types::style::FontStyle::Italic | j2v_types::style::FontStyle::Oblique => "italic",
+                        j2v_types::style::FontStyle::Italic
+                        | j2v_types::style::FontStyle::Oblique(_) => "italic",
                         j2v_types::style::FontStyle::Normal => "normal",
                     };
                     entry.2.push(s_str.to_string());

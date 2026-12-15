@@ -3861,6 +3861,446 @@ pub fn is_valid_grid_auto_track_list(value: &str) -> bool {
             .all(|tok| !tok.starts_with('[') && is_valid_grid_track_size(tok))
 }
 
+/// Splits on top-level commas, respecting quotes and parentheses.
+fn split_top_commas_quoted(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut prev = '\0';
+    for ch in s.chars() {
+        if let Some(q) = quote {
+            cur.push(ch);
+            if ch == q && prev != '\\' {
+                quote = None;
+            }
+        } else if ch == '"' || ch == '\'' {
+            quote = Some(ch);
+            cur.push(ch);
+        } else if ch == '(' {
+            depth += 1;
+            cur.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            cur.push(ch);
+        } else if ch == ',' && depth == 0 {
+            out.push(std::mem::take(&mut cur));
+        } else {
+            cur.push(ch);
+        }
+        prev = ch;
+    }
+    out.push(cur);
+    out
+}
+
+const CSS_WIDE_KEYWORDS: [&str; 7] = [
+    "initial",
+    "inherit",
+    "unset",
+    "default",
+    "revert",
+    "revert-layer",
+    "revert-rule",
+];
+const GENERIC_FAMILIES: [&str; 14] = [
+    "serif",
+    "sans-serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "system-ui",
+    "ui-serif",
+    "ui-sans-serif",
+    "ui-monospace",
+    "ui-rounded",
+    "emoji",
+    "math",
+    "fangsong",
+    "-apple-system",
+];
+
+fn is_css_ident(token: &str) -> bool {
+    let t = token;
+    if t.is_empty() {
+        return false;
+    }
+    let mut chars = t.chars();
+    let first = chars.next().unwrap_or('\0');
+    let start_ok = first.is_ascii_alphabetic()
+        || first == '_'
+        || (first == '-' && chars.clone().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '-'));
+    start_ok
+        && t.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+/// Validates and canonicalizes a `font-family` list. Quoted names that are
+/// valid unquoted ident sequences (and not generic/CSS-wide keywords) lose
+/// their quotes; digit-starting or keyword names keep them.
+fn canonical_font_family(value: &str) -> Option<String> {
+    let parts = split_top_commas_quoted(value);
+    if parts.is_empty() {
+        return None;
+    }
+    let mut out: Vec<String> = Vec::new();
+    for part in &parts {
+        let p = part.trim();
+        if p.is_empty() {
+            return None;
+        }
+        let bytes = p.as_bytes();
+        let quoted = bytes.len() >= 2
+            && ((bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"')
+                || (bytes[0] == b'\'' && bytes[bytes.len() - 1] == b'\''));
+        if quoted {
+            let inner = &p[1..p.len() - 1];
+            if inner.is_empty() {
+                return None;
+            }
+            let tokens: Vec<&str> = inner.split_whitespace().collect();
+            let needs_quotes = tokens.iter().any(|t| !is_css_ident(t))
+                || (tokens.len() == 1
+                    && (GENERIC_FAMILIES.contains(&tokens[0].to_ascii_lowercase().as_str())
+                        || CSS_WIDE_KEYWORDS
+                            .contains(&tokens[0].to_ascii_lowercase().as_str())));
+            if needs_quotes {
+                out.push(format!("\"{}\"", inner.replace('\\', "\\\\").replace('"', "\\\"")));
+            } else {
+                out.push(inner.to_string());
+            }
+            continue;
+        }
+        // Unquoted: ident sequence, no CSS-wide/generic mixing, no digit starts.
+        let tokens: Vec<&str> = p.split_whitespace().collect();
+        if tokens.is_empty() {
+            return None;
+        }
+        for tok in &tokens {
+            if !is_css_ident(tok) {
+                return None;
+            }
+            if CSS_WIDE_KEYWORDS.contains(&tok.to_ascii_lowercase().as_str()) {
+                return None;
+            }
+        }
+        if tokens.len() > 1
+            && tokens
+                .iter()
+                .any(|t| GENERIC_FAMILIES.contains(&t.to_ascii_lowercase().as_str()))
+        {
+            return None;
+        }
+        out.push(p.to_string());
+    }
+    Some(out.join(", "))
+}
+
+/// Validates and canonicalizes `font-feature-settings`: `normal`, or a
+/// comma list of 4-ASCII-char quoted tags with optional integer/`on`/`off`
+/// (or `calc(...)`) values. Duplicate tags keep the last value; output is
+/// sorted by tag with value `1`/`on` omitted.
+fn canonical_font_feature_settings(value: &str) -> Option<String> {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("normal") {
+        return Some("normal".to_string());
+    }
+    if t.is_empty() {
+        return None;
+    }
+    let parts = split_top_commas_quoted(t);
+    let mut map: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    for part in &parts {
+        let p = part.trim();
+        if p.is_empty() {
+            return None;
+        }
+        let tokens = split_css_tokens(p);
+        if tokens.is_empty() || tokens.len() > 2 {
+            return None;
+        }
+        let tag_token = &tokens[0];
+        let tb = tag_token.as_bytes();
+        if tb.len() < 2
+            || !((tb[0] == b'"' && tb[tb.len() - 1] == b'"')
+                || (tb[0] == b'\'' && tb[tb.len() - 1] == b'\''))
+        {
+            return None;
+        }
+        let raw_tag = &tag_token[1..tag_token.len() - 1];
+        // Unescape CSS character escapes (`\22` -> `"`, `\7d` -> `}`…).
+        let mut tag = String::new();
+        {
+            let mut chars = raw_tag.chars().peekable();
+            while let Some(c) = chars.next() {
+                if c == '\\' {
+                    let mut hex = String::new();
+                    while hex.len() < 6
+                        && chars.peek().is_some_and(|p| p.is_ascii_hexdigit())
+                    {
+                        hex.push(chars.next().unwrap_or('\0'));
+                    }
+                    if hex.is_empty() {
+                        match chars.next() {
+                            Some(esc) => tag.push(esc),
+                            None => return None,
+                        }
+                    } else {
+                        if chars.peek().is_some_and(|p| p.is_whitespace()) {
+                            chars.next();
+                        }
+                        match u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                            Some(esc) => tag.push(esc),
+                            None => return None,
+                        }
+                    }
+                } else {
+                    tag.push(c);
+                }
+            }
+        }
+        if tag.len() != 4
+            || !tag.bytes().all(|b| (0x20..=0x7e).contains(&b))
+        {
+            return None;
+        }
+        let tag = tag.as_str();
+        let mut canonical_value: Option<String> = None; // None = omit (=1)
+        if tokens.len() == 2 {
+            let v = tokens[1].trim();
+            let low = v.to_ascii_lowercase();
+            if low == "on" {
+                canonical_value = None;
+            } else if low == "off" {
+                canonical_value = Some("0".to_string());
+            } else if low.starts_with("calc(") && low.ends_with(')') {
+                canonical_value = Some(v.to_string());
+            } else if let Ok(n) = v.parse::<i64>() {
+                if n < 0 {
+                    return None;
+                }
+                if n != 1 {
+                    canonical_value = Some(n.to_string());
+                }
+            } else {
+                return None;
+            }
+        }
+        map.insert(tag.to_string(), canonical_value.unwrap_or_default());
+    }
+    if map.is_empty() {
+        return None;
+    }
+    Some(
+        map.iter()
+            .map(|(tag, v)| {
+                if v.is_empty() {
+                    format!("\"{tag}\"")
+                } else {
+                    format!("\"{tag}\" {v}")
+                }
+            })
+            .collect::<Vec<String>>()
+            .join(", "),
+    )
+}
+
+fn is_valid_content_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() {
+        return false;
+    }
+    let lower_single = tokens[0].to_ascii_lowercase();
+    if tokens.len() == 1 && (lower_single == "normal" || lower_single == "none") {
+        return true;
+    }
+    for tok in &tokens {
+        let low = tok.to_ascii_lowercase();
+        if tok.trim() == "/" {
+            continue; // alt-text separator
+        }
+        if low == "normal" || low == "none" {
+            return false; // keywords only valid alone
+        }
+        if (tok.starts_with('"') && tok.ends_with('"') && tok.len() >= 2)
+            || (tok.starts_with('\'') && tok.ends_with('\'') && tok.len() >= 2)
+        {
+            continue;
+        }
+        if matches!(
+            low.as_str(),
+            "open-quote" | "close-quote" | "no-open-quote" | "no-close-quote"
+        ) {
+            continue;
+        }
+        if let Some(open) = low.find('(') {
+            if !low.ends_with(')') {
+                return false;
+            }
+            let fname = &low[..open];
+            let inner = &tok[open + 1..tok.len() - 1];
+            match fname {
+                "counter" | "counters" => {
+                    let args = split_top_commas_quoted(inner);
+                    if args.is_empty() || args.len() > 3 {
+                        return false;
+                    }
+                    // First arg: counter name (ident, not a CSS-wide keyword).
+                    let name = args[0].trim().to_ascii_lowercase();
+                    if !is_css_ident(args[0].trim()) || CSS_WIDE_KEYWORDS.contains(&name.as_str()) {
+                        return false;
+                    }
+                    // Remaining args: style names must not be CSS-wide keywords
+                    // (`counter(foo, none)` is invalid); quoted strings pass.
+                    for arg in &args[1..] {
+                        let a_low = arg.trim().to_ascii_lowercase();
+                        if CSS_WIDE_KEYWORDS.contains(&a_low.as_str()) || a_low == "none" {
+                            return false;
+                        }
+                    }
+                }
+                "attr" | "url" | "var" => {}
+                _ => {
+                    // Image/function content (gradients etc.) stays accepted.
+                    if !fname.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+                        return false;
+                    }
+                }
+            }
+            continue;
+        }
+        return false;
+    }
+    true
+}
+
+/// Parses the `text-decoration` shorthand (`<line> || <style> || <color>
+/// || <thickness>`) into the typed longhands plus a canonical raw
+/// declaration for the full computed serialization. Returns `false` on
+/// any invalid/duplicate component.
+fn apply_text_decoration_shorthand(
+    style: &mut Style,
+    name: &str,
+    value: &str,
+) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 8 {
+        return false;
+    }
+    let mut lines: Vec<&'static str> = Vec::new();
+    let mut dec_style: Option<crate::style::TextDecorationStyle> = None;
+    let mut dec_color: Option<crate::values::Color> = None;
+    let mut color_token: Option<String> = None;
+    let mut thickness: Option<LengthPercentage> = None;
+    let mut thickness_token: Option<String> = None;
+    let mut has_none = false;
+    for tok in &tokens {
+        let low = tok.to_ascii_lowercase();
+        match low.as_str() {
+            "none" => has_none = true,
+            "underline" if !lines.contains(&"underline") => lines.push("underline"),
+            "overline" if !lines.contains(&"overline") => lines.push("overline"),
+            "line-through" if !lines.contains(&"line-through") => lines.push("line-through"),
+            "blink" if !lines.contains(&"blink") => lines.push("blink"),
+            "solid" | "double" | "dotted" | "dashed" | "wavy" if dec_style.is_none() => {
+                dec_style = Some(match low.as_str() {
+                    "solid" => crate::style::TextDecorationStyle::Solid,
+                    "double" => crate::style::TextDecorationStyle::Double,
+                    "dotted" => crate::style::TextDecorationStyle::Dotted,
+                    "dashed" => crate::style::TextDecorationStyle::Dashed,
+                    _ => crate::style::TextDecorationStyle::Wavy,
+                });
+            }
+            "from-font" if thickness_token.is_none() && thickness.is_none() => {
+                thickness_token = Some("from-font".to_string());
+            }
+            "auto" if thickness_token.is_none() && thickness.is_none() => {
+                thickness_token = Some("auto".to_string());
+            }
+            _ => {
+                if let Some(lp) = parse_lp_strict(tok, false, false) {
+                    if thickness.is_some() || thickness_token.is_some() {
+                        return false;
+                    }
+                    thickness = Some(lp);
+                    thickness_token = Some(tok.trim().to_string());
+                } else if let Some(c) = crate::values::Color::parse(tok) {
+                    if dec_color.is_some() {
+                        return false;
+                    }
+                    dec_color = Some(c);
+                    color_token = Some(tok.trim().to_string());
+                } else if low.contains('(') && crate::values::contains_currentcolor(tok) {
+                    if dec_color.is_some() {
+                        return false;
+                    }
+                    color_token = Some(tok.trim().to_string());
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+    if has_none && (tokens.len() != 1) {
+        return false;
+    }
+    style.text_decoration = if has_none {
+        Some(crate::style::TextDecoration::None)
+    } else {
+        lines.first().map(|l| match *l {
+            "underline" => crate::style::TextDecoration::Underline,
+            "overline" => crate::style::TextDecoration::Overline,
+            "line-through" => crate::style::TextDecoration::LineThrough,
+            _ => crate::style::TextDecoration::None,
+        })
+    };
+    if dec_style.is_some() {
+        style.text_decoration_style = dec_style;
+    }
+    if dec_color.is_some() {
+        style.text_decoration_color = dec_color;
+    }
+    if thickness.is_some() {
+        style.text_decoration_thickness = thickness;
+    }
+    // Canonical computed serialization: lines (underline, overline,
+    // line-through, blink), style (unless solid), thickness, color.
+    let mut order: Vec<&str> = Vec::new();
+    for wanted in ["underline", "overline", "line-through", "blink"] {
+        if lines.contains(&wanted) {
+            order.push(wanted);
+        }
+    }
+    let mut parts: Vec<String> = order.iter().map(|s| s.to_string()).collect();
+    if let Some(s) = dec_style {
+        if s != crate::style::TextDecorationStyle::Solid {
+            parts.push(
+                serde_json::to_value(s)
+                    .ok()
+                    .and_then(|v| v.as_str().map(|x| x.to_string()))
+                    .unwrap_or_else(|| "solid".to_string()),
+            );
+        }
+    }
+    match thickness_token.as_deref() {
+        Some("from-font") => parts.push("from-font".to_string()),
+        Some(t) if t != "auto" => parts.push(t.to_string()),
+        _ => {}
+    }
+    if let Some(c) = dec_color {
+        parts.push(c.to_string());
+    } else if let Some(ct) = &color_token {
+        parts.push(ct.clone());
+    }
+    if parts.is_empty() {
+        parts.push("none".to_string());
+    }
+    style
+        .raw_css_decls
+        .insert(name.trim().to_string(), parts.join(" "));
+    true
+}
+
 pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
     let _ = apply_declaration_checked(style, name, value);
 }
@@ -4159,31 +4599,75 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             apply_color_value(&mut style.color, &mut style.raw_css_decls, name, value);
         }
         "fontsize" => {
-            // Negative sizes are invalid; unitless numbers stay accepted
-            // (lean inline-style convenience, e.g. SVG `font-size:35`).
-            style.font_size = parse_lp_strict(value, false, true);
+            let t = value.trim().to_ascii_lowercase();
+            style.font_size = match t.as_str() {
+                "xx-small" => Some(LengthPercentage::Points(9.0)),
+                "x-small" => Some(LengthPercentage::Points(11.0)),
+                "small" => Some(LengthPercentage::Points(13.0)),
+                "medium" => Some(LengthPercentage::Points(16.0)),
+                "large" => Some(LengthPercentage::Points(18.0)),
+                "x-large" => Some(LengthPercentage::Points(24.0)),
+                "xx-large" => Some(LengthPercentage::Points(32.0)),
+                "xxx-large" => Some(LengthPercentage::Points(48.0)),
+                "larger" => Some(LengthPercentage::Relative(
+                    crate::values::RelativeLength::new(1.2, crate::values::RelativeUnit::Em),
+                )),
+                "smaller" => Some(LengthPercentage::Relative(crate::values::RelativeLength::new(
+                    1.0 / 1.2,
+                    crate::values::RelativeUnit::Em,
+                ))),
+                // Negative sizes are invalid; unitless numbers stay accepted
+                // (lean inline-style convenience, e.g. SVG `font-size:35`).
+                _ => parse_lp_strict(value, false, true),
+            };
         }
         "fontfamily" => {
-            style.font_family = Some(value.trim_matches(|c| c == '"' || c == '\'').to_string());
+            style.font_family = canonical_font_family(value);
         }
         "fontweight" => {
             let t = value.trim();
-            if let Ok(w) = serde_json::from_value::<crate::style::FontWeight>(serde_json::json!(t)) {
+            let low = t.to_ascii_lowercase();
+            if crate::css_math::contains_deferred_css_fn(t) {
+                // `calc()`/`sign()`/… resolve (and clamp to [1, 1000]) in
+                // the computed pass; keep a placeholder + the raw decl.
+                style.font_weight = Some(crate::style::FontWeight::Numeric(400));
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), t.to_string());
+            } else if let Ok(w) =
+                serde_json::from_value::<crate::style::FontWeight>(serde_json::json!(low))
+            {
                 style.font_weight = Some(w);
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "fontweight");
             } else if let Some(n) = parse_css_number(t) {
-                // Numeric weights are in the grammar (1–1000); fractional
-                // values round to the nearest integer weight.
                 style.font_weight = if (1.0..=1000.0).contains(&n) {
                     Some(crate::style::FontWeight::Numeric(n.round() as u16))
                 } else {
                     None
                 };
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "fontweight");
             } else {
                 style.font_weight = None;
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "fontweight");
             }
         }
         "fontstyle" => {
-            style.font_style = serde_json::from_value(serde_json::json!(value)).ok();
+            let parsed = crate::style::FontStyle::from_css_str(value);
+            style.font_style = parsed;
+            let low = value.trim().to_ascii_lowercase();
+            if low.starts_with("oblique")
+                && (low.contains("calc(")
+                    || low.contains("min(")
+                    || low.contains("max(")
+                    || low.contains("clamp(")
+                    || low.contains("var("))
+            {
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "fontstyle");
+            }
         }
         "lineheight" => {
             if value.trim().eq_ignore_ascii_case("normal") {
@@ -4219,9 +4703,23 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.direction = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "textdecoration" => {
-            style.text_decoration = serde_json::from_value(serde_json::json!(value)).ok();
+            if !apply_text_decoration_shorthand(style, name, value) {
+                style.text_decoration = None;
+                style.text_decoration_style = None;
+                style.text_decoration_color = None;
+                style.text_decoration_thickness = None;
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textdecoration");
+            }
         }
-        "content" => style.content = Some(value.trim().to_string()),
+        "content" => {
+            style.content = if is_valid_content_value(value) {
+                Some(value.trim().to_string())
+            } else {
+                None
+            }
+        }
         "backgroundcolor" => {
             apply_color_value(
                 &mut style.background_color,
@@ -4616,9 +5114,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.border_left_style = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "fontvariantnumeric" => {
-            style.font_variant_numeric = serde_json::from_value(serde_json::json!(value)).ok();
+            style.font_variant_numeric = crate::style::FontVariantNumeric::from_css_str(value);
         }
-        "fontfeaturesettings" => style.font_feature_settings = Some(value.to_string()),
+        "fontfeaturesettings" => {
+            style.font_feature_settings = canonical_font_feature_settings(value);
+        }
         "texttransform" => {
             style.text_transform = crate::style::TextTransform::from_css_str(value);
         }
@@ -4659,12 +5159,95 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             } else {
                 None
             };
+            if valid {
+                // Canonical serialization: `nowrap` pairs keep both
+                // keywords; `wrap` pairs collapse to the style keyword.
+                let canonical = match (mode, style_kw) {
+                    (Some("nowrap"), Some(s)) if s != "auto" => format!("nowrap {s}"),
+                    (Some("nowrap"), _) => "nowrap".to_string(),
+                    (_, Some("balance")) => "balance".to_string(),
+                    (_, Some("pretty")) => "pretty".to_string(),
+                    (_, Some("stable")) => "stable".to_string(),
+                    _ => "wrap".to_string(),
+                };
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), canonical);
+            } else {
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textwrap");
+            }
         }
         "textoverflow" => {
             style.text_overflow = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "lineclamp" => {
-            style.line_clamp = value.trim().parse::<usize>().ok();
+            // Grammar: `none`, or up to one each of integer >= 1,
+            // `auto`, ellipsis (`ellipsis`/`no-ellipsis`/string), and
+            // `-webkit-legacy` (which cannot stand alone).
+            let tokens = split_css_tokens(value.trim());
+            let mut int_val: Option<usize> = None;
+            let mut seen_auto = false;
+            let mut seen_ellipsis = false;
+            let mut seen_legacy = false;
+            let mut invalid = tokens.is_empty();
+            for tok in &tokens {
+                let low = tok.to_ascii_lowercase();
+                if low == "none" {
+                    if tokens.len() != 1 {
+                        invalid = true;
+                    }
+                } else if low == "auto" {
+                    if seen_auto {
+                        invalid = true;
+                    }
+                    seen_auto = true;
+                } else if low == "ellipsis" || low == "no-ellipsis" {
+                    if seen_ellipsis {
+                        invalid = true;
+                    }
+                    seen_ellipsis = true;
+                } else if low == "-webkit-legacy" {
+                    if seen_legacy {
+                        invalid = true;
+                    }
+                    seen_legacy = true;
+                } else if tok.starts_with('"') || tok.starts_with('\'') {
+                    if seen_ellipsis {
+                        invalid = true;
+                    }
+                    seen_ellipsis = true;
+                } else if let Ok(n) = tok.parse::<i64>() {
+                    if n < 1 || int_val.is_some() {
+                        invalid = true;
+                    }
+                    int_val = Some(n.max(0) as usize);
+                } else {
+                    invalid = true;
+                }
+            }
+            if seen_legacy && int_val.is_none() && !seen_auto && !seen_ellipsis {
+                invalid = true;
+            }
+            let is_none_kw = tokens.len() == 1 && tokens[0].eq_ignore_ascii_case("none");
+            if invalid {
+                style.line_clamp = None;
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "lineclamp");
+            } else {
+                style.line_clamp = int_val;
+                if is_none_kw || tokens.len() > 1 || int_val.is_none() {
+                    style
+                        .raw_css_decls
+                        .insert(name.trim().to_string(), value.trim().to_string());
+                } else {
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "lineclamp");
+                }
+            }
         }
         "maxlines" => {
             style.max_lines = value.trim().parse::<usize>().ok();
@@ -4686,19 +5269,151 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
                 value,
             );
         }
-        "textdecorationthickness" => style.text_decoration_thickness = parse_lp(value),
-        "baselineshift" => style.baseline_shift = parse_lp(value),
-        "verticalalign" => {
-            if let Ok(v) = serde_json::from_value::<crate::style::VerticalAlign>(serde_json::json!(value)) {
-                style.vertical_align = Some(v);
-                style.raw_css_decls.retain(|k, _| norm_key(k) != "verticalalign");
-            } else if parse_lp_strict(value, true, false).is_some() {
-                // Length/percentage alignment has no enum form; record it
-                // verbatim (table cell alignment falls back to middle).
-                style.vertical_align = None;
+        "textdecorationthickness" => {
+            let t = value.trim().to_ascii_lowercase();
+            if t == "auto" || t == "from-font" {
+                style.text_decoration_thickness = None;
                 style
                     .raw_css_decls
-                    .insert(name.trim().to_string(), value.trim().to_string());
+                    .insert(name.trim().to_string(), t);
+            } else {
+                // Negative lengths parse (clamped to 0 at computed time);
+                // unitless numbers stay invalid.
+                style.text_decoration_thickness = parse_lp_strict(value, true, false);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textdecorationthickness");
+            }
+        }
+        "baselineshift" => {
+            let t = value.trim().to_ascii_lowercase();
+            if matches!(t.as_str(), "sub" | "super" | "bottom" | "center" | "top") {
+                style.baseline_shift = None;
+                style.raw_css_decls.insert(name.trim().to_string(), t);
+            } else {
+                style.baseline_shift = parse_lp_strict(value, true, false);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "baselineshift");
+            }
+        }
+        "verticalalign" => {
+            let low = value.trim().to_ascii_lowercase();
+            let va_tokens = split_css_tokens(value.trim());
+            if va_tokens.len() > 1 {
+                // Multi-token form: `[first|last]? [align]? [shift]?` where
+                // shift is a length/percentage or `sub`/`super`/`baseline`.
+                let align_kws = [
+                    "baseline",
+                    "alphabetic",
+                    "ideographic",
+                    "middle",
+                    "central",
+                    "mathematical",
+                    "text-top",
+                    "text-bottom",
+                    "top",
+                    "bottom",
+                    "center",
+                ];
+                let mut first_last: Option<String> = None;
+                let mut align: Option<String> = None;
+                let mut shift: Option<String> = None;
+                let mut va_valid = true;
+                for tok in &va_tokens {
+                    let t = tok.to_ascii_lowercase();
+                    if t == "first" || t == "last" {
+                        if first_last.is_some() {
+                            va_valid = false;
+                        }
+                        first_last = Some(t);
+                    } else if t == "sub" || t == "super" {
+                        if shift.is_some() {
+                            va_valid = false;
+                        }
+                        shift = Some(t);
+                    } else if t == "baseline" {
+                        if align.is_none() {
+                            align = Some(t);
+                        } else if shift.is_none() {
+                            shift = Some(t);
+                        } else {
+                            va_valid = false;
+                        }
+                    } else if align_kws.contains(&t.as_str()) {
+                        if align.is_none() {
+                            align = Some(t);
+                        } else {
+                            va_valid = false;
+                        }
+                    } else if parse_lp_strict(tok, true, false).is_some() {
+                        if shift.is_some() {
+                            va_valid = false;
+                        }
+                        shift = Some(tok.trim().to_string());
+                    } else {
+                        va_valid = false;
+                    }
+                }
+                if va_valid {
+                    let shift_is_zero = shift.as_deref().is_some_and(|s| {
+                        matches!(parse_lp_strict(s, true, false), Some(LengthPercentage::Points(0.0)))
+                    });
+                    let mut parts: Vec<String> = Vec::new();
+                    if let Some(fl) = &first_last {
+                        parts.push(fl.clone());
+                    }
+                    let align_kw = align.as_deref();
+                    let shift_kw = shift.as_deref().filter(|_| !shift_is_zero);
+                    if let Some(a) = align_kw {
+                        if a != "baseline" {
+                            parts.push(a.to_string());
+                        }
+                    }
+                    if let Some(s) = shift_kw {
+                        if s != "baseline" {
+                            parts.push(s.to_string());
+                        }
+                    }
+                    if parts.is_empty() {
+                        parts.push("baseline".to_string());
+                    }
+                    style.vertical_align = None;
+                    style.raw_css_decls.insert(
+                        name.trim().to_string(),
+                        parts.join(" "),
+                    );
+                } else {
+                    style.vertical_align = None;
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "verticalalign");
+                }
+            } else if matches!(
+                low.as_str(),
+                "center" | "first" | "last" | "alphabetic" | "ideographic"
+            ) {
+                // Inline-layout keywords with no enum form; record verbatim.
+                style.vertical_align = None;
+                style.raw_css_decls.insert(name.trim().to_string(), low);
+            } else if let Ok(v) = serde_json::from_value::<crate::style::VerticalAlign>(serde_json::json!(value)) {
+                style.vertical_align = Some(v);
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "verticalalign");
+            } else if let Some(lp) = parse_lp_strict(value, true, false) {
+                if matches!(lp, LengthPercentage::Points(0.0)) {
+                    // A zero length shift computes to `baseline`.
+                    style.vertical_align = Some(crate::style::VerticalAlign::Baseline);
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "verticalalign");
+                } else {
+                    // Length/percentage alignment has no enum form; record it
+                    // verbatim (table cell alignment falls back to middle).
+                    style.vertical_align = None;
+                    style
+                        .raw_css_decls
+                        .insert(name.trim().to_string(), value.trim().to_string());
+                }
             } else {
                 style.vertical_align = None;
             }
@@ -4908,6 +5623,111 @@ mod tests {
         let s = parse_inline_style_str("font-weight: 1623; text-wrap: wrap nowrap").unwrap();
         assert_eq!(s.font_weight, None);
         assert_eq!(s.text_wrap, None);
+    }
+
+    #[test]
+    fn phase3_typography_validation() {
+        // font-family: quoted names keep quotes only when needed.
+        let s = parse_inline_style_str("font-family: \"21st Century\", fantasy").unwrap();
+        assert_eq!(s.font_family.as_deref(), Some("\"21st Century\", fantasy"));
+        let s = parse_inline_style_str("font-family: \"New Century Schoolbook\", serif").unwrap();
+        assert_eq!(s.font_family.as_deref(), Some("New Century Schoolbook, serif"));
+        let s = parse_inline_style_str("font-family: \"inherit\", \"serif\"").unwrap();
+        assert_eq!(s.font_family.as_deref(), Some("\"inherit\", \"serif\""));
+        for bad in [
+            "font-family: FirstName, inherit, LastName",
+            "font-family: default, FirstName",
+            "font-family: 123px",
+            "font-family: cursive serif",
+        ] {
+            let s = parse_inline_style_str(bad).unwrap();
+            assert_eq!(s.font_family, None, "{bad}");
+        }
+        // font-style oblique angles.
+        let s = parse_inline_style_str("font-style: oblique 14deg").unwrap();
+        assert_eq!(s.font_style, Some(crate::style::FontStyle::Oblique(Some(14.0))));
+        let s = parse_inline_style_str("font-style: oblique -100deg").unwrap();
+        assert_eq!(s.font_style, Some(crate::style::FontStyle::Oblique(Some(-90.0))));
+        let s = parse_inline_style_str("font-style: oblique").unwrap();
+        assert_eq!(s.font_style, Some(crate::style::FontStyle::Oblique(None)));
+        // Serde compatibility: bare "oblique" round-trips.
+        assert_eq!(
+            serde_json::to_value(crate::style::FontStyle::Oblique(None)).unwrap(),
+            serde_json::json!("oblique")
+        );
+        // font-feature-settings canonicalization + rejection.
+        let s = parse_inline_style_str("font-feature-settings: \"tnum\", \"hist\"").unwrap();
+        assert_eq!(s.font_feature_settings.as_deref(), Some("\"hist\", \"tnum\""));
+        let s = parse_inline_style_str("font-feature-settings: \"dlig\", \"smcp\", \"dlig\" 0").unwrap();
+        assert_eq!(s.font_feature_settings.as_deref(), Some("\"dlig\" 0, \"smcp\""));
+        for bad in [
+            "font-feature-settings: \"aaaa\" 1.5",
+            "font-feature-settings: dlig",
+            "font-feature-settings: \"aaaa\",",
+            "font-feature-settings: normal \"dlig\"",
+            "font-feature-settings: \"aaaaa\"",
+        ] {
+            let s = parse_inline_style_str(bad).unwrap();
+            assert_eq!(s.font_feature_settings, None, "{bad}");
+        }
+        // font-variant-numeric multi-keyword + conflicts.
+        let s = parse_inline_style_str("font-variant-numeric: oldstyle-nums tabular-nums diagonal-fractions").unwrap();
+        assert_eq!(s.font_variant_numeric.map(|f| f.as_css_str()).as_deref(),
+            Some("oldstyle-nums tabular-nums diagonal-fractions"));
+        assert_eq!(s.font_variant_numeric.unwrap().tags(), vec!["onum", "tnum", "frac"]);
+        let s = parse_inline_style_str("font-variant-numeric: lining-nums oldstyle-nums").unwrap();
+        assert_eq!(s.font_variant_numeric, None);
+        let s = parse_inline_style_str("font-variant-numeric: tabular-nums proportional-nums").unwrap();
+        assert_eq!(s.font_variant_numeric, None);
+        // Single-keyword JSON serde stays compatible.
+        assert_eq!(
+            serde_json::to_value(crate::style::FontVariantNumeric::TabularNums).unwrap(),
+            serde_json::json!("tabular-nums")
+        );
+        // font-size keywords.
+        let s = parse_inline_style_str("font-size: xx-large").unwrap();
+        assert_eq!(s.font_size, Some(LengthPercentage::Points(32.0)));
+        let s = parse_inline_style_str("font-size: larger").unwrap();
+        assert!(matches!(s.font_size, Some(LengthPercentage::Relative(_))));
+        // Relative font-weight steps + calc clamping bounds.
+        assert_eq!(
+            crate::style::FontWeight::Named(crate::style::FontWeightName::Bolder).resolve_relative(400),
+            700
+        );
+        assert_eq!(
+            crate::style::FontWeight::Named(crate::style::FontWeightName::Lighter).resolve_relative(700),
+            300
+        );
+        assert_eq!(crate::style::FontWeight::clamp_numeric(0.0), 1);
+        assert_eq!(crate::style::FontWeight::clamp_numeric(1300.0), 1000);
+        // line-clamp minimum.
+        let s = parse_inline_style_str("line-clamp: 0").unwrap();
+        assert_eq!(s.line_clamp, None);
+        let s = parse_inline_style_str("line-clamp: 3").unwrap();
+        assert_eq!(s.line_clamp, Some(3));
+        // content strictness.
+        let s = parse_inline_style_str("content: foo").unwrap();
+        assert_eq!(s.content, None);
+        let s = parse_inline_style_str("content: counter(foo, none)").unwrap();
+        assert_eq!(s.content, None);
+        let s = parse_inline_style_str("content: \"hi\" counter(cnt)").unwrap();
+        assert!(s.content.is_some());
+        // text-decoration shorthand decomposition.
+        let s = parse_inline_style_str("text-decoration: underline overline dashed rgb(0, 255, 0)").unwrap();
+        assert_eq!(s.text_decoration, Some(crate::style::TextDecoration::Underline));
+        assert_eq!(s.text_decoration_style, Some(crate::style::TextDecorationStyle::Dashed));
+        assert_eq!(s.text_decoration_color, Color::parse("rgb(0, 255, 0)"));
+        let s = parse_inline_style_str("text-decoration: underline red from-font").unwrap();
+        assert_eq!(s.raw_css_decls.get("text-decoration").map(|v| v.as_str()),
+            Some("underline from-font rgba(255, 0, 0, 1.00)"));
+        // vertical-align / baseline-shift lengths.
+        let s = parse_inline_style_str("vertical-align: 10px").unwrap();
+        assert_eq!(s.raw_css_decls.get("vertical-align").map(|v| v.as_str()), Some("10px"));
+        let s = parse_inline_style_str("baseline-shift: 5").unwrap();
+        assert_eq!(s.baseline_shift, None);
+        let s = parse_inline_style_str("baseline-shift: calc(10px + 2px)").unwrap();
+        // Inline calc() defers to a raw declaration for the computed pass.
+        assert!(s.baseline_shift.is_some() || s.raw_css_decls.contains_key("baseline-shift"));
     }
 
     #[test]

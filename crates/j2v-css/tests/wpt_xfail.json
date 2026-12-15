@@ -225,10 +225,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'gap: calc(-0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-align/parsing/grid-column-gap-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'grid-column-gap: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-align/parsing/grid-column-gap-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-column-gap: calc(10px - 0.5em)' to a different value than WPT expects"
@@ -241,10 +237,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'grid-gap: calc(-0.5em + 10px)' to a different value than WPT expects"
     },
-    "css/css-align/parsing/grid-gap-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'grid-gap: calc(0.5em + 10px)' to a different value than WPT expects"
-    },
     "css/css-align/parsing/grid-gap-computed.html#7": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-gap: 10px 20%' to a different value than WPT expects"
@@ -256,10 +248,6 @@
     "css/css-align/parsing/grid-row-gap-computed.html#4": {
       "category": "engine_bug",
       "reason": "Engine computes 'grid-row-gap: calc(-0.5em + 10px)' to a different value than WPT expects"
-    },
-    "css/css-align/parsing/grid-row-gap-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'grid-row-gap: calc(0.5em + 10px)' to a different value than WPT expects"
     },
     "css/css-align/parsing/justify-content-computed.html#6": {
       "category": "serializer_gap",
@@ -1133,10 +1121,6 @@
       "category": "engine_bug",
       "reason": "Engine computes 'content: conic-gradient(from 1.5708rad, red 0deg, blue calc(180deg - 10deg))' to a different value than WPT expects"
     },
-    "css/css-counter-styles/predefined-counter-style-names-parsing.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(a, NONE)' that WPT requires to be dropped"
-    },
     "css/css-display/parsing/display-computed.html#100": {
       "category": "intentional_scope",
       "reason": "Non-video display value (run-in/ruby/grid-lanes/math) is browser-draft scope outside J2V video rendering. Original: Engine produces no computed value for 'display: list-item run-in flow'"
@@ -1457,62 +1441,6 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/css-fonts/font-style-sign-function.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique calc(sign(1rem - 1px) * 10deg)'"
-    },
-    "css/css-fonts/font-weight-sign-function.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: calc(sign(1rem - 1px) * -10000)' to a different value than WPT expects"
-    },
-    "css/css-fonts/font-weight-sign-function.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-weight: calc(sign(1rem - 1px) * 10000)' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-family-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-family: \"21st Century\", fantasy' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-family-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-family: \"inherit\", \"serif\"' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: default, FirstName, LastName' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: FirstName, LastName, revert' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: FirstName, LastName, revert-layer' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: FirstName, LastName, revert-rule' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: FirstName, Initial, LastName' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: FirstName, inherit, LastName' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-family-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-family: FirstName, LastName, unset' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-feature-settings: \"tnum\", \"hist\"' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-feature-settings-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-feature-settings: \"dlig\", \"smcp\", \"dlig\" 0' to a different value than WPT expects"
-    },
     "css/css-fonts/parsing/font-feature-settings-computed.html#8": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
@@ -1521,273 +1449,13 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: normal \"dlig\"' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: normal, normal' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"aaaa\" 1.5' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"aaaa\" \"bbbb\"' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"aaaa\",' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"aaaa\", on' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"aaaa\" 1, \"bbbb\", 0' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: ,' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: ,\"aaaa\"' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"c2sc\", normal' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"tnum\" \"hist\"' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"silly\" off' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: dlig' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: dlig, DLIG, DLig' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: 1' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: off' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-feature-settings-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'font-feature-settings: \"aaaaa\"' that WPT requires to be dropped"
-    },
-    "css/css-fonts/parsing/font-size-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-size: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: xx-small' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: x-small' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: small' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: medium' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: large' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: x-large' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: xx-large' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: xxx-large' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: larger' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-size-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-size: smaller' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique 90deg'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique 10grad'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique calc(90deg)'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique calc(100deg)'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique calc(-100deg)'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique calc(30deg * 2)'"
-    },
     "css/css-fonts/parsing/font-style-computed.html#16": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/css-fonts/parsing/font-style-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique 0deg'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique calc(10deg - 10deg)'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique 10deg'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique -10deg'"
-    },
     "css/css-fonts/parsing/font-style-computed.html#7": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-style: oblique 14deg' to a different value than WPT expects"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique -14deg'"
-    },
-    "css/css-fonts/parsing/font-style-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-style: oblique -90deg'"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique 90deg' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique 10grad' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique calc(90deg)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique calc(100deg)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique calc(-100deg)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique calc(30deg * 2)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#16": {
-      "category": "unsupported_syntax",
-      "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique 0deg' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique calc(10deg - 10deg)' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique 10deg' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique -10deg' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique -14deg' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-style-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-style: oblique -90deg' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-variant-numeric: oldstyle-nums tabular-nums diagonal-fractions'"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-variant-numeric: lining-nums proportional-nums stacked-fractions ordinal slashed-zero'"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-variant-numeric: lining-nums slashed-zero'"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-variant-numeric: lining-nums proportional-nums'"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-variant-numeric: lining-nums diagonal-fractions'"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'font-variant-numeric: ordinal slashed-zero'"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-variant-numeric: ordinal slashed-zero' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-variant-numeric: oldstyle-nums tabular-nums diagonal-fractions' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-variant-numeric: slashed-zero ordinal stacked-fractions proportional-nums lining-nums' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-variant-numeric: lining-nums slashed-zero' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-variant-numeric: lining-nums proportional-nums' instead of recording a computed value"
-    },
-    "css/css-fonts/parsing/font-variant-numeric-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'font-variant-numeric: lining-nums diagonal-fractions' instead of recording a computed value"
     },
     "css/css-fonts/parsing/font-weight-computed.html#14": {
       "category": "engine_bug",
@@ -3253,74 +2921,6 @@
       "category": "unsupported_syntax",
       "reason": "Bleeding-edge/browser-draft syntax (cross-fade() is unsupported by intentional design. Original: Engine rejects/drops valid 'background-image: cross-fade(image(green), red)' instead of recording a computed value"
     },
-    "css/css-inline/inheritance.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'line-height' on an unstyled element"
-    },
-    "css/css-inline/parsing/baseline-shift-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'baseline-shift: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/baseline-shift-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'baseline-shift: sub'"
-    },
-    "css/css-inline/parsing/baseline-shift-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'baseline-shift: super'"
-    },
-    "css/css-inline/parsing/baseline-shift-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'baseline-shift: bottom'"
-    },
-    "css/css-inline/parsing/baseline-shift-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'baseline-shift: center'"
-    },
-    "css/css-inline/parsing/baseline-shift-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'baseline-shift: top'"
-    },
-    "css/css-inline/parsing/baseline-shift-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'baseline-shift: 5' that WPT requires to be dropped"
-    },
-    "css/css-inline/parsing/baseline-shift-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'baseline-shift: -10px 20%' that WPT requires to be dropped"
-    },
-    "css/css-inline/parsing/baseline-shift-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'baseline-shift: 20px sub' that WPT requires to be dropped"
-    },
-    "css/css-inline/parsing/baseline-shift-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'baseline-shift: sub' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/baseline-shift-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'baseline-shift: super' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/baseline-shift-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'baseline-shift: bottom' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/baseline-shift-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'baseline-shift: center' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/baseline-shift-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'baseline-shift: top' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/line-height-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/line-height-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
     "css/css-inline/parsing/line-height-computed.html#12": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
@@ -3332,218 +2932,6 @@
     "css/css-inline/parsing/line-height-computed.html#14": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/css-inline/parsing/line-height-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: 2' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/line-height-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: 10px' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/line-height-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: 0.5%' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/line-height-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: 137.5%' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/line-height-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: 200%' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/line-height-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'line-height: calc(200% + 10px)' to a different value than WPT expects"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: 0'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: 0px'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: center'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: baseline 0'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: 0px baseline'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: first'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: last'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: alphabetic'"
-    },
-    "css/css-inline/parsing/vertical-align-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'vertical-align: ideographic'"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: center' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: first baseline' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#24": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: middle 0' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#25": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: baseline super' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#26": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: last baseline sub' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#27": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: super middle first' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#28": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 1em last' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#29": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: text-top first 10%' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: baseline 0' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: 0px baseline' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: first' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: last' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: alphabetic' instead of recording a computed value"
-    },
-    "css/css-inline/parsing/vertical-align-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'vertical-align: ideographic' instead of recording a computed value"
-    },
-    "css/css-lists/parsing/content-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, none)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", none)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counter(foo, unset)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counters(foo, \"\", unset)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counter(foo, initial)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counters(foo, \"\", initial)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counter(foo, inherit)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counters(foo, \"\", inherit)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, none) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", none) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, unset) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", unset) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, unset)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, initial) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", initial) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#22": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, inherit) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", inherit) \"z\"' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", unset)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, initial)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", initial)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counter(foo, inherit)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: counters(foo, \"\", inherit)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counter(foo, none)' that WPT requires to be dropped"
-    },
-    "css/css-lists/parsing/content-invalid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'content: \"z\" counters(foo, \"\", none)' that WPT requires to be dropped"
     },
     "css/css-logical/inheritance.html#3": {
       "category": "engine_bug",
@@ -3876,102 +3264,6 @@
     "css/css-masking/parsing/mask-image-computed.html#17": {
       "category": "serializer_gap",
       "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-overflow/parsing/line-clamp-invalid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'line-clamp: 0' that WPT requires to be dropped"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: none' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: no-ellipsis 10' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: auto 11' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: ellipsis 11' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: \" etc., etc. \" 12' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 3 auto ellipsis' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 3 ellipsis auto' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: auto 3 ellipsis' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: auto ellipsis 3' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: ellipsis 3 auto' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: ellipsis auto 3' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 1 -webkit-legacy' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#21": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: auto -webkit-legacy' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#22": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: no-ellipsis -webkit-legacy' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#23": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 3 auto -webkit-legacy' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#24": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 3 ellipsis auto -webkit-legacy' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: auto' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: ellipsis' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: \" etc., etc. \"' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 7 no-ellipsis' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 8 auto' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 8 ellipsis' instead of recording a computed value"
-    },
-    "css/css-overflow/parsing/line-clamp-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'line-clamp: 9 \" etc., etc. \"' instead of recording a computed value"
     },
     "css/css-overflow/parsing/text-overflow-computed.html#2": {
       "category": "engine_bug",
@@ -4409,97 +3701,9 @@
       "category": "engine_bug",
       "reason": "Engine computes 'text-decoration: 10px' to a different value than WPT expects"
     },
-    "css/css-text-decor/parsing/text-decoration-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration: underline red from-font'"
-    },
-    "css/css-text-decor/parsing/text-decoration-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration: double overline underline'"
-    },
-    "css/css-text-decor/parsing/text-decoration-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration: underline overline line-through red'"
-    },
     "css/css-text-decor/parsing/text-decoration-computed.html#6": {
       "category": "engine_bug",
       "reason": "Engine computes 'text-decoration: rgba(10, 20, 30, 0.4) dotted' to a different value than WPT expects"
-    },
-    "css/css-text-decor/parsing/text-decoration-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration: underline dashed rgb(0, 255, 0)'"
-    },
-    "css/css-text-decor/parsing/text-decoration-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration: underline overline line-through blink'"
-    },
-    "css/css-text-decor/parsing/text-decoration-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration: underline overline line-through blink red'"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: underline overline line-through blink red' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: overline green from-font' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: underline dashed green' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: line-through 20px' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: overline 3em' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: double overline underline' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: underline overline line-through red' instead of recording a computed value"
-    },
-    "css/css-text-decor/parsing/text-decoration-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration: underline overline line-through blink' instead of recording a computed value"
-    },
-    "css/css-text-decor/text-decoration-thickness-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration-thickness: auto'"
-    },
-    "css/css-text-decor/text-decoration-thickness-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-decoration-thickness: from-font'"
-    },
-    "css/css-text-decor/text-decoration-thickness-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'text-decoration-thickness: -10' that WPT requires to be dropped"
-    },
-    "css/css-text-decor/text-decoration-thickness-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'text-decoration-thickness: 60002020' that WPT requires to be dropped"
-    },
-    "css/css-text-decor/text-decoration-thickness-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'text-decoration-thickness: 10e2' that WPT requires to be dropped"
-    },
-    "css/css-text-decor/text-decoration-thickness-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration-thickness: auto' instead of recording a computed value"
-    },
-    "css/css-text-decor/text-decoration-thickness-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-decoration-thickness: from-font' instead of recording a computed value"
-    },
-    "css/css-text/inheritance.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine does not materialize the initial value of 'text-wrap' on an unstyled element"
     },
     "css/css-text/parsing/letter-spacing-computed.html#1": {
       "category": "engine_bug",
@@ -4528,46 +3732,6 @@
     "css/css-text/parsing/text-align-valid.html#7": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-align: justify-all' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: nowrap balance'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: nowrap stable'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: balance nowrap'"
-    },
-    "css/css-text/parsing/text-wrap-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: stable nowrap'"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: nowrap pretty'"
-    },
-    "css/css-text/parsing/text-wrap-pretty.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'text-wrap: pretty nowrap'"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: initial' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: inherit' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: unset' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-valid.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap: revert' instead of recording a computed value"
     },
     "css/css-text/parsing/text-wrap-valid.html#21": {
       "category": "engine_bug",
@@ -4644,14 +3808,6 @@
     "css/css-transforms/parsing/transform-valid.html#40": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'transform: perspective(none)' instead of recording a computed value"
-    },
-    "css/css-ui/parsing/outline-offset-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'outline-offset: calc(10px + 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-ui/parsing/outline-offset-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'outline-offset: calc(10px - 0.5em)' to a different value than WPT expects"
     },
     "css/css-ui/parsing/outline-offset-computed.html#5": {
       "category": "engine_bug",

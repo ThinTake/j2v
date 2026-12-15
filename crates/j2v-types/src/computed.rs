@@ -439,7 +439,11 @@ impl StyleContext {
                 }
             },
         };
-        LengthPercentage::Points(multiplier)
+        LengthPercentage::Points(if multiplier.is_finite() {
+            multiplier.max(0.0)
+        } else {
+            0.0
+        })
     }
 }
 
@@ -458,6 +462,7 @@ pub struct ComputedTextStyle {
     pub direction: Option<Direction>,
     pub text_transform: Option<TextTransform>,
     pub font_variant_numeric: Option<FontVariantNumeric>,
+    pub text_wrap: Option<crate::style::TextWrap>,
     pub font_feature_settings: Option<String>,
     pub text_shadow: Option<String>,
     pub white_space: Option<WhiteSpace>,
@@ -484,6 +489,7 @@ impl ComputedTextStyle {
             direction: None,
             text_transform: None,
             font_variant_numeric: None,
+            text_wrap: None,
             font_feature_settings: None,
             text_shadow: None,
             white_space: None,
@@ -751,6 +757,8 @@ fn resolve_css_wide_keywords(
     let eff_border_collapse = eff("bordercollapse", style.border_collapse.is_some());
     let eff_border_spacing = eff("borderspacing", style.border_spacing.is_some());
     let eff_caption_side = eff("captionside", style.caption_side.is_some());
+    let eff_text_wrap = eff("textwrap", style.text_wrap.is_some());
+    let eff_line_height = eff("lineheight", style.line_height.is_some());
 
     macro_rules! resolve_field {
         ($field:ident) => {{
@@ -857,6 +865,34 @@ fn resolve_css_wide_keywords(
     }
     if eff_caption_side == Some(WideResolution::Initial) {
         style.caption_side = Some(CaptionSide::Top);
+    }
+    // Canonical initial materialization: `text-wrap: initial` is `wrap`,
+    // `line-height: initial` is the raw `normal` keyword (no typed length).
+    match eff_text_wrap {
+        Some(WideResolution::Inherit) => {
+            style.text_wrap = Some(parent.text_wrap.unwrap_or(crate::style::TextWrap::Wrap));
+        }
+        Some(WideResolution::Initial) => {
+            style.text_wrap = Some(crate::style::TextWrap::Wrap);
+        }
+        None => {}
+    }
+    if eff_text_wrap.is_some() {
+        style
+            .raw_css_decls
+            .retain(|k, _| crate::style_string::norm_key(k) != "textwrap");
+    }
+    match eff_line_height {
+        Some(WideResolution::Inherit) => {
+            style.line_height = parent.line_height.clone();
+        }
+        Some(WideResolution::Initial) => {
+            style.line_height = None;
+            style
+                .raw_css_decls
+                .insert("line-height".to_string(), "normal".to_string());
+        }
+        None => {}
     }
     // `border-radius: initial|inherit|…` is a shorthand over the four
     // corners: materialize the corners so the shorthand has a computed
@@ -989,6 +1025,16 @@ fn compute_one_node(
             if let Some(raw) = style.raw_css_decls.remove(&fk) {
                 if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
                     let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, parent.font_size);
+                    // Evaluated `calc()` may go negative (literal negatives
+                    // were rejected on the authored text); clamp to 0.
+                    let num_part = evaluated
+                        .trim()
+                        .trim_end_matches("px")
+                        .trim_end_matches('%');
+                    let evaluated = match num_part.parse::<f32>() {
+                        Ok(n) if n < 0.0 => "0px".to_string(),
+                        _ => evaluated,
+                    };
                     crate::style_string::apply_declaration(style, "font-size", &evaluated);
                 }
             }
@@ -1079,6 +1125,38 @@ fn compute_one_node(
                     // Deferred `flex` math (`calc(10px - 0.5em)`) evaluates
                     // to signed plain tokens; canonicalize (clamping
                     // negatives) instead of re-validating as fresh CSS.
+                    if crate::style_string::norm_key(prop) == "lineheight" {
+                        // Evaluated calc() may go negative; clamp to 0
+                        // before validation (literal negatives rejected
+                        // on the authored text).
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let num_part = evaluated
+                            .trim()
+                            .trim_end_matches("px")
+                            .trim_end_matches('%');
+                        let clamped = match num_part.parse::<f32>() {
+                            Ok(n) if n < 0.0 => "0px".to_string(),
+                            _ => evaluated,
+                        };
+                        crate::style_string::apply_declaration(style, prop, &clamped);
+                        continue;
+                    }
+                    if crate::style_string::norm_key(prop) == "fontweight" {
+                        // Evaluated `calc()`/`sign()` weights clamp to
+                        // [1, 1000] (literal out-of-range weights were
+                        // rejected on the authored text).
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let clamped = match evaluated.trim().parse::<f32>() {
+                            Ok(n) if n.is_finite() => {
+                                FontWeight::clamp_numeric(n).to_string()
+                            }
+                            _ => evaluated,
+                        };
+                        crate::style_string::apply_declaration(style, prop, &clamped);
+                        continue;
+                    }
                     if crate::style_string::norm_key(prop) == "flex" {
                         let evaluated =
                             crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
@@ -1216,7 +1294,7 @@ fn compute_one_node(
 
         let own_weight = style.font_weight;
         let font_weight = own_weight
-            .map(|w| w.to_u16())
+            .map(|w| w.resolve_relative(parent.font_weight))
             .or(ua.font_weight)
             .unwrap_or(parent.font_weight);
 
@@ -1240,8 +1318,22 @@ fn compute_one_node(
             .font_style
             .or(ua.font_style)
             .or(parent.font_style);
+        // Computed `oblique` angles clamp to [-90, 90]; `oblique 0deg`
+        // computes to `normal`.
+        let normalize_oblique = |fs: Option<FontStyle>| match fs {
+            Some(FontStyle::Oblique(Some(a))) => {
+                let a = a.clamp(-90.0, 90.0);
+                if a.abs() < 1e-6 {
+                    Some(FontStyle::Normal)
+                } else {
+                    Some(FontStyle::Oblique(Some(a)))
+                }
+            }
+            other => other,
+        };
+        style.font_style = normalize_oblique(style.font_style);
         if style.font_style.is_none() && !kw_applied.contains("fontstyle") {
-            style.font_style = font_style;
+            style.font_style = normalize_oblique(font_style);
         }
         if style.line_height.is_none() && !kw_applied.contains("lineheight") {
             style.line_height = parent.line_height.clone();
@@ -1263,6 +1355,9 @@ fn compute_one_node(
         }
         if style.font_variant_numeric.is_none() && !kw_applied.contains("fontvariantnumeric") {
             style.font_variant_numeric = parent.font_variant_numeric;
+        }
+        if style.text_wrap.is_none() && !kw_applied.contains("textwrap") {
+            style.text_wrap = parent.text_wrap;
         }
         if style.font_feature_settings.is_none() && !kw_applied.contains("fontfeaturesettings") {
             style.font_feature_settings = parent.font_feature_settings.clone();
@@ -1301,6 +1396,7 @@ fn compute_one_node(
         next.direction = style.direction;
         next.text_transform = style.text_transform;
         next.font_variant_numeric = style.font_variant_numeric;
+        next.text_wrap = style.text_wrap;
         next.font_feature_settings = style.font_feature_settings.clone();
         next.text_shadow = style.text_shadow.clone();
         next.white_space = style.white_space;
@@ -1445,6 +1541,7 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.outline_width,
         &mut style.text_stroke_width,
         &mut style.border_spacing,
+        &mut style.text_decoration_thickness,
     ] {
         map_lp(slot, |v| clamp_lp_non_negative(ctx.resolve_length(v, own_font_size)));
     }
@@ -1452,7 +1549,6 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.letter_spacing,
         &mut style.word_spacing,
         &mut style.outline_offset,
-        &mut style.text_decoration_thickness,
         &mut style.baseline_shift,
     ] {
         map_lp(slot, |v| ctx.resolve_length(v, own_font_size));

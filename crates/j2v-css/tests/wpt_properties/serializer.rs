@@ -891,6 +891,9 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
             | "justify-content"
             | "justify-items"
             | "justify-self"
+            | "text-decoration"
+            | "text-wrap"
+            | "line-clamp"
     ) {
         let nk = norm_key(&p);
         for (k, v) in &style.raw_css_decls {
@@ -919,7 +922,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "box-sizing" => opt_enum(&style.box_sizing),
         "position" => opt_enum(&style.position),
         "visibility" => opt_enum(&style.visibility),
-        "font-style" => opt_enum(&style.font_style),
+        "font-style" => style.font_style.map(|f| f.as_css_str()),
         "text-align" => opt_enum(&style.text_align),
         "direction" => opt_enum(&style.direction),
         "text-decoration" => opt_enum(&style.text_decoration),
@@ -937,7 +940,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "mix-blend-mode" => opt_enum(&style.mix_blend_mode),
         "background-blend-mode" => opt_str(&style.background_blend_mode),
         "isolation" => opt_enum(&style.isolation),
-        "font-variant-numeric" => opt_enum(&style.font_variant_numeric),
+        "font-variant-numeric" => style.font_variant_numeric.map(|f| f.as_css_str()),
         "text-transform" => style.text_transform.map(|t| t.as_css_str().to_string()),
         "white-space" => opt_enum(&style.white_space),
         "text-wrap" => opt_enum(&style.text_wrap),
@@ -974,7 +977,15 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "y" => opt_lpa(&style.y),
         // Plain lengths.
         "font-size" => opt_lp(&style.font_size),
-        "line-height" => opt_lp(&style.line_height),
+        // Computed `line-height` serializes as a px length: the stored
+        // value is a multiplier of the element's own font size.
+        "line-height" => style.line_height.as_ref().map(|lh| {
+            let fs = match &style.font_size {
+                Some(j2v_types::LengthPercentage::Points(px)) => *px,
+                _ => 16.0,
+            };
+            format!("{}px", fmt_num(lh.to_px() * fs))
+        }),
         "letter-spacing" => opt_lp(&style.letter_spacing),
         "word-spacing" => opt_lp(&style.word_spacing),
         "padding-top" => opt_lp(&style.padding_top),

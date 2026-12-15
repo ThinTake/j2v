@@ -954,6 +954,17 @@ fn apply_styling_tracks(
     apply!(background_size, lerp_style_string);
     apply!(mask_position, lerp_style_string);
     apply!(mask_size, lerp_style_string);
+    apply!(display, |a: j2v_types::style::Display, b, t| {
+        use j2v_types::style::Display;
+        // CSS Display 4: `none` only appears at the exact endpoint it
+        // belongs to; inside (0, 1) the non-`none` value holds.
+        match (a, b) {
+            (x, Display::None) if t < 1.0 => x,
+            (Display::None, y) if t > 0.0 => y,
+            _ if t < 0.5 => a,
+            _ => b,
+        }
+    });
     apply!(visibility, |a, b, t| if t < 0.5 { a } else { b });
     apply!(mix_blend_mode, |a, b, t| if t < 0.5 { a } else { b });
     apply!(border_style, |a, b, t| if t < 0.5 { a } else { b });
@@ -984,7 +995,21 @@ fn lerp_length_percentage_val(a: LengthPercentage, b: LengthPercentage, t: f32) 
                 (Some((pct_a, px_a)), Some((pct_b, px_b))) => {
                     let pct = pct_a + (pct_b - pct_a) * t;
                     let px = px_a + (px_b - px_a) * t;
-                    if pct_a == 0.0 && pct_b == 0.0 {
+                    // Percentage involvement is by endpoint type, not
+                    // value: `0%` is still a percentage (`16px -> 0%`
+                    // serializes `calc(0% + 16px)` at t=0, `0%` at t=1).
+                    let endpoint_has_pct = |lp: &LengthPercentage| match lp {
+                        LengthPercentage::Percent(_) => true,
+                        LengthPercentage::Calc(c) => {
+                            c.pct != 0.0
+                                || c.expr
+                                    .as_ref()
+                                    .is_some_and(|e| e.contains_percent())
+                        }
+                        _ => false,
+                    };
+                    let either_pct = endpoint_has_pct(&a) || endpoint_has_pct(&b);
+                    if !either_pct {
                         LengthPercentage::Points(px)
                     } else if px_a == 0.0 && px_b == 0.0 {
                         LengthPercentage::Percent(pct)

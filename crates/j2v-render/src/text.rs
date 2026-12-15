@@ -458,7 +458,7 @@ pub fn create_inline_paragraph(
             } => {
                 let slant = match font_style {
                     Some(j2v_types::style::FontStyle::Italic)
-                    | Some(j2v_types::style::FontStyle::Oblique) => Slant::Italic,
+                    | Some(j2v_types::style::FontStyle::Oblique(_)) => Slant::Italic,
                     _ => Slant::Upright,
                 };
                 let mut span_style = TextStyle::new();
@@ -593,7 +593,7 @@ fn hash_inline_run_key(
                 font_size.to_bits().hash(&mut h);
                 font_weight.hash(&mut h);
                 if let Some(fs) = font_style {
-                    (*fs as u8).hash(&mut h);
+                    fs.cache_key().hash(&mut h);
                 }
                 color.r.to_bits().hash(&mut h);
                 color.g.to_bits().hash(&mut h);
@@ -901,10 +901,11 @@ pub fn create_rich_paragraph(
         para_style.set_ellipsis("…");
     }
 
+    // Skia typefaces expose only upright/italic slant; any nonzero oblique
+    // angle selects the italic face (angle magnitude has no Skia equivalent).
     let slant = match params.font_style {
-        Some(j2v_types::style::FontStyle::Italic) | Some(j2v_types::style::FontStyle::Oblique) => {
-            Slant::Italic
-        }
+        Some(j2v_types::style::FontStyle::Italic)
+        | Some(j2v_types::style::FontStyle::Oblique(_)) => Slant::Italic,
         _ => Slant::Upright,
     };
 
@@ -1008,31 +1009,10 @@ pub fn create_rich_paragraph(
         }
     }
 
-    // Font variant numeric
+    // Font variant numeric: forward every active axis tag.
     if let Some(fvn) = params.font_variant_numeric {
-        match fvn {
-            j2v_types::style::FontVariantNumeric::TabularNums => {
-                base_text_style.add_font_feature("tnum", 1);
-            }
-            j2v_types::style::FontVariantNumeric::ProportionalNums => {
-                base_text_style.add_font_feature("pnum", 1);
-            }
-            j2v_types::style::FontVariantNumeric::OldstyleNums => {
-                base_text_style.add_font_feature("onum", 1);
-            }
-            j2v_types::style::FontVariantNumeric::LiningNums => {
-                base_text_style.add_font_feature("lnum", 1);
-            }
-            j2v_types::style::FontVariantNumeric::DiagonalFractions => {
-                base_text_style.add_font_feature("frac", 1);
-            }
-            j2v_types::style::FontVariantNumeric::Ordinal => {
-                base_text_style.add_font_feature("ordn", 1);
-            }
-            j2v_types::style::FontVariantNumeric::SlashedZero => {
-                base_text_style.add_font_feature("zero", 1);
-            }
-            _ => {}
+        for tag in fvn.tags() {
+            base_text_style.add_font_feature(tag, 1);
         }
     }
 
@@ -1621,7 +1601,7 @@ pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: 
     params.font_size.to_bits().hash(&mut h);
     params.font_weight.hash(&mut h);
     if let Some(fs) = params.font_style {
-        (fs as u8).hash(&mut h);
+        fs.cache_key().hash(&mut h);
     }
     params.color.r.to_bits().hash(&mut h);
     params.color.g.to_bits().hash(&mut h);
@@ -1642,7 +1622,7 @@ pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: 
         ts.hash(&mut h);
     }
     if let Some(fvn) = params.font_variant_numeric {
-        (fvn as u8).hash(&mut h);
+        fvn.bits.hash(&mut h);
     }
     if let Some(ffs) = params.font_feature_settings {
         ffs.hash(&mut h);
