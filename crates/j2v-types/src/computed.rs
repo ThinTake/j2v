@@ -266,6 +266,16 @@ impl StyleContext {
         for (prop, raw_val) in raw_decls {
             if let Some(sub) = crate::css_math::resolve_css_vars(&raw_val, root_vars) {
                 let evaluated = crate::css_math::eval_css_math_in_str(&sub, self, em_base);
+                // Phase 7: clamp negative calc() results on the
+                // border-image box lists before re-validation.
+                let evaluated = if matches!(
+                    crate::style_string::norm_key(&prop).as_str(),
+                    "borderimageslice" | "borderimagewidth" | "borderimageoutset"
+                ) {
+                    clamp_border_image_list(&evaluated, true)
+                } else {
+                    evaluated
+                };
                 crate::style_string::apply_declaration(style, &prop, &evaluated);
             }
         }
@@ -280,7 +290,12 @@ impl StyleContext {
             &mut style.clip_path,
             &mut style.background,
             &mut style.background_position,
+            &mut style.background_position_x,
+            &mut style.background_position_y,
             &mut style.background_size,
+            &mut style.border_image_slice,
+            &mut style.border_image_width,
+            &mut style.border_image_outset,
             &mut style.mask_position,
             &mut style.mask_size,
             &mut style.translate,
@@ -1658,6 +1673,18 @@ fn compute_one_node(
                         crate::style_string::apply_declaration(style, prop, &clamped);
                         continue;
                     }
+                    if matches!(
+                        crate::style_string::norm_key(prop).as_str(),
+                        "borderimageslice" | "borderimagewidth" | "borderimageoutset"
+                    ) {
+                        // Evaluated calc() results may go negative; clamp
+                        // before validation (authored negatives rejected).
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let clamped = clamp_border_image_list(&evaluated, true);
+                        crate::style_string::apply_declaration(style, prop, &clamped);
+                        continue;
+                    }
                     if crate::style_string::norm_key(prop) == "zindex" {
                         if sub.trim().eq_ignore_ascii_case("auto") {
                             crate::style_string::apply_declaration(style, prop, "auto");
@@ -2187,7 +2214,14 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.background,
         &mut style.background_image,
         &mut style.background_position,
+        &mut style.background_position_x,
+        &mut style.background_position_y,
         &mut style.background_size,
+        &mut style.border_image,
+        &mut style.border_image_source,
+        &mut style.border_image_slice,
+        &mut style.border_image_width,
+        &mut style.border_image_outset,
         &mut style.mask,
         &mut style.mask_image,
         &mut style.mask_size,
@@ -2226,6 +2260,29 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         if let Some(raw) = slot.as_ref() {
             *slot = Some(canonicalize_position_value(raw));
         }
+    }
+
+    // Phase 7: single-axis `background-position-x`/`-y` canonicalize per
+    // layer (axis keywords collapse to percentages; edge+offset pairs fold
+    // via `position_with_offset`).
+    if let Some(raw) = style.background_position_x.clone() {
+        style.background_position_x = Some(canonicalize_position_axis_value(&raw, true));
+    }
+    if let Some(raw) = style.background_position_y.clone() {
+        style.background_position_y = Some(canonicalize_position_axis_value(&raw, false));
+    }
+
+    // Phase 7: `border-image-slice`/`-width`/`-outset` clamp negative
+    // calc() results to zero at computed-value time (authored negative
+    // literals were already rejected at parse time).
+    if let Some(raw) = style.border_image_slice.clone() {
+        style.border_image_slice = Some(clamp_border_image_list(&raw, false));
+    }
+    if let Some(raw) = style.border_image_width.clone() {
+        style.border_image_width = Some(clamp_border_image_list(&raw, true));
+    }
+    if let Some(raw) = style.border_image_outset.clone() {
+        style.border_image_outset = Some(clamp_border_image_list(&raw, false));
     }
 
     let box_dims = resolve_origin_reference_box(style);
@@ -2281,6 +2338,36 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
     if let Some(raw) = style.background_clip.clone() {
         if let Some(c) = crate::style_string::canonicalize_background_clip_list(&raw) {
             style.background_clip = Some(c);
+        }
+    }
+    if let Some(raw) = style.background_origin.clone() {
+        if let Some(c) = crate::style_string::canonicalize_background_origin_list(&raw) {
+            style.background_origin = Some(c);
+        }
+    }
+    if let Some(raw) = style.mask_clip.clone() {
+        if let Some(c) = crate::style_string::canonicalize_mask_clip_list(&raw) {
+            style.mask_clip = Some(c);
+        }
+    }
+    if let Some(raw) = style.mask_origin.clone() {
+        if let Some(c) = crate::style_string::canonicalize_mask_origin_list(&raw) {
+            style.mask_origin = Some(c);
+        }
+    }
+    if let Some(raw) = style.mask_mode.clone() {
+        if let Some(c) = crate::style_string::canonicalize_mask_mode_list(&raw) {
+            style.mask_mode = Some(c);
+        }
+    }
+    if let Some(raw) = style.mask_composite.clone() {
+        if let Some(c) = crate::style_string::canonicalize_mask_composite_list(&raw) {
+            style.mask_composite = Some(c);
+        }
+    }
+    if let Some(raw) = style.border_image_repeat.clone() {
+        if let Some(c) = crate::style_string::canonicalize_border_image_repeat(&raw) {
+            style.border_image_repeat = Some(c);
         }
     }
     if let Some(raw) = style.background_blend_mode.clone() {
@@ -2591,6 +2678,8 @@ fn resolve_currentcolor_decls(style: &mut Style, parent_color: Color) {
     // String slots (shorthands and shadows) substitute the keyword token.
     for slot in [
         &mut style.background,
+        &mut style.border_image,
+        &mut style.border_image_source,
         &mut style.box_shadow,
         &mut style.text_shadow,
         &mut style.text_stroke,
@@ -3271,6 +3360,87 @@ fn parse_position_tokens(tokens: &[String]) -> Option<(PositionAxis, PositionAxi
     }
 }
 
+/// Canonicalizes one `background-position-x`/`-y` layer list: axis keywords
+/// (incl. `x-start`/`x-end`/`y-start`/`y-end`) collapse to percentages and
+/// edge+offset pairs fold; lengths/`calc()` pass through.
+fn canonicalize_position_axis_value(raw: &str, is_x: bool) -> String {
+    let layers = crate::values::split_top_level_commas(raw);
+    let mut out: Vec<String> = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens = split_css_tokens(layer.trim());
+        let canonical = match tokens.as_slice() {
+            [only] => {
+                let lower = only.to_ascii_lowercase();
+                // `x-start`/`x-end`/`y-start`/`y-end` serialize verbatim
+                // (CSSOM keeps the logical keywords); wrong-axis keywords
+                // also pass through below.
+                let pct: Option<f32> = match lower.as_str() {
+                    "left" | "top" => Some(0.0),
+                    "right" | "bottom" => Some(100.0),
+                    "center" => Some(50.0),
+                    _ => None,
+                };
+                // A keyword for the wrong axis stays verbatim (parse-time
+                // validation rejects it; JSON-authored values pass through).
+                let wrong_axis = match lower.as_str() {
+                    "left" | "right" | "x-start" | "x-end" => !is_x,
+                    "top" | "bottom" | "y-start" | "y-end" => is_x,
+                    _ => false,
+                };
+                if wrong_axis {
+                    only.clone()
+                } else if let Some(p) = pct {
+                    PositionAxis::Percent(p).to_css()
+                } else {
+                    only.clone()
+                }
+            }
+            [kw, off] => {
+                let lower = kw.to_ascii_lowercase();
+                let base: Option<f32> = match lower.as_str() {
+                    "left" | "top" => Some(0.0),
+                    "right" | "bottom" => Some(100.0),
+                    _ => None,
+                };
+                match base.and_then(|b| position_with_offset(b, off)) {
+                    Some(axis) => axis.to_css(),
+                    None => format!("{} {}", kw, off),
+                }
+            }
+            _ => layer.trim().to_string(),
+        };
+        out.push(canonical);
+    }
+    out.join(", ")
+}
+
+/// Clamps negative numeric tokens in a `border-image-*` list to zero
+/// (unit preserved: `0`, `0px`, `0%`); `auto`/`fill`/`calc()` pass through.
+fn clamp_border_image_list(raw: &str, _allow_auto: bool) -> String {
+    split_css_tokens(raw.trim())
+        .iter()
+        .map(|tok| {
+            let t = tok.trim();
+            let lower = t.to_ascii_lowercase();
+            if lower == "auto" || lower == "fill" || lower.starts_with("calc(") {
+                return t.to_string();
+            }
+            let (num_part, unit) = if let Some(p) = t.strip_suffix('%') {
+                (p, "%")
+            } else if let Some(p) = t.strip_suffix("px") {
+                (p, "px")
+            } else {
+                (t, "")
+            };
+            match num_part.trim().parse::<f32>() {
+                Ok(v) if v < 0.0 => format!("0{unit}"),
+                _ => t.to_string(),
+            }
+        })
+        .collect::<Vec<String>>()
+        .join(" ")
+}
+
 /// Canonicalizes a `<position>` value (possibly a comma-separated layer
 /// list) to `x y` pairs. Unrecognized shapes pass through unchanged.
 fn canonicalize_position_value(raw: &str) -> String {
@@ -3642,6 +3812,48 @@ pub fn expand_style_shorthands(style: &mut Style) {
         }
     }
 
+    // Phase 7: `background-position` fills any missing X/Y longhands;
+    // `border-image` decomposes into missing longhands (JSON-authored
+    // shorthands bypass `apply_declaration`).
+    if style.background_position_x.is_none() || style.background_position_y.is_none() {
+        if let Some(pos) = style.background_position.clone() {
+            if let Some((x, y)) = crate::style_string::background_position_axes(&pos) {
+                if style.background_position_x.is_none() {
+                    style.background_position_x = Some(x);
+                }
+                if style.background_position_y.is_none() {
+                    style.background_position_y = Some(y);
+                }
+            }
+        }
+    }
+    if let Some(bi) = style.border_image.clone() {
+        if style.border_image_source.is_none()
+            || style.border_image_slice.is_none()
+            || style.border_image_width.is_none()
+            || style.border_image_outset.is_none()
+            || style.border_image_repeat.is_none()
+        {
+            if let Some(parts) = crate::style_string::parse_border_image_shorthand(&bi) {
+                if style.border_image_source.is_none() {
+                    style.border_image_source = parts.source.clone();
+                }
+                if style.border_image_slice.is_none() {
+                    style.border_image_slice = parts.slice.clone();
+                }
+                if style.border_image_width.is_none() {
+                    style.border_image_width = parts.width.clone();
+                }
+                if style.border_image_outset.is_none() {
+                    style.border_image_outset = parts.outset.clone();
+                }
+                if style.border_image_repeat.is_none() {
+                    style.border_image_repeat = parts.repeat.clone();
+                }
+            }
+        }
+    }
+
     if let Some(offset) = style.offset.clone() {
         if let Some(parts) = crate::style_string::parse_offset_shorthand_value(&offset) {
             if style.offset_position.is_none() {
@@ -3824,7 +4036,13 @@ fn is_string_length_property(key: &str) -> bool {
             | "background"
             | "backgroundimage"
             | "backgroundposition"
+            | "backgroundpositionx"
+            | "backgroundpositiony"
             | "backgroundsize"
+            | "borderimage"
+            | "borderimageslice"
+            | "borderimagewidth"
+            | "borderimageoutset"
             | "mask"
             | "maskimage"
             | "masksize"

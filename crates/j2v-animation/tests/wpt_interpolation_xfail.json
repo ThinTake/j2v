@@ -1,11 +1,6 @@
 {
   "schema_version": 1,
   "unimplemented_properties": {
-    "background-position-x": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "background-position-y": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-outset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-slice": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "clip": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "column-count": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "column-rule-color": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -108,6 +103,30 @@
       "category": "intentional_scope",
       "reason": "CSS-wide keyword endpoint 'unset' depends on parent/used values that this harness does not model"
     },
+    "css/css-backgrounds/animations/background-position-x-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-backgrounds/animations/background-position-x-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-backgrounds/animations/background-position-x-interpolation.html#2": {
+      "category": "engine_bug",
+      "reason": "Generic string interpolation does not repeat comma lists to the LCM length browsers produce for mismatched layer counts"
+    },
+    "css/css-backgrounds/animations/background-position-y-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-backgrounds/animations/background-position-y-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-backgrounds/animations/background-position-y-interpolation.html#2": {
+      "category": "engine_bug",
+      "reason": "Generic string interpolation does not repeat comma lists to the LCM length browsers produce for mismatched layer counts"
+    },
     "css/css-backgrounds/animations/background-size-interpolation.html#0": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
@@ -192,6 +211,90 @@
       "category": "intentional_scope",
       "reason": "J2V interpolates colors in perceptual Oklab rather than legacy sRGB"
     },
+    "css/css-borders/animations/border-image-outset-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-outset-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-borders/animations/border-image-outset-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-outset-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-outset-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-outset-interpolation.html#5": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#5": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-slice-interpolation.html#6": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#5": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#6": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/animations/border-image-width-interpolation.html#7": {
+      "category": "intentional_scope",
+      "reason": "WPT expectations extrapolate outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
     "css/css-borders/animations/border-radius-interpolation.html#0": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
@@ -247,6 +350,14 @@
     "css/css-borders/animations/border-width-interpolation.html#7": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-borders/border-image-width-interpolation-math-functions.html#0": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign()/progress() math functions is not evaluated by the interpolation engine"
+    },
+    "css/css-borders/border-image-width-interpolation-math-functions.html#1": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign()/progress() math functions is not evaluated by the interpolation engine"
     },
     "css/css-box/animation/margin-interpolation.html#0": {
       "category": "intentional_scope",
@@ -412,6 +523,18 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
+    "css/css-fonts/animations/font-stretch-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-fonts/animations/font-stretch-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-fonts/animations/font-stretch-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
     "css/css-fonts/animations/font-style-interpolation.html#0": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
@@ -431,6 +554,14 @@
     "css/css-fonts/animations/font-style-interpolation.html#4": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-fonts/font-stretch-interpolation-math-functions.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-fonts/font-stretch-interpolation-math-functions.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/css-grid/animation/grid-template-columns-interpolation.html#0": {
       "category": "intentional_scope",
@@ -607,6 +738,18 @@
     "css/css-grid/grid-lanes/animation/grid-template-rows-interpolation.html#9": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html#0": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign()/progress() math functions is not evaluated by the interpolation engine"
+    },
+    "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html#1": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign()/progress() math functions is not evaluated by the interpolation engine"
+    },
+    "css/css-images/animation/image-slice-interpolation-math-functions-tentative.html#2": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign()/progress() math functions is not evaluated by the interpolation engine"
     },
     "css/css-images/animation/object-position-interpolation.html#0": {
       "category": "intentional_scope",
@@ -1028,6 +1171,14 @@
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
+    "css/css-text-decor/animations/text-underline-offset-interpolation.html#16": {
+      "category": "engine_bug",
+      "reason": "Engine interpolates 'text-underline-offset' (100% -> 32px) differently than WPT expects"
+    },
+    "css/css-text-decor/animations/text-underline-offset-interpolation.html#17": {
+      "category": "engine_bug",
+      "reason": "Engine interpolates 'text-underline-offset' (100% -> 0em) differently than WPT expects"
+    },
     "css/css-text/animations/letter-spacing-interpolation.html#0": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
@@ -1045,6 +1196,54 @@
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/css-text/animations/letter-spacing-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/tab-size-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/tab-size-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-text/animations/tab-size-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'unset' depends on parent/used values that this harness does not model"
+    },
+    "css/css-text/animations/tab-size-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at 1.5 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/tab-size-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/tab-size-interpolation.html#5": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/text-indent-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/text-indent-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
+    },
+    "css/css-text/animations/text-indent-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "CSS-wide keyword endpoint 'unset' depends on parent/used values that this harness does not model"
+    },
+    "css/css-text/animations/text-indent-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/text-indent-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-text/animations/text-indent-interpolation.html#5": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
@@ -1645,6 +1844,18 @@
       "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/css-values/animations/calc-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-values/animations/calc-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-values/animations/calc-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-values/animations/calc-interpolation.html#3": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
@@ -2463,94 +2674,6 @@
     "css/motion/animation/ray-angle-interpolation-math-functions.html#1": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -1 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-fonts/animations/font-stretch-interpolation.html#0": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-fonts/animations/font-stretch-interpolation.html#1": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -2.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-fonts/animations/font-stretch-interpolation.html#2": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-fonts/font-stretch-interpolation-math-functions.html#0": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-fonts/font-stretch-interpolation-math-functions.html#1": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -1.0 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/tab-size-interpolation.html#0": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/tab-size-interpolation.html#1": {
-      "category": "intentional_scope",
-      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
-    },
-    "css/css-text/animations/tab-size-interpolation.html#2": {
-      "category": "intentional_scope",
-      "reason": "CSS-wide keyword endpoint 'unset' depends on parent/used values that this harness does not model"
-    },
-    "css/css-text/animations/tab-size-interpolation.html#3": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at 1.5 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/tab-size-interpolation.html#4": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/tab-size-interpolation.html#5": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/text-indent-interpolation.html#0": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/text-indent-interpolation.html#1": {
-      "category": "intentional_scope",
-      "reason": "CSS-wide keyword endpoint 'inherit' depends on parent/used values that this harness does not model"
-    },
-    "css/css-text/animations/text-indent-interpolation.html#2": {
-      "category": "intentional_scope",
-      "reason": "CSS-wide keyword endpoint 'unset' depends on parent/used values that this harness does not model"
-    },
-    "css/css-text/animations/text-indent-interpolation.html#3": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/text-indent-interpolation.html#4": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text/animations/text-indent-interpolation.html#5": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.3 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text-decor/animations/text-underline-offset-interpolation.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-underline-offset' (100% -> 0em) differently than WPT expects"
-    },
-    "css/css-values/animations/calc-interpolation.html#1": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-values/animations/calc-interpolation.html#2": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-values/animations/calc-interpolation.html#3": {
-      "category": "intentional_scope",
-      "reason": "WPT expectation at -0.25 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
-    },
-    "css/css-text-decor/animations/text-underline-offset-interpolation.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine interpolates 'text-underline-offset' (100% -> 32px) differently than WPT expects"
     }
   }
 }

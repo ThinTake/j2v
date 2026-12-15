@@ -1303,6 +1303,39 @@ pub fn paint_node_with_keyframes(
     let borders = crate::borders::resolve_borders(style);
     let outline = crate::borders::resolve_outline(style);
 
+    // Phase 7: resolve `border-image` (skipped entirely when unset).
+    let border_image = style.and_then(|s| s.border_image_source.as_deref()).and_then(|src| {
+        if src.trim().eq_ignore_ascii_case("none") {
+            return None;
+        }
+        let mut spec = crate::borders::BorderImageSpec {
+            slice: style.and_then(|s| s.border_image_slice.clone()),
+            width: style.and_then(|s| s.border_image_width.clone()),
+            outset: style.and_then(|s| s.border_image_outset.clone()),
+            repeat: style.and_then(|s| s.border_image_repeat.clone()),
+            fill: style
+                .and_then(|s| s.border_image_slice.as_deref())
+                .is_some_and(|slice| {
+                    slice.split_whitespace().any(|t| t.eq_ignore_ascii_case("fill"))
+                }),
+            ..Default::default()
+        };
+        if let Some(grad) = crate::gradient::parse_gradient(src) {
+            spec.gradient = Some(grad);
+            return Some(spec);
+        }
+        let url = crate::background::extract_image_url(Some(src), None)
+            .filter(|u| !u.is_empty());
+        if let Some(url) = url {
+            spec.image = crate::background::create_procedural_texture(&url)
+                .or_else(|| image_cache.get_or_load(&url).ok());
+            if spec.image.is_some() {
+                return Some(spec);
+            }
+        }
+        None
+    });
+
     let box_style = BoxStyle {
         bg_color: if is_bg_clip_text { None } else { bg_color },
         bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
@@ -1321,6 +1354,10 @@ pub fn paint_node_with_keyframes(
         bg_image,
         bg_size: style.and_then(|s| s.background_size.clone()),
         bg_position: style.and_then(|s| s.background_position.clone()),
+        bg_origin: style.and_then(|s| s.background_origin.clone()),
+        bg_position_x: style.and_then(|s| s.background_position_x.clone()),
+        bg_position_y: style.and_then(|s| s.background_position_y.clone()),
+        border_image,
         bg_repeat,
         bg_blend_mode: style
             .and_then(|s| s.background_blend_mode.as_deref())
@@ -1341,6 +1378,7 @@ pub fn paint_node_with_keyframes(
             || !box_style.bg_layers.is_empty()
             || box_style.bg_image.is_some()
             || box_style.borders.has_border()
+            || box_style.border_image.is_some()
             || box_style.outline.is_some()
             || border_width > 0.0
             || !box_style.shadows.is_empty())

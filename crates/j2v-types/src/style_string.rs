@@ -4574,6 +4574,649 @@ pub fn canonicalize_background_clip_list(value: &str) -> Option<String> {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Phase 7: background origin/position longhands, border-image, mask longhands
+// ---------------------------------------------------------------------------
+
+fn fmt_css_num(v: f32) -> String {
+    if !v.is_finite() {
+        return "0".to_string();
+    }
+    let rounded = (v * 10000.0).round() / 10000.0;
+    if (rounded - rounded.round()).abs() < 1e-4 {
+        format!("{}", rounded.round() as i64)
+    } else {
+        let s = format!("{rounded:.4}");
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
+}
+
+/// Canonicalizes a comma-separated keyword list where every layer is a
+/// single token from `allowed`. Empty layers (trailing commas) reject.
+fn canonicalize_keyword_list(value: &str, allowed: &[&str]) -> Option<String> {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    let mut out = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens = split_css_tokens(layer.trim());
+        if tokens.len() != 1 {
+            return None;
+        }
+        let lower = tokens[0].to_ascii_lowercase();
+        if !allowed.contains(&lower.as_str()) {
+            return None;
+        }
+        out.push(lower);
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out.join(", "))
+    }
+}
+
+/// Canonicalizes a `background-origin` list.
+pub fn canonicalize_background_origin_list(value: &str) -> Option<String> {
+    canonicalize_keyword_list(value, &["border-box", "padding-box", "content-box"])
+}
+
+/// Canonicalizes a `mask-clip` list.
+pub fn canonicalize_mask_clip_list(value: &str) -> Option<String> {
+    canonicalize_keyword_list(
+        value,
+        &["border-box", "padding-box", "content-box", "no-clip"],
+    )
+}
+
+/// Canonicalizes a `mask-origin` list.
+pub fn canonicalize_mask_origin_list(value: &str) -> Option<String> {
+    canonicalize_keyword_list(value, &["border-box", "padding-box", "content-box"])
+}
+
+/// Canonicalizes a `mask-mode` list.
+pub fn canonicalize_mask_mode_list(value: &str) -> Option<String> {
+    canonicalize_keyword_list(value, &["alpha", "luminance", "match-source"])
+}
+
+/// Canonicalizes a `mask-composite` list.
+pub fn canonicalize_mask_composite_list(value: &str) -> Option<String> {
+    canonicalize_keyword_list(value, &["add", "subtract", "intersect", "exclude"])
+}
+
+const BORDER_IMAGE_REPEAT_KEYWORDS: [&str; 4] = ["stretch", "repeat", "round", "space"];
+
+/// Canonicalizes a `border-image-repeat` value (one or two keywords).
+pub fn canonicalize_border_image_repeat(value: &str) -> Option<String> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 2 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(tokens.len());
+    for tok in &tokens {
+        let lower = tok.to_ascii_lowercase();
+        if !BORDER_IMAGE_REPEAT_KEYWORDS.contains(&lower.as_str()) {
+            return None;
+        }
+        out.push(lower);
+    }
+    Some(out.join(" "))
+}
+
+/// One `border-image` component token: non-negative number / length /
+/// percentage (magnitude rules per component), `calc()` accepted (results
+/// clamp at computed-value time).
+fn is_border_image_lp_token(tok: &str, allow_percent: bool) -> bool {
+    let Some(lp) = parse_lp_strict(tok.trim(), false, true) else {
+        return false;
+    };
+    if !allow_percent
+        && matches!(lp, LengthPercentage::Percent(_))
+        && !tok.trim().to_ascii_lowercase().starts_with("calc(")
+    {
+        return false;
+    }
+    true
+}
+
+/// Parses a `border-image-slice` value into numeric tokens plus the `fill`
+/// flag. `fill` must be the first or last token of the slice group.
+pub fn parse_border_image_slice(value: &str) -> Option<(Vec<String>, bool)> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 5 {
+        return None;
+    }
+    let mut numbers: Vec<String> = Vec::new();
+    let mut fill = false;
+    for (idx, tok) in tokens.iter().enumerate() {
+        if tok.eq_ignore_ascii_case("fill") {
+            if fill || (idx != 0 && idx != tokens.len() - 1) {
+                return None;
+            }
+            fill = true;
+            continue;
+        }
+        if !is_border_image_lp_token(tok, true) {
+            return None;
+        }
+        numbers.push(tok.clone());
+    }
+    if numbers.is_empty() || numbers.len() > 4 {
+        return None;
+    }
+    Some((numbers, fill))
+}
+
+/// Canonical `border-image-slice` string (`fill` serializes last).
+pub fn canonicalize_border_image_slice(value: &str) -> Option<String> {
+    let (numbers, fill) = parse_border_image_slice(value)?;
+    let mut out = numbers.join(" ");
+    if fill {
+        out.push_str(" fill");
+    }
+    Some(out)
+}
+
+/// `border-image-width`: 1–4 `auto` | non-negative number | length | %.
+pub fn is_valid_border_image_width_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    !tokens.is_empty()
+        && tokens.len() <= 4
+        && tokens
+            .iter()
+            .all(|t| t.eq_ignore_ascii_case("auto") || is_border_image_lp_token(t, true))
+}
+
+/// `border-image-outset`: 1–4 non-negative number | length (no % / auto).
+pub fn is_valid_border_image_outset_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    !tokens.is_empty()
+        && tokens.len() <= 4
+        && tokens.iter().all(|t| is_border_image_lp_token(t, false))
+}
+
+/// `border-image-source`: `none` or a single `<image>` function token.
+pub fn is_valid_border_image_source_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    tokens.len() == 1 && (tokens[0].eq_ignore_ascii_case("none") || is_mask_image_token(&tokens[0]))
+}
+
+/// Parsed `border-image` shorthand components (canonical strings).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BorderImageParts {
+    pub source: Option<String>,
+    pub slice: Option<String>,
+    pub width: Option<String>,
+    pub outset: Option<String>,
+    pub repeat: Option<String>,
+    pub fill: bool,
+}
+
+/// Expands top-level `/` separators into standalone tokens (parens/quotes
+/// respected), mirroring the `mask` shorthand tokenizer.
+fn expand_slash_tokens(layer: &str) -> Vec<String> {
+    let mut expanded = String::with_capacity(layer.len() + 4);
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    for ch in layer.chars() {
+        match quote {
+            Some(q) => {
+                expanded.push(ch);
+                if ch == q {
+                    quote = None;
+                }
+            }
+            None => match ch {
+                '\'' | '"' => {
+                    quote = Some(ch);
+                    expanded.push(ch);
+                }
+                '(' => {
+                    depth += 1;
+                    expanded.push(ch);
+                }
+                ')' => {
+                    depth -= 1;
+                    expanded.push(ch);
+                }
+                '/' if depth == 0 => expanded.push_str(" / "),
+                _ => expanded.push(ch),
+            },
+        }
+    }
+    split_css_tokens(&expanded)
+}
+
+/// Parses the CSS Backgrounds 3 `border-image` shorthand:
+/// `source || slice [/ width [/ outset]] || repeat` (components in any
+/// order except the slash groups, which must follow the slice).
+pub fn parse_border_image_shorthand(value: &str) -> Option<BorderImageParts> {
+    let t = value.trim();
+    if t.is_empty() || crate::values::split_top_level_commas(t).len() > 1 {
+        return None;
+    }
+    let tokens = expand_slash_tokens(t);
+    if tokens.is_empty() || tokens.first().is_some_and(|x| x == "/") {
+        return None;
+    }
+    let mut parts = BorderImageParts::default();
+    let mut slice_numbers: Vec<String> = Vec::new();
+    let mut slice_fill = false;
+    let mut fill_after: Option<usize> = None;
+    let mut repeat_tokens: Vec<String> = Vec::new();
+    let mut width_tokens: Vec<String> = Vec::new();
+    let mut outset_tokens: Vec<String> = Vec::new();
+    let mut stage = 0usize; // 0 = pre-slash, 1 = width group, 2 = outset group
+    let mut slashes = 0usize;
+    let mut prev_was_slash = false;
+    for tok in &tokens {
+        if tok == "/" {
+            slashes += 1;
+            if slashes > 2 {
+                return None;
+            }
+            stage = slashes;
+            prev_was_slash = true;
+            continue;
+        }
+        prev_was_slash = false;
+        let lower = tok.to_ascii_lowercase();
+        if BORDER_IMAGE_REPEAT_KEYWORDS.contains(&lower.as_str()) {
+            repeat_tokens.push(lower);
+            if repeat_tokens.len() > 2 {
+                return None;
+            }
+            continue;
+        }
+        if stage == 0 {
+            if is_mask_image_token(tok) {
+                if parts.source.is_some() {
+                    return None;
+                }
+                parts.source = Some(tok.clone());
+                continue;
+            }
+            if lower == "fill" {
+                if slice_fill {
+                    return None;
+                }
+                slice_fill = true;
+                // `fill` is only legal at either end of the slice group;
+                // record how many slice numbers preceded it.
+                fill_after = Some(slice_numbers.len());
+                continue;
+            }
+            if !is_border_image_lp_token(tok, true) {
+                return None;
+            }
+            if slice_numbers.len() >= 4 {
+                return None;
+            }
+            slice_numbers.push(tok.clone());
+            continue;
+        }
+        if stage == 1 {
+            if lower == "auto" || is_border_image_lp_token(tok, true) {
+                if width_tokens.len() >= 4 {
+                    return None;
+                }
+                width_tokens.push(tok.clone());
+                continue;
+            }
+            return None;
+        }
+        // stage == 2 (outset)
+        if !is_border_image_lp_token(tok, false) {
+            return None;
+        }
+        if outset_tokens.len() >= 4 {
+            return None;
+        }
+        outset_tokens.push(tok.clone());
+    }
+    if prev_was_slash {
+        return None;
+    }
+    if let Some(after) = fill_after {
+        if after != 0 && after != slice_numbers.len() {
+            return None;
+        }
+    }
+    if slice_fill && slice_numbers.is_empty() {
+        return None;
+    }
+    if parts.source.is_none()
+        && slice_numbers.is_empty()
+        && width_tokens.is_empty()
+        && outset_tokens.is_empty()
+        && repeat_tokens.is_empty()
+    {
+        return None;
+    }
+    if stage >= 1 && width_tokens.is_empty() && outset_tokens.is_empty() {
+        return None;
+    }
+    if stage >= 2 && outset_tokens.is_empty() {
+        return None;
+    }
+    if !slice_numbers.is_empty() {
+        let mut slice = slice_numbers.join(" ");
+        if slice_fill {
+            slice.push_str(" fill");
+            parts.fill = true;
+        }
+        parts.slice = Some(slice);
+    }
+    if !width_tokens.is_empty() {
+        parts.width = Some(width_tokens.join(" "));
+    }
+    if !outset_tokens.is_empty() {
+        parts.outset = Some(outset_tokens.join(" "));
+    }
+    if !repeat_tokens.is_empty() {
+        parts.repeat = Some(repeat_tokens.join(" "));
+    }
+    Some(parts)
+}
+
+/// Canonical `border-image` shorthand serialization from parsed parts.
+pub fn serialize_border_image_parts(parts: &BorderImageParts) -> String {
+    let mut out: Vec<String> = Vec::new();
+    if let Some(source) = &parts.source {
+        out.push(source.clone());
+    }
+    if let Some(slice) = &parts.slice {
+        out.push(slice.clone());
+    }
+    match (&parts.width, &parts.outset) {
+        (Some(w), Some(o)) => out.push(format!("/ {w} / {o}")),
+        (Some(w), None) => out.push(format!("/ {w}")),
+        (None, Some(o)) => out.push(format!("/ / {o}")),
+        (None, None) => {}
+    }
+    if let Some(repeat) = &parts.repeat {
+        out.push(repeat.clone());
+    }
+    if out.is_empty() {
+        "none".to_string()
+    } else {
+        out.join(" ")
+    }
+}
+
+/// `background-position-x` / `-y`: per-layer single-axis values. One token
+/// (axis keyword or length-percentage) or an edge keyword plus offset.
+pub fn is_valid_background_position_x_value(value: &str) -> bool {
+    is_valid_position_axis_value(value, true)
+}
+
+/// `background-position-y` counterpart of [`is_valid_background_position_x_value`].
+pub fn is_valid_background_position_y_value(value: &str) -> bool {
+    is_valid_position_axis_value(value, false)
+}
+
+fn is_valid_position_axis_value(value: &str, is_x: bool) -> bool {
+    let keywords: [&str; 5] = if is_x {
+        ["left", "right", "center", "x-start", "x-end"]
+    } else {
+        ["top", "bottom", "center", "y-start", "y-end"]
+    };
+    let edge_keywords: [&str; 2] = if is_x { ["left", "right"] } else { ["top", "bottom"] };
+    let layers = crate::values::split_top_level_commas(value.trim());
+    layers.iter().all(|layer| {
+        let tokens = split_css_tokens(layer.trim());
+        match tokens.as_slice() {
+            [only] => {
+                let lower = only.to_ascii_lowercase();
+                keywords.contains(&lower.as_str())
+                    || parse_lp_strict(only, true, false).is_some()
+            }
+            [kw, off] => {
+                let lower = kw.to_ascii_lowercase();
+                edge_keywords.contains(&lower.as_str())
+                    && parse_lp_strict(off, true, false).is_some()
+            }
+            _ => false,
+        }
+    })
+}
+
+/// Base percentage + axis for a side keyword token (`x-start`/`x-end` map
+/// to the inline-start/end edges under horizontal LTR).
+fn position_axis_base(tok: &str) -> Option<(bool, f32)> {
+    match tok.trim().to_ascii_lowercase().as_str() {
+        "left" | "x-start" => Some((true, 0.0)),
+        "right" | "x-end" => Some((true, 100.0)),
+        "top" | "y-start" => Some((false, 0.0)),
+        "bottom" | "y-end" => Some((false, 100.0)),
+        "center" => Some((true, 50.0)),
+        _ => None,
+    }
+}
+
+/// Applies an edge offset to a base percentage (`right 10px` ->
+/// `calc(100% - 10px)`, `left -20%` -> `-20%`).
+fn position_offset_string(base_percent: f32, offset: &str) -> String {
+    let off = offset.trim();
+    if base_percent < 100.0 {
+        return off.to_string();
+    }
+    if let Some(pct) = off.strip_suffix('%') {
+        if let Ok(p) = pct.trim().parse::<f32>() {
+            return format!("{}%", fmt_css_num(100.0 - p));
+        }
+    }
+    if let Some(rest) = off.strip_prefix('-') {
+        format!("calc(100% + {rest})")
+    } else {
+        format!("calc(100% - {off})")
+    }
+}
+
+/// Splits a `background-position` value into per-layer X/Y axis strings
+/// (comma lists preserved), for `background-position-x`/`-y` sync.
+pub fn background_position_axes(value: &str) -> Option<(String, String)> {
+    let layers = crate::values::split_top_level_commas(value.trim());
+    let mut xs: Vec<String> = Vec::with_capacity(layers.len());
+    let mut ys: Vec<String> = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let tokens = split_css_tokens(layer.trim());
+        let (x, y) = parse_position_axis_pair(&tokens)?;
+        xs.push(x);
+        ys.push(y);
+    }
+    if xs.is_empty() {
+        None
+    } else {
+        Some((xs.join(", "), ys.join(", ")))
+    }
+}
+
+fn parse_position_axis_pair(tokens: &[String]) -> Option<(String, String)> {
+    let pct = |p: f32| format!("{}%", fmt_css_num(p));
+    let kw = |t: &str| position_axis_base(t);
+    let is_lp = |t: &str| parse_lp_strict(t, true, false).is_some();
+    match tokens.len() {
+        1 => {
+            let t = &tokens[0];
+            if let Some((is_x, base)) = kw(t) {
+                if t.eq_ignore_ascii_case("center") {
+                    return Some(("50%".to_string(), "50%".to_string()));
+                }
+                return Some(if is_x {
+                    (pct(base), "50%".to_string())
+                } else {
+                    ("50%".to_string(), pct(base))
+                });
+            }
+            if is_lp(t) {
+                return Some((t.clone(), "50%".to_string()));
+            }
+            None
+        }
+        2 => {
+            let (a, b) = (&tokens[0], &tokens[1]);
+            match (kw(a), kw(b), is_lp(a), is_lp(b)) {
+                (Some((ax, ab)), Some((bx, bb)), _, _) => {
+                    let a_center = a.eq_ignore_ascii_case("center");
+                    let b_center = b.eq_ignore_ascii_case("center");
+                    if a_center && b_center {
+                        Some(("50%".to_string(), "50%".to_string()))
+                    } else if ax && !a_center {
+                        Some((pct(ab), if b_center { "50%".to_string() } else { pct(bb) }))
+                    } else if !ax && !a_center {
+                        Some((if b_center { "50%".to_string() } else { pct(bb) }, pct(ab)))
+                    } else if bx && !b_center {
+                        Some((pct(bb), "50%".to_string()))
+                    } else if !bx && !b_center {
+                        Some(("50%".to_string(), pct(bb)))
+                    } else {
+                        None
+                    }
+                }
+                (Some((ax, ab)), None, _, true) => {
+                    if a.eq_ignore_ascii_case("center") {
+                        Some(("50%".to_string(), b.clone()))
+                    } else if ax {
+                        Some((pct(ab), b.clone()))
+                    } else {
+                        Some((b.clone(), pct(ab)))
+                    }
+                }
+                (None, Some((bx, bb)), true, _) => {
+                    if b.eq_ignore_ascii_case("center") {
+                        Some((a.clone(), "50%".to_string()))
+                    } else if bx {
+                        Some((pct(bb), a.clone()))
+                    } else {
+                        Some((a.clone(), pct(bb)))
+                    }
+                }
+                (None, None, true, true) => Some((a.clone(), b.clone())),
+                _ => None,
+            }
+        }
+        3 => {
+            let (a, b, c) = (&tokens[0], &tokens[1], &tokens[2]);
+            if let (Some((ax, ab)), Some((bx, bb))) = (kw(a), kw(c)) {
+                if !a.eq_ignore_ascii_case("center")
+                    && is_lp(b)
+                    && (c.eq_ignore_ascii_case("center") || bx != ax)
+                {
+                    let with_off = position_offset_string(ab, b);
+                    let other = if c.eq_ignore_ascii_case("center") {
+                        "50%".to_string()
+                    } else {
+                        pct(bb)
+                    };
+                    return Some(if ax { (with_off, other) } else { (other, with_off) });
+                }
+            }
+            if let (Some((ax, ab)), Some((bx, bb))) = (kw(a), kw(b)) {
+                if !b.eq_ignore_ascii_case("center")
+                    && is_lp(c)
+                    && (a.eq_ignore_ascii_case("center") || bx != ax)
+                {
+                    let with_off = position_offset_string(bb, c);
+                    let other = if a.eq_ignore_ascii_case("center") {
+                        "50%".to_string()
+                    } else {
+                        pct(ab)
+                    };
+                    return Some(if bx { (with_off, other) } else { (other, with_off) });
+                }
+            }
+            None
+        }
+        4 => {
+            let (a, b, c, d) = (&tokens[0], &tokens[1], &tokens[2], &tokens[3]);
+            let (ka, kc) = (kw(a)?, kw(c)?);
+            if a.eq_ignore_ascii_case("center") || c.eq_ignore_ascii_case("center") {
+                return None;
+            }
+            if ka.0 == kc.0 || !is_lp(b) || !is_lp(d) {
+                return None;
+            }
+            let va = position_offset_string(ka.1, b);
+            let vb = position_offset_string(kc.1, d);
+            Some(if ka.0 { (va, vb) } else { (vb, va) })
+        }
+        _ => None,
+    }
+}
+
+/// After a `background-position-x`/`-y` longhand lands, materialize the
+/// other axis (from the shorthand when present, else the `50%` center
+/// default) and recompose `background_position` when it exists.
+fn sync_background_position_after_axis(style: &mut Style, is_x: bool) {
+    let axes = style
+        .background_position
+        .as_deref()
+        .and_then(background_position_axes);
+    if is_x && style.background_position_y.is_none() {
+        style.background_position_y = Some(
+            axes.as_ref().map(|a| a.1.clone()).unwrap_or_else(|| "50%".to_string()),
+        );
+    }
+    if !is_x && style.background_position_x.is_none() {
+        style.background_position_x = Some(
+            axes.as_ref().map(|a| a.0.clone()).unwrap_or_else(|| "50%".to_string()),
+        );
+    }
+    if style.background_position.is_some() {
+        let xs: Vec<String> = crate::values::split_top_level_commas(
+            style.background_position_x.as_deref().unwrap_or(""),
+        )
+        .iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+        let ys: Vec<String> = crate::values::split_top_level_commas(
+            style.background_position_y.as_deref().unwrap_or(""),
+        )
+        .iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+        let ax: Vec<String> = axes
+            .as_ref()
+            .map(|a| {
+                crate::values::split_top_level_commas(&a.0)
+                    .iter()
+                    .map(|s| s.trim().to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let ay: Vec<String> = axes
+            .as_ref()
+            .map(|a| {
+                crate::values::split_top_level_commas(&a.1)
+                    .iter()
+                    .map(|s| s.trim().to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let n = xs.len().max(ys.len()).max(ax.len()).max(ay.len()).max(1);
+        let pick = |list: &[String], fallback: &[String], i: usize, default: &str| -> String {
+            if !list.is_empty() {
+                return list[i % list.len()].clone();
+            }
+            if !fallback.is_empty() {
+                return fallback[i % fallback.len()].clone();
+            }
+            default.to_string()
+        };
+        let composed: Vec<String> = (0..n)
+            .map(|i| {
+                format!(
+                    "{} {}",
+                    pick(&xs, &ax, i, "0%"),
+                    pick(&ys, &ay, i, "50%")
+                )
+            })
+            .collect();
+        style.background_position = Some(composed.join(", "));
+    }
+}
+
 /// Canonicalizes a `background-blend-mode` list.
 pub fn canonicalize_blend_mode_list(value: &str) -> Option<String> {
     let layers = crate::values::split_top_level_commas(value.trim());
@@ -6844,6 +7487,27 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "backgroundposition" => {
             if is_valid_background_position_value(value) {
                 style.background_position = Some(value.trim().to_string());
+                // Keep the X/Y longhands in sync (Phase 7).
+                if let Some((x, y)) = background_position_axes(value) {
+                    style.background_position_x = Some(x);
+                    style.background_position_y = Some(y);
+                }
+            }
+        }
+        "backgroundpositionx" => {
+            if is_valid_background_position_x_value(value) {
+                style.background_position_x = Some(value.trim().to_string());
+                sync_background_position_after_axis(style, true);
+            } else {
+                style.background_position_x = None;
+            }
+        }
+        "backgroundpositiony" => {
+            if is_valid_background_position_y_value(value) {
+                style.background_position_y = Some(value.trim().to_string());
+                sync_background_position_after_axis(style, false);
+            } else {
+                style.background_position_y = None;
             }
         }
         "backgroundrepeat" => {
@@ -7155,6 +7819,78 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "backgroundclip" => {
             style.background_clip = canonicalize_background_clip_list(value);
         }
+        "backgroundorigin" => {
+            style.background_origin = canonicalize_background_origin_list(value);
+        }
+        "borderimage" => {
+            match parse_border_image_shorthand(value) {
+                Some(parts) => {
+                    if let Some(source) = &parts.source {
+                        style.border_image_source = Some(source.clone());
+                    }
+                    if let Some(slice) = &parts.slice {
+                        style.border_image_slice = Some(slice.clone());
+                    }
+                    if let Some(width) = &parts.width {
+                        style.border_image_width = Some(width.clone());
+                    }
+                    if let Some(outset) = &parts.outset {
+                        style.border_image_outset = Some(outset.clone());
+                    }
+                    if let Some(repeat) = &parts.repeat {
+                        style.border_image_repeat = Some(repeat.clone());
+                    }
+                    style.border_image = Some(serialize_border_image_parts(&parts));
+                }
+                None => {
+                    style.border_image = None;
+                    style.border_image_source = None;
+                    style.border_image_slice = None;
+                    style.border_image_width = None;
+                    style.border_image_outset = None;
+                    style.border_image_repeat = None;
+                }
+            }
+        }
+        "borderimagesource" => {
+            if is_valid_border_image_source_value(value) {
+                style.border_image_source = Some(value.trim().to_string());
+            } else {
+                style.border_image_source = None;
+            }
+        }
+        "borderimageslice" => {
+            style.border_image_slice = canonicalize_border_image_slice(value);
+        }
+        "borderimagewidth" => {
+            if is_valid_border_image_width_value(value) {
+                style.border_image_width = Some(value.trim().to_string());
+            } else {
+                style.border_image_width = None;
+            }
+        }
+        "borderimageoutset" => {
+            if is_valid_border_image_outset_value(value) {
+                style.border_image_outset = Some(value.trim().to_string());
+            } else {
+                style.border_image_outset = None;
+            }
+        }
+        "borderimagerepeat" => {
+            style.border_image_repeat = canonicalize_border_image_repeat(value);
+        }
+        "maskclip" => {
+            style.mask_clip = canonicalize_mask_clip_list(value);
+        }
+        "maskorigin" => {
+            style.mask_origin = canonicalize_mask_origin_list(value);
+        }
+        "maskmode" => {
+            style.mask_mode = canonicalize_mask_mode_list(value);
+        }
+        "maskcomposite" => {
+            style.mask_composite = canonicalize_mask_composite_list(value);
+        }
         "mixblendmode" => {
             style.mix_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -7190,6 +7926,32 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
                 }
                 if !first.repeat_tokens.is_empty() {
                     style.mask_repeat = Some(mask_repeat_canonical(&first.repeat_tokens));
+                }
+                // Phase 7: the shorthand resets the box/mode/composite
+                // longhands, then applies the first layer's components.
+                style.mask_origin = None;
+                style.mask_clip = None;
+                style.mask_mode = None;
+                style.mask_composite = None;
+                match first.boxes.as_slice() {
+                    [only] if only == "no-clip" => {
+                        style.mask_clip = Some("no-clip".to_string());
+                    }
+                    [only] => {
+                        style.mask_origin = Some(only.clone());
+                        style.mask_clip = Some(only.clone());
+                    }
+                    [origin, clip] => {
+                        style.mask_origin = Some(origin.clone());
+                        style.mask_clip = Some(clip.clone());
+                    }
+                    _ => {}
+                }
+                if let Some(mode) = first.mode {
+                    style.mask_mode = Some(mode);
+                }
+                if let Some(composite) = first.composite {
+                    style.mask_composite = Some(composite);
                 }
             }
         }
@@ -8881,6 +9643,102 @@ mod tests {
             Some("normal, luminosity")
         );
         assert_eq!(canonicalize_blend_mode_list("normal luminosity"), None);
+    }
+
+    #[test]
+    fn phase7_border_image_shorthand_and_longhands() {
+        // Full shorthand decomposes into all five longhands.
+        let mut style = Style::default();
+        assert!(apply_declaration_checked(
+            &mut style,
+            "border-image",
+            "url(border.png) 30 30% fill / 10px 2 / 5px repeat round"
+        ));
+        assert_eq!(style.border_image_source.as_deref(), Some("url(border.png)"));
+        assert_eq!(style.border_image_slice.as_deref(), Some("30 30% fill"));
+        assert_eq!(style.border_image_width.as_deref(), Some("10px 2"));
+        assert_eq!(style.border_image_outset.as_deref(), Some("5px"));
+        assert_eq!(style.border_image_repeat.as_deref(), Some("repeat round"));
+        assert_eq!(
+            style.border_image.as_deref(),
+            Some("url(border.png) 30 30% fill / 10px 2 / 5px repeat round")
+        );
+        // Empty width group with outset, gradient source, leading fill.
+        let parts = parse_border_image_shorthand("linear-gradient(red, blue) fill 1 2 / / 1px").unwrap();
+        assert_eq!(parts.slice.as_deref(), Some("1 2 fill"));
+        assert_eq!(parts.outset.as_deref(), Some("1px"));
+        assert_eq!(parts.width, None);
+        // Invalid forms reject and clear.
+        for bad in [
+            "auto",
+            "fill",
+            "1 2 3 4 5",
+            "1% fill 2%",
+            "-1 / 2px",
+            "1 / -2px",
+            "1 / none / 1px",
+            "1 / / auto",
+            "stretch repeat round",
+            "none, url(x.png)",
+        ] {
+            let mut scratch = Style::default();
+            assert!(
+                !apply_declaration_checked(&mut scratch, "border-image", bad),
+                "border-image: {bad} must reject"
+            );
+            assert!(scratch.border_image.is_none(), "border-image: {bad}");
+        }
+        // Longhand validation.
+        assert!(is_valid_border_image_source_value("image(red)"));
+        assert!(!is_valid_border_image_source_value("auto"));
+        assert!(is_valid_border_image_width_value("1 auto 10px 20%"));
+        assert!(!is_valid_border_image_width_value("-1px"));
+        assert!(!is_valid_border_image_width_value("none"));
+        assert!(is_valid_border_image_outset_value("1px 2"));
+        assert!(!is_valid_border_image_outset_value("1%"));
+        assert!(!is_valid_border_image_outset_value("auto"));
+        assert_eq!(canonicalize_border_image_slice("fill 1 2").as_deref(), Some("1 2 fill"));
+        assert_eq!(canonicalize_border_image_repeat("round space").as_deref(), Some("round space"));
+        assert_eq!(canonicalize_border_image_repeat("stretch repeat round"), None);
+    }
+
+    #[test]
+    fn phase7_background_position_axis_sync() {
+        // `background-position` updates both longhands.
+        let mut style = Style::default();
+        apply_declaration(&mut style, "background-position", "right 10px top");
+        assert_eq!(style.background_position_x.as_deref(), Some("calc(100% - 10px)"));
+        assert_eq!(style.background_position_y.as_deref(), Some("0%"));
+        // Setting X alone preserves Y (default 50% without a shorthand).
+        let mut style = Style::default();
+        apply_declaration(&mut style, "background-position-x", "25%");
+        assert_eq!(style.background_position_x.as_deref(), Some("25%"));
+        assert_eq!(style.background_position_y.as_deref(), Some("50%"));
+        // Setting Y after X recomposes the shorthand.
+        apply_declaration(&mut style, "background-position-y", "bottom");
+        assert_eq!(style.background_position_y.as_deref(), Some("bottom"));
+        // Invalid single-axis values reject.
+        for bad in ["bottom", "center 10px", "20% left", "y-start"] {
+            assert!(!is_valid_background_position_x_value(bad), "x: {bad}");
+        }
+        for bad in ["left", "x-end", "center 10px"] {
+            assert!(!is_valid_background_position_y_value(bad), "y: {bad}");
+        }
+        assert!(is_valid_background_position_x_value("left -20%, x-end"));
+        assert!(is_valid_background_position_y_value("top -20%, y-end"));
+        // Keyword lists for origin / mask longhands.
+        assert_eq!(
+            canonicalize_background_origin_list("content-box, border-box").as_deref(),
+            Some("content-box, border-box")
+        );
+        assert_eq!(canonicalize_background_origin_list("fill-box"), None);
+        assert_eq!(canonicalize_mask_clip_list("no-clip").as_deref(), Some("no-clip"));
+        assert_eq!(canonicalize_mask_mode_list("alpha luminance"), None);
+        assert_eq!(
+            canonicalize_mask_composite_list("add, subtract").as_deref(),
+            Some("add, subtract")
+        );
+        assert_eq!(canonicalize_mask_composite_list("xor"), None);
     }
 
     #[test]

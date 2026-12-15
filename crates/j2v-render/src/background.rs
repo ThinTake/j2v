@@ -459,6 +459,27 @@ pub fn first_background_clip(css: &str) -> BackgroundClip {
     clip_for_layer(Some(css), 0)
 }
 
+/// Per-layer `background-origin` box (cycling; default `padding-box`,
+/// cleanly separate from `background-clip`).
+pub fn origin_for_layer(css: Option<&str>, index: usize) -> BackgroundClip {
+    let Some(css) = css else {
+        return BackgroundClip::PaddingBox;
+    };
+    let layers: Vec<&str> = css.split(',').map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    let Some(layer) = layers.get(index % layers.len().max(1)) else {
+        return BackgroundClip::PaddingBox;
+    };
+    match BackgroundClip::from_css_str(layer) {
+        Some(origin @ (BackgroundClip::BorderBox | BackgroundClip::PaddingBox | BackgroundClip::ContentBox)) => origin,
+        _ => BackgroundClip::PaddingBox,
+    }
+}
+
+/// First layer's origin box from a canonical `background-origin` list.
+pub fn first_background_origin(css: &str) -> BackgroundClip {
+    origin_for_layer(Some(css), 0)
+}
+
 /// Per-layer clip box from a canonical `background-clip` list (cycling).
 /// A layer of bare `text` maps to `Text`; `border-area text` maps to
 /// `BorderArea` (the text-clip foreground path checks the full list).
@@ -638,7 +659,8 @@ pub fn parse_background_position(
         _ => return (0.0, 0.0),
     };
 
-    let parts: Vec<&str> = s.split_whitespace().collect();
+    let owned: Vec<String> = split_position_tokens(&s);
+    let parts: Vec<&str> = owned.iter().map(|p| p.as_str()).collect();
     if parts.len() == 1 {
         match parts[0] {
             "center" => ((box_w - tile_w) * 0.5, ((box_h - tile_h) * 0.5)),
@@ -668,13 +690,118 @@ pub fn parse_background_position(
     }
 }
 
+/// Splits a position value on top-level whitespace (paren-aware so
+/// `calc(100% - 10px)` stays one token).
+fn split_position_tokens(s: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    for ch in s.chars() {
+        match quote {
+            Some(q) => {
+                cur.push(ch);
+                if ch == q {
+                    quote = None;
+                }
+            }
+            None => match ch {
+                '\'' | '"' => {
+                    quote = Some(ch);
+                    cur.push(ch);
+                }
+                '(' => {
+                    depth += 1;
+                    cur.push(ch);
+                }
+                ')' => {
+                    depth -= 1;
+                    cur.push(ch);
+                }
+                c if c.is_whitespace() && depth == 0 => {
+                    if !cur.trim().is_empty() {
+                        out.push(cur.trim().to_string());
+                        cur.clear();
+                    }
+                }
+                c => cur.push(c),
+            },
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
+
+/// Evaluates a simple mixed `calc()` position term (`100% - 10px`,
+/// `10px + 5%`) against the CSS percentage position formula. Other units
+/// were resolved to px by the computed pass.
+fn eval_calc_position(inner: &str, container_size: f32, tile_size: f32) -> Option<f32> {
+    let mut pct = 0.0f32;
+    let mut px = 0.0f32;
+    let mut sign = 1.0f32;
+    let mut term = String::new();
+    let flush = |term: &str, sign: f32, pct: &mut f32, px: &mut f32| -> bool {
+        let t = term.trim();
+        if t.is_empty() {
+            return true;
+        }
+        if let Some(p) = t.strip_suffix('%') {
+            match p.trim().parse::<f32>() {
+                Ok(v) => {
+                    *pct += sign * v;
+                    true
+                }
+                Err(_) => false,
+            }
+        } else if let Some(p) = t.strip_suffix("px") {
+            match p.trim().parse::<f32>() {
+                Ok(v) => {
+                    *px += sign * v;
+                    true
+                }
+                Err(_) => false,
+            }
+        } else {
+            match t.parse::<f32>() {
+                Ok(v) => {
+                    *px += sign * v;
+                    true
+                }
+                Err(_) => false,
+            }
+        }
+    };
+    for ch in inner.chars() {
+        match ch {
+            '+' | '-' => {
+                if !flush(&term, sign, &mut pct, &mut px) {
+                    return None;
+                }
+                term.clear();
+                sign = if ch == '-' { -1.0 } else { 1.0 };
+            }
+            c => term.push(c),
+        }
+    }
+    if !flush(&term, sign, &mut pct, &mut px) {
+        return None;
+    }
+    Some((container_size - tile_size) * (pct / 100.0) + px)
+}
+
 fn parse_pos_coord(token: &str, container_size: f32, tile_size: f32) -> f32 {
     let t = token.trim();
     match t {
-        "left" | "top" => 0.0,
+        "left" | "top" | "x-start" | "y-start" => 0.0,
         "center" => (container_size - tile_size) * 0.5,
-        "right" | "bottom" => container_size - tile_size,
+        "right" | "bottom" | "x-end" | "y-end" => container_size - tile_size,
         _ => {
+            if t.to_ascii_lowercase().starts_with("calc(") && t.ends_with(')') {
+                return eval_calc_position(&t[5..t.len() - 1], container_size, tile_size)
+                    .unwrap_or(0.0);
+            }
             if let Some(pct) = t.strip_suffix('%') {
                 if let Ok(p) = pct.trim().parse::<f32>() {
                     (container_size - tile_size) * (p / 100.0)

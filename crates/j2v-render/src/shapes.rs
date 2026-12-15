@@ -373,6 +373,12 @@ pub struct BoxStyle {
     pub bg_image: Option<skia_safe::Image>,
     pub bg_size: Option<String>,
     pub bg_position: Option<String>,
+    /// Phase 7: `background-origin` list + per-axis position longhands.
+    pub bg_origin: Option<String>,
+    pub bg_position_x: Option<String>,
+    pub bg_position_y: Option<String>,
+    /// Phase 7: resolved `border-image` (painted instead of border strokes).
+    pub border_image: Option<crate::borders::BorderImageSpec>,
     pub bg_repeat: Option<j2v_types::style::RepeatAxes>,
     pub bg_blend_mode: Option<j2v_types::style::MixBlendMode>,
     pub bg_clip: Option<j2v_types::style::BackgroundClip>,
@@ -396,6 +402,10 @@ impl Default for BoxStyle {
             bg_image: None,
             bg_size: None,
             bg_position: None,
+            bg_origin: None,
+            bg_position_x: None,
+            bg_position_y: None,
+            border_image: None,
             bg_repeat: None,
             bg_blend_mode: None,
             bg_clip: None,
@@ -703,6 +713,44 @@ fn clip_rrect_for(
     }
 }
 
+/// Composes one layer's effective `background-position` string from the
+/// Phase-7 X/Y longhands when present (cycling per layer); otherwise the
+/// authored `background-position` layer (or `fallback`) is used verbatim.
+fn composed_layer_position(
+    style: &BoxStyle,
+    list_idx: usize,
+    fallback: Option<&str>,
+) -> Option<String> {
+    let pick_layer = |list: &Option<String>| -> Option<String> {
+        let list = list.as_deref()?;
+        let layers = crate::background::split_background_layers(list);
+        if layers.is_empty() {
+            return None;
+        }
+        Some(layers[list_idx % layers.len()].trim().to_string())
+    };
+    let x = pick_layer(&style.bg_position_x);
+    let y = pick_layer(&style.bg_position_y);
+    if x.is_none() && y.is_none() {
+        return fallback.map(|f| f.to_string());
+    }
+    let base = fallback.or(style.bg_position.as_deref());
+    let axes = base.and_then(j2v_types::style_string::background_position_axes);
+    let axis_pick = |which_x: bool| -> Option<String> {
+        let axes = axes.as_ref()?;
+        let list_str = if which_x { &axes.0 } else { &axes.1 };
+        let layers = crate::background::split_background_layers(list_str);
+        if layers.is_empty() {
+            None
+        } else {
+            Some(layers[list_idx % layers.len()].trim().to_string())
+        }
+    };
+    let x = x.or_else(|| axis_pick(true)).unwrap_or_else(|| "50%".to_string());
+    let y = y.or_else(|| axis_pick(false)).unwrap_or_else(|| "50%".to_string());
+    Some(format!("{x} {y}"))
+}
+
 pub fn render_box_decoration(
     canvas: &Canvas,
     rect: Rect,
@@ -795,13 +843,19 @@ pub fn render_box_decoration(
                 .position
                 .as_deref()
                 .or_else(|| positions.get(list_idx % positions.len().max(1)).copied());
+            // Phase 7: `background-origin` sizes/positions this layer;
+            // `background-position-x`/`-y` compose its offset.
+            let composed = composed_layer_position(style, list_idx, position);
+            let position = composed.as_deref().or(position);
+            let origin = crate::background::origin_for_layer(style.bg_origin.as_deref(), list_idx);
+            let origin_rect = *clip_rrect_for(style, rect, rrect, origin).rect();
             let layer_rrect = clip_rrect_for(style, rect, rrect, layer.clip);
             if let Some(ref grad) = layer.gradient {
-                paint_gradient_layer(canvas, rect, layer_rrect, grad, size, position, layer.repeat, layer.blend_mode, style);
+                paint_gradient_layer(canvas, origin_rect, layer_rrect, grad, size, position, layer.repeat, layer.blend_mode, style);
             } else if let Some(ref img) = layer.image {
                 crate::background::render_background_texture(
                     canvas,
-                    rect,
+                    origin_rect,
                     layer_rrect,
                     img,
                     size,
@@ -814,6 +868,14 @@ pub fn render_box_decoration(
         }
     } else {
         // Legacy single-layer path (manual BoxStyle constructions).
+        let legacy_origin_rect = *clip_rrect_for(
+            style,
+            rect,
+            rrect,
+            crate::background::origin_for_layer(style.bg_origin.as_deref(), 0),
+        )
+        .rect();
+        let legacy_position = composed_layer_position(style, 0, style.bg_position.as_deref());
         if let Some(ref grad) = style.bg_gradient {
             if let Some(shader) = crate::gradient::create_gradient_shader(grad, rect) {
                 let mut bg_paint = Paint::default();
@@ -832,11 +894,11 @@ pub fn render_box_decoration(
         if let Some(ref img) = style.bg_image {
             crate::background::render_background_texture(
                 canvas,
-                rect,
+                legacy_origin_rect,
                 bg_rrect,
                 img,
                 style.bg_size.as_deref(),
-                style.bg_position.as_deref(),
+                legacy_position.as_deref().or(style.bg_position.as_deref()),
                 style.bg_repeat.unwrap_or_default(),
                 style.bg_blend_mode,
                 crate::image_node::sampling_options_for(style.image_rendering),
@@ -885,8 +947,11 @@ pub fn render_box_decoration(
         canvas.restore();
     }
 
-    // 4. Border stroke (Phase 5: Uniform or Directional blueprint strokes)
-    if style.borders.has_border() {
+    // 4. Border stroke (Phase 5: Uniform or Directional blueprint strokes).
+    // Phase 7: a `border-image` replaces the styled border painting.
+    if let Some(ref border_image) = style.border_image {
+        crate::borders::render_border_image(canvas, rect, &style.borders, style.border_width, border_image);
+    } else if style.borders.has_border() {
         crate::borders::render_borders(canvas, rect, rrect, &style.borders, style.border_radii);
     } else if style.border_width > 0.0 {
         let mut border_paint = Paint::default();

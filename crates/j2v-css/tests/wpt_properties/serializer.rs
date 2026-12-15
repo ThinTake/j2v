@@ -1925,6 +1925,32 @@ fn white_space_collapse_css(style: &Style) -> Option<String> {
     })
 }
 
+/// Synthesizes the `border-image` shorthand serialization from its
+/// longhands (source formatted as an image layer), falling back to the
+/// recorded shorthand string.
+fn border_image_css(style: &Style) -> Option<String> {
+    if style.border_image_source.is_none()
+        && style.border_image_slice.is_none()
+        && style.border_image_width.is_none()
+        && style.border_image_outset.is_none()
+        && style.border_image_repeat.is_none()
+    {
+        return style.border_image.clone();
+    }
+    let parts = j2v_types::style_string::BorderImageParts {
+        source: style
+            .border_image_source
+            .as_deref()
+            .map(format_image_layers),
+        slice: style.border_image_slice.clone(),
+        width: style.border_image_width.clone(),
+        outset: style.border_image_outset.clone(),
+        repeat: style.border_image_repeat.clone(),
+        fill: false,
+    };
+    Some(j2v_types::style_string::serialize_border_image_parts(&parts))
+}
+
 /// Serializes `style`'s computed value for kebab-case property `prop`
 /// the way CSSOM (`getComputedStyle`) would. `None` means the property
 /// has no recorded value on this style.
@@ -2009,6 +2035,23 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "outline-style" => opt_enum(&style.outline_style),
         "object-fit" => opt_enum(&style.object_fit),
         "background-clip" => opt_str(&style.background_clip),
+        // Phase 7: background origin/position axes & border-image.
+        "background-origin" => opt_str(&style.background_origin),
+        "background-position-x" => opt_str(&style.background_position_x),
+        "background-position-y" => opt_str(&style.background_position_y),
+        "border-image" => border_image_css(style),
+        "border-image-source" => style
+            .border_image_source
+            .as_deref()
+            .map(format_image_layers),
+        "border-image-slice" => opt_str(&style.border_image_slice),
+        "border-image-width" => opt_str(&style.border_image_width),
+        "border-image-outset" => opt_str(&style.border_image_outset),
+        "border-image-repeat" => opt_str(&style.border_image_repeat),
+        "mask-clip" => opt_str(&style.mask_clip),
+        "mask-origin" => opt_str(&style.mask_origin),
+        "mask-mode" => opt_str(&style.mask_mode),
+        "mask-composite" => opt_str(&style.mask_composite),
         "mix-blend-mode" => opt_enum(&style.mix_blend_mode),
         "background-blend-mode" => opt_str(&style.background_blend_mode),
         "isolation" => opt_enum(&style.isolation),

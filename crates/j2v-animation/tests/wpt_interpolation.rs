@@ -604,6 +604,12 @@ pub fn format_sampled_property(style: &Style, prop: &str) -> Option<String> {
         "clip-path" => s(&style.clip_path),
         "text-shadow" => s(&style.text_shadow),
         "background-position" => s(&style.background_position),
+        // Phase 7: background position axes & border-image tracks.
+        "background-position-x" => s(&style.background_position_x),
+        "background-position-y" => s(&style.background_position_y),
+        "border-image-slice" => s(&style.border_image_slice),
+        "border-image-width" => s(&style.border_image_width),
+        "border-image-outset" => s(&style.border_image_outset),
         "background-size" => s(&style.background_size),
         "mask-position" => s(&style.mask_position),
         "mask-size" => s(&style.mask_size),

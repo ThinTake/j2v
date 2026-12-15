@@ -567,6 +567,373 @@ fn stroke_side(canvas: &Canvas, rect: Rect, radii: [f32; 4], widths: [f32; 4], s
     }
 }
 
+/// Resolved `border-image` paint inputs (built by the painter from the
+/// `border-image-*` longhands; `None` fields fall back to initial values).
+#[derive(Debug, Clone, Default)]
+pub struct BorderImageSpec {
+    pub image: Option<skia_safe::Image>,
+    pub gradient: Option<crate::gradient::LinearGradientSpec>,
+    pub slice: Option<String>,
+    pub width: Option<String>,
+    pub outset: Option<String>,
+    pub repeat: Option<String>,
+    pub fill: bool,
+}
+
+/// Expands a 1–4 token list into `[top, right, bottom, left]`.
+fn expand_trbl(tokens: &[String], default: &str) -> [String; 4] {
+    let pick = |i: usize| -> String {
+        match tokens.len() {
+            0 => default.to_string(),
+            1 => tokens[0].clone(),
+            2 => tokens[i % 2].clone(),
+            3 => tokens[[0, 1, 2, 1][i]].clone(),
+            _ => tokens[i.min(3)].clone(),
+        }
+    };
+    [pick(0), pick(1), pick(2), pick(3)]
+}
+
+fn split_border_image_tokens(value: Option<&str>) -> Vec<String> {
+    value
+        .map(|v| v.split_whitespace().map(|s| s.to_string()).collect())
+        .unwrap_or_default()
+}
+
+/// Resolves one slice token (number = source px, `%` = of the source size).
+fn resolve_slice_token(tok: &str, source_len: f32) -> f32 {
+    let t = tok.trim();
+    if t.to_ascii_lowercase().starts_with("calc(") {
+        return resolve_border_image_calc(t, source_len);
+    }
+    if let Some(p) = t.strip_suffix('%') {
+        return p.trim().parse::<f32>().map_or(0.0, |v| (v / 100.0 * source_len).max(0.0));
+    }
+    let t = t.strip_suffix("px").unwrap_or(t);
+    t.trim().parse::<f32>().map_or(0.0, |v| v.max(0.0))
+}
+
+/// Resolves one `border-image-width` token against its border width and
+/// the border-image area size (`auto` uses the border width itself).
+fn resolve_width_token(tok: &str, border_w: f32, area_len: f32) -> f32 {
+    let t = tok.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return border_w.max(0.0);
+    }
+    if t.to_ascii_lowercase().starts_with("calc(") {
+        return resolve_border_image_calc(t, area_len).max(0.0);
+    }
+    if let Some(p) = t.strip_suffix('%') {
+        return p.trim().parse::<f32>().map_or(0.0, |v| (v / 100.0 * area_len).max(0.0));
+    }
+    if let Some(px) = t.strip_suffix("px") {
+        return px.trim().parse::<f32>().map_or(0.0, |v| v.max(0.0));
+    }
+    // Plain number: multiple of the used border width.
+    t.parse::<f32>().map_or(0.0, |v| (v * border_w).max(0.0))
+}
+
+/// Resolves one `border-image-outset` token (number = multiple of the
+/// corresponding border-image width; length = px).
+fn resolve_outset_token(tok: &str, image_w: f32) -> f32 {
+    let t = tok.trim();
+    if t.to_ascii_lowercase().starts_with("calc(") {
+        return resolve_border_image_calc(t, image_w).max(0.0);
+    }
+    if let Some(px) = t.strip_suffix("px") {
+        return px.trim().parse::<f32>().map_or(0.0, |v| v.max(0.0));
+    }
+    if t.ends_with('%') {
+        return 0.0;
+    }
+    t.parse::<f32>().map_or(0.0, |v| (v * image_w).max(0.0))
+}
+
+/// Evaluates a simple `calc()` of `%`/`px`/unitless terms against `ref_len`.
+fn resolve_border_image_calc(tok: &str, ref_len: f32) -> f32 {
+    let inner = tok.trim().strip_prefix("calc(").and_then(|s| s.strip_suffix(')')).unwrap_or("");
+    let mut total = 0.0f32;
+    let mut sign = 1.0f32;
+    let mut term = String::new();
+    let flush = |term: &str, sign: f32, total: &mut f32| {
+        let t = term.trim();
+        if t.is_empty() {
+            return;
+        }
+        let v = if let Some(p) = t.strip_suffix('%') {
+            p.trim().parse::<f32>().unwrap_or(0.0) / 100.0 * ref_len
+        } else if let Some(p) = t.strip_suffix("px") {
+            p.trim().parse::<f32>().unwrap_or(0.0)
+        } else {
+            t.parse::<f32>().unwrap_or(0.0)
+        };
+        *total += sign * v;
+    };
+    for ch in inner.chars() {
+        match ch {
+            '+' | '-' => {
+                flush(&term, sign, &mut total);
+                term.clear();
+                sign = if ch == '-' { -1.0 } else { 1.0 };
+            }
+            c => term.push(c),
+        }
+    }
+    flush(&term, sign, &mut total);
+    total
+}
+
+/// Paints one nine-patch region (image sub-rect stretched into `dest`, or
+/// a gradient shader built over `dest`).
+fn paint_border_image_region(
+    canvas: &Canvas,
+    spec: &BorderImageSpec,
+    src: Rect,
+    dest: Rect,
+) {
+    if dest.width() <= 0.0 || dest.height() <= 0.0 {
+        return;
+    }
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    if let Some(img) = &spec.image {
+        canvas.draw_image_rect(
+            img,
+            Some((&src, skia_safe::canvas::SrcRectConstraint::Strict)),
+            dest,
+            &paint,
+        );
+        return;
+    }
+    if let Some(grad) = &spec.gradient {
+        if let Some(shader) = crate::gradient::create_gradient_shader(grad, dest) {
+            paint.set_shader(shader);
+            paint.set_dither(true);
+            canvas.draw_rect(dest, &paint);
+        }
+    }
+}
+
+/// Tiles one edge region along its axis per the repeat mode (`stretch`
+/// paints once; `repeat`/`round`/`space` tile the natural slice size).
+fn paint_border_image_edge(
+    canvas: &Canvas,
+    spec: &BorderImageSpec,
+    src: Rect,
+    dest: Rect,
+    horizontal: bool,
+    mode: &str,
+) {
+    let (dest_len, src_len) = if horizontal {
+        (dest.width(), src.width())
+    } else {
+        (dest.height(), src.height())
+    };
+    let (perp_dest, perp_src) = if horizontal {
+        (dest.height(), src.height())
+    } else {
+        (dest.width(), src.width())
+    };
+    if dest_len <= 0.0 || perp_dest <= 0.0 || src_len <= 0.0 || perp_src <= 0.0 {
+        return;
+    }
+    let natural = src_len * (perp_dest / perp_src);
+    let placements: Vec<(f32, f32)> = match mode {
+        "repeat" if natural > 0.0 => {
+            let mut out = Vec::new();
+            let mut at = 0.0f32;
+            while at < dest_len && out.len() < 4096 {
+                out.push((at, natural));
+                at += natural;
+            }
+            out
+        }
+        "round" if natural > 0.0 => {
+            let count = ((dest_len / natural).round() as usize).max(1);
+            let tile = dest_len / count as f32;
+            (0..count).map(|i| (i as f32 * tile, tile)).collect()
+        }
+        "space" if natural > 0.0 => {
+            let count = (dest_len / natural).floor() as usize;
+            if count == 0 {
+                vec![(0.0, natural)]
+            } else if count == 1 {
+                vec![(0.0, natural)]
+            } else {
+                let gap = (dest_len - count as f32 * natural) / (count - 1) as f32;
+                (0..count)
+                    .map(|i| (i as f32 * (natural + gap), natural))
+                    .collect()
+            }
+        }
+        _ => vec![(0.0, dest_len)],
+    };
+    for (offset, tile_len) in placements {
+        let tile_dest = if horizontal {
+            Rect::from_xywh(dest.left() + offset, dest.top(), tile_len.min(dest_len - offset), dest.height())
+        } else {
+            Rect::from_xywh(dest.left(), dest.top() + offset, dest.width(), tile_len.min(dest_len - offset))
+        };
+        if tile_dest.width() <= 0.0 || tile_dest.height() <= 0.0 {
+            continue;
+        }
+        // Map the (possibly clipped) tile back into source coordinates.
+        let frac0 = if horizontal { offset / natural.max(f32::EPSILON) } else { offset / natural.max(f32::EPSILON) };
+        let frac_len = if horizontal { tile_dest.width() } else { tile_dest.height() } / natural.max(f32::EPSILON);
+        let tile_src = if horizontal {
+            Rect::from_xywh(
+                src.left() + frac0 * src_len,
+                src.top(),
+                frac_len * src_len,
+                src.height(),
+            )
+        } else {
+            Rect::from_xywh(
+                src.left(),
+                src.top() + frac0 * src_len,
+                src.width(),
+                frac_len * src_len,
+            )
+        };
+        paint_border_image_region(canvas, spec, tile_src, tile_dest);
+    }
+}
+
+/// Renders a CSS `border-image`: the source (url image or gradient) is
+/// sliced into nine regions and painted into the border-image area
+/// (`border_rect` expanded by `border-image-outset`), edges tiled per
+/// `border-image-repeat`. Callers skip this entirely when no
+/// `border-image-source` is set (zero hot-path cost).
+pub fn render_border_image(
+    canvas: &Canvas,
+    rect: Rect,
+    borders: &BorderSides,
+    border_width: f32,
+    spec: &BorderImageSpec,
+) {
+    if spec.image.is_none() && spec.gradient.is_none() {
+        return;
+    }
+    let border_ws = [
+        if borders.top.width > 0.0 { borders.top.width } else { border_width },
+        if borders.right.width > 0.0 { borders.right.width } else { border_width },
+        if borders.bottom.width > 0.0 { borders.bottom.width } else { border_width },
+        if borders.left.width > 0.0 { borders.left.width } else { border_width },
+    ];
+    // Outset needs the resolved widths, widths need the area: widths'
+    // percentages reference the area without outset first, then outset is
+    // resolved against those widths (numbers) — matching CSS resolution.
+    let width_tokens = expand_trbl(&split_border_image_tokens(spec.width.as_deref()), "1");
+    let prelim_widths: [f32; 4] = [
+        resolve_width_token(&width_tokens[0], border_ws[0], rect.height()),
+        resolve_width_token(&width_tokens[1], border_ws[1], rect.width()),
+        resolve_width_token(&width_tokens[2], border_ws[2], rect.height()),
+        resolve_width_token(&width_tokens[3], border_ws[3], rect.width()),
+    ];
+    let outset_tokens = expand_trbl(&split_border_image_tokens(spec.outset.as_deref()), "0");
+    let outset = [
+        resolve_outset_token(&outset_tokens[0], prelim_widths[0]),
+        resolve_outset_token(&outset_tokens[1], prelim_widths[1]),
+        resolve_outset_token(&outset_tokens[2], prelim_widths[2]),
+        resolve_outset_token(&outset_tokens[3], prelim_widths[3]),
+    ];
+    let area = Rect::from_ltrb(
+        rect.left() - outset[3],
+        rect.top() - outset[0],
+        rect.right() + outset[1],
+        rect.bottom() + outset[2],
+    );
+    let widths = [
+        resolve_width_token(&width_tokens[0], border_ws[0], area.height()),
+        resolve_width_token(&width_tokens[1], border_ws[1], area.width()),
+        resolve_width_token(&width_tokens[2], border_ws[2], area.height()),
+        resolve_width_token(&width_tokens[3], border_ws[3], area.width()),
+    ];
+    let widths = clamp_widths(area, widths);
+    let [wt, wr, wb, wl] = widths;
+
+    let (src_w, src_h) = match (&spec.image, &spec.gradient) {
+        (Some(img), _) => (img.width() as f32, img.height() as f32),
+        _ => (area.width().max(1.0), area.height().max(1.0)),
+    };
+    if src_w <= 0.0 || src_h <= 0.0 || area.width() <= 0.0 || area.height() <= 0.0 {
+        return;
+    }
+    let slice_tokens: Vec<String> = split_border_image_tokens(spec.slice.as_deref())
+        .into_iter()
+        .filter(|t| !t.eq_ignore_ascii_case("fill"))
+        .collect();
+    let slice = expand_trbl(&slice_tokens, "100%");
+    let mut s = [
+        resolve_slice_token(&slice[0], src_h),
+        resolve_slice_token(&slice[1], src_w),
+        resolve_slice_token(&slice[2], src_h),
+        resolve_slice_token(&slice[3], src_w),
+    ];
+    // Opposing slices exceeding the source scale down proportionally.
+    if s[1] + s[3] > src_w && s[1] + s[3] > 0.0 {
+        let k = src_w / (s[1] + s[3]);
+        s[1] *= k;
+        s[3] *= k;
+    }
+    if s[0] + s[2] > src_h && s[0] + s[2] > 0.0 {
+        let k = src_h / (s[0] + s[2]);
+        s[0] *= k;
+        s[2] *= k;
+    }
+    let [st, sr, sb, sl] = s;
+    let src_rect = |l: f32, t: f32, r: f32, b: f32| Rect::from_ltrb(l, t, r, b);
+    let (al, at, ar, ab) = (area.left(), area.top(), area.right(), area.bottom());
+    let corners = [
+        (src_rect(0.0, 0.0, sl, st), Rect::from_ltrb(al, at, al + wl, at + wt)),
+        (src_rect(src_w - sr, 0.0, src_w, st), Rect::from_ltrb(ar - wr, at, ar, at + wt)),
+        (src_rect(src_w - sr, src_h - sb, src_w, src_h), Rect::from_ltrb(ar - wr, ab - wb, ar, ab)),
+        (src_rect(0.0, src_h - sb, sl, src_h), Rect::from_ltrb(al, ab - wb, al + wl, ab)),
+    ];
+    for (src_r, dest_r) in corners {
+        paint_border_image_region(canvas, spec, src_r, dest_r);
+    }
+    let repeat_tokens = split_border_image_tokens(spec.repeat.as_deref());
+    let (rep_h, rep_v) = match repeat_tokens.as_slice() {
+        [] => ("stretch", "stretch"),
+        [only] => (only.as_str(), only.as_str()),
+        [h, v, ..] => (h.as_str(), v.as_str()),
+    };
+    // Top / bottom edges (horizontal axis).
+    paint_border_image_edge(
+        canvas, spec,
+        src_rect(sl, 0.0, src_w - sr, st),
+        Rect::from_ltrb(al + wl, at, ar - wr, at + wt),
+        true, rep_h,
+    );
+    paint_border_image_edge(
+        canvas, spec,
+        src_rect(sl, src_h - sb, src_w - sr, src_h),
+        Rect::from_ltrb(al + wl, ab - wb, ar - wr, ab),
+        true, rep_h,
+    );
+    // Left / right edges (vertical axis).
+    paint_border_image_edge(
+        canvas, spec,
+        src_rect(0.0, st, sl, src_h - sb),
+        Rect::from_ltrb(al, at + wt, al + wl, ab - wb),
+        false, rep_v,
+    );
+    paint_border_image_edge(
+        canvas, spec,
+        src_rect(src_w - sr, st, src_w, src_h - sb),
+        Rect::from_ltrb(ar - wr, at + wt, ar, ab - wb),
+        false, rep_v,
+    );
+    if spec.fill {
+        paint_border_image_region(
+            canvas, spec,
+            src_rect(sl, st, src_w - sr, src_h - sb),
+            Rect::from_ltrb(al + wl, at + wt, ar - wr, ab - wb),
+        );
+    }
+}
+
 /// Renders borders onto the canvas, entirely *inside* the border box (CSS
 /// semantics). Uniform borders paint as a single ring; directional borders paint
 /// the ring restricted to each side by the CSS join lines, so a corner is always
@@ -892,6 +1259,28 @@ mod tests {
         // ... and nothing sticks out beyond the box.
         assert_eq!(coverage(&borders, [0.0; 4], 18, 18), 0.0);
         assert_eq!(coverage(&borders, [0.0; 4], 170, 120), 0.0);
+    }
+
+    #[test]
+    fn test_border_image_gradient_nine_patch() {
+        use skia_safe::surfaces;
+        let mut surface = surfaces::raster_n32_premul((200, 200)).unwrap();
+        let canvas = surface.canvas();
+        let rect = Rect::from_xywh(20.0, 20.0, 160.0, 120.0);
+        let borders = sides([10.0; 4], BorderStyle::Solid, Color4f::new(0.0, 0.0, 0.0, 1.0));
+        let grad = crate::gradient::parse_gradient("linear-gradient(to right, red, blue)").unwrap();
+        let spec = BorderImageSpec {
+            gradient: Some(grad),
+            slice: Some("10".to_string()),
+            width: Some("10px".to_string()),
+            ..Default::default()
+        };
+        render_border_image(canvas, rect, &borders, 10.0, &spec);
+        let px = surface.peek_pixels().unwrap();
+        // Top edge painted; center stays transparent (no `fill`).
+        assert!(px.get_alpha_f((100, 24)) > 0.9, "top edge must paint");
+        assert_eq!(px.get_alpha_f((100, 80)), 0.0, "center must stay empty without fill");
+        assert!(px.get_alpha_f((24, 24)) > 0.9, "corner must paint");
     }
 
     #[test]

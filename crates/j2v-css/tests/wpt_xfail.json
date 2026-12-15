@@ -3,15 +3,6 @@
   "unimplemented_properties": {
     "anchor-name": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "anchor-scope": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "background-origin": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "background-position-x": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "background-position-y": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-outset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-repeat": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-slice": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-source": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "border-image-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "clear": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "clip": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "column-count": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -80,10 +71,6 @@
     "mask-border-slice": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-source": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "mask-clip": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "mask-composite": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "mask-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "mask-origin": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "object-view-box": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "overflow-clip-margin": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "position-anchor": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -561,6 +548,14 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background: red, green' that WPT requires to be dropped"
     },
+    "css/css-backgrounds/parsing/background-position-x-computed.html#13": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes logical x-start/x-end keywords verbatim (matching background-position-x computed cases #3/#4); this case expects them resolved to 0%/100% inside a multi-layer list"
+    },
+    "css/css-backgrounds/parsing/background-position-y-computed.html#13": {
+      "category": "serializer_gap",
+      "reason": "Engine serializes logical y-start/y-end keywords verbatim (matching background-position-y computed cases #3/#4); this case expects them resolved to 0%/100% inside a multi-layer list"
+    },
     "css/css-borders/border-width-hairline.html#0": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'border: hairline dotted green' instead of recording a computed value"
@@ -576,6 +571,22 @@
     "css/css-borders/border-width-hairline.html#3": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'border-left-width: hairline' instead of recording a computed value"
+    },
+    "css/css-borders/parsing/border-image-outset-computed.html#5": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign() and container-query units (cqw) is not evaluated by the computed-value pass"
+    },
+    "css/css-borders/parsing/border-image-outset-computed.html#6": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign() and container-query units (cqw) is not evaluated by the computed-value pass"
+    },
+    "css/css-borders/parsing/border-image-slice-computed.html#5": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign() and container-query units (cqw) is not evaluated by the computed-value pass"
+    },
+    "css/css-borders/parsing/border-image-slice-computed.html#6": {
+      "category": "unsupported_syntax",
+      "reason": "calc() with sign() and container-query units (cqw) is not evaluated by the computed-value pass"
     },
     "css/css-borders/parsing/border-invalid.html#2": {
       "category": "engine_bug",
@@ -1464,6 +1475,10 @@
     "css/css-flexbox/parsing/flex-computed.html#36": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
+    },
+    "css/css-fonts/font-variation-settings-calc.html#5": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge sibling-index() math is unsupported by intentional design. Original: Engine computes 'font-variation-settings: \"wght\" sibling-index()' to a different value than WPT expects"
     },
     "css/css-fonts/parsing/font-feature-settings-computed.html#8": {
       "category": "unsupported_syntax",
@@ -3741,6 +3756,14 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'letter-spacing: 20' that WPT requires to be dropped"
     },
+    "css/css-text/parsing/tab-size-computed.html#4": {
+      "category": "unsupported_syntax",
+      "reason": "Container-unit sign() math in tab-size calc() is outside J2V's computed-value evaluator. Original: Engine produces no computed value for 'tab-size: calc(10 + (sign(2cqw - 10px) * 5))'"
+    },
+    "css/css-text/parsing/tab-size-computed.html#9": {
+      "category": "unsupported_syntax",
+      "reason": "Container-unit sign() math in tab-size calc() is outside J2V's computed-value evaluator. Original: Engine produces no computed value for 'tab-size: calc(10px + (sign(2cqw - 10px) * 5px))'"
+    },
     "css/css-text/parsing/text-align-computed.html#0": {
       "category": "engine_bug",
       "reason": "Engine computes 'text-align: start' to a different value than WPT expects"
@@ -3757,9 +3780,21 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-align: justify-all' instead of recording a computed value"
     },
+    "css/css-text/parsing/text-wrap-mode-valid.html#6": {
+      "category": "engine_bug",
+      "reason": "Engine rejects/drops valid 'text-wrap-mode: revert-layer' instead of recording a computed value"
+    },
+    "css/css-text/parsing/text-wrap-style-valid.html#7": {
+      "category": "engine_bug",
+      "reason": "Engine rejects/drops valid 'text-wrap-style: revert-layer' instead of recording a computed value"
+    },
     "css/css-text/parsing/text-wrap-valid.html#21": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'text-wrap: revert-layer' instead of recording a computed value"
+    },
+    "css/css-text/parsing/white-space-collapse-valid.html#8": {
+      "category": "engine_bug",
+      "reason": "Engine rejects/drops valid 'white-space-collapse: revert-layer' instead of recording a computed value"
     },
     "css/css-text/parsing/white-space-computed.html#4": {
       "category": "engine_bug",
@@ -5129,9 +5164,17 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'font-style: oblique calc(1em / 1px * 1deg)'"
     },
+    "css/css-values/using-font-relative-units-in-font-properties.html#5": {
+      "category": "engine_bug",
+      "reason": "Engine computes 'font-variation-settings: \"xhgt\" calc(1em / 1px)' to a different value than WPT expects"
+    },
     "css/css-values/using-font-relative-units-in-font-properties.html#6": {
       "category": "engine_bug",
       "reason": "Engine computes 'font-weight: calc(1em / 1px)' to a different value than WPT expects"
+    },
+    "css/css-values/using-font-relative-units-in-font-properties.html#7": {
+      "category": "engine_bug",
+      "reason": "Engine computes 'font-width: calc(1em / 1px * 1%)' to a different value than WPT expects"
     },
     "css/css-variables/var-fallback-braces.html#5": {
       "category": "engine_bug",
@@ -5248,38 +5291,6 @@
     "css/filter-effects/parsing/filter-computed.html#92": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/css-fonts/font-variation-settings-calc.html#5": {
-      "category": "unsupported_syntax",
-      "reason": "Bleeding-edge sibling-index() math is unsupported by intentional design. Original: Engine computes 'font-variation-settings: \"wght\" sibling-index()' to a different value than WPT expects"
-    },
-    "css/css-text/parsing/tab-size-computed.html#4": {
-      "category": "unsupported_syntax",
-      "reason": "Container-unit sign() math in tab-size calc() is outside J2V's computed-value evaluator. Original: Engine produces no computed value for 'tab-size: calc(10 + (sign(2cqw - 10px) * 5))'"
-    },
-    "css/css-text/parsing/tab-size-computed.html#9": {
-      "category": "unsupported_syntax",
-      "reason": "Container-unit sign() math in tab-size calc() is outside J2V's computed-value evaluator. Original: Engine produces no computed value for 'tab-size: calc(10px + (sign(2cqw - 10px) * 5px))'"
-    },
-    "css/css-text/parsing/text-wrap-mode-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap-mode: revert-layer' instead of recording a computed value"
-    },
-    "css/css-text/parsing/text-wrap-style-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'text-wrap-style: revert-layer' instead of recording a computed value"
-    },
-    "css/css-text/parsing/white-space-collapse-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'white-space-collapse: revert-layer' instead of recording a computed value"
-    },
-    "css/css-values/using-font-relative-units-in-font-properties.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-variation-settings: \"xhgt\" calc(1em / 1px)' to a different value than WPT expects"
-    },
-    "css/css-values/using-font-relative-units-in-font-properties.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'font-width: calc(1em / 1px * 1%)' to a different value than WPT expects"
     }
   }
 }

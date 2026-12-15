@@ -943,6 +943,30 @@ pub(crate) fn strip_duplicate_list_item_display(
                             ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
                                 && !j2v_types::css_math::contains_var_fn(cleaned_val)
                         }
+                        // Phase 7: same strict authored-text gate for the
+                        // background-origin/position, border-image and
+                        // mask longhands (var() deferral stays untouched).
+                        "background-origin"
+                        | "background-position-x"
+                        | "background-position-y"
+                        | "border-image"
+                        | "border-image-source"
+                        | "border-image-slice"
+                        | "border-image-width"
+                        | "border-image-outset"
+                        | "border-image-repeat"
+                        | "mask-clip"
+                        | "mask-origin"
+                        | "mask-mode"
+                        | "mask-composite" => {
+                            let mut scratch = Style::default();
+                            !j2v_types::apply_declaration_checked(
+                                &mut scratch,
+                                prop_name,
+                                cleaned_val,
+                            ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
                         // Phase 6: validate authored text with the lean
                         // typed parsers (lightningcss leniently accepts
                         // several invalid forms, e.g. unitless lengths).
@@ -1228,7 +1252,12 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                 dst.raw_css_decls
                     .insert(name.to_string(), value.to_string());
             } else if !apply_declaration_checked(dst, name, value) {
-                if j2v_types::css_math::contains_deferred_css_fn(value) {
+                if name.eq_ignore_ascii_case("border-image") && value.is_empty() {
+                    // `lightningcss` serializes an all-initial `border-image`
+                    // (source `none`, slice 100%, width 1, outset 0, repeat
+                    // stretch) as an empty value; restore the initials.
+                    let _ = apply_declaration_checked(dst, "border-image", "none");
+                } else if j2v_types::css_math::contains_deferred_css_fn(value) {
                     dst.raw_css_decls.insert(name.to_string(), value.to_string());
                 } else {
                     warnings.push(format!(
@@ -1363,6 +1392,19 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "backgroundclip"
             | "backgroundblendmode"
             | "backgroundposition"
+            | "backgroundorigin"
+            | "backgroundpositionx"
+            | "backgroundpositiony"
+            | "borderimage"
+            | "borderimagesource"
+            | "borderimageslice"
+            | "borderimagewidth"
+            | "borderimageoutset"
+            | "borderimagerepeat"
+            | "maskclip"
+            | "maskorigin"
+            | "maskmode"
+            | "maskcomposite"
             | "mask"
             | "top"
             | "right"

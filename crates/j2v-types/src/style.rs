@@ -809,6 +809,42 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-type")]
     pub mask_type: Option<MaskType>,
 
+    // --- Phase 7: background origin/position longhands, border-image, masks ---
+    /// Canonical CSS `background-origin` list (comma-separated per layer).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "background-origin")]
+    pub background_origin: Option<String>,
+    /// Per-layer `background-position-x` list (synced with `background_position`).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "background-position-x")]
+    pub background_position_x: Option<String>,
+    /// Per-layer `background-position-y` list (synced with `background_position`).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "background-position-y")]
+    pub background_position_y: Option<String>,
+    /// Canonical `border-image` shorthand (synthesized from the longhands).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "border-image")]
+    pub border_image: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "border-image-source")]
+    pub border_image_source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "border-image-slice")]
+    pub border_image_slice: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "border-image-width")]
+    pub border_image_width: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "border-image-outset")]
+    pub border_image_outset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "border-image-repeat")]
+    pub border_image_repeat: Option<String>,
+    /// Canonical CSS `mask-clip` list (comma-separated per layer).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-clip")]
+    pub mask_clip: Option<String>,
+    /// Canonical CSS `mask-origin` list (comma-separated per layer).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-origin")]
+    pub mask_origin: Option<String>,
+    /// Canonical CSS `mask-mode` list (comma-separated per layer).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-mode")]
+    pub mask_mode: Option<String>,
+    /// Canonical CSS `mask-composite` list (comma-separated per layer).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-composite")]
+    pub mask_composite: Option<String>,
+
     // --- CSS Animations ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation: Option<String>,
@@ -1049,6 +1085,19 @@ macro_rules! for_each_style_field {
         $macro!(mask_position);
         $macro!(mask_repeat);
         $macro!(mask_type);
+        $macro!(background_origin);
+        $macro!(background_position_x);
+        $macro!(background_position_y);
+        $macro!(border_image);
+        $macro!(border_image_source);
+        $macro!(border_image_slice);
+        $macro!(border_image_width);
+        $macro!(border_image_outset);
+        $macro!(border_image_repeat);
+        $macro!(mask_clip);
+        $macro!(mask_origin);
+        $macro!(mask_mode);
+        $macro!(mask_composite);
         $macro!(animation);
         $macro!(animation_name);
         $macro!(animation_duration);
@@ -1261,6 +1310,19 @@ fn _assert_all_style_fields_listed(s: &Style) {
         mask_position: _,
         mask_repeat: _,
         mask_type: _,
+        background_origin: _,
+        background_position_x: _,
+        background_position_y: _,
+        border_image: _,
+        border_image_source: _,
+        border_image_slice: _,
+        border_image_width: _,
+        border_image_outset: _,
+        border_image_repeat: _,
+        mask_clip: _,
+        mask_origin: _,
+        mask_mode: _,
+        mask_composite: _,
         animation: _,
         animation_name: _,
         animation_duration: _,

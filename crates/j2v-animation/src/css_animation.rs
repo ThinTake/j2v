@@ -134,6 +134,11 @@ pub fn style_has_animatable_paint_props(st: &Style) -> bool {
         || st.text_decoration_color.is_some()
         || st.text_decoration_thickness.is_some()
         || st.background_position.is_some()
+        || st.background_position_x.is_some()
+        || st.background_position_y.is_some()
+        || st.border_image_slice.is_some()
+        || st.border_image_width.is_some()
+        || st.border_image_outset.is_some()
         || st.background_size.is_some()
         || st.mask_position.is_some()
         || st.mask_size.is_some()
@@ -1035,6 +1040,13 @@ fn apply_styling_tracks(
     apply_id!(rotate, "rotate", "none", |a: String, b: String, t: f32| {
         crate::motion_lerp::lerp_rotate_value(&a, &b, t)
     });
+    // Phase 7: background position axes + border-image tracks. Keyword
+    // stops map onto their initial values (`0%`, `100%`, `1`, `0`).
+    apply_id!(background_position_x, "backgroundpositionx", "0%", lerp_style_string);
+    apply_id!(background_position_y, "backgroundpositiony", "0%", lerp_style_string);
+    apply_id!(border_image_slice, "borderimageslice", "100%", lerp_style_string);
+    apply_id!(border_image_width, "borderimagewidth", "1", lerp_style_string);
+    apply_id!(border_image_outset, "borderimageoutset", "0", lerp_style_string);
     apply_id!(offset, "offset", "none", |a: String, b: String, t: f32| {
         crate::motion_lerp::lerp_offset_shorthand_value(&a, &b, t)
     });

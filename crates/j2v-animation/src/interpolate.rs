@@ -2374,6 +2374,31 @@ pub fn evaluate_property_animations(
                     style.background_position =
                         Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
+                "backgroundpositionx" => {
+                    let fallback = style.background_position_x.as_deref().unwrap_or("0%");
+                    style.background_position_x =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
+                "backgroundpositiony" => {
+                    let fallback = style.background_position_y.as_deref().unwrap_or("0%");
+                    style.background_position_y =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
+                "borderimageslice" => {
+                    let fallback = style.border_image_slice.as_deref().unwrap_or("100%");
+                    style.border_image_slice =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
+                "borderimagewidth" => {
+                    let fallback = style.border_image_width.as_deref().unwrap_or("1");
+                    style.border_image_width =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
+                "borderimageoutset" => {
+                    let fallback = style.border_image_outset.as_deref().unwrap_or("0");
+                    style.border_image_outset =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
                 "color" => {
                     let fallback = style.color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
                     let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
