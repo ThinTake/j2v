@@ -1131,6 +1131,174 @@ fn parse_xywh_or_rect(raw: &str) -> Option<String> {
     })
 }
 
+fn parse_single_css_string(raw: &str) -> Option<String> {
+    let t = raw.trim();
+    let mut chars = t.chars();
+    let quote = chars.next().filter(|&c| c == '"' || c == '\'')?;
+    let mut out = String::with_capacity(t.len().saturating_sub(2));
+    let mut escaped = false;
+    let mut closed = false;
+    for ch in chars {
+        if closed {
+            // Trailing content after the closing quote (e.g. two strings).
+            return None;
+        }
+        if escaped {
+            out.push(ch);
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else if ch == quote {
+            closed = true;
+        } else {
+            out.push(ch);
+        }
+    }
+    if closed && !escaped {
+        Some(out)
+    } else {
+        None
+    }
+}
+
+fn parse_svg_path_number(bytes: &[u8], i: &mut usize) -> bool {
+    let start = *i;
+    if *i < bytes.len() && matches!(bytes[*i], b'+' | b'-') {
+        *i += 1;
+    }
+    let mut digits = 0usize;
+    while *i < bytes.len() && bytes[*i].is_ascii_digit() {
+        *i += 1;
+        digits += 1;
+    }
+    if *i < bytes.len() && bytes[*i] == b'.' {
+        *i += 1;
+        while *i < bytes.len() && bytes[*i].is_ascii_digit() {
+            *i += 1;
+            digits += 1;
+        }
+    }
+    if digits == 0 {
+        *i = start;
+        return false;
+    }
+    if *i < bytes.len() && matches!(bytes[*i], b'e' | b'E') {
+        let exp_start = *i;
+        *i += 1;
+        if *i < bytes.len() && matches!(bytes[*i], b'+' | b'-') {
+            *i += 1;
+        }
+        let mut exp_digits = 0usize;
+        while *i < bytes.len() && bytes[*i].is_ascii_digit() {
+            *i += 1;
+            exp_digits += 1;
+        }
+        if exp_digits == 0 {
+            *i = exp_start;
+        }
+    }
+    true
+}
+
+fn parse_svg_path_flag(bytes: &[u8], i: &mut usize) -> bool {
+    if *i < bytes.len() && matches!(bytes[*i], b'0' | b'1') {
+        *i += 1;
+        true
+    } else {
+        false
+    }
+}
+
+/// Validates SVG 2 path data grammar (command letters, parameter counts, and
+/// comma placement — commas are only legal between arguments of a command,
+/// never before/after a command letter or trailing).
+fn is_valid_svg_path_data(d: &str) -> bool {
+    let bytes = d.as_bytes();
+    let len = bytes.len();
+    let mut i = 0usize;
+    let skip_ws = |idx: &mut usize| {
+        while *idx < len && bytes[*idx].is_ascii_whitespace() {
+            *idx += 1;
+        }
+    };
+    let skip_comma_wsp = |idx: &mut usize| -> bool {
+        let mut saw_comma = false;
+        while *idx < len && bytes[*idx].is_ascii_whitespace() {
+            *idx += 1;
+        }
+        if *idx < len && bytes[*idx] == b',' {
+            saw_comma = true;
+            *idx += 1;
+            while *idx < len && bytes[*idx].is_ascii_whitespace() {
+                *idx += 1;
+            }
+        }
+        saw_comma
+    };
+
+    skip_ws(&mut i);
+    if i >= len {
+        return false;
+    }
+    // SVG path data must start with moveto (`M` or `m`).
+    if !matches!(bytes[i], b'M' | b'm') {
+        return false;
+    }
+
+    while i < len {
+        let cmd = bytes[i];
+        let arity: usize = match cmd {
+            b'Z' | b'z' => 0,
+            b'H' | b'h' | b'V' | b'v' => 1,
+            b'M' | b'm' | b'L' | b'l' | b'T' | b't' => 2,
+            b'S' | b's' | b'Q' | b'q' => 4,
+            b'C' | b'c' => 6,
+            b'A' | b'a' => 7,
+            _ => return false,
+        };
+        i += 1;
+        skip_ws(&mut i);
+        if arity == 0 {
+            continue;
+        }
+        let is_arc = matches!(cmd, b'A' | b'a');
+        let mut groups = 0usize;
+        loop {
+            if groups > 0 {
+                let had_comma = skip_comma_wsp(&mut i);
+                if i >= len || bytes[i].is_ascii_alphabetic() {
+                    if had_comma {
+                        return false;
+                    }
+                    break;
+                }
+            }
+            for arg_idx in 0..arity {
+                if arg_idx > 0 {
+                    let _ = skip_comma_wsp(&mut i);
+                }
+                let ok = if is_arc && (arg_idx == 3 || arg_idx == 4) {
+                    parse_svg_path_flag(bytes, &mut i)
+                } else {
+                    parse_svg_path_number(bytes, &mut i)
+                };
+                if !ok {
+                    return false;
+                }
+            }
+            groups += 1;
+            skip_ws(&mut i);
+            if i >= len || bytes[i].is_ascii_alphabetic() {
+                break;
+            }
+        }
+        if groups == 0 {
+            return false;
+        }
+    }
+    true
+}
+
 fn parse_clip_path_value(value: &str) -> Option<String> {
     let t = value.trim();
     if t.is_empty() {
@@ -1142,33 +1310,19 @@ fn parse_clip_path_value(value: &str) -> Option<String> {
     }
     if lower.starts_with("path(") && t.ends_with(')') {
         let inner = t[5..t.len() - 1].trim();
-        let parts = split_two_top_level_args(inner);
-        let (fill_rule, path_raw) = match parts {
-            Some((a, b)) => (Some(a), b),
-            None => (None, inner),
+        let parts = crate::values::split_top_level_commas(inner);
+        let (fill_rule, path_raw) = match parts.as_slice() {
+            [only] => (None, *only),
+            [rule, path] => (Some(rule.trim()), *path),
+            _ => return None,
         };
         if let Some(rule) = fill_rule {
             if !rule.eq_ignore_ascii_case("nonzero") && !rule.eq_ignore_ascii_case("evenodd") {
                 return None;
             }
         }
-        let unquoted = path_raw
-            .trim()
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
-            .or_else(|| path_raw.trim().strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))?;
-        if unquoted.trim().is_empty() {
-            return None;
-        }
-        let first_cmd = unquoted
-            .trim()
-            .chars()
-            .next()
-            .filter(|c| c.is_ascii_alphabetic())?;
-        if !matches!(
-            first_cmd.to_ascii_uppercase(),
-            'M' | 'L' | 'H' | 'V' | 'C' | 'S' | 'Q' | 'T' | 'A' | 'Z'
-        ) {
+        let unquoted = parse_single_css_string(path_raw)?;
+        if !is_valid_svg_path_data(&unquoted) {
             return None;
         }
         return Some(t.to_string());
@@ -1480,9 +1634,22 @@ fn is_track_grid_breadth(tok: &str) -> bool {
 
 fn split_two_top_level_args(inner: &str) -> Option<(&str, &str)> {
     let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
     let mut comma_idx: Option<usize> = None;
     for (i, ch) in inner.char_indices() {
+        if let Some(q) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+            }
+            continue;
+        }
         match ch {
+            '\'' | '"' => quote = Some(ch),
             '(' => depth += 1,
             ')' => {
                 if depth <= 0 {
@@ -1498,6 +1665,9 @@ fn split_two_top_level_args(inner: &str) -> Option<(&str, &str)> {
             }
             _ => {}
         }
+    }
+    if depth != 0 || quote.is_some() || escaped {
+        return None;
     }
     let idx = comma_idx?;
     Some((inner[..idx].trim(), inner[idx + 1..].trim()))
@@ -1669,12 +1839,17 @@ fn is_valid_background_image_layer(layer: &str) -> bool {
     for prefix in ["radial-gradient(", "repeating-radial-gradient("] {
         if lower.starts_with(prefix) && t.ends_with(')') {
             let inner = &t[prefix.len()..t.len() - 1];
-            let Some((first_arg, _)) = inner.split_once(',') else {
+            let args = crate::values::split_top_level_commas(inner);
+            if args.len() < 2 {
                 return true;
-            };
-            let f_trim = first_arg.trim();
+            }
+            let f_trim = args[0].trim();
             let f_low = f_trim.to_ascii_lowercase();
-            let prelude = match f_low.find(" at ") {
+            let cut = [f_low.find(" at "), f_low.find(" in ")]
+                .into_iter()
+                .flatten()
+                .min();
+            let prelude = match cut {
                 Some(pos) => f_trim[..pos].trim(),
                 None => f_trim,
             };
@@ -1684,13 +1859,17 @@ fn is_valid_background_image_layer(layer: &str) -> bool {
             }
             let p0 = p_tokens[0].to_ascii_lowercase();
             if p0 == "circle" {
-                if p_tokens.len() == 2 && !is_valid_radial_size_arg(&p_tokens[1]) {
+                if p_tokens.len() > 2
+                    || (p_tokens.len() == 2 && !is_valid_radial_size_arg(&p_tokens[1]))
+                {
                     return false;
                 }
             } else if p0 == "ellipse" {
-                if p_tokens.len() == 3
-                    && (!is_valid_radial_size_arg(&p_tokens[1])
-                        || !is_valid_radial_size_arg(&p_tokens[2]))
+                if p_tokens.len() > 3
+                    || (p_tokens.len() == 2 && !is_valid_radial_size_arg(&p_tokens[1]))
+                    || (p_tokens.len() == 3
+                        && (!is_valid_radial_size_arg(&p_tokens[1])
+                            || !is_valid_radial_size_arg(&p_tokens[2])))
                 {
                     return false;
                 }
@@ -2059,10 +2238,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.visibility = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "color" => {
-            if let Some((c, canonical)) = Color::parse_display_p3_linear(value) {
-                style.color = Some(c);
-                style.raw_css_decls.insert("color".to_string(), canonical);
-            } else if let Some(c) = Color::parse(value) {
+            if let Some(c) = Color::parse(value) {
                 style.color = Some(c);
                 style.raw_css_decls.retain(|k, _| norm_key(k) != "color");
             }
@@ -2675,5 +2851,88 @@ mod tests {
         assert_eq!(camel.text_stroke.as_deref(), Some("2px #aabbcc"));
         assert_eq!(camel.text_stroke_width, Some(LengthPercentage::Points(5.0)));
         assert_eq!(camel.text_stroke_color, Color::parse("#ddeeff"));
+    }
+
+    #[test]
+    fn clip_path_path_fn_handles_commas_inside_quotes_and_rejects_malformed() {
+        let mut s = Style::default();
+        assert!(apply_declaration_checked(
+            &mut s,
+            "clip-path",
+            r#"path("M 0,0 L 10,10 Z")"#
+        ));
+        assert_eq!(s.clip_path.as_deref(), Some(r#"path("M 0,0 L 10,10 Z")"#));
+
+        let mut s2 = Style::default();
+        assert!(apply_declaration_checked(
+            &mut s2,
+            "clip-path",
+            r#"path(evenodd, "M 0,0 L 10,10 Z")"#
+        ));
+        assert_eq!(
+            s2.clip_path.as_deref(),
+            Some(r#"path(evenodd, "M 0,0 L 10,10 Z")"#)
+        );
+
+        for bad in [
+            r#"path(bogus, "M 0,0 L 10,10 Z")"#,
+            r#"path("M 0 0" "M 1 1")"#,
+            r#"path("M 0 0", "M 1 1", "M 2 2")"#,
+            r#"path(nonzero, 'M0 0, L100 0, L0 100, L 0 0')"#,
+            r#"path("")"#,
+        ] {
+            let mut sb = Style::default();
+            assert!(
+                !apply_declaration_checked(&mut sb, "clip-path", bad),
+                "expected {bad} to be rejected"
+            );
+            assert_eq!(sb.clip_path, None);
+        }
+    }
+
+    #[test]
+    fn display_p3_linear_color_does_not_leak_raw_css_decls() {
+        let mut s = Style::default();
+        assert!(apply_declaration_checked(
+            &mut s,
+            "color",
+            "color(display-p3-linear 1 0.5 0.2)"
+        ));
+        assert!(s.color.is_some());
+        assert!(
+            s.raw_css_decls.is_empty(),
+            "display-p3-linear must not leave raw_css_decls populated: {:?}",
+            s.raw_css_decls
+        );
+
+        let mut node = crate::node::Node {
+            tag: "div".to_string(),
+            style: Some(s),
+            ..Default::default()
+        };
+        let ctx = crate::computed::StyleContext::new(800.0, 600.0, 16.0);
+        crate::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+        let computed = node.style.as_ref().unwrap();
+        assert!(computed.color.is_some());
+        assert!(computed.raw_css_decls.is_empty());
+    }
+
+    #[test]
+    fn radial_gradient_rejects_extra_or_negative_radii_and_handles_commas_in_stops() {
+        assert!(!is_valid_background_image_value(
+            "radial-gradient(circle 10px -20px, red, blue)"
+        ));
+        assert!(!is_valid_background_image_value(
+            "radial-gradient(ellipse 10px -20px, red, blue)"
+        ));
+        assert!(!is_valid_background_image_value(
+            "radial-gradient(circle 10px 20px, red, blue)"
+        ));
+        assert!(is_valid_background_image_value(
+            "radial-gradient(circle 10px at center, rgb(255, 0, 0), blue)"
+        ));
+        assert!(is_valid_background_image_value(
+            "radial-gradient(circle in oklab, rgb(255, 0, 0), blue)"
+        ));
     }
 }

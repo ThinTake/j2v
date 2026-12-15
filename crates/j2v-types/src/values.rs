@@ -5,15 +5,29 @@ use std::sync::Arc;
 pub(crate) fn split_top_level_commas(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
     let mut start = 0usize;
     for (i, c) in s.char_indices() {
-        if c == '(' {
-            depth += 1;
-        } else if c == ')' && depth > 0 {
-            depth -= 1;
-        } else if c == ',' && depth == 0 {
-            out.push(&s[start..i]);
-            start = i + 1;
+        if let Some(q) = quote {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '\'' | '"' => quote = Some(c),
+            '(' => depth += 1,
+            ')' if depth > 0 => depth -= 1,
+            ',' if depth == 0 => {
+                out.push(&s[start..i]);
+                start = i + 1;
+            }
+            _ => {}
         }
     }
     out.push(&s[start..]);

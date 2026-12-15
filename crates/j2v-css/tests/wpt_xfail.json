@@ -5361,10 +5361,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'clip-path: polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)' instead of recording a computed value"
     },
-    "css/css-masking/parsing/clip-path-valid.html#35": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: path(nonzero, \"M20,20h60 v60 h-60z M30,30 h40 v40 h-40z\")' instead of recording a computed value"
-    },
     "css/css-masking/parsing/mask-computed.html#11": {
       "category": "engine_bug",
       "reason": "Engine computes 'mask: repeat-y' to a different value than WPT expects"
@@ -5748,14 +5744,6 @@
     "css/css-shapes/shape-functions/path-function-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'clip-path: path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')'"
-    },
-    "css/css-shapes/shape-functions/path-function-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50z')' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/path-function-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')' instead of recording a computed value"
     },
     "css/css-shapes/shape-functions/shape-function-computed.html#0": {
       "category": "engine_bug",

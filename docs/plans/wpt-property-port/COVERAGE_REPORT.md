@@ -34,18 +34,18 @@ strictly downward (vectors read-only, no new `entries`, no new
 
 Properties present in `KNOWN_CSS_PROPERTIES` (plus the 6 accepted aliases).
 
-| Metric | Phase 4 baseline | Current (post-Batch 3) | Delta |
+| Metric | Phase 4 baseline | Current | Delta |
 |---|---:|---:|---:|
 | Implemented properties in catalog | 223 | 223 | 0 |
 | Implemented properties covered by vectors | 217 | 217 | 0 |
 | Implemented properties uncovered | 6 | 6 | 0 |
 | Extracted implemented cases | 8,341 | 8,341 | 0 |
-| Passing | 4,680 | 5,834 | **+1,154** |
-| xfail (tracked in `entries`) | 3,661 | 2,507 | **-1,154** |
+| Passing | 4,680 | 5,862 | **+1,182** |
+| xfail (tracked in `entries`) | 3,661 | 2,479 | **-1,182** |
 | Skipped dynamic calls | 796 | 796 | 0 |
 
 (`python3 scripts/import-wpt-properties.py --audit-coverage`:
-`active_pass_target: 5834`, `xfail: 2507`.)
+`active_pass_target: 5862`, `xfail: 2479`.)
 
 Uncovered implemented properties (no upstream vectors in the sparse
 checkout): `-webkit-text-stroke`, `-webkit-text-stroke-color`,
@@ -57,19 +57,19 @@ checkout): `-webkit-text-stroke`, `-webkit-text-stroke-color`,
 | Suite | Extracted | Passing | xfail | engine_bug | intentional_scope | serializer_gap | unsupported_syntax |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | CSS properties (`j2v-css`) — Phase 4 | 7,798 | 4,654 | 3,144 | 2,431 | 209 | 418 | 86 |
-| CSS properties (`j2v-css`) — current | 7,798 | 5,784 | 2,014 | 1,449 | 208 | 271 | 86 |
+| CSS properties (`j2v-css`) — current | 7,798 | 5,812 | 1,986 | 1,422 | 208 | 271 | 85 |
 | Interpolation (`j2v-animation`) — Phase 4 | 543 | 26 | 517 | 63 | 445 | 0 | 9 |
 | Interpolation (`j2v-animation`) — current | 543 | 50 | 493 | 45 | 439 | 0 | 9 |
 | **Total — Phase 4** | **8,341** | **4,680** | **3,661** | **2,494** | **654** | **418** | **95** |
-| **Total — current** | **8,341** | **5,834** | **2,507** | **1,494** | **647** | **271** | **95** |
-| **Delta** | **0** | **+1,154** | **-1,154** | **-1,000** | **-7** | **-147** | **0** |
+| **Total — current** | **8,341** | **5,862** | **2,479** | **1,467** | **647** | **271** | **94** |
+| **Delta** | **0** | **+1,182** | **-1,182** | **-1,027** | **-7** | **-147** | **-1** |
 
-Per-suite delta vs Phase 4: CSS properties +1,130 passing / -1,130 xfail
-(`engine_bug` -982, `serializer_gap` -147, `intentional_scope` -1);
-interpolation +24 / -24 (`engine_bug` -18, `intentional_scope` -6).
-Post-Phase-5 harness & comparator audit plus Batches 1–3 contributed
-+537 net passing / -537 xfail over Phase 5 final (5,297 → 5,834 passing;
-3,044 → 2,507 xfail).
+Per-suite delta vs Phase 4: CSS properties +1,158 passing / -1,158 xfail
+(`engine_bug` -1,009, `serializer_gap` -147, `intentional_scope` -1,
+`unsupported_syntax` -1); interpolation +24 / -24 (`engine_bug` -18,
+`intentional_scope` -6). Post-Phase-5 harness & comparator audit, Batches
+1–3, and follow-up validation fixes contributed +565 net passing / -565
+xfail over Phase 5 final (5,297 → 5,862 passing; 3,044 → 2,479 xfail).
 
 Interpolation `intentional_scope` is dominated by WPT expectations at
 `at < 0` / `at > 1` (J2V does not extrapolate overshoot), CSS-wide keyword
@@ -160,15 +160,15 @@ totals above); the ratchet-down is not redistributed per module here.
 
 ### Remaining top `engine_bug` clusters (current)
 
-By property (both suites; Phase 4 total 2,494 → current total 1,494,
--1,000). Rows are the Phase 4 top-25, sorted by current count:
+By property (both suites; Phase 4 total 2,494 → current total 1,467,
+-1,027). Rows are the Phase 4 top-25, sorted by current count:
 
 | Property | Phase 4 | Current | Delta |
 |---|---:|---:|---:|
-| clip-path | 195 | 148 | -47 |
+| clip-path | 195 | 143 | -52 |
 | display | 188 | 109 | -79 |
 | width | 120 | 107 | -13 |
-| background-image | 100 | 99 | -1 |
+| background-image | 100 | 77 | -23 |
 | color | 86 | 68 | -18 |
 | font-family | 53 | 53 | 0 |
 | font-style | 29 | 28 | -1 |
@@ -341,8 +341,12 @@ Roadmap properties without vectors yet (37): `-webkit-border-before`,
   dimensions and converted `clip-path` `xywh(...)` / `rect(...)` shapes to
   `inset(...)`; rejected negative grid track breadths and invalid filter
   arguments; added two-value `overflow` shorthand + CSS Overflow 3 pairing
-  and multi-keyword `TextTransform`. Ratcheted Tier-1 `entries` down by
-  **421** cases (`2,928` → `2,507`; `active_pass_target`: `5,413` → `5,834`).
+  and multi-keyword `TextTransform`, plus follow-up validation for
+  `radial-gradient` radii, `image()` / `light-dark()`, and quote-aware
+  `clip-path: path(...)`, preserving `var()` in filters/grid templates and
+  eliminating post-compute `raw_css_decls` leakage on `display-p3-linear`.
+  Ratcheted Tier-1 `entries` down by **449** cases (`2,928` → `2,479`;
+  `active_pass_target`: `5,413` → `5,862`).
 
 ## Verification
 
@@ -351,13 +355,13 @@ Phase 6 gate (Windows, `CARGO_TARGET_DIR=C:\rust\target`,
 
 - `git diff --exit-code -- crates/j2v-css/tests/wpt_vectors/ crates/j2v-animation/tests/wpt_vectors/`
   — exit 0 (vectors untouched); `Cargo.lock` unchanged.
-- `python3 scripts/check-docs.py` — passed (199 markdown files checked).
+- `python3 scripts/check-docs.py` — passed (171 markdown files checked).
 - `python3 scripts/import-wpt-properties.py --self-test` — exit 0
   (`implemented=223 roadmap=195`).
 - `python3 scripts/import-wpt-properties.py --wpt-dir /tmp/wpt --check`
   — exit 0 (`check OK: committed wpt_vectors/ matches regeneration`).
 - `python3 scripts/import-wpt-properties.py --audit-coverage` — Tier 1
-  `active_pass_target: 5413`, `xfail: 2928`; Tier 2 `158`/`195`,
+  `active_pass_target: 5862`, `xfail: 2479`; Tier 2 `158`/`195`,
   `roadmap_cases: 4649` (matches the tables above).
 - `cargo check --workspace --locked` — exit 0.
 - `cargo test -p j2v-types -p j2v-css -p j2v-timeline -p j2v-layout -p j2v-animation -p j2v-template -p j2v-docs`

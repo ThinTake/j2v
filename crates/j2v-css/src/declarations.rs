@@ -173,6 +173,7 @@ pub(crate) fn strip_duplicate_list_item_display(
                         "filter" | "backdrop-filter" => {
                             !j2v_types::style_string::is_valid_filter_list_strict(cleaned_val)
                                 && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
                         }
                         _ => false,
                     };
@@ -309,13 +310,14 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                             .trim()
                             .to_ascii_lowercase()
                             .replace(['-', '_'], "");
-                        let needs_strict_check = matches!(
-                            norm_prop.as_str(),
-                            "filter"
-                                | "backdropfilter"
-                                | "gridtemplatecolumns"
-                                | "gridtemplaterows"
-                        );
+                        let needs_strict_check = !j2v_types::css_math::contains_var_fn(value)
+                            && matches!(
+                                norm_prop.as_str(),
+                                "filter"
+                                    | "backdropfilter"
+                                    | "gridtemplatecolumns"
+                                    | "gridtemplaterows"
+                            );
                         if !needs_strict_check
                             || apply_declaration_checked(dst, name.trim(), value.trim())
                         {
@@ -685,7 +687,7 @@ fn split_tokens(s: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::strip_duplicate_list_item_display;
+    use super::{strip_duplicate_list_item_display, style_from_declaration_str};
 
     #[test]
     fn strips_duplicate_list_item_display_declarations() {
@@ -699,5 +701,54 @@ mod tests {
             strip_duplicate_list_item_display(".t { display: list-item block; }", false);
         assert!(warnings.is_empty());
         assert!(kept.contains("list-item block"), "{kept}");
+    }
+
+    #[test]
+    fn preserves_var_in_filter_backdrop_filter_and_grid_template() {
+        let (cleaned, warnings) = strip_duplicate_list_item_display(
+            ".t { filter: var(--f); backdrop-filter: var(--bf); }",
+            false,
+        );
+        assert!(warnings.is_empty(), "unexpected warnings: {warnings:?}");
+        assert!(cleaned.contains("filter: var(--f)"), "{cleaned}");
+        assert!(cleaned.contains("backdrop-filter: var(--bf)"), "{cleaned}");
+
+        let (style, warnings) = style_from_declaration_str(
+            "--f: blur(4px); --bf: brightness(0.8); --cols: 1fr 2fr; \
+             filter: var(--f); backdrop-filter: var(--bf); grid-template-columns: var(--cols);",
+        );
+        assert!(warnings.is_empty(), "unexpected warnings: {warnings:?}");
+        assert_eq!(
+            style.raw_css_decls.get("filter").map(String::as_str),
+            Some("var(--f)")
+        );
+        assert_eq!(
+            style.raw_css_decls.get("backdrop-filter").map(String::as_str),
+            Some("var(--bf)")
+        );
+        assert_eq!(
+            style
+                .raw_css_decls
+                .get("grid-template-columns")
+                .map(String::as_str),
+            Some("var(--cols)")
+        );
+
+        let mut node = j2v_types::node::Node {
+            tag: "div".to_string(),
+            style: Some(style),
+            ..Default::default()
+        };
+        let ctx = j2v_types::computed::StyleContext::new(800.0, 600.0, 16.0);
+        j2v_types::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+        let computed = node.style.as_ref().unwrap();
+        assert_eq!(computed.filter.as_deref(), Some("blur(4px)"));
+        assert_eq!(computed.backdrop_filter.as_deref(), Some("brightness(.8)"));
+        assert_eq!(computed.grid_template_columns.as_deref(), Some("1fr 2fr"));
+
+        // Invalid concrete filter values must still be rejected.
+        let (bad_style, bad_warnings) = style_from_declaration_str("filter: blur(-5px);");
+        assert_eq!(bad_style.filter, None);
+        assert!(!bad_warnings.is_empty());
     }
 }

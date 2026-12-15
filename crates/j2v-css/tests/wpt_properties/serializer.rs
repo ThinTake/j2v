@@ -532,12 +532,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "baseline-shift" => opt_lp(&style.baseline_shift),
         "border-spacing" => opt_lp(&style.border_spacing),
         // Colors.
-        "color" => style
-            .raw_css_decls
-            .iter()
-            .find(|(k, _)| norm_key(k) == "color")
-            .map(|(_, v)| v.trim().to_string())
-            .or_else(|| opt_color(&style.color)),
+        "color" => opt_color(&style.color),
         "background-color" => opt_color(&style.background_color),
         "border-color" => opt_color(&style.border_color),
         "border-top-color" => opt_color(&style.border_top_color),

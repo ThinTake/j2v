@@ -11,6 +11,15 @@ use crate::values::{CalcExpr, MixedLengthCalc};
 
 const MAX_VAR_DEPTH: usize = 16;
 
+/// Returns true when a CSS value references a custom property via `var(--...)`.
+/// Ignores reactive `={{ ... }}` and template `${...}` placeholders.
+pub fn contains_var_fn(value: &str) -> bool {
+    if value.contains("={{") || value.contains("${") {
+        return false;
+    }
+    value.to_ascii_lowercase().contains("var(--")
+}
+
 /// Returns true when a CSS value needs deferred resolution in `computed.rs`
 /// because it uses `var(--...)` or a CSS math function (`calc`, `min`, `max`, `clamp`).
 /// Ignores reactive `={{ ... }}` and template `${...}` placeholders.
