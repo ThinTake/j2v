@@ -226,6 +226,18 @@ fn gap_shorthand(style: &Style) -> Option<String> {
     }
 }
 
+fn overflow_shorthand(style: &Style) -> Option<String> {
+    if let Some(o) = style.overflow {
+        return Some(enum_css(&o));
+    }
+    match (style.overflow_x, style.overflow_y) {
+        (Some(x), Some(y)) => Some(collapse_pair(enum_css(&x), enum_css(&y))),
+        (Some(x), None) => Some(enum_css(&x)),
+        (None, Some(y)) => Some(enum_css(&y)),
+        (None, None) => None,
+    }
+}
+
 /// Normalized key matching `j2v_types::style_string::norm_key` semantics:
 /// lowercase with `-`/`_` stripped and the `-webkit-` prefix folded away
 /// for the text-stroke family.
@@ -439,7 +451,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "text-align" => opt_enum(&style.text_align),
         "direction" => opt_enum(&style.direction),
         "text-decoration" => opt_enum(&style.text_decoration),
-        "overflow" => opt_enum(&style.overflow),
+        "overflow" => overflow_shorthand(style),
         "overflow-x" => opt_enum(&style.overflow_x),
         "overflow-y" => opt_enum(&style.overflow_y),
         "border-style" => opt_enum(&style.border_style),
@@ -454,7 +466,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "background-blend-mode" => opt_enum(&style.background_blend_mode),
         "isolation" => opt_enum(&style.isolation),
         "font-variant-numeric" => opt_enum(&style.font_variant_numeric),
-        "text-transform" => opt_enum(&style.text_transform),
+        "text-transform" => style.text_transform.map(|t| t.as_css_str().to_string()),
         "white-space" => opt_enum(&style.white_space),
         "text-wrap" => opt_enum(&style.text_wrap),
         "text-overflow" => opt_enum(&style.text_overflow),

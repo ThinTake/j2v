@@ -78,58 +78,113 @@ pub(crate) fn strip_duplicate_list_item_display(
         let at_decl_pos = (allow_top_level && brace_depth == 0 && last_significant.is_none())
             || last_significant == Some('{')
             || last_significant == Some(';');
-        if at_decl_pos
-            && paren_depth == 0
-            && (brace_depth >= 1 || allow_top_level)
-            && i + 7 <= chars.len()
-            && chars[i..i + 7]
-                .iter()
-                .collect::<String>()
-                .eq_ignore_ascii_case("display")
-        {
-            let mut j = i + 7;
-            while j < chars.len() && chars[j].is_whitespace() {
-                j += 1;
-            }
-            if j < chars.len() && chars[j] == ':' && chars.get(j + 1) != Some(&':') {
-                let value_start = j + 1;
-                let mut k = value_start;
-                let mut depth = 0i32;
-                let mut bail = false;
-                while k < chars.len() {
-                    match chars[k] {
-                        '(' => depth += 1,
-                        ')' => {
-                            if depth > 0 {
-                                depth -= 1;
+        if at_decl_pos && paren_depth == 0 && (brace_depth >= 1 || allow_top_level) {
+            let rest_len = chars.len() - i;
+            let matched_prop: Option<(&'static str, usize)> = if rest_len >= 7
+                && chars[i..i + 7]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("display")
+            {
+                Some(("display", 7))
+            } else if rest_len >= 14
+                && chars[i..i + 14]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-transform")
+            {
+                Some(("text-transform", 14))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("backdrop-filter")
+            {
+                Some(("backdrop-filter", 15))
+            } else if rest_len >= 6
+                && chars[i..i + 6]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("filter")
+            {
+                Some(("filter", 6))
+            } else {
+                None
+            };
+            if let Some((prop_name, prop_len)) = matched_prop {
+                let mut j = i + prop_len;
+                while j < chars.len() && chars[j].is_whitespace() {
+                    j += 1;
+                }
+                if j < chars.len() && chars[j] == ':' && chars.get(j + 1) != Some(&':') {
+                    let value_start = j + 1;
+                    let mut k = value_start;
+                    let mut depth = 0i32;
+                    let mut in_sq = false;
+                    let mut in_dq = false;
+                    let mut esc = false;
+                    while k < chars.len() {
+                        let c = chars[k];
+                        if in_sq || in_dq {
+                            if esc {
+                                esc = false;
+                            } else if c == '\\' {
+                                esc = true;
+                            } else if (in_sq && c == '\'') || (in_dq && c == '"') {
+                                in_sq = false;
+                                in_dq = false;
+                            }
+                        } else {
+                            match c {
+                                '\'' => in_sq = true,
+                                '"' => in_dq = true,
+                                '(' => depth += 1,
+                                ')' => {
+                                    if depth > 0 {
+                                        depth -= 1;
+                                    }
+                                }
+                                ';' | '}' if depth == 0 => break,
+                                _ => {}
                             }
                         }
-                        '\'' | '"' => {
-                            bail = true;
-                            break;
-                        }
-                        ';' | '}' if depth == 0 => break,
-                        _ => {}
+                        k += 1;
                     }
-                    k += 1;
-                }
-                if !bail {
-                    let value: String = chars[value_start..k].iter().collect();
-                    let tokens: Vec<String> = value
-                        .split_whitespace()
-                        .map(|t| {
-                            t.strip_suffix("!important")
-                                .unwrap_or(t)
-                                .trim_end_matches('!')
-                                .to_ascii_lowercase()
-                        })
-                        .filter(|t| !t.is_empty() && t != "important")
-                        .collect();
-                    if tokens.iter().filter(|t| t.as_str() == "list-item").count() > 1 {
-                        warnings.push(
-                            "invalid value for CSS property 'display' (ignored)".to_string(),
-                        );
-                        i = if k < chars.len() && chars[k] == ';' { k + 1 } else { k };
+                    let raw_val: String = chars[value_start..k].iter().collect();
+                    let cleaned_val = raw_val
+                        .trim()
+                        .strip_suffix("!important")
+                        .unwrap_or(raw_val.trim())
+                        .trim_end_matches('!')
+                        .trim();
+                    let is_invalid = match prop_name {
+                        "display" => {
+                            let tokens: Vec<String> = cleaned_val
+                                .split_whitespace()
+                                .map(|t| t.to_ascii_lowercase())
+                                .collect();
+                            tokens.iter().filter(|t| t.as_str() == "list-item").count() > 1
+                        }
+                        "text-transform" => {
+                            j2v_types::style::TextTransform::from_css_str(cleaned_val).is_none()
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_deferred_css_fn(cleaned_val)
+                        }
+                        "filter" | "backdrop-filter" => {
+                            !j2v_types::style_string::is_valid_filter_list_strict(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                        }
+                        _ => false,
+                    };
+                    if is_invalid {
+                        warnings.push(format!(
+                            "invalid value for CSS property '{prop_name}' (ignored)"
+                        ));
+                        i = if k < chars.len() && chars[k] == ';' {
+                            k + 1
+                        } else {
+                            k
+                        };
                         last_significant = Some(';');
                         continue;
                     }
@@ -250,9 +305,24 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                     .unwrap_or_default();
                 if let Some((name, value)) = text.split_once(':') {
                     if j2v_types::css_math::contains_deferred_css_fn(value) {
-                        dst.raw_css_decls
-                            .insert(name.trim().to_string(), value.trim().to_string());
-                        continue;
+                        let norm_prop = name
+                            .trim()
+                            .to_ascii_lowercase()
+                            .replace(['-', '_'], "");
+                        let needs_strict_check = matches!(
+                            norm_prop.as_str(),
+                            "filter"
+                                | "backdropfilter"
+                                | "gridtemplatecolumns"
+                                | "gridtemplaterows"
+                        );
+                        if !needs_strict_check
+                            || apply_declaration_checked(dst, name.trim(), value.trim())
+                        {
+                            dst.raw_css_decls
+                                .insert(name.trim().to_string(), value.trim().to_string());
+                            continue;
+                        }
                     }
                     // `lightningcss` cannot type `inherit`/`initial`/… for
                     // every property; capture CSS-wide keywords (incl.
@@ -417,6 +487,12 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "borderleftwidth"
             | "outlinewidth"
             | "textwrap"
+            | "texttransform"
+            | "overflow"
+            | "filter"
+            | "backdropfilter"
+            | "gridtemplatecolumns"
+            | "gridtemplaterows"
             | "verticalalign"
             | "justifycontent"
             | "alignitems"

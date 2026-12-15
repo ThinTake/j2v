@@ -1710,12 +1710,122 @@ pub enum FontVariantNumeric {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum TextTransform {
     None,
     Uppercase,
     Lowercase,
     Capitalize,
+    FullWidth,
+    FullSizeKana,
+    MathAuto,
+    #[serde(rename = "capitalize full-width", alias = "capitalizeFullWidth")]
+    CapitalizeFullWidth,
+    #[serde(rename = "uppercase full-width", alias = "uppercaseFullWidth")]
+    UppercaseFullWidth,
+    #[serde(rename = "lowercase full-width", alias = "lowercaseFullWidth")]
+    LowercaseFullWidth,
+    #[serde(rename = "capitalize full-size-kana", alias = "capitalizeFullSizeKana")]
+    CapitalizeFullSizeKana,
+    #[serde(rename = "uppercase full-size-kana", alias = "uppercaseFullSizeKana")]
+    UppercaseFullSizeKana,
+    #[serde(rename = "lowercase full-size-kana", alias = "lowercaseFullSizeKana")]
+    LowercaseFullSizeKana,
+    #[serde(rename = "full-width full-size-kana", alias = "fullWidthFullSizeKana")]
+    FullWidthFullSizeKana,
+    #[serde(
+        rename = "capitalize full-width full-size-kana",
+        alias = "capitalizeFullWidthFullSizeKana"
+    )]
+    CapitalizeFullWidthFullSizeKana,
+    #[serde(
+        rename = "uppercase full-width full-size-kana",
+        alias = "uppercaseFullWidthFullSizeKana"
+    )]
+    UppercaseFullWidthFullSizeKana,
+    #[serde(
+        rename = "lowercase full-width full-size-kana",
+        alias = "lowercaseFullWidthFullSizeKana"
+    )]
+    LowercaseFullWidthFullSizeKana,
+}
+
+impl TextTransform {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let tokens: Vec<String> = value
+            .split_whitespace()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        if tokens.is_empty() {
+            return None;
+        }
+        if tokens.len() == 1 {
+            match tokens[0].as_str() {
+                "none" => return Some(Self::None),
+                "math-auto" => return Some(Self::MathAuto),
+                _ => {}
+            }
+        }
+        #[derive(Clone, Copy, PartialEq, Eq)]
+        enum CaseKind {
+            Capitalize,
+            Uppercase,
+            Lowercase,
+        }
+        let mut case_kind: Option<CaseKind> = None;
+        let mut full_width = false;
+        let mut full_size_kana = false;
+        for tok in &tokens {
+            match tok.as_str() {
+                "capitalize" if case_kind.is_none() => case_kind = Some(CaseKind::Capitalize),
+                "uppercase" if case_kind.is_none() => case_kind = Some(CaseKind::Uppercase),
+                "lowercase" if case_kind.is_none() => case_kind = Some(CaseKind::Lowercase),
+                "full-width" if !full_width => full_width = true,
+                "full-size-kana" if !full_size_kana => full_size_kana = true,
+                _ => return None,
+            }
+        }
+        Some(match (case_kind, full_width, full_size_kana) {
+            (Option::None, false, false) => return None,
+            (Some(CaseKind::Capitalize), false, false) => Self::Capitalize,
+            (Some(CaseKind::Uppercase), false, false) => Self::Uppercase,
+            (Some(CaseKind::Lowercase), false, false) => Self::Lowercase,
+            (Option::None, true, false) => Self::FullWidth,
+            (Option::None, false, true) => Self::FullSizeKana,
+            (Some(CaseKind::Capitalize), true, false) => Self::CapitalizeFullWidth,
+            (Some(CaseKind::Uppercase), true, false) => Self::UppercaseFullWidth,
+            (Some(CaseKind::Lowercase), true, false) => Self::LowercaseFullWidth,
+            (Some(CaseKind::Capitalize), false, true) => Self::CapitalizeFullSizeKana,
+            (Some(CaseKind::Uppercase), false, true) => Self::UppercaseFullSizeKana,
+            (Some(CaseKind::Lowercase), false, true) => Self::LowercaseFullSizeKana,
+            (Option::None, true, true) => Self::FullWidthFullSizeKana,
+            (Some(CaseKind::Capitalize), true, true) => Self::CapitalizeFullWidthFullSizeKana,
+            (Some(CaseKind::Uppercase), true, true) => Self::UppercaseFullWidthFullSizeKana,
+            (Some(CaseKind::Lowercase), true, true) => Self::LowercaseFullWidthFullSizeKana,
+        })
+    }
+
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Uppercase => "uppercase",
+            Self::Lowercase => "lowercase",
+            Self::Capitalize => "capitalize",
+            Self::FullWidth => "full-width",
+            Self::FullSizeKana => "full-size-kana",
+            Self::MathAuto => "math-auto",
+            Self::CapitalizeFullWidth => "capitalize full-width",
+            Self::UppercaseFullWidth => "uppercase full-width",
+            Self::LowercaseFullWidth => "lowercase full-width",
+            Self::CapitalizeFullSizeKana => "capitalize full-size-kana",
+            Self::UppercaseFullSizeKana => "uppercase full-size-kana",
+            Self::LowercaseFullSizeKana => "lowercase full-size-kana",
+            Self::FullWidthFullSizeKana => "full-width full-size-kana",
+            Self::CapitalizeFullWidthFullSizeKana => "capitalize full-width full-size-kana",
+            Self::UppercaseFullWidthFullSizeKana => "uppercase full-width full-size-kana",
+            Self::LowercaseFullWidthFullSizeKana => "lowercase full-width full-size-kana",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

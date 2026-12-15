@@ -1045,9 +1045,24 @@ pub fn create_rich_paragraph(
 
     // Apply text-transform (uppercase, lowercase, capitalize)
     let transformed_raw = match params.text_transform {
-        Some(j2v_types::style::TextTransform::Uppercase) => params.text.to_uppercase(),
-        Some(j2v_types::style::TextTransform::Lowercase) => params.text.to_lowercase(),
-        Some(j2v_types::style::TextTransform::Capitalize) => capitalize_words(params.text),
+        Some(
+            j2v_types::style::TextTransform::Uppercase
+            | j2v_types::style::TextTransform::UppercaseFullWidth
+            | j2v_types::style::TextTransform::UppercaseFullSizeKana
+            | j2v_types::style::TextTransform::UppercaseFullWidthFullSizeKana,
+        ) => params.text.to_uppercase(),
+        Some(
+            j2v_types::style::TextTransform::Lowercase
+            | j2v_types::style::TextTransform::LowercaseFullWidth
+            | j2v_types::style::TextTransform::LowercaseFullSizeKana
+            | j2v_types::style::TextTransform::LowercaseFullWidthFullSizeKana,
+        ) => params.text.to_lowercase(),
+        Some(
+            j2v_types::style::TextTransform::Capitalize
+            | j2v_types::style::TextTransform::CapitalizeFullWidth
+            | j2v_types::style::TextTransform::CapitalizeFullSizeKana
+            | j2v_types::style::TextTransform::CapitalizeFullWidthFullSizeKana,
+        ) => capitalize_words(params.text),
         _ => params.text.to_string(),
     };
 

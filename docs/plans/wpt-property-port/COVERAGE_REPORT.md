@@ -34,18 +34,18 @@ strictly downward (vectors read-only, no new `entries`, no new
 
 Properties present in `KNOWN_CSS_PROPERTIES` (plus the 6 accepted aliases).
 
-| Metric | Phase 4 baseline | Phase 5 + harness audit | Delta |
+| Metric | Phase 4 baseline | Current (post-Batch 3) | Delta |
 |---|---:|---:|---:|
 | Implemented properties in catalog | 223 | 223 | 0 |
 | Implemented properties covered by vectors | 217 | 217 | 0 |
 | Implemented properties uncovered | 6 | 6 | 0 |
 | Extracted implemented cases | 8,341 | 8,341 | 0 |
-| Passing | 4,680 | 5,413 | **+733** |
-| xfail (tracked in `entries`) | 3,661 | 2,928 | **-733** |
+| Passing | 4,680 | 5,834 | **+1,154** |
+| xfail (tracked in `entries`) | 3,661 | 2,507 | **-1,154** |
 | Skipped dynamic calls | 796 | 796 | 0 |
 
 (`python3 scripts/import-wpt-properties.py --audit-coverage`:
-`active_pass_target: 5413`, `xfail: 2928`.)
+`active_pass_target: 5834`, `xfail: 2507`.)
 
 Uncovered implemented properties (no upstream vectors in the sparse
 checkout): `-webkit-text-stroke`, `-webkit-text-stroke-color`,
@@ -57,20 +57,19 @@ checkout): `-webkit-text-stroke`, `-webkit-text-stroke-color`,
 | Suite | Extracted | Passing | xfail | engine_bug | intentional_scope | serializer_gap | unsupported_syntax |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | CSS properties (`j2v-css`) — Phase 4 | 7,798 | 4,654 | 3,144 | 2,431 | 209 | 418 | 86 |
-| CSS properties (`j2v-css`) — current | 7,798 | 5,363 | 2,435 | 1,724 | 209 | 416 | 86 |
+| CSS properties (`j2v-css`) — current | 7,798 | 5,784 | 2,014 | 1,449 | 208 | 271 | 86 |
 | Interpolation (`j2v-animation`) — Phase 4 | 543 | 26 | 517 | 63 | 445 | 0 | 9 |
 | Interpolation (`j2v-animation`) — current | 543 | 50 | 493 | 45 | 439 | 0 | 9 |
 | **Total — Phase 4** | **8,341** | **4,680** | **3,661** | **2,494** | **654** | **418** | **95** |
-| **Total — current** | **8,341** | **5,413** | **2,928** | **1,769** | **648** | **416** | **95** |
-| **Delta** | **0** | **+733** | **-733** | **-725** | **-6** | **-2** | **0** |
+| **Total — current** | **8,341** | **5,834** | **2,507** | **1,494** | **647** | **271** | **95** |
+| **Delta** | **0** | **+1,154** | **-1,154** | **-1,000** | **-7** | **-147** | **0** |
 
-Per-suite delta vs Phase 4: CSS properties +709 passing / -709 xfail
-(`engine_bug` -707, `serializer_gap` -2); interpolation +24 / -24
-(`engine_bug` -18, `intentional_scope` -6). Post-Phase-5 harness & comparator
-tightening contributed +116 net passing / -116 xfail (-128 false inheritance
-xfails resolved by sparse-`Style` & `setup_css` support; +12 exposed by
-rejecting `0% == 0px`/`0` and restricting trailing-zero arg stripping to
-`translate`/`skew`).
+Per-suite delta vs Phase 4: CSS properties +1,130 passing / -1,130 xfail
+(`engine_bug` -982, `serializer_gap` -147, `intentional_scope` -1);
+interpolation +24 / -24 (`engine_bug` -18, `intentional_scope` -6).
+Post-Phase-5 harness & comparator audit plus Batches 1–3 contributed
++537 net passing / -537 xfail over Phase 5 final (5,297 → 5,834 passing;
+3,044 → 2,507 xfail).
 
 Interpolation `intentional_scope` is dominated by WPT expectations at
 `at < 0` / `at > 1` (J2V does not extrapolate overshoot), CSS-wide keyword
@@ -161,42 +160,42 @@ totals above); the ratchet-down is not redistributed per module here.
 
 ### Remaining top `engine_bug` clusters (current)
 
-By property (both suites; Phase 4 total 2,494 → current total 1,769,
--725). Rows are the Phase 4 top-25, sorted by current count:
+By property (both suites; Phase 4 total 2,494 → current total 1,494,
+-1,000). Rows are the Phase 4 top-25, sorted by current count:
 
 | Property | Phase 4 | Current | Delta |
 |---|---:|---:|---:|
-| clip-path | 195 | 194 | -1 |
+| clip-path | 195 | 148 | -47 |
 | display | 188 | 109 | -79 |
 | width | 120 | 107 | -13 |
 | background-image | 100 | 99 | -1 |
-| color | 86 | 86 | 0 |
+| color | 86 | 68 | -18 |
 | font-family | 53 | 53 | 0 |
-| filter | 46 | 44 | -2 |
-| backdrop-filter | 45 | 43 | -2 |
-| grid-template-rows | 38 | 37 | -1 |
-| grid-template-columns | 37 | 36 | -1 |
 | font-style | 29 | 28 | -1 |
 | content | 28 | 28 | 0 |
 | z-index | 31 | 27 | -4 |
-| perspective-origin | 28 | 27 | -1 |
-| transform-origin | 27 | 26 | -1 |
 | vertical-align | 38 | 23 | -15 |
 | justify-items | 37 | 16 | -21 |
 | object-position | 29 | 13 | -16 |
 | text-wrap | 44 | 12 | -32 |
 | align-self | 28 | 10 | -18 |
 | justify-self | 31 | 10 | -21 |
+| filter | 46 | 10 | -36 |
+| backdrop-filter | 45 | 10 | -35 |
 | font-weight | 39 | 9 | -30 |
+| perspective-origin | 28 | 8 | -20 |
+| transform-origin | 27 | 8 | -19 |
 | flex-basis | 27 | 4 | -23 |
+| grid-template-rows | 38 | 3 | -35 |
+| grid-template-columns | 37 | 3 | -34 |
 | max-width | 27 | 3 | -24 |
-| background-position | 34 | 2 | -32 |
+| background-position | 34 | 0 | -34 |
 
-Next remaining clusters below that table (Phase 5 counts, both suites):
+Next remaining clusters below that table (current counts, both suites):
 `line-clamp` 24, `background-color` 22, `mask-repeat` 22,
-`text-transform` 22, `font-feature-settings` 21, `container-type` 19,
-`background-clip` 19, `left` 19, `transform` 19, `flex` 17,
-`overflow` 17, `text-decoration` 17, `baseline-shift` 15.
+`font-feature-settings` 21, `container-type` 19, `background-clip` 19,
+`left` 19, `transform` 19, `flex` 17, `text-decoration` 17,
+`baseline-shift` 15, `text-transform` 1, `overflow` 0.
 
 Dominant failure shapes inside those clusters: valid values rejected or
 silently dropped by the engine, invalid values accepted, initial values not
@@ -333,6 +332,17 @@ Roadmap properties without vectors yet (37): `-webkit-border-before`,
   Executed against Chromium `160.0.8195.19` (`checked=12,091`, `agreed=11,256`,
   `mismatched=835` — 535 Tier-1, 300 Tier-2; mismatches saved in
   `.j2v/wpt-oracle-mismatches.json`), confirming zero extractor defects.
+- **Batch 1–3 CSSOM & engine conformance fixes (`serializer.rs`, `values.rs`,
+  `style.rs`, `style_string.rs`, `computed.rs`, `declarations.rs`,
+  `text.rs`):** Added test-only CSSOM canonicalization for `filter`,
+  `backdrop-filter`, and gradient layers/positions; added
+  `color(display-p3-linear ...)` and CSS Color 4 system color keywords;
+  resolved `transform-origin` / `perspective-origin` to `px` against box
+  dimensions and converted `clip-path` `xywh(...)` / `rect(...)` shapes to
+  `inset(...)`; rejected negative grid track breadths and invalid filter
+  arguments; added two-value `overflow` shorthand + CSS Overflow 3 pairing
+  and multi-keyword `TextTransform`. Ratcheted Tier-1 `entries` down by
+  **421** cases (`2,928` → `2,507`; `active_pass_target`: `5,413` → `5,834`).
 
 ## Verification
 

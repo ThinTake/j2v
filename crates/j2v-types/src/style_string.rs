@@ -1143,6 +1143,497 @@ fn parse_clip_path_value(value: &str) -> Option<String> {
     Some(t.to_string())
 }
 
+fn parse_overflow_keyword(tok: &str) -> Option<crate::style::Overflow> {
+    use crate::style::Overflow;
+    match tok.trim().to_ascii_lowercase().as_str() {
+        "visible" => Some(Overflow::Visible),
+        "hidden" => Some(Overflow::Hidden),
+        "clip" => Some(Overflow::Clip),
+        "scroll" => Some(Overflow::Scroll),
+        "auto" => Some(Overflow::Auto),
+        _ => None,
+    }
+}
+
+fn apply_overflow_shorthand(style: &mut Style, value: &str) {
+    let tokens: Vec<&str> = value.split_whitespace().collect();
+    match tokens.len() {
+        1 => {
+            if let Some(v) = parse_overflow_keyword(tokens[0]) {
+                style.overflow = Some(v);
+                style.overflow_x = None;
+                style.overflow_y = None;
+            }
+        }
+        2 => {
+            if let (Some(x), Some(y)) = (
+                parse_overflow_keyword(tokens[0]),
+                parse_overflow_keyword(tokens[1]),
+            ) {
+                if x == y {
+                    style.overflow = Some(x);
+                    style.overflow_x = None;
+                    style.overflow_y = None;
+                } else {
+                    style.overflow = None;
+                    style.overflow_x = Some(x);
+                    style.overflow_y = Some(y);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn has_percent_outside_quotes(s: &str) -> bool {
+    let mut quote: Option<char> = None;
+    for ch in s.chars() {
+        if let Some(q) = quote {
+            if ch == q {
+                quote = None;
+            }
+        } else if ch == '\'' || ch == '"' {
+            quote = Some(ch);
+        } else if ch == '%' {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_valid_angle_token(tok: &str) -> bool {
+    let t = tok.trim();
+    if t == "0" || t == "+0" || t == "-0" {
+        return true;
+    }
+    let lower = t.to_ascii_lowercase();
+    let num_part = lower
+        .strip_suffix("grad")
+        .or_else(|| lower.strip_suffix("turn"))
+        .or_else(|| lower.strip_suffix("deg"))
+        .or_else(|| lower.strip_suffix("rad"));
+    match num_part {
+        Some(n) => parse_css_number(n.trim()).is_some(),
+        None => false,
+    }
+}
+
+fn is_valid_filter_length(tok: &str, allow_negative: bool) -> bool {
+    let t = tok.trim();
+    if t.is_empty() || has_percent_outside_quotes(t) {
+        return false;
+    }
+    if t == "0" || t == "+0" || t == "-0" {
+        return true;
+    }
+    if crate::css_math::contains_deferred_css_fn(t) {
+        return true;
+    }
+    parse_lp_strict(t, allow_negative, false).is_some()
+}
+
+fn is_valid_filter_fn(tok: &str, allow_negative_amount: bool) -> bool {
+    let t = tok.trim();
+    let Some(open) = t.find('(') else {
+        return false;
+    };
+    if !t.ends_with(')') {
+        return false;
+    }
+    let lname = t[..open].trim().to_ascii_lowercase();
+    let inner = t[open + 1..t.len() - 1].trim();
+    match lname.as_str() {
+        "blur" => inner.is_empty() || is_valid_filter_length(inner, false),
+        "brightness" | "contrast" | "grayscale" | "invert" | "opacity" | "saturate" | "sepia" => {
+            if inner.is_empty() {
+                return true;
+            }
+            if crate::css_math::contains_deferred_css_fn(inner) {
+                return true;
+            }
+            let min_val = if allow_negative_amount { f32::NEG_INFINITY } else { 0.0 };
+            if let Some(pct) = inner.strip_suffix('%') {
+                parse_css_number(pct.trim()).is_some_and(|n| n >= min_val)
+            } else {
+                parse_css_number(inner).is_some_and(|n| n >= min_val)
+            }
+        }
+        "hue-rotate" => {
+            if inner.is_empty() {
+                return true;
+            }
+            if has_percent_outside_quotes(inner) {
+                return false;
+            }
+            if crate::css_math::contains_deferred_css_fn(inner) {
+                return true;
+            }
+            is_valid_angle_token(inner)
+        }
+        "drop-shadow" => {
+            if inner.is_empty() || has_percent_outside_quotes(inner) {
+                return false;
+            }
+            let parts = split_css_tokens(inner);
+            if parts.len() < 2 || parts.len() > 4 {
+                return false;
+            }
+            let mut has_color = false;
+            let mut color_at_end = false;
+            let mut lengths: Vec<&str> = Vec::new();
+            for (idx, p) in parts.iter().enumerate() {
+                let is_color_candidate = !is_valid_filter_length(p, true)
+                    && (Color::parse(p).is_some() || p.eq_ignore_ascii_case("currentcolor"));
+                if is_color_candidate {
+                    if has_color || (idx != 0 && idx + 1 != parts.len()) {
+                        return false;
+                    }
+                    has_color = true;
+                    color_at_end = idx + 1 == parts.len();
+                } else {
+                    if color_at_end {
+                        return false;
+                    }
+                    lengths.push(p);
+                }
+            }
+            if lengths.len() < 2 || lengths.len() > 3 {
+                return false;
+            }
+            if !is_valid_filter_length(lengths[0], true) || !is_valid_filter_length(lengths[1], true)
+            {
+                return false;
+            }
+            if let Some(blur) = lengths.get(2) {
+                if !is_valid_filter_length(blur, false) {
+                    return false;
+                }
+            }
+            true
+        }
+        "url" => !inner.is_empty(),
+        _ => false,
+    }
+}
+
+fn is_valid_filter_list(value: &str, allow_negative_amount: bool) -> bool {
+    let t = value.trim();
+    if t.is_empty() {
+        return false;
+    }
+    if t.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    let tokens = split_css_tokens(t);
+    !tokens.is_empty()
+        && tokens
+            .iter()
+            .all(|tok| is_valid_filter_fn(tok, allow_negative_amount))
+}
+
+pub fn is_valid_filter_list_strict(value: &str) -> bool {
+    is_valid_filter_list(value, false)
+}
+
+fn tokenize_grid_track_list(s: &str) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut paren_depth = 0i32;
+    let mut in_bracket = false;
+    for ch in s.chars() {
+        if in_bracket {
+            if ch == '[' || ch == '(' || ch == ')' {
+                return None;
+            }
+            cur.push(ch);
+            if ch == ']' {
+                in_bracket = false;
+                out.push(std::mem::take(&mut cur));
+            }
+        } else if ch == '(' {
+            paren_depth += 1;
+            cur.push(ch);
+        } else if ch == ')' {
+            if paren_depth <= 0 {
+                return None;
+            }
+            paren_depth -= 1;
+            cur.push(ch);
+        } else if ch == '[' && paren_depth == 0 {
+            if !cur.trim().is_empty() {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+            in_bracket = true;
+            cur.push(ch);
+        } else if ch == ']' && paren_depth == 0 {
+            return None;
+        } else if ch.is_whitespace() && paren_depth == 0 {
+            if !cur.trim().is_empty() {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if in_bracket || paren_depth != 0 {
+        return None;
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    Some(out)
+}
+
+fn is_valid_line_names_group(tok: &str) -> bool {
+    let Some(inner) = tok.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
+        return false;
+    };
+    for ident in inner.split_whitespace() {
+        let low = ident.to_ascii_lowercase();
+        if matches!(
+            low.as_str(),
+            "auto" | "span" | "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "default"
+        ) {
+            return false;
+        }
+        if ident.starts_with("--") || ident.starts_with(|c: char| c.is_ascii_digit()) {
+            return false;
+        }
+        if let Some(rest) = ident.strip_prefix('-') {
+            if rest.is_empty() || rest.starts_with(|c: char| c.is_ascii_digit()) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn is_fixed_grid_breadth(tok: &str) -> bool {
+    let t = tok.trim();
+    if t.is_empty() {
+        return false;
+    }
+    if t == "0" || t == "+0" || t == "-0" {
+        return true;
+    }
+    if crate::css_math::contains_deferred_css_fn(t) {
+        return true;
+    }
+    parse_lp_strict(t, false, false).is_some()
+}
+
+fn is_inflexible_grid_breadth(tok: &str) -> bool {
+    let t = tok.trim();
+    is_fixed_grid_breadth(t)
+        || matches!(
+            t.to_ascii_lowercase().as_str(),
+            "auto" | "min-content" | "max-content"
+        )
+}
+
+fn is_track_grid_breadth(tok: &str) -> bool {
+    let t = tok.trim();
+    if is_inflexible_grid_breadth(t) {
+        return true;
+    }
+    let lower = t.to_ascii_lowercase();
+    if let Some(num) = lower.strip_suffix("fr") {
+        return parse_css_number(num.trim()).is_some_and(|n| n >= 0.0);
+    }
+    false
+}
+
+fn split_two_top_level_args(inner: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    let mut comma_idx: Option<usize> = None;
+    for (i, ch) in inner.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                if depth <= 0 {
+                    return None;
+                }
+                depth -= 1;
+            }
+            ',' if depth == 0 => {
+                if comma_idx.is_some() {
+                    return None;
+                }
+                comma_idx = Some(i);
+            }
+            _ => {}
+        }
+    }
+    let idx = comma_idx?;
+    Some((inner[..idx].trim(), inner[idx + 1..].trim()))
+}
+
+fn is_valid_grid_track_size(tok: &str) -> bool {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("minmax(") && t.ends_with(')') {
+        let inner = &t[7..t.len() - 1];
+        let Some((min_arg, max_arg)) = split_two_top_level_args(inner) else {
+            return false;
+        };
+        return is_inflexible_grid_breadth(min_arg) && is_track_grid_breadth(max_arg);
+    }
+    if lower.starts_with("fit-content(") && t.ends_with(')') {
+        let inner = t[12..t.len() - 1].trim();
+        return !inner.contains(',') && is_fixed_grid_breadth(inner);
+    }
+    is_track_grid_breadth(t)
+}
+
+fn is_valid_auto_repeat_subtrack(tok: &str) -> bool {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("minmax(") && t.ends_with(')') {
+        let inner = &t[7..t.len() - 1];
+        let Some((min_arg, max_arg)) = split_two_top_level_args(inner) else {
+            return false;
+        };
+        return is_inflexible_grid_breadth(min_arg) && is_track_grid_breadth(max_arg);
+    }
+    if lower.starts_with("fit-content(") && t.ends_with(')') {
+        let inner = t[12..t.len() - 1].trim();
+        return !inner.contains(',') && is_fixed_grid_breadth(inner);
+    }
+    is_inflexible_grid_breadth(t)
+}
+
+fn is_fixed_grid_track_size(tok: &str) -> bool {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("minmax(") && t.ends_with(')') {
+        let inner = &t[7..t.len() - 1];
+        let Some((min_arg, max_arg)) = split_two_top_level_args(inner) else {
+            return false;
+        };
+        return (is_fixed_grid_breadth(min_arg) && is_track_grid_breadth(max_arg))
+            || (is_inflexible_grid_breadth(min_arg) && is_fixed_grid_breadth(max_arg));
+    }
+    if lower.starts_with("repeat(") && t.ends_with(')') {
+        let inner = &t[7..t.len() - 1];
+        let Some((count_tok, sub_raw)) = split_two_top_level_args(inner) else {
+            return false;
+        };
+        if !count_tok.parse::<u32>().is_ok_and(|n| n >= 1) {
+            return false;
+        }
+        let Some(sub_tokens) = tokenize_grid_track_list(sub_raw) else {
+            return false;
+        };
+        let mut tracks = 0usize;
+        let mut prev_bracket = false;
+        for st in &sub_tokens {
+            if st.starts_with('[') {
+                if prev_bracket || !is_valid_line_names_group(st) {
+                    return false;
+                }
+                prev_bracket = true;
+            } else {
+                prev_bracket = false;
+                tracks += 1;
+                if !is_fixed_grid_track_size(st) {
+                    return false;
+                }
+            }
+        }
+        return tracks >= 1;
+    }
+    is_fixed_grid_breadth(t)
+}
+
+fn is_valid_grid_track_list(value: &str) -> bool {
+    let t = value.trim();
+    if t.is_empty() {
+        return false;
+    }
+    if t.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    let Some(tokens) = tokenize_grid_track_list(t) else {
+        return false;
+    };
+    let mut track_items: Vec<&str> = Vec::new();
+    let mut auto_repeat_indices: Vec<usize> = Vec::new();
+    let mut prev_bracket = false;
+    for tok in &tokens {
+        if tok.starts_with('[') {
+            if prev_bracket || !is_valid_line_names_group(tok) {
+                return false;
+            }
+            prev_bracket = true;
+            continue;
+        }
+        prev_bracket = false;
+        let lower = tok.to_ascii_lowercase();
+        if lower.starts_with("repeat(") && tok.ends_with(')') {
+            let inner = &tok[7..tok.len() - 1];
+            let Some((count_tok, sub_raw)) = split_two_top_level_args(inner) else {
+                return false;
+            };
+            let is_auto_rep = count_tok.eq_ignore_ascii_case("auto-fill")
+                || count_tok.eq_ignore_ascii_case("auto-fit");
+            if !is_auto_rep && !count_tok.parse::<u32>().is_ok_and(|n| n >= 1) {
+                return false;
+            }
+            let Some(sub_tokens) = tokenize_grid_track_list(sub_raw) else {
+                return false;
+            };
+            let mut sub_tracks = 0usize;
+            let mut sub_prev_bracket = false;
+            for st in &sub_tokens {
+                if st.starts_with('[') {
+                    if sub_prev_bracket || !is_valid_line_names_group(st) {
+                        return false;
+                    }
+                    sub_prev_bracket = true;
+                } else {
+                    sub_prev_bracket = false;
+                    sub_tracks += 1;
+                    if st.to_ascii_lowercase().starts_with("repeat(") {
+                        return false;
+                    }
+                    if is_auto_rep {
+                        if !is_valid_auto_repeat_subtrack(st) {
+                            return false;
+                        }
+                    } else if !is_valid_grid_track_size(st) {
+                        return false;
+                    }
+                }
+            }
+            if sub_tracks == 0 {
+                return false;
+            }
+            if is_auto_rep {
+                auto_repeat_indices.push(track_items.len());
+            }
+            track_items.push(tok.as_str());
+        } else {
+            if !is_valid_grid_track_size(tok) {
+                return false;
+            }
+            track_items.push(tok.as_str());
+        }
+    }
+    if track_items.is_empty() || auto_repeat_indices.len() > 1 {
+        return false;
+    }
+    if let Some(&auto_idx) = auto_repeat_indices.first() {
+        for (idx, item) in track_items.iter().enumerate() {
+            if idx != auto_idx && !is_fixed_grid_track_size(item) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
     let _ = apply_declaration_checked(style, name, value);
 }
@@ -1532,7 +2023,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             };
         }
         "overflow" => {
-            style.overflow = serde_json::from_value(serde_json::json!(value)).ok();
+            apply_overflow_shorthand(style, value);
         }
         "overflowx" => {
             style.overflow_x = serde_json::from_value(serde_json::json!(value)).ok();
@@ -1546,8 +2037,16 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.object_fit = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "objectposition" => style.object_position = Some(value.to_string()),
-        "filter" => style.filter = Some(value.to_string()),
-        "backdropfilter" => style.backdrop_filter = Some(value.to_string()),
+        "filter" => {
+            if is_valid_filter_list(value, true) {
+                style.filter = Some(value.trim().to_string());
+            }
+        }
+        "backdropfilter" => {
+            if is_valid_filter_list(value, true) {
+                style.backdrop_filter = Some(value.trim().to_string());
+            }
+        }
         "backgroundclip" => {
             style.background_clip = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -1584,8 +2083,16 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "animationfillmode" => style.animation_fill_mode = Some(value.to_string()),
         "animationplaystate" => style.animation_play_state = Some(value.to_string()),
         "animationcomposition" => style.animation_composition = Some(value.to_string()),
-        "gridtemplatecolumns" => style.grid_template_columns = Some(value.to_string()),
-        "gridtemplaterows" => style.grid_template_rows = Some(value.to_string()),
+        "gridtemplatecolumns" => {
+            if is_valid_grid_track_list(value) {
+                style.grid_template_columns = Some(value.trim().to_string());
+            }
+        }
+        "gridtemplaterows" => {
+            if is_valid_grid_track_list(value) {
+                style.grid_template_rows = Some(value.trim().to_string());
+            }
+        }
         "gridcolumn" => style.grid_column = Some(value.to_string()),
         "gridrow" => style.grid_row = Some(value.to_string()),
         "gridcolumnstart" => style.grid_column_start = Some(parse_grid_placement(value)),
@@ -1634,7 +2141,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         }
         "fontfeaturesettings" => style.font_feature_settings = Some(value.to_string()),
         "texttransform" => {
-            style.text_transform = serde_json::from_value(serde_json::json!(value)).ok();
+            style.text_transform = crate::style::TextTransform::from_css_str(value);
         }
         "whitespace" => {
             style.white_space = serde_json::from_value(serde_json::json!(value)).ok();

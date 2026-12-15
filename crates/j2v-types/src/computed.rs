@@ -1413,6 +1413,24 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         style.clip_path = Some(canonicalize_clip_path_shape(raw));
     }
 
+    // CSS Overflow 3: `visible` paired with `hidden`/`scroll`/`auto` on the
+    // other axis computes to `auto`, whereas `clip` leaves `visible` intact.
+    if style.overflow.is_none() && (style.overflow_x.is_some() || style.overflow_y.is_some()) {
+        use crate::style::Overflow;
+        let eff_x = style.overflow_x.unwrap_or(Overflow::Visible);
+        let eff_y = style.overflow_y.unwrap_or(Overflow::Visible);
+        if eff_x == Overflow::Visible
+            && matches!(eff_y, Overflow::Hidden | Overflow::Scroll | Overflow::Auto)
+        {
+            style.overflow_x = Some(Overflow::Auto);
+        }
+        if eff_y == Overflow::Visible
+            && matches!(eff_x, Overflow::Hidden | Overflow::Scroll | Overflow::Auto)
+        {
+            style.overflow_y = Some(Overflow::Auto);
+        }
+    }
+
     expand_style_shorthands(style);
 }
 
