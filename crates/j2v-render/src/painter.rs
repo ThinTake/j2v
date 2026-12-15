@@ -407,12 +407,35 @@ fn eval_node_anim_full(
         .as_deref()
         .map(|s| parse_transform_mat4_sized(s, w, h))
         .unwrap_or(Mat4::IDENTITY);
-    let combined = css_transform * transform;
 
-    let (ox, oy) = style
-        .and_then(|s| s.transform_origin.as_deref())
-        .map(|to| parse_transform_origin(to, w, h))
-        .unwrap_or((w * 0.5, h * 0.5));
+    // Transform origin resolves against the `transform-box` reference
+    // rect (`content-box` insets by border+padding, etc.).
+    let (ox, oy) = match style {
+        Some(s) => {
+            let reference = crate::motion_path::reference_rect(s, w, h, None);
+            let (rel_x, rel_y) = s
+                .transform_origin
+                .as_deref()
+                .map(|to| parse_transform_origin(to, reference.2, reference.3))
+                .unwrap_or((reference.2 * 0.5, reference.3 * 0.5));
+            (reference.0 + rel_x, reference.1 + rel_y)
+        }
+        None => (w * 0.5, h * 0.5),
+    };
+
+    // CSS Transforms 2 composition: `translate`, `rotate`, `scale`, then
+    // the CSS Motion Path (`offset-*`) matrix, then `transform`. The
+    // transform-origin pivot below wraps the whole product. Both
+    // evaluators are identity (and allocation-free) when the authored
+    // style carries none of the Phase-5 properties.
+    let (individual, offset_m) = match style {
+        Some(s) => (
+            crate::motion_path::individual_transform_matrix(s, w, h),
+            crate::motion_path::offset_matrix(s, w, h, (ox, oy)),
+        ),
+        None => (Mat4::IDENTITY, Mat4::IDENTITY),
+    };
+    let combined = individual * offset_m * css_transform * transform;
     let persp_dist = style.and_then(|s| s.perspective.as_ref()).and_then(|p| p.to_px());
     let (pox, poy) = style
         .and_then(|s| s.perspective_origin.as_deref())

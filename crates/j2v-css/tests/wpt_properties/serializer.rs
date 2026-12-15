@@ -1062,6 +1062,757 @@ fn flex_css(raw: &str) -> String {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5: individual transforms & motion path serializers
+// ---------------------------------------------------------------------------
+
+/// `(percent, px)` for a length token (or simple `calc()` sum). Relative
+/// units use the 16px root fallback (post-compute values are already px).
+fn lp_component(tok: &str) -> Option<(f32, f32)> {
+    let t = tok.trim();
+    if let Some(inner) = t
+        .to_ascii_lowercase()
+        .strip_prefix("calc(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let _ = inner;
+        let body = &t[5..t.len() - 1];
+        // Split into signed terms at top level.
+        let mut pct = 0.0f32;
+        let mut px = 0.0f32;
+        let mut cur = String::new();
+        let mut depth = 0i32;
+        let mut terms: Vec<String> = Vec::new();
+        for ch in body.chars() {
+            match ch {
+                '(' => {
+                    depth += 1;
+                    cur.push(ch);
+                }
+                ')' => {
+                    depth -= 1;
+                    cur.push(ch);
+                }
+                '+' | '-' if depth == 0 && !cur.trim().is_empty() => {
+                    terms.push(cur.trim().to_string());
+                    cur = String::new();
+                    cur.push(ch);
+                }
+                c => cur.push(c),
+            }
+        }
+        if !cur.trim().is_empty() {
+            terms.push(cur.trim().to_string());
+        }
+        if terms.is_empty() {
+            return None;
+        }
+        for term in terms {
+            let compact: String = term.chars().filter(|c| !c.is_whitespace()).collect();
+            let (v, u) = parse_number_unit(&compact)?;
+            match u.as_str() {
+                "%" => pct += v as f32,
+                "px" => px += v as f32,
+                "em" | "rem" => px += v as f32 * 16.0,
+                "" if v == 0.0 => {}
+                _ => return None,
+            }
+        }
+        return Some((pct, px));
+    }
+    let (v, u) = parse_number_unit(t)?;
+    match u.as_str() {
+        "px" => Some((0.0, v as f32)),
+        "%" => Some((v as f32, 0.0)),
+        "em" | "rem" => Some((0.0, v as f32 * 16.0)),
+        "" if v == 0.0 => Some((0.0, 0.0)),
+        _ => None,
+    }
+}
+
+fn fmt_lp_component(pct: f32, px: f32) -> String {
+    if pct == 0.0 && px == 0.0 {
+        "0px".to_string()
+    } else if px == 0.0 {
+        format!("{}%", fmt_num(pct))
+    } else if pct == 0.0 {
+        format!("{}px", fmt_num(px))
+    } else if px > 0.0 {
+        format!("calc({}% + {}px)", fmt_num(pct), fmt_num(px))
+    } else {
+        format!("calc({}% - {}px)", fmt_num(pct), fmt_num(-px))
+    }
+}
+
+fn format_translate_css(raw: &str) -> String {
+    let t = raw.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return "none".to_string();
+    }
+    let toks = top_level_tokens(t);
+    let mut comps: Vec<(f32, f32, bool)> = Vec::with_capacity(toks.len());
+    for tok in &toks {
+        let Some((pct, px)) = lp_component(tok) else {
+            return toks.join(" ");
+        };
+        comps.push((pct, px, tok.contains('%')));
+    }
+    if comps.is_empty() {
+        return t.to_string();
+    }
+    while comps.len() > 1 {
+        let (_, _, pct_typed) = *comps.last().unwrap();
+        let (pct, px, _) = *comps.last().unwrap();
+        if pct == 0.0 && px == 0.0 && !pct_typed {
+            comps.pop();
+        } else {
+            break;
+        }
+    }
+    comps
+        .iter()
+        .map(|(pct, px, pct_typed)| {
+            if *pct == 0.0 && *px == 0.0 && *pct_typed {
+                "0%".to_string()
+            } else {
+                fmt_lp_component(*pct, *px)
+            }
+        })
+        .collect::<Vec<String>>()
+        .join(" ")
+}
+
+fn scale_token_value(tok: &str) -> Option<f32> {
+    let t = tok.trim();
+    if let Ok(v) = t.parse::<f32>() {
+        return v.is_finite().then_some(v);
+    }
+    if let Some(pct) = t.strip_suffix('%') {
+        if let Ok(v) = pct.trim().parse::<f32>() {
+            return v.is_finite().then_some(v / 100.0);
+        }
+    }
+    if t.to_ascii_lowercase().contains("random(") {
+        return None;
+    }
+    let inner = t
+        .to_ascii_lowercase()
+        .starts_with("calc(")
+        .then(|| &t[5..t.len().saturating_sub(1)])?;
+    // Fold sign(...) subexpressions, then %-numbers to plain factors.
+    let mut expr = inner.to_string();
+    loop {
+        let lower = expr.to_ascii_lowercase();
+        let Some(sp) = lower.find("sign(") else { break };
+        let open = sp + 5 - 1;
+        let mut depth = 0i32;
+        let mut close = None;
+        for (idx, ch) in expr[open..].char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + idx);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let close = close?;
+        let arg = &expr[open + 1..close];
+        let v = eval_px_expr(arg)?;
+        let sign = if v > 0.0 { "1" } else if v < 0.0 { "-1" } else { "0" };
+        expr = format!("{}{}{}", &expr[..sp], sign, &expr[close + 1..]);
+    }
+    // Rewrite `N%` to `N/100` and reject leftover dimension units.
+    let chars: Vec<char> = expr.chars().collect();
+    let mut out = String::with_capacity(expr.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() || chars[i] == '.' {
+            let start = i;
+            while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                i += 1;
+            }
+            let num: f64 = chars[start..i].iter().collect::<String>().parse().ok()?;
+            if i < chars.len() && chars[i] == '%' {
+                i += 1;
+                out.push_str(&fmt_num((num / 100.0) as f32));
+            } else if i < chars.len() && chars[i].is_ascii_alphabetic() {
+                return None;
+            } else {
+                out.push_str(&fmt_num(num as f32));
+            }
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    let v = eval_px_expr(&out)?;
+    v.is_finite().then_some(v as f32)
+}
+
+fn format_scale_css(raw: &str) -> String {
+    let t = raw.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return "none".to_string();
+    }
+    let toks = top_level_tokens(t);
+    let mut vals: Vec<f32> = Vec::with_capacity(toks.len());
+    for tok in &toks {
+        let Some(v) = scale_token_value(tok) else {
+            return toks.join(" ");
+        };
+        vals.push(v);
+    }
+    if vals.is_empty() {
+        return t.to_string();
+    }
+    let mut parts: Vec<String> = vals.iter().map(|v| fmt_num(*v)).collect();
+    while parts.len() == 3 && parts[2] == "1" {
+        parts.pop();
+    }
+    while parts.len() == 2 && parts[1] == parts[0] {
+        parts.pop();
+    }
+    parts.join(" ")
+}
+
+fn angle_token_deg_css(tok: &str) -> Option<f32> {
+    let t = tok.trim();
+    if let Some((v, u)) = parse_number_unit(t) {
+        if let Some(deg) = angle_to_deg(v, &u) {
+            return Some(deg as f32);
+        }
+    }
+    if t.to_ascii_lowercase().starts_with("calc(") && t.ends_with(')') {
+        let inner = &t[5..t.len() - 1];
+        // Convert dimensions to deg then evaluate px-style arithmetic.
+        let chars: Vec<char> = inner.chars().collect();
+        let mut out = String::with_capacity(inner.len());
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i].is_ascii_digit() || chars[i] == '.' {
+                let start = i;
+                while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                    i += 1;
+                }
+                let num: f64 = chars[start..i].iter().collect::<String>().parse().ok()?;
+                let ustart = i;
+                while i < chars.len() && (chars[i].is_ascii_alphabetic() || chars[i] == '%') {
+                    i += 1;
+                }
+                let unit: String = chars[ustart..i].iter().collect::<String>().to_ascii_lowercase();
+                let deg = match unit.as_str() {
+                    "deg" | "" => num,
+                    "grad" => num * 0.9,
+                    "rad" => num * 180.0 / std::f64::consts::PI,
+                    "turn" => num * 360.0,
+                    "%" => num / 100.0,
+                    _ => num,
+                };
+                out.push_str(&fmt_num(deg as f32));
+                continue;
+            }
+            out.push(chars[i]);
+            i += 1;
+        }
+        return eval_px_expr(&out).map(|v| v as f32);
+    }
+    None
+}
+
+fn is_angle_token_css(tok: &str) -> bool {
+    let t = tok.trim();
+    if let Some((_, u)) = parse_number_unit(t) {
+        return matches!(u.as_str(), "deg" | "grad" | "rad" | "turn");
+    }
+    t.to_ascii_lowercase().starts_with("calc(")
+}
+
+fn format_rotate_css(raw: &str) -> String {
+    let t = raw.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return "none".to_string();
+    }
+    let toks = top_level_tokens(t);
+    let mut angle_tok: Option<String> = None;
+    let mut axis_toks: Vec<String> = Vec::new();
+    for tok in &toks {
+        if angle_tok.is_none() && is_angle_token_css(tok) {
+            angle_tok = Some(tok.clone());
+        } else {
+            axis_toks.push(tok.clone());
+        }
+    }
+    let Some(angle_tok) = angle_tok else {
+        return toks.join(" ");
+    };
+    let deg = angle_token_deg_css(&angle_tok);
+    let angle_str = |d: f32| format!("{}deg", fmt_num(d));
+    match axis_toks.as_slice() {
+        [] => match deg {
+            Some(d) => angle_str(d),
+            None => angle_tok,
+        },
+        [only] => {
+            let kw = only.to_ascii_lowercase();
+            match kw.as_str() {
+                "x" | "y" => match deg {
+                    Some(d) => format!("{kw} {}", angle_str(d)),
+                    None => format!("{kw} {angle_tok}"),
+                },
+                "z" => match deg {
+                    Some(d) => angle_str(d),
+                    None => angle_tok,
+                },
+                _ => toks.join(" "),
+            }
+        }
+        [a, b, c] => {
+            let nums: Option<Vec<f32>> = [a, b, c]
+                .iter()
+                .map(|t| t.trim().parse::<f32>().ok())
+                .collect();
+            let Some(nums) = nums else {
+                return toks.join(" ");
+            };
+            let nonzero: Vec<(usize, f32)> = nums
+                .iter()
+                .enumerate()
+                .filter(|(_, v)| **v != 0.0)
+                .map(|(i, v)| (i, *v))
+                .collect();
+            match nonzero.as_slice() {
+                [] => match deg {
+                    // Explicit all-zero axes serialize verbatim.
+                    Some(d) => format!(
+                        "{} {} {} {}",
+                        fmt_num(nums[0]),
+                        fmt_num(nums[1]),
+                        fmt_num(nums[2]),
+                        angle_str(d)
+                    ),
+                    None => angle_tok,
+                },
+                [(idx, v)] => {
+                    let Some(mut d) = deg else {
+                        return toks.join(" ");
+                    };
+                    if *v < 0.0 {
+                        d = -d;
+                    }
+                    match idx {
+                        0 => format!("x {}", angle_str(d)),
+                        1 => format!("y {}", angle_str(d)),
+                        _ => angle_str(d),
+                    }
+                }
+                _ => match deg {
+                    Some(d) => format!(
+                        "{} {} {} {}",
+                        fmt_num(nums[0]),
+                        fmt_num(nums[1]),
+                        fmt_num(nums[2]),
+                        angle_str(d)
+                    ),
+                    None => toks.join(" "),
+                },
+            }
+        }
+        _ => toks.join(" "),
+    }
+}
+
+fn format_offset_distance_css(raw: &str) -> String {
+    let t = raw.trim();
+    match lp_component(t) {
+        Some((pct, px)) => fmt_lp_component(pct, px),
+        None => t.to_string(),
+    }
+}
+
+fn format_offset_rotate_css(raw: &str) -> String {
+    let t = raw.trim();
+    let toks = top_level_tokens(t);
+    let mut kw: Option<String> = None;
+    let mut angle_tok: Option<String> = None;
+    for tok in &toks {
+        let lower = tok.to_ascii_lowercase();
+        if lower == "auto" || lower == "reverse" {
+            kw = Some(lower);
+        } else if is_angle_token_css(tok) {
+            angle_tok = Some(tok.clone());
+        } else {
+            return t.to_string();
+        }
+    }
+    let deg = angle_tok.as_deref().and_then(angle_token_deg_css);
+    match (kw.as_deref(), angle_tok.as_deref(), deg) {
+        (None, Some(_), Some(d)) => format!("{}deg", fmt_num(d)),
+        (Some("auto"), None, _) => "auto".to_string(),
+        (Some("reverse"), None, _) => "auto 180deg".to_string(),
+        (Some(k), Some(_), Some(d)) => {
+            let total = d + if k == "reverse" { 180.0 } else { 0.0 };
+            format!("auto {}deg", fmt_num(total))
+        }
+        _ => t.to_string(),
+    }
+}
+
+const OFFSET_PATH_BOXES: [&str; 8] = [
+    "margin-box",
+    "border-box",
+    "padding-box",
+    "content-box",
+    "fill-box",
+    "stroke-box",
+    "view-box",
+    "half-border-box",
+];
+
+fn format_offset_path_css(raw: &str) -> String {
+    let t = raw.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return "none".to_string();
+    }
+    let toks = top_level_tokens(t);
+    let mut bx: Option<String> = None;
+    let mut shape_toks: Vec<String> = toks.clone();
+    if shape_toks.len() == 1
+        && OFFSET_PATH_BOXES.contains(&shape_toks[0].to_ascii_lowercase().as_str())
+    {
+        return shape_toks[0].to_ascii_lowercase();
+    }
+    if shape_toks.len() > 1 {
+        let last = shape_toks.last().unwrap().to_ascii_lowercase();
+        let first = shape_toks.first().unwrap().to_ascii_lowercase();
+        if OFFSET_PATH_BOXES.contains(&last.as_str()) {
+            bx = Some(shape_toks.pop().unwrap().to_ascii_lowercase());
+        } else if OFFSET_PATH_BOXES.contains(&first.as_str()) {
+            bx = Some(shape_toks.remove(0).to_ascii_lowercase());
+        }
+    }
+    let shape = shape_toks.join(" ");
+    let canonical = format_offset_path_shape(&shape);
+    match bx.as_deref() {
+        None | Some("border-box") => canonical,
+        Some(b) => format!("{canonical} {b}"),
+    }
+}
+
+fn format_offset_path_shape(shape: &str) -> String {
+    let t = shape.trim();
+    if let Some((name, inner)) = split_function(t) {
+        if !t.ends_with(')') {
+            return t.to_string();
+        }
+        match name {
+            "path" | "url" | "inset" => return t.to_string(),
+            "shape" => {
+                // `small … rotate 0deg` arc flags are defaults and drop.
+                let mut s = t.replace(" small rotate 0deg", "");
+                s = s.replace(" rotate 0deg", "");
+                return s;
+            }
+            "ray" => {
+                let toks = top_level_tokens(inner);
+                let at_idx = toks.iter().position(|x| x.eq_ignore_ascii_case("at"));
+                let mut angle: Option<String> = None;
+                let mut size: Option<String> = None;
+                let mut contain = false;
+                let classify = |tok: &str,
+                                    angle: &mut Option<String>,
+                                    size: &mut Option<String>,
+                                    contain: &mut bool| {
+                    let lower = tok.to_ascii_lowercase();
+                    if matches!(
+                        lower.as_str(),
+                        "closest-side" | "farthest-side" | "closest-corner" | "farthest-corner" | "sides"
+                    ) {
+                        *size = Some(lower);
+                    } else if lower == "contain" {
+                        *contain = true;
+                    } else if is_angle_token_css(tok) {
+                        *angle = Some(tok.to_string());
+                    }
+                };
+                let (pre, post): (&[String], &[String]) = match at_idx {
+                    Some(idx) => (&toks[..idx], &toks[idx + 1..]),
+                    None => (&toks[..], &[]),
+                };
+                for tok in pre {
+                    classify(tok, &mut angle, &mut size, &mut contain);
+                }
+                let mut pos_toks: Vec<String> = Vec::new();
+                let mut rest = post;
+                if at_idx.is_some() {
+                    let mut consumed = 0usize;
+                    while consumed < rest.len()
+                        && consumed < 4
+                        && !is_angle_token_css(&rest[consumed])
+                        && !matches!(
+                            rest[consumed].to_ascii_lowercase().as_str(),
+                            "closest-side" | "farthest-side" | "closest-corner" | "farthest-corner" | "sides" | "contain"
+                        )
+                    {
+                        pos_toks.push(rest[consumed].clone());
+                        consumed += 1;
+                    }
+                    rest = &post[consumed..];
+                }
+                for tok in rest {
+                    classify(tok, &mut angle, &mut size, &mut contain);
+                }
+                let Some(angle_tok) = angle else {
+                    return t.to_string();
+                };
+                let angle_str = match angle_token_deg_css(&angle_tok) {
+                    Some(d) => format!("{}deg", fmt_num(d)),
+                    None => angle_tok,
+                };
+                let mut parts: Vec<String> = vec![angle_str];
+                if let Some(sz) = &size {
+                    if sz != "closest-side" {
+                        parts.push(sz.clone());
+                    }
+                }
+                if contain {
+                    parts.push("contain".to_string());
+                }
+                let mut body = parts.join(" ");
+                if at_idx.is_some() && !pos_toks.is_empty() {
+                    let pos = canonicalize_gradient_position(&pos_toks)
+                        .unwrap_or_else(|| pos_toks.join(" "));
+                    body.push_str(&format!(" at {pos}"));
+                }
+                return format!("ray({body})");
+            }
+            "circle" => {
+                let toks = top_level_tokens(inner);
+                let at_idx = toks.iter().position(|x| x.eq_ignore_ascii_case("at"));
+                let radii: &[String] = match at_idx {
+                    Some(idx) => &toks[..idx],
+                    None => &toks[..],
+                };
+                let mut radii_out: Vec<String> = radii.to_vec();
+                if radii_out.len() == 1 && radii_out[0].eq_ignore_ascii_case("closest-side") {
+                    radii_out.clear();
+                }
+                let mut body = radii_out.join(" ");
+                if let Some(idx) = at_idx {
+                    let pos_toks = &toks[idx + 1..];
+                    let pos = canonicalize_gradient_position(pos_toks)
+                        .unwrap_or_else(|| pos_toks.join(" "));
+                    if !body.is_empty() {
+                        body.push(' ');
+                    }
+                    body.push_str(&format!("at {pos}"));
+                }
+                return format!("circle({body})");
+            }
+            "ellipse" => {
+                let toks = top_level_tokens(inner);
+                let at_idx = toks.iter().position(|x| x.eq_ignore_ascii_case("at"));
+                let radii: &[String] = match at_idx {
+                    Some(idx) => &toks[..idx],
+                    None => &toks[..],
+                };
+                let mut radii_out: Vec<String> = radii.to_vec();
+                if !radii_out.is_empty()
+                    && radii_out.iter().all(|r| r.eq_ignore_ascii_case("closest-side"))
+                {
+                    radii_out.clear();
+                }
+                let mut body = radii_out.join(" ");
+                if let Some(idx) = at_idx {
+                    let pos_toks = &toks[idx + 1..];
+                    let pos = canonicalize_gradient_position(pos_toks)
+                        .unwrap_or_else(|| pos_toks.join(" "));
+                    if !body.is_empty() {
+                        body.push(' ');
+                    }
+                    body.push_str(&format!("at {pos}"));
+                }
+                return format!("ellipse({body})");
+            }
+            "polygon" => {
+                let segments = split_top_level_commas(inner);
+                if segments.is_empty() {
+                    return t.to_string();
+                }
+                let first_toks = top_level_tokens(segments[0].trim());
+                let mut evenodd = false;
+                let mut idx = 0usize;
+                if idx < first_toks.len() && first_toks[idx].eq_ignore_ascii_case("evenodd") {
+                    evenodd = true;
+                    idx += 1;
+                } else if idx < first_toks.len() && first_toks[idx].eq_ignore_ascii_case("nonzero") {
+                    idx += 1;
+                }
+                let mut header: Vec<String> = if evenodd { vec!["evenodd".to_string()] } else { Vec::new() };
+                let mut point_segs: Vec<String> = segments[1..].to_vec();
+                if idx < first_toks.len() && first_toks[idx].eq_ignore_ascii_case("round") {
+                    let radii = &first_toks[idx + 1..];
+                    let all_zero = !radii.is_empty()
+                        && radii.iter().all(|r| {
+                            parse_number_unit(r).is_some_and(|(v, _)| v == 0.0)
+                        });
+                    if !all_zero {
+                        header.push("round".to_string());
+                        header.extend(radii.iter().cloned());
+                    }
+                    // Header-only first segment is consumed entirely.
+                } else if idx < first_toks.len() {
+                    // First segment is a point.
+                    point_segs.insert(0, segments[0].trim().to_string());
+                }
+                let points: Vec<String> = point_segs.iter().map(|s| s.trim().to_string()).collect();
+                let body = if header.is_empty() {
+                    points.join(", ")
+                } else {
+                    format!("{}, {}", header.join(" "), points.join(", "))
+                };
+                return format!("polygon({body})");
+            }
+            "xywh" => {
+                let toks_all = top_level_tokens(inner);
+                if toks_all.len() < 4 {
+                    return t.to_string();
+                }
+                let comps: Option<Vec<(f32, f32)>> =
+                    toks_all[..4].iter().map(|tok| lp_component(tok)).collect();
+                let Some(comps) = comps else {
+                    return t.to_string();
+                };
+                let sub = |a: (f32, f32), b: (f32, f32)| (a.0 - b.0, a.1 - b.1);
+                let full = (100.0, 0.0);
+                let top = comps[1];
+                let right = sub(full, (comps[0].0 + comps[2].0, comps[0].1 + comps[2].1));
+                let bottom = sub(full, (comps[1].0 + comps[3].0, comps[1].1 + comps[3].1));
+                let left = comps[0];
+                let round = format_round_clause_css(&toks_all[4..]);
+                let vals = collapse_box([
+                    fmt_lp_component(top.0, top.1),
+                    fmt_lp_component(right.0, right.1),
+                    fmt_lp_component(bottom.0, bottom.1),
+                    fmt_lp_component(left.0, left.1),
+                ]);
+                return format!("inset({vals}{round})");
+            }
+            "rect" => {
+                let toks_all = top_level_tokens(inner);
+                if toks_all.len() < 4 {
+                    return t.to_string();
+                }
+                let comp = |tok: &str| -> Option<(f32, f32)> {
+                    if tok.eq_ignore_ascii_case("auto") {
+                        Some((0.0, 0.0))
+                    } else {
+                        lp_component(tok)
+                    }
+                };
+                let comps: Option<Vec<(f32, f32)>> =
+                    toks_all[..4].iter().map(|tok| comp(tok)).collect();
+                let Some(comps) = comps else {
+                    return t.to_string();
+                };
+                let is_auto = |i: usize| toks_all[i].eq_ignore_ascii_case("auto");
+                let full = (100.0, 0.0);
+                let top = comps[0];
+                let right = if is_auto(1) {
+                    (0.0, 0.0)
+                } else {
+                    (full.0 - comps[1].0, -comps[1].1)
+                };
+                let bottom = if is_auto(2) {
+                    (0.0, 0.0)
+                } else {
+                    (full.0 - comps[2].0, -comps[2].1)
+                };
+                let left = comps[3];
+                let fmt_edge = |c: (f32, f32), auto: bool| -> String {
+                    if auto {
+                        "0%".to_string()
+                    } else {
+                        fmt_lp_component(c.0, c.1)
+                    }
+                };
+                let round = format_round_clause_css(&toks_all[4..]);
+                let vals = collapse_box([
+                    fmt_edge(top, is_auto(0)),
+                    fmt_edge(right, is_auto(1)),
+                    fmt_edge(bottom, is_auto(2)),
+                    fmt_edge(left, is_auto(3)),
+                ]);
+                return format!("inset({vals}{round})");
+            }
+            _ => return t.to_string(),
+        }
+    }
+    t.to_string()
+}
+
+fn format_round_clause_css(toks: &[String]) -> String {
+    if toks.is_empty() || !toks[0].eq_ignore_ascii_case("round") {
+        return String::new();
+    }
+    let radii = &toks[1..];
+    if radii.is_empty() {
+        return String::new();
+    }
+    let all_zero = radii
+        .iter()
+        .all(|r| r == "/" || parse_number_unit(r).is_some_and(|(v, _)| v == 0.0));
+    if all_zero {
+        String::new()
+    } else {
+        format!(" round {}", radii.join(" "))
+    }
+}
+
+/// Synthesizes the `offset` shorthand serialization from its longhands.
+fn offset_shorthand_css(style: &Style) -> Option<String> {
+    let pos = style.offset_position.as_deref();
+    let path = style.offset_path.as_deref();
+    let dist = style.offset_distance.as_deref();
+    let rot = style.offset_rotate.as_deref();
+    let anchor = style.offset_anchor.as_deref();
+    if pos.is_none() && path.is_none() && dist.is_none() && rot.is_none() && anchor.is_none() {
+        return style.offset.clone();
+    }
+    let dist_default = dist.is_none_or(|d| matches!(d.trim(), "0px" | "0" | "0%"));
+    let rot_default = rot.is_none_or(|r| r.trim().eq_ignore_ascii_case("auto"));
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(p) = pos {
+        if !p.trim().eq_ignore_ascii_case("normal") {
+            parts.push(p.trim().to_string());
+        }
+    }
+    let include_path = path.is_some_and(|p| !p.trim().eq_ignore_ascii_case("none"))
+        || path.is_some() && (!dist_default || !rot_default);
+    if include_path {
+        parts.push(path.unwrap().trim().to_string());
+    }
+    if !dist_default {
+        parts.push(dist.unwrap().trim().to_string());
+    }
+    if !rot_default {
+        parts.push(rot.unwrap().trim().to_string());
+    }
+    if let Some(a) = anchor {
+        if !a.trim().eq_ignore_ascii_case("auto") {
+            parts.push(format!("/ {}", a.trim()));
+        }
+    }
+    if parts.is_empty() {
+        return style.offset.clone();
+    }
+    Some(parts.join(" "))
+}
+
 /// Serializes `style`'s computed value for kebab-case property `prop`
 /// the way CSSOM (`getComputedStyle`) would. `None` means the property
 /// has no recorded value on this style.
@@ -1295,6 +2046,22 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "container-type" => opt_str(&style.container_type),
         "container-name" => opt_str(&style.container_name),
         "transform-origin" => opt_str(&style.transform_origin),
+        "translate" => style.translate.as_deref().map(format_translate_css),
+        "scale" => style.scale.as_deref().map(format_scale_css),
+        "rotate" => style.rotate.as_deref().map(format_rotate_css),
+        "transform-box" => opt_str(&style.transform_box),
+        "offset" => offset_shorthand_css(style),
+        "offset-path" => style.offset_path.as_deref().map(format_offset_path_css),
+        "offset-distance" => style
+            .offset_distance
+            .as_deref()
+            .map(format_offset_distance_css),
+        "offset-rotate" => style
+            .offset_rotate
+            .as_deref()
+            .map(format_offset_rotate_css),
+        "offset-anchor" => opt_str(&style.offset_anchor),
+        "offset-position" => opt_str(&style.offset_position),
         "perspective-origin" => opt_str(&style.perspective_origin),
         "background-image" => style
             .background_image

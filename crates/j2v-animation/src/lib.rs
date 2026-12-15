@@ -2,6 +2,7 @@ pub mod color;
 pub mod css_animation;
 pub mod easing;
 pub mod interpolate;
+pub mod motion_lerp;
 pub mod presets;
 pub mod transform;
 pub mod transition;

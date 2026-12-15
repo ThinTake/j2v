@@ -589,6 +589,17 @@ pub fn format_sampled_property(style: &Style, prop: &str) -> Option<String> {
         "mask-position" => s(&style.mask_position),
         "mask-size" => s(&style.mask_size),
         "transform" => s(&style.transform),
+        // Phase 5: individual transforms & motion path (sampled strings).
+        "translate" => s(&style.translate),
+        "scale" => s(&style.scale),
+        "rotate" => s(&style.rotate),
+        "transform-box" => s(&style.transform_box),
+        "offset" => s(&style.offset),
+        "offset-path" => s(&style.offset_path),
+        "offset-distance" => s(&style.offset_distance),
+        "offset-rotate" => s(&style.offset_rotate),
+        "offset-anchor" => s(&style.offset_anchor),
+        "offset-position" => s(&style.offset_position),
         // Discrete / enum channels.
         "visibility" => opt_enum(&style.visibility),
         "mix-blend-mode" => opt_enum(&style.mix_blend_mode),

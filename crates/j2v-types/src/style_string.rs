@@ -3763,6 +3763,691 @@ fn is_valid_z_length_token(tok: &str) -> bool {
 }
 
 // ---------------------------------------------------------------------------
+// Phase 5: individual transforms & CSS Motion Path
+// ---------------------------------------------------------------------------
+
+/// Removes balanced `name(...)` subexpressions (e.g. `sign(...)`) from a
+/// `calc()` body so unit checks only see the outer arithmetic.
+fn strip_named_calc_subexprs(inner: &str, name: &str) -> String {
+    let lower = inner.to_ascii_lowercase();
+    let mut out = String::with_capacity(inner.len());
+    let mut i = 0;
+    let needle = format!("{name}(");
+    while i < inner.len() {
+        if lower[i..].starts_with(&needle) {
+            let bytes = inner.as_bytes();
+            let mut depth = 0i32;
+            let mut j = i + needle.len() - 1;
+            let mut quote: Option<u8> = None;
+            while j < bytes.len() {
+                let b = bytes[j];
+                match quote {
+                    Some(q) => {
+                        if b == q {
+                            quote = None;
+                        }
+                    }
+                    None => match b {
+                        b'\'' | b'"' => quote = Some(b),
+                        b'(' => depth += 1,
+                        b')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    },
+                }
+                j += 1;
+            }
+            i = (j + 1).min(inner.len());
+            out.push_str(" 0 ");
+            continue;
+        }
+        let ch_len = inner[i..].chars().next().map_or(1, |c| c.len_utf8());
+        out.push_str(&inner[i..i + ch_len]);
+        i += ch_len;
+    }
+    out
+}
+
+/// Checks every dimension token in a `calc()` body uses an allowed unit
+/// (function names and `sign()`/`progress()` subexpressions are skipped).
+fn calc_units_allowed(inner: &str, allowed: &[&str]) -> bool {
+    // `sign(<percentage>)` is a type error in number/angle contexts
+    // (sign of a percentage is not a <number>), unlike sign(lengths).
+    {
+        let lower = inner.to_ascii_lowercase();
+        let mut search_from = 0usize;
+        while let Some(rel) = lower[search_from..].find("sign(") {
+            let open = search_from + rel + 5 - 1;
+            let bytes = inner.as_bytes();
+            let mut depth = 0i32;
+            let mut j = open;
+            let mut quote: Option<u8> = None;
+            while j < bytes.len() {
+                let b = bytes[j];
+                match quote {
+                    Some(q) => {
+                        if b == q {
+                            quote = None;
+                        }
+                    }
+                    None => match b {
+                        b'\'' | b'"' => quote = Some(b),
+                        b'(' => depth += 1,
+                        b')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    },
+                }
+                j += 1;
+            }
+            if inner[open..j.min(inner.len())].contains('%') {
+                return false;
+            }
+            search_from = (j + 1).min(inner.len());
+        }
+    }
+    let stripped = strip_named_calc_subexprs(
+        &strip_named_calc_subexprs(inner, "sign"),
+        "progress",
+    );
+    let chars: Vec<char> = stripped.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_ascii_alphabetic() || c == '_' {
+            // Function name or stray identifier: skip the name (+ parens
+            // are handled by continuing the scan for numbers inside).
+            while i < chars.len()
+                && (chars[i].is_ascii_alphanumeric() || chars[i] == '-' || chars[i] == '_')
+            {
+                i += 1;
+            }
+            continue;
+        }
+        if c.is_ascii_digit() || c == '.' {
+            // Number then unit.
+            while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                i += 1;
+            }
+            let start = i;
+            while i < chars.len() && (chars[i].is_ascii_alphabetic() || chars[i] == '%') {
+                i += 1;
+            }
+            let unit: String = chars[start..i].iter().collect::<String>().to_ascii_lowercase();
+            if !unit.is_empty() && !allowed.contains(&unit.as_str()) {
+                return false;
+            }
+            continue;
+        }
+        i += 1;
+    }
+    true
+}
+
+fn math_fn_inner(tok: &str) -> Option<String> {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    for name in ["calc(", "min(", "max(", "clamp("] {
+        if lower.starts_with(name) && t.ends_with(')') {
+            return Some(t[name.len()..t.len() - 1].to_string());
+        }
+    }
+    None
+}
+
+fn is_angle_token_css(tok: &str) -> bool {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("random(") {
+        return true;
+    }
+    if let Some(inner) = math_fn_inner(t) {
+        return calc_units_allowed(&inner, &["deg", "grad", "rad", "turn"]);
+    }
+    // Plain angles need an explicit unit (unitless `0` is a <number>,
+    // which matters for axis detection in `rotate`).
+    for suffix in ["deg", "grad", "rad", "turn"] {
+        if let Some(num) = lower.strip_suffix(suffix) {
+            return parse_css_number(num.trim()).is_some();
+        }
+    }
+    false
+}
+
+fn is_number_percentage_token_css(tok: &str) -> bool {
+    let t = tok.trim();
+    if parse_css_number(t).is_some() {
+        return true;
+    }
+    if let Some(pct) = t.strip_suffix('%') {
+        if parse_css_number(pct.trim()).is_some() {
+            return true;
+        }
+    }
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("random(") {
+        return true;
+    }
+    match math_fn_inner(t) {
+        Some(inner) => calc_units_allowed(&inner, &["%"]),
+        None => false,
+    }
+}
+
+fn is_lp_token_motion(tok: &str, allow_negative: bool) -> bool {
+    if parse_lp_strict(tok, allow_negative, false).is_some() {
+        return true;
+    }
+    crate::css_math::contains_deferred_css_fn(tok.trim())
+}
+
+/// `translate`: `none | <lp> [<lp> [<length>]]` (Z accepts lengths only).
+pub fn is_valid_translate_value(value: &str) -> bool {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.is_empty() || tokens.len() > 3 {
+        return false;
+    }
+    tokens.iter().enumerate().all(|(idx, tok)| {
+        if idx == 2 {
+            // Z component: `<length>` only (no percentages).
+            if tok.contains('%') {
+                return false;
+            }
+            match parse_lp_strict(tok, true, false) {
+                Some(LengthPercentage::Percent(_)) => false,
+                Some(_) => true,
+                None => crate::css_math::contains_deferred_css_fn(tok),
+            }
+        } else {
+            is_lp_token_motion(tok, true)
+        }
+    })
+}
+
+/// `scale`: `none | <number-percentage>{1,3}`.
+pub fn is_valid_scale_value(value: &str) -> bool {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    let tokens = split_css_tokens(t);
+    !tokens.is_empty()
+        && tokens.len() <= 3
+        && tokens.iter().all(|tok| is_number_percentage_token_css(tok))
+}
+
+/// `rotate`: `none | <angle> | [x|y|z | <number>{3}] <angle>`.
+pub fn is_valid_rotate_value(value: &str) -> bool {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.is_empty() || tokens.len() > 4 {
+        return false;
+    }
+    let angle_idx: Vec<usize> = tokens
+        .iter()
+        .enumerate()
+        .filter(|(_, tok)| is_angle_token_css(tok))
+        .map(|(idx, _)| idx)
+        .collect();
+    if angle_idx.len() != 1 {
+        return false;
+    }
+    let ai = angle_idx[0];
+    let axis: Vec<&String> = tokens
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| *idx != ai)
+        .map(|(_, tok)| tok)
+        .collect();
+    // The angle must lead or trail the axis part.
+    if ai != 0 && ai != tokens.len() - 1 {
+        return false;
+    }
+    match axis.len() {
+        0 => true,
+        1 => matches!(
+            axis[0].to_ascii_lowercase().as_str(),
+            "x" | "y" | "z"
+        ),
+        3 => axis
+            .iter()
+            .all(|tok| parse_css_number(tok).is_some()),
+        _ => false,
+    }
+}
+
+/// `transform-box`: a single reference-box keyword.
+pub fn is_valid_transform_box_value(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "content-box" | "border-box" | "fill-box" | "stroke-box" | "view-box"
+    )
+}
+
+/// `offset-distance`: a single `<length-percentage>`.
+pub fn is_valid_offset_distance_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    tokens.len() == 1 && is_lp_token_motion(&tokens[0], true)
+}
+
+/// `offset-rotate`: `auto [<angle>] | reverse [<angle>] | [<angle>] [auto|reverse]`.
+pub fn is_valid_offset_rotate_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    let is_kw = |t: &str| {
+        t.eq_ignore_ascii_case("auto") || t.eq_ignore_ascii_case("reverse")
+    };
+    match tokens.as_slice() {
+        [only] => is_kw(only) || is_angle_token_css(only),
+        [a, b] => {
+            (is_kw(a) && is_angle_token_css(b)) || (is_angle_token_css(a) && is_kw(b))
+        }
+        _ => false,
+    }
+}
+
+/// `offset-anchor`: `auto | <position>`.
+pub fn is_valid_offset_anchor_value(value: &str) -> bool {
+    let t = value.trim();
+    t.eq_ignore_ascii_case("auto") || is_strict_position_str(t, false, false)
+}
+
+/// `offset-position`: `normal | auto | <position>`.
+pub fn is_valid_offset_position_value(value: &str) -> bool {
+    let t = value.trim();
+    t.eq_ignore_ascii_case("normal")
+        || t.eq_ignore_ascii_case("auto")
+        || is_strict_position_str(t, false, false)
+}
+
+/// Validates (lightly) a `shape()` function for `offset-path`: a leading
+/// `from <lp> <lp>` segment followed by known drawing commands.
+/// shortcut: full Shapes 2 grammar checks are deferred; the checks here
+/// cover the malformed forms WPT rejects (missing `from`, empty segments,
+/// unknown commands, stray tokens after `close`/`with`).
+fn is_valid_shape_function_value(tok: &str) -> bool {
+    let Some(inner) = shape_fn_inner(tok.trim(), "shape") else {
+        return false;
+    };
+    if inner.trim().is_empty() {
+        return false;
+    }
+    let segments = crate::values::split_top_level_commas(inner);
+    if segments.len() < 2 {
+        return false;
+    }
+    if segments.iter().any(|s| s.trim().is_empty()) {
+        return false;
+    }
+    for (idx, seg) in segments.iter().enumerate() {
+        let tokens = split_css_tokens(seg.trim());
+        if tokens.is_empty() {
+            return false;
+        }
+        let head = tokens[0].to_ascii_lowercase();
+        if idx == 0 {
+            // Optional fill-rule keyword may precede `from`.
+            let from_at = if head == "evenodd" || head == "nonzero" {
+                if tokens.get(1).is_some_and(|t| t.eq_ignore_ascii_case("from")) {
+                    1
+                } else {
+                    return false;
+                }
+            } else if head == "from" {
+                0
+            } else {
+                return false;
+            };
+            if tokens.len() < from_at + 3 {
+                return false;
+            }
+            if !is_lp_token_motion(&tokens[from_at + 1], true)
+                || !is_lp_token_motion(&tokens[from_at + 2], true)
+            {
+                return false;
+            }
+            continue;
+        }
+        if !matches!(
+            head.as_str(),
+            "move" | "line" | "curve" | "smooth" | "arc" | "hline" | "vline" | "close"
+        ) {
+            return false;
+        }
+        if head == "close" && tokens.len() != 1 {
+            return false;
+        }
+        if (head == "hline" || head == "vline") && tokens.len() >= 2 {
+            let rel = tokens[1].to_ascii_lowercase();
+            if rel != "to" && rel != "by" {
+                return false;
+            }
+        }
+        // `with` takes one or two control-point tokens before an optional `/`.
+        if let Some(wpos) = tokens.iter().position(|t| t.eq_ignore_ascii_case("with")) {
+            let mut count = 0usize;
+            for t in &tokens[wpos + 1..] {
+                if *t == "/" {
+                    break;
+                }
+                count += 1;
+            }
+            if count == 0 || count > 2 {
+                return false;
+            }
+        }
+        if tokens.iter().any(|t| t.eq_ignore_ascii_case("via")) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Parses a `ray()` body into its canonical serialization.
+fn parse_ray_shape(inner: &str) -> Option<String> {
+    let tokens = split_css_tokens(inner.trim());
+    if tokens.is_empty() {
+        return None;
+    }
+    let at_idx = tokens.iter().position(|t| t.eq_ignore_ascii_case("at"));
+    let (pre, post): (&[String], &[String]) = match at_idx {
+        Some(idx) => (&tokens[..idx], &tokens[idx + 1..]),
+        None => (&tokens[..], &[]),
+    };
+    // Post-`at` tokens start with the position; trailing angle/size/contain
+    // keywords may follow it (`ray(0deg at center center sides)`).
+    let mut angle: Option<String> = None;
+    let mut size: Option<String> = None;
+    let mut contain = false;
+    let classify = |tok: &str, angle: &mut Option<String>, size: &mut Option<String>, contain: &mut bool| -> bool {
+        let lower = tok.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "closest-side" | "farthest-side" | "closest-corner" | "farthest-corner" | "sides"
+        ) {
+            if size.is_some() {
+                return false;
+            }
+            *size = Some(lower);
+            true
+        } else if lower == "contain" {
+            if *contain {
+                return false;
+            }
+            *contain = true;
+            true
+        } else if is_angle_token_css(tok) {
+            if angle.is_some() {
+                return false;
+            }
+            *angle = Some(tok.trim().to_string());
+            true
+        } else {
+            false
+        }
+    };
+    for tok in pre {
+        if !classify(tok, &mut angle, &mut size, &mut contain) {
+            return None;
+        }
+    }
+    let mut pos_tokens: Vec<String> = Vec::new();
+    let mut rest = post;
+    if at_idx.is_some() {
+        // Consume a maximal leading run of position tokens.
+        let pos_kw = |t: &str| {
+            matches!(
+                t.to_ascii_lowercase().as_str(),
+                "left" | "right" | "top" | "bottom" | "center"
+            )
+        };
+        let mut consumed = 0usize;
+        while consumed < rest.len()
+            && consumed < 4
+            && (pos_kw(&rest[consumed]) || is_lp_token_motion(&rest[consumed], true))
+            && !is_angle_token_css(&rest[consumed])
+        {
+            pos_tokens.push(rest[consumed].clone());
+            consumed += 1;
+        }
+        rest = &post[consumed..];
+    }
+    for tok in rest {
+        if !classify(tok, &mut angle, &mut size, &mut contain) {
+            return None;
+        }
+    }
+    let angle = angle?;
+    if at_idx.is_some() && !is_strict_position_tokens(&pos_tokens, false) {
+        return None;
+    }
+    let mut parts: Vec<String> = vec![angle];
+    if let Some(sz) = &size {
+        if sz != "closest-side" {
+            parts.push(sz.clone());
+        }
+    }
+    if contain {
+        parts.push("contain".to_string());
+    }
+    let mut body = parts.join(" ");
+    if at_idx.is_some() {
+        let pos = canonicalize_position_tokens(&pos_tokens)?;
+        body.push_str(&format!(" at {pos}"));
+    }
+    Some(format!("ray({body})"))
+}
+
+fn parse_offset_path_shape_token(tok: &str) -> Option<String> {
+    let t = tok.trim();
+    let lower = t.to_ascii_lowercase();
+    if lower == "none" {
+        return Some("none".to_string());
+    }
+    if lower.starts_with("shape(") {
+        return is_valid_shape_function_value(t).then(|| t.to_string());
+    }
+    if lower.starts_with("ray(") {
+        let inner = shape_fn_inner(t, "ray")?;
+        return parse_ray_shape(inner);
+    }
+    if lower.starts_with("path(") {
+        // `offset-path` forbids a fill-rule argument.
+        let inner = shape_fn_inner(t, "path")?;
+        if crate::values::split_top_level_commas(inner).len() != 1 {
+            return None;
+        }
+        return parse_path_shape(t);
+    }
+    parse_basic_shape_token(t)
+}
+
+/// Canonicalizes an `offset-path` value (box keyword normalized last,
+/// `none`, `url()`, `path()` without fill-rule, shapes, `ray()`).
+pub fn parse_offset_path_value(value: &str) -> Option<String> {
+    let t = value.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if t.eq_ignore_ascii_case("none") {
+        return Some("none".to_string());
+    }
+    let tokens = split_css_tokens(t);
+    match tokens.as_slice() {
+        [only] => {
+            let lower = only.to_ascii_lowercase();
+            if GEOMETRY_BOXES.contains(&lower.as_str()) {
+                Some(lower)
+            } else {
+                parse_offset_path_shape_token(only)
+            }
+        }
+        [first, second] => {
+            let f_lower = first.to_ascii_lowercase();
+            let s_lower = second.to_ascii_lowercase();
+            if GEOMETRY_BOXES.contains(&s_lower.as_str()) {
+                let shape = parse_offset_path_shape_token(first)?;
+                Some(format!("{shape} {s_lower}"))
+            } else if GEOMETRY_BOXES.contains(&f_lower.as_str()) {
+                let shape = parse_offset_path_shape_token(second)?;
+                Some(format!("{shape} {f_lower}"))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// `offset-path` validity (see [`parse_offset_path_value`]).
+pub fn is_valid_offset_path_value(value: &str) -> bool {
+    parse_offset_path_value(value).is_some()
+}
+
+/// Decoded `offset` shorthand components.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct OffsetShorthandParts {
+    pub position: Option<String>,
+    pub path: Option<String>,
+    pub distance: Option<String>,
+    pub rotate: Option<String>,
+    pub anchor: Option<String>,
+}
+
+fn offset_path_token_kind(tok: &str) -> bool {
+    let lower = tok.trim().to_ascii_lowercase();
+    if lower == "none" || GEOMETRY_BOXES.contains(&lower.as_str()) {
+        return true;
+    }
+    ["path(", "ray(", "circle(", "ellipse(", "inset(", "polygon(", "xywh(", "rect(", "shape(", "url("]
+        .iter()
+        .any(|p| lower.starts_with(p))
+}
+
+/// Parses the `offset` shorthand:
+/// `[ <offset-position>? [ <offset-path> [<offset-distance> || <offset-rotate>]? ]? ] [ / <offset-anchor> ]?`.
+pub fn parse_offset_shorthand_value(value: &str) -> Option<OffsetShorthandParts> {
+    let t = value.trim();
+    if t.is_empty() {
+        return None;
+    }
+    // Split the anchor suffix at a standalone `/` token.
+    let tokens = split_css_tokens(t);
+    let slash_idx = tokens.iter().position(|tok| tok == "/");
+    let (main_tokens, anchor_tokens): (&[String], &[String]) = match slash_idx {
+        Some(idx) => (&tokens[..idx], &tokens[idx + 1..]),
+        None => (&tokens[..], &[]),
+    };
+    if main_tokens.is_empty() {
+        return None;
+    }
+    let mut parts = OffsetShorthandParts::default();
+    if slash_idx.is_some() {
+        if anchor_tokens.is_empty() {
+            return None;
+        }
+        let anchor = anchor_tokens.join(" ");
+        if !is_valid_offset_anchor_value(&anchor) {
+            return None;
+        }
+        parts.anchor = Some(anchor);
+    }
+    // Locate the path token (if any); everything before it is the position.
+    let path_idx = main_tokens.iter().position(|tok| offset_path_token_kind(tok));
+    let (pos_tokens, rest_tokens): (&[String], &[String]) = match path_idx {
+        Some(idx) => (&main_tokens[..idx], &main_tokens[idx..]),
+        None => (main_tokens, &[]),
+    };
+    if !pos_tokens.is_empty() {
+        let pos = pos_tokens.join(" ");
+        if !is_valid_offset_position_value(&pos) {
+            return None;
+        }
+        parts.position = Some(pos);
+    }
+    if rest_tokens.is_empty() {
+        return if parts.position.is_some() || parts.anchor.is_some() {
+            Some(parts)
+        } else {
+            None
+        };
+    }
+    // Path token plus an optional trailing coordinate-box keyword.
+    let mut consumed = 1usize;
+    let mut path_str = rest_tokens[0].clone();
+    if rest_tokens.len() > 1 {
+        let next_lower = rest_tokens[1].to_ascii_lowercase();
+        if GEOMETRY_BOXES.contains(&next_lower.as_str()) {
+            path_str = format!("{path_str} {next_lower}");
+            consumed = 2;
+        }
+    }
+    if !is_valid_offset_path_value(&path_str) {
+        return None;
+    }
+    parts.path = Some(path_str);
+    // Remaining tokens: one distance and/or one (contiguous) rotate run.
+    let tail = &rest_tokens[consumed..];
+    let mut i = 0usize;
+    while i < tail.len() {
+        let tok = &tail[i];
+        if parts.distance.is_none() && is_lp_token_motion(tok, true) && !is_angle_token_css(tok) {
+            if !is_valid_offset_distance_value(tok) {
+                return None;
+            }
+            parts.distance = Some(tok.clone());
+            i += 1;
+            continue;
+        }
+        if parts.rotate.is_some() {
+            return None;
+        }
+        // Rotate run: keyword, angle, or keyword+angle / angle+keyword.
+        let is_kw = tok.eq_ignore_ascii_case("auto") || tok.eq_ignore_ascii_case("reverse");
+        let is_ang = is_angle_token_css(tok);
+        if !is_kw && !is_ang {
+            return None;
+        }
+        let mut run: Vec<String> = vec![tok.clone()];
+        if i + 1 < tail.len() {
+            let next = &tail[i + 1];
+            let next_kw = next.eq_ignore_ascii_case("auto") || next.eq_ignore_ascii_case("reverse");
+            let next_ang = is_angle_token_css(next);
+            if (is_kw && next_ang) || (is_ang && next_kw) {
+                run.push(next.clone());
+                i += 1;
+            }
+        }
+        let rotate = run.join(" ");
+        if !is_valid_offset_rotate_value(&rotate) {
+            return None;
+        }
+        parts.rotate = Some(rotate);
+        i += 1;
+    }
+    Some(parts)
+}
+
+/// `offset` shorthand validity.
+pub fn is_valid_offset_value(value: &str) -> bool {
+    parse_offset_shorthand_value(value).is_some()
+}
+
+// ---------------------------------------------------------------------------
 // `background-size` / `mask-size`
 // ---------------------------------------------------------------------------
 
@@ -5664,6 +6349,71 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.overflow_y = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "transform" => style.transform = Some(value.to_string()),
+        "translate" => {
+            if is_valid_translate_value(value) {
+                style.translate = Some(value.trim().to_string());
+            }
+        }
+        "scale" => {
+            if is_valid_scale_value(value) {
+                style.scale = Some(value.trim().to_string());
+            }
+        }
+        "rotate" => {
+            if is_valid_rotate_value(value) {
+                style.rotate = Some(value.trim().to_string());
+            }
+        }
+        "transformbox" => {
+            if is_valid_transform_box_value(value) {
+                style.transform_box = Some(value.trim().to_ascii_lowercase());
+            }
+        }
+        "offset" => {
+            if let Some(parts) = parse_offset_shorthand_value(value) {
+                style.offset = Some(value.trim().to_string());
+                if let Some(position) = parts.position {
+                    style.offset_position = Some(position);
+                }
+                if let Some(path) = parts.path {
+                    style.offset_path = Some(path);
+                }
+                if let Some(distance) = parts.distance {
+                    style.offset_distance = Some(distance);
+                }
+                if let Some(rotate) = parts.rotate {
+                    style.offset_rotate = Some(rotate);
+                }
+                if let Some(anchor) = parts.anchor {
+                    style.offset_anchor = Some(anchor);
+                }
+            }
+        }
+        "offsetpath" => {
+            if let Some(path) = parse_offset_path_value(value) {
+                style.offset_path = Some(path);
+            }
+        }
+        "offsetdistance" => {
+            if is_valid_offset_distance_value(value) {
+                style.offset_distance = Some(value.trim().to_string());
+            }
+        }
+        "offsetrotate" => {
+            if is_valid_offset_rotate_value(value) {
+                style.offset_rotate = Some(value.trim().to_string());
+            }
+        }
+        "offsetanchor" => {
+            if is_valid_offset_anchor_value(value) {
+                style.offset_anchor = Some(value.trim().to_string());
+            }
+        }
+        "offsetposition" => {
+            if is_valid_offset_position_value(value) {
+                style.offset_position = Some(value.trim().to_string());
+            }
+        }
         "transformorigin" => {
             if is_valid_transform_origin_value(value) {
                 style.transform_origin = Some(value.trim().to_string());
@@ -7001,6 +7751,97 @@ mod tests {
         for bad in ["1px 2px 3%", "1px 2px left", "bottom 10% right 20%", "top 1px", "1px left"] {
             assert!(!is_valid_transform_origin_value(bad), "transform-origin: {bad}");
         }
+    }
+
+    #[test]
+    fn phase5_individual_transforms_and_motion_path() {
+        // translate / scale / rotate grammars.
+        for ok in ["none", "0px", "100% 200px", "100px 200px 300px", "calc(10% + 10px) 0"] {
+            assert!(is_valid_translate_value(ok), "translate: {ok}");
+        }
+        for bad in ["100deg", "100px 200px 300%", "100px junk", "1px 2px 3px 4px"] {
+            assert!(!is_valid_translate_value(bad), "translate: {bad}");
+        }
+        for ok in ["none", "1", "100%", "100 200 300", "calc(200%)", "calc(2 * sign(1em - 1px))"] {
+            assert!(is_valid_scale_value(ok), "scale: {ok}");
+        }
+        for bad in ["100px", "1 2 3 4", "1 junk", "calc(100px)", "calc(1s) 2"] {
+            assert!(!is_valid_scale_value(bad), "scale: {bad}");
+        }
+        for ok in ["none", "45deg", "x 45deg", "400grad x", "0 0 0 400grad", "1 2 3 45deg"] {
+            assert!(is_valid_rotate_value(ok), "rotate: {ok}");
+        }
+        for bad in ["100px", "100 400deg", "x y 45deg", "z", "1 2", "100 200 300 400 45deg"] {
+            assert!(!is_valid_rotate_value(bad), "rotate: {bad}");
+        }
+        for ok in ["content-box", "border-box", "fill-box", "stroke-box", "view-box"] {
+            assert!(is_valid_transform_box_value(ok), "transform-box: {ok}");
+        }
+        for bad in ["margin-box", "padding-box", "fill-box view-box", ""] {
+            assert!(!is_valid_transform_box_value(bad), "transform-box: {bad}");
+        }
+        // Motion-path longhands.
+        assert!(is_valid_offset_distance_value("10px"));
+        assert!(is_valid_offset_distance_value("-200%"));
+        assert!(!is_valid_offset_distance_value("none"));
+        assert!(!is_valid_offset_distance_value("30deg"));
+        for ok in ["auto", "reverse", "-400deg", "auto 5turn", "5turn auto", "reverse 0rad"] {
+            assert!(is_valid_offset_rotate_value(ok), "offset-rotate: {ok}");
+        }
+        for bad in ["none", "0", "auto reverse", "reverse 30deg auto"] {
+            assert!(!is_valid_offset_rotate_value(bad), "offset-rotate: {bad}");
+        }
+        assert!(is_valid_offset_anchor_value("auto"));
+        assert!(is_valid_offset_anchor_value("left -10px top -20%"));
+        assert!(!is_valid_offset_anchor_value("none"));
+        assert!(!is_valid_offset_anchor_value("left 10% top"));
+        assert!(is_valid_offset_position_value("normal"));
+        assert!(is_valid_offset_position_value("right 10% bottom 20em"));
+        assert!(!is_valid_offset_position_value("none"));
+        for ok in [
+            "none",
+            "path(\"M 0 0 L 200 0\")",
+            "ray(0deg)",
+            "ray(90deg closest-corner contain)",
+            "circle(100px at 50% 50%)",
+            "ellipse()",
+            "inset(10px round 20%)",
+            "polygon(1px 2px, 3% 4%)",
+            "xywh(0px 1% 2px 3em)",
+            "rect(auto auto auto auto)",
+            "content-box",
+            "fill-box ellipse(at 50% 60%)",
+            "shape(from 0px 0px, line to 10px 10px)",
+        ] {
+            assert!(is_valid_offset_path_value(ok), "offset-path: {ok}");
+        }
+        for bad in [
+            "path(\"\")",
+            "path(nonzero, \"M 0 0 H 100\")",
+            "ray(0 sides)",
+            "ray(closest-side)",
+            "xywh(0px)",
+            "polygon(round, 1px 2px)",
+            "shape()",
+            "shape(from 0px 0px, close path)",
+        ] {
+            assert!(!is_valid_offset_path_value(bad), "offset-path: {bad}");
+        }
+        // Shorthand expansion.
+        let parts = parse_offset_shorthand_value(
+            "left bottom ray(0rad closest-corner) 10px auto 30deg / right bottom",
+        )
+        .expect("shorthand parses");
+        assert_eq!(parts.position.as_deref(), Some("left bottom"));
+        assert_eq!(parts.path.as_deref(), Some("ray(0rad closest-corner)"));
+        assert_eq!(parts.distance.as_deref(), Some("10px"));
+        assert_eq!(parts.rotate.as_deref(), Some("auto 30deg"));
+        assert_eq!(parts.anchor.as_deref(), Some("right bottom"));
+        for bad in ["30deg", "none /", "path('m 0 0 h 100') 100px 200px", "none / 10px 20px 30deg"] {
+            assert!(!is_valid_offset_value(bad), "offset: {bad}");
+        }
+        assert!(is_valid_offset_value("path(\"M 0 0 H 1\") reverse 30deg 50px"));
+        assert!(is_valid_offset_value("100px"));
     }
 
     #[test]

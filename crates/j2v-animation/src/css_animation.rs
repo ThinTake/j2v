@@ -139,6 +139,15 @@ pub fn style_has_animatable_paint_props(st: &Style) -> bool {
         || st.mask_size.is_some()
         || st.visibility.is_some()
         || st.mix_blend_mode.is_some()
+        || st.translate.is_some()
+        || st.scale.is_some()
+        || st.rotate.is_some()
+        || st.offset.is_some()
+        || st.offset_path.is_some()
+        || st.offset_distance.is_some()
+        || st.offset_rotate.is_some()
+        || st.offset_anchor.is_some()
+        || st.offset_position.is_some()
 }
 
 /// A parsed animation specification for a single animation layer.
@@ -895,6 +904,25 @@ fn lerp_style_string(a: String, b: String, t: f32) -> String {
     crate::interpolate::lerp_css_string(&a, &b, t)
 }
 
+/// Identity value for a Phase-5 property when a keyframe authored a
+/// CSS-wide `initial`/`unset` keyword (stored in `css_keywords`, not the
+/// typed field): interpolation treats it as the property's initial value.
+fn css_keyword_identity(style: &Style, norm: &str, identity: &str) -> Option<String> {
+    for (k, kw) in &style.css_keywords {
+        let nk = k.trim().to_ascii_lowercase().replace(['-', '_'], "");
+        if nk == norm
+            && matches!(
+                kw,
+                j2v_types::style::CssWideKeyword::Initial
+                    | j2v_types::style::CssWideKeyword::Unset
+            )
+        {
+            return Some(identity.to_string());
+        }
+    }
+    None
+}
+
 fn apply_styling_tracks(
     dst: &mut Style,
     stops: &[KeyframeStop],
@@ -968,6 +996,53 @@ fn apply_styling_tracks(
     apply!(visibility, |a, b, t| if t < 0.5 { a } else { b });
     apply!(mix_blend_mode, |a, b, t| if t < 0.5 { a } else { b });
     apply!(border_style, |a, b, t| if t < 0.5 { a } else { b });
+
+    // Phase 5: individual transforms & motion path. The getter also maps
+    // `initial`/`unset` keyword stops onto their identity values so e.g.
+    // `translate: initial -> 20px` interpolates from zero.
+    macro_rules! apply_id {
+        ($field:ident, $norm:expr, $identity:expr, $lerp:expr) => {{
+            let base = dst.$field.clone();
+            if let Some(value) = sample_property(
+                base,
+                stops,
+                easings,
+                progress,
+                fallback_easing,
+                |s| {
+                    s.$field
+                        .clone()
+                        .or_else(|| css_keyword_identity(s, $norm, $identity))
+                },
+                $lerp,
+            ) {
+                dst.$field = Some(value);
+            }
+        }};
+    }
+    apply_id!(translate, "translate", "none", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_translate_value(&a, &b, t)
+    });
+    apply_id!(scale, "scale", "none", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_scale_value(&a, &b, t)
+    });
+    apply_id!(rotate, "rotate", "none", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_rotate_value(&a, &b, t)
+    });
+    apply_id!(offset, "offset", "none", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_offset_shorthand_value(&a, &b, t)
+    });
+    apply_id!(offset_path, "offsetpath", "none", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_offset_path_value(&a, &b, t)
+    });
+    apply_id!(offset_distance, "offsetdistance", "0px", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_offset_distance_value(&a, &b, t)
+    });
+    apply_id!(offset_rotate, "offsetrotate", "auto", |a: String, b: String, t: f32| {
+        crate::motion_lerp::lerp_offset_rotate_value(&a, &b, t)
+    });
+    apply_id!(offset_anchor, "offsetanchor", "auto", lerp_style_string);
+    apply_id!(offset_position, "offsetposition", "normal", lerp_style_string);
 }
 
 fn lerp_length_percentage_val(a: LengthPercentage, b: LengthPercentage, t: f32) -> LengthPercentage {
@@ -1487,6 +1562,53 @@ mod tests {
 
         spec.iteration_count = AnimationIteration::Infinite;
         assert_eq!(calculate_animation_progress(&spec, 0.0), None);
+    }
+
+    #[test]
+    fn test_phase5_individual_and_offset_keyframe_tracks() {
+        let stop = |offset: f32, translate: &str, scale: &str, rotate: &str, dist: &str| KeyframeStop {
+            offset,
+            style: Style {
+                translate: Some(translate.to_string()),
+                scale: Some(scale.to_string()),
+                rotate: Some(rotate.to_string()),
+                offset_distance: Some(dist.to_string()),
+                offset_path: Some("path(\"M 0 0 L 200 0\")".to_string()),
+                ..Default::default()
+            },
+            easing: None,
+        };
+        assert!(style_has_animatable_paint_props(&stop(0.0, "0px", "1", "0deg", "0%").style));
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "glide".to_string(),
+            KeyframesRule::new(
+                "glide",
+                vec![
+                    stop(0.0, "0px", "1", "0deg", "0%"),
+                    stop(1.0, "100px 50px", "2", "90deg", "100%"),
+                ],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "glide".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let mut style = Style {
+            offset_path: Some("path(\"M 0 0 L 200 0\")".to_string()),
+            ..Default::default()
+        };
+        evaluate_css_animation(&specs, &keyframes, &mut style, 0.5);
+        assert_eq!(style.translate.as_deref(), Some("50px 25px"));
+        assert_eq!(style.scale.as_deref(), Some("1.5"));
+        assert_eq!(style.rotate.as_deref(), Some("45deg"));
+        assert_eq!(style.offset_distance.as_deref(), Some("50%"));
+        assert_eq!(
+            style.offset_path.as_deref(),
+            Some("path(\"M 0 0 L 200 0\")")
+        );
     }
 
     #[test]

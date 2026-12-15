@@ -471,6 +471,76 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("container")
             {
                 Some(("container", 9))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("offset-position")
+            {
+                Some(("offset-position", 15))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("offset-distance")
+            {
+                Some(("offset-distance", 15))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("offset-rotate")
+            {
+                Some(("offset-rotate", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("offset-anchor")
+            {
+                Some(("offset-anchor", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("transform-box")
+            {
+                Some(("transform-box", 13))
+            } else if rest_len >= 11
+                && chars[i..i + 11]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("offset-path")
+            {
+                Some(("offset-path", 11))
+            } else if rest_len >= 9
+                && chars[i..i + 9]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("translate")
+            {
+                Some(("translate", 9))
+            } else if rest_len >= 6
+                && chars[i..i + 6]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("offset")
+            {
+                Some(("offset", 6))
+            } else if rest_len >= 6
+                && chars[i..i + 6]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("rotate")
+            {
+                Some(("rotate", 6))
+            } else if rest_len >= 5
+                && chars[i..i + 5]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("scale")
+            {
+                Some(("scale", 5))
             } else if rest_len >= 5
                 && chars[i..i + 5]
                     .iter()
@@ -714,6 +784,24 @@ pub(crate) fn strip_duplicate_list_item_display(
                         | "word-wrap"
                         | "image-rendering"
                         | "empty-cells" => {
+                            let mut scratch = Style::default();
+                            !j2v_types::apply_declaration_checked(
+                                &mut scratch,
+                                prop_name,
+                                cleaned_val,
+                            ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "translate"
+                        | "scale"
+                        | "rotate"
+                        | "transform-box"
+                        | "offset"
+                        | "offset-path"
+                        | "offset-distance"
+                        | "offset-rotate"
+                        | "offset-anchor"
+                        | "offset-position" => {
                             let mut scratch = Style::default();
                             !j2v_types::apply_declaration_checked(
                                 &mut scratch,
@@ -1135,6 +1223,16 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "wordwrap"
             | "imagerendering"
             | "emptycells"
+            | "translate"
+            | "scale"
+            | "rotate"
+            | "transformbox"
+            | "offset"
+            | "offsetpath"
+            | "offsetdistance"
+            | "offsetrotate"
+            | "offsetanchor"
+            | "offsetposition"
     )
 }
 

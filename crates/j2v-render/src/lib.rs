@@ -30,6 +30,7 @@ pub mod layout_audit;
 pub mod layout_bridge;
 pub mod lottie_node;
 pub mod mask;
+pub mod motion_path;
 pub mod math_node;
 pub mod math_plugin;
 pub mod overflow;

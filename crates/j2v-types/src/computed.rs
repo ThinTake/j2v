@@ -283,6 +283,15 @@ impl StyleContext {
             &mut style.background_size,
             &mut style.mask_position,
             &mut style.mask_size,
+            &mut style.translate,
+            &mut style.scale,
+            &mut style.rotate,
+            &mut style.offset,
+            &mut style.offset_path,
+            &mut style.offset_distance,
+            &mut style.offset_rotate,
+            &mut style.offset_anchor,
+            &mut style.offset_position,
         ]
         .into_iter()
         .flatten()
@@ -1740,6 +1749,15 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.mask_image,
         &mut style.mask_size,
         &mut style.mask_position,
+        &mut style.translate,
+        &mut style.scale,
+        &mut style.rotate,
+        &mut style.offset,
+        &mut style.offset_path,
+        &mut style.offset_distance,
+        &mut style.offset_rotate,
+        &mut style.offset_anchor,
+        &mut style.offset_position,
     ] {
         if let Some(raw) = slot.as_ref() {
             *slot = Some(normalize_relative_units(raw, ctx, own_font_size));
@@ -1759,6 +1777,8 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.background_position,
         &mut style.object_position,
         &mut style.mask_position,
+        &mut style.offset_anchor,
+        &mut style.offset_position,
     ] {
         if let Some(raw) = slot.as_ref() {
             *slot = Some(canonicalize_position_value(raw));
@@ -3172,6 +3192,26 @@ pub fn expand_style_shorthands(style: &mut Style) {
         }
         if style.outline_color.is_none() {
             style.outline_color = c;
+        }
+    }
+
+    if let Some(offset) = style.offset.clone() {
+        if let Some(parts) = crate::style_string::parse_offset_shorthand_value(&offset) {
+            if style.offset_position.is_none() {
+                style.offset_position = parts.position;
+            }
+            if style.offset_path.is_none() {
+                style.offset_path = parts.path;
+            }
+            if style.offset_distance.is_none() {
+                style.offset_distance = parts.distance;
+            }
+            if style.offset_rotate.is_none() {
+                style.offset_rotate = parts.rotate;
+            }
+            if style.offset_anchor.is_none() {
+                style.offset_anchor = parts.anchor;
+            }
         }
     }
 }

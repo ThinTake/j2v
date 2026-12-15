@@ -618,6 +618,33 @@ pub struct Style {
     // --- Transforms & Asset Display ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transform: Option<String>,
+    // --- Phase 5: Individual Transforms & CSS Motion Path ---
+    /// CSS Transforms 2 `translate` (`none | <lp> [<lp> [<length>]]`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translate: Option<String>,
+    /// CSS Transforms 2 `scale` (`none | <number-percentage>{1,3}`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<String>,
+    /// CSS Transforms 2 `rotate` (`none | <angle> | [x|y|z|<number>{3}] <angle>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotate: Option<String>,
+    /// CSS Transforms 1 `transform-box` reference-box keyword.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "transform-box")]
+    pub transform_box: Option<String>,
+    /// CSS Motion Path `offset` shorthand, as authored (longhands expand
+    /// alongside it in `apply_declaration`/`expand_style_shorthands`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "offset-path")]
+    pub offset_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "offset-distance")]
+    pub offset_distance: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "offset-rotate")]
+    pub offset_rotate: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "offset-anchor")]
+    pub offset_anchor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "offset-position")]
+    pub offset_position: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub object_fit: Option<ObjectFit>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "object-position")]
@@ -901,6 +928,16 @@ macro_rules! for_each_style_field {
         $macro!(outline_style);
         $macro!(outline_offset);
         $macro!(transform);
+        $macro!(translate);
+        $macro!(scale);
+        $macro!(rotate);
+        $macro!(transform_box);
+        $macro!(offset);
+        $macro!(offset_path);
+        $macro!(offset_distance);
+        $macro!(offset_rotate);
+        $macro!(offset_anchor);
+        $macro!(offset_position);
         $macro!(object_fit);
         $macro!(object_position);
         $macro!(image_rendering);
@@ -1086,6 +1123,16 @@ fn _assert_all_style_fields_listed(s: &Style) {
         outline_style: _,
         outline_offset: _,
         transform: _,
+        translate: _,
+        scale: _,
+        rotate: _,
+        transform_box: _,
+        offset: _,
+        offset_path: _,
+        offset_distance: _,
+        offset_rotate: _,
+        offset_anchor: _,
+        offset_position: _,
         object_fit: _,
         object_position: _,
         image_rendering: _,
