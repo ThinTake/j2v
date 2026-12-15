@@ -1140,6 +1140,39 @@ fn parse_clip_path_value(value: &str) -> Option<String> {
     if lower.starts_with("xywh(") || lower.starts_with("rect(") {
         return parse_xywh_or_rect(t);
     }
+    if lower.starts_with("path(") && t.ends_with(')') {
+        let inner = t[5..t.len() - 1].trim();
+        let parts = split_two_top_level_args(inner);
+        let (fill_rule, path_raw) = match parts {
+            Some((a, b)) => (Some(a), b),
+            None => (None, inner),
+        };
+        if let Some(rule) = fill_rule {
+            if !rule.eq_ignore_ascii_case("nonzero") && !rule.eq_ignore_ascii_case("evenodd") {
+                return None;
+            }
+        }
+        let unquoted = path_raw
+            .trim()
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .or_else(|| path_raw.trim().strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))?;
+        if unquoted.trim().is_empty() {
+            return None;
+        }
+        let first_cmd = unquoted
+            .trim()
+            .chars()
+            .next()
+            .filter(|c| c.is_ascii_alphabetic())?;
+        if !matches!(
+            first_cmd.to_ascii_uppercase(),
+            'M' | 'L' | 'H' | 'V' | 'C' | 'S' | 'Q' | 'T' | 'A' | 'Z'
+        ) {
+            return None;
+        }
+        return Some(t.to_string());
+    }
     Some(t.to_string())
 }
 
@@ -1547,6 +1580,160 @@ fn is_fixed_grid_track_size(tok: &str) -> bool {
     is_fixed_grid_breadth(t)
 }
 
+fn is_valid_radial_size_arg(tok: &str) -> bool {
+    let t = tok.trim();
+    if t.is_empty() {
+        return false;
+    }
+    let low = t.to_ascii_lowercase();
+    if matches!(
+        low.as_str(),
+        "closest-side" | "farthest-side" | "closest-corner" | "farthest-corner"
+    ) {
+        return true;
+    }
+    if t == "0" || t == "+0" || t == "-0" {
+        return true;
+    }
+    if crate::css_math::contains_deferred_css_fn(t) {
+        return true;
+    }
+    if let Some(pct) = t.strip_suffix('%') {
+        return parse_css_number(pct.trim()).is_some_and(|n| n >= 0.0);
+    }
+    parse_lp_strict(t, false, false).is_some()
+}
+
+fn is_valid_image_fn_arg(arg: &str) -> bool {
+    let t = arg.trim();
+    if t.is_empty() {
+        return false;
+    }
+    let lower = t.to_ascii_lowercase();
+    if lower == "none" {
+        return false;
+    }
+    if lower == "currentcolor" {
+        return true;
+    }
+    if (lower.starts_with("url(") || lower.starts_with("light-dark(")) && t.ends_with(')') {
+        return true;
+    }
+    if (lower.starts_with("rgb(")
+        || lower.starts_with("rgba(")
+        || lower.starts_with("hsl(")
+        || lower.starts_with("hsla(")
+        || lower.starts_with("oklch(")
+        || lower.starts_with("oklab(")
+        || lower.starts_with("lab(")
+        || lower.starts_with("lch(")
+        || lower.starts_with("color("))
+        && lower.contains(" from ")
+        && t.ends_with(')')
+    {
+        return true;
+    }
+    Color::parse(t).is_some()
+}
+
+fn is_valid_light_dark_image_arg(arg: &str) -> bool {
+    let t = arg.trim();
+    if t.is_empty() || t.starts_with('"') || t.starts_with('\'') {
+        return false;
+    }
+    let lower = t.to_ascii_lowercase();
+    if lower == "none" {
+        return true;
+    }
+    if lower.starts_with("image(") {
+        return is_valid_background_image_layer(t);
+    }
+    (lower.starts_with("url(")
+        || lower.starts_with("linear-gradient(")
+        || lower.starts_with("repeating-linear-gradient(")
+        || lower.starts_with("radial-gradient(")
+        || lower.starts_with("repeating-radial-gradient(")
+        || lower.starts_with("conic-gradient(")
+        || lower.starts_with("repeating-conic-gradient(")
+        || lower.starts_with("image-set(")
+        || lower.starts_with("cross-fade("))
+        && t.ends_with(')')
+}
+
+fn is_valid_background_image_layer(layer: &str) -> bool {
+    let t = layer.trim();
+    if t.is_empty() {
+        return false;
+    }
+    let lower = t.to_ascii_lowercase();
+    for prefix in ["radial-gradient(", "repeating-radial-gradient("] {
+        if lower.starts_with(prefix) && t.ends_with(')') {
+            let inner = &t[prefix.len()..t.len() - 1];
+            let Some((first_arg, _)) = inner.split_once(',') else {
+                return true;
+            };
+            let f_trim = first_arg.trim();
+            let f_low = f_trim.to_ascii_lowercase();
+            let prelude = match f_low.find(" at ") {
+                Some(pos) => f_trim[..pos].trim(),
+                None => f_trim,
+            };
+            let p_tokens = split_css_tokens(prelude);
+            if p_tokens.is_empty() {
+                return true;
+            }
+            let p0 = p_tokens[0].to_ascii_lowercase();
+            if p0 == "circle" {
+                if p_tokens.len() == 2 && !is_valid_radial_size_arg(&p_tokens[1]) {
+                    return false;
+                }
+            } else if p0 == "ellipse" {
+                if p_tokens.len() == 3
+                    && (!is_valid_radial_size_arg(&p_tokens[1])
+                        || !is_valid_radial_size_arg(&p_tokens[2]))
+                {
+                    return false;
+                }
+            } else if p_tokens.len() == 1 && is_valid_radial_size_arg(&p_tokens[0]) {
+                // single radius
+            } else if p_tokens.len() == 2
+                && is_valid_radial_size_arg(&p_tokens[0])
+                && is_valid_radial_size_arg(&p_tokens[1])
+            {
+                // two radii
+            } else if p_tokens
+                .iter()
+                .any(|tk| tk.starts_with('-') && parse_lp_strict(tk, true, false).is_some())
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+    if lower.starts_with("image(") && t.ends_with(')') {
+        let inner = t[6..t.len() - 1].trim();
+        let parts = crate::values::split_top_level_commas(inner);
+        return parts.len() == 1 && is_valid_image_fn_arg(parts[0]);
+    }
+    if lower.starts_with("light-dark(") && t.ends_with(')') {
+        let inner = t[11..t.len() - 1].trim();
+        let parts = crate::values::split_top_level_commas(inner);
+        return parts.len() == 2
+            && is_valid_light_dark_image_arg(parts[0])
+            && is_valid_light_dark_image_arg(parts[1]);
+    }
+    true
+}
+
+pub fn is_valid_background_image_value(value: &str) -> bool {
+    let t = value.trim();
+    if t.is_empty() {
+        return false;
+    }
+    let layers = crate::values::split_top_level_commas(t);
+    layers.iter().all(|l| is_valid_background_image_layer(l))
+}
+
 fn is_valid_grid_track_list(value: &str) -> bool {
     let t = value.trim();
     if t.is_empty() {
@@ -1950,7 +2137,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             }
         }
         "background" => style.background = Some(value.to_string()),
-        "backgroundimage" => style.background_image = Some(value.to_string()),
+        "backgroundimage" => {
+            if is_valid_background_image_value(value) {
+                style.background_image = Some(value.to_string());
+            }
+        }
         "backgroundsize" => style.background_size = Some(value.to_string()),
         "backgroundposition" => style.background_position = Some(value.to_string()),
         "backgroundrepeat" => {

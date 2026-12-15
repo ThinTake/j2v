@@ -354,9 +354,15 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                     let single_token = !value.trim().contains(char::is_whitespace);
                     let is_clip_shape = align_norm == "clippath" && {
                         let vlow = value.trim().to_ascii_lowercase();
-                        vlow.starts_with("xywh(") || vlow.starts_with("rect(")
+                        vlow.starts_with("xywh(")
+                            || vlow.starts_with("rect(")
+                            || vlow.starts_with("path(")
                     };
-                    if (is_rescuable_typed_property(name.trim()) || is_clip_shape)
+                    let is_bg_img = align_norm == "backgroundimage" && {
+                        let vlow = value.trim().to_ascii_lowercase();
+                        vlow.starts_with("light-dark(") || vlow.starts_with("image(")
+                    };
+                    if (is_rescuable_typed_property(name.trim()) || is_clip_shape || is_bg_img)
                         && (!is_align_prop || single_token)
                         && apply_declaration_checked(dst, name.trim(), value.trim())
                     {

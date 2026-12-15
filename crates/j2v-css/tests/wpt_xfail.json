@@ -905,33 +905,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-image: light-dark(none, none)'"
     },
-    "css/css-backgrounds/parsing/background-image-invalid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(circle -10px at center, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/background-image-invalid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: repeating-radial-gradient(-10px at center, red, blue)' that WPT requires to be dropped"
-    },
     "css/css-backgrounds/parsing/background-image-invalid.html#25": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: cross-fade(calc(1% + 1px) red, green)' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/background-image-invalid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(ellipse -20px 30px at center, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/background-image-invalid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: repeating-radial-gradient(-20% 30% at center, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/background-image-invalid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: radial-gradient(20px -30px at center, red, blue)' that WPT requires to be dropped"
-    },
-    "css/css-backgrounds/parsing/background-image-invalid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine accepts invalid 'background-image: repeating-radial-gradient(20px -30px ellipse at center, red, blue)' that WPT requires to be dropped"
     },
     "css/css-backgrounds/parsing/background-image-valid.html#28": {
       "category": "engine_bug",
@@ -940,10 +916,6 @@
     "css/css-backgrounds/parsing/background-image-valid.html#29": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'background-image: cross-fade(red 33%, white 33%, blue)' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-image-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: light-dark(url(\"a.png\"), url(\"b.png\"))' instead of recording a computed value"
     },
     "css/css-backgrounds/parsing/background-image-valid.html#30": {
       "category": "engine_bug",
@@ -964,22 +936,6 @@
     "css/css-backgrounds/parsing/background-image-valid.html#34": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'background-image: cross-fade(red 1%, cross-fade(red 2%, green))' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-image-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: light-dark(linear-gradient(red), url(\"b.png\"))' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-image-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: light-dark(image(blue), url(\"b.png\"))' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-image-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: light-dark(image-set(url(\"a.png\") 1x), image-set(url(\"b.png\") 2x))' instead of recording a computed value"
-    },
-    "css/css-backgrounds/parsing/background-image-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: light-dark(image-set(\"a.png\" 1x), image-set(\"b.png\" 2x))' instead of recording a computed value"
     },
     "css/css-backgrounds/parsing/background-invalid.html#0": {
       "category": "engine_bug",
@@ -4509,57 +4465,9 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: radial-gradient(at bottom 7% left, red, blue)' that WPT requires to be dropped"
     },
-    "css/css-images/parsing/image-function-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-image: image(red)'"
-    },
-    "css/css-images/parsing/image-function-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-image: image(rgba(0, 128, 255, 0.5))'"
-    },
-    "css/css-images/parsing/image-function-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'background-image: image(transparent)'"
-    },
-    "css/css-images/parsing/image-function-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(url(foo.png))' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(red)' instead of recording a computed value"
-    },
     "css/css-images/parsing/image-function-valid.html#11": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'mask-image: image(red)' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(transparent)' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(rgb(0 128 255))' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(currentcolor)' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(light-dark(black, white))' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#6": {
-      "category": "unsupported_syntax",
-      "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-images/parsing/image-function-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(rgb(from red r g b))' instead of recording a computed value"
-    },
-    "css/css-images/parsing/image-function-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'background-image: image(rgba(0, 0, 255, 0.5)), linear-gradient(red, blue)' instead of recording a computed value"
     },
     "css/css-images/parsing/image-function-valid.html#9": {
       "category": "engine_bug",
@@ -5452,14 +5360,6 @@
     "css/css-masking/parsing/clip-path-valid.html#31": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'clip-path: polygon(evenodd round 1px, 1px 2px, 3em 4em, 5pt 6%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#33": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: path(\"m 20 0 h -100\")' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#34": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: path(evenodd, \"M 20 20 h 60 v 60 h -60 Z M 30 30 h 40 v 40 h -40 Z\")' instead of recording a computed value"
     },
     "css/css-masking/parsing/clip-path-valid.html#35": {
       "category": "engine_bug",
