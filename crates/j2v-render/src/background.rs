@@ -952,6 +952,7 @@ pub fn render_background_texture(
     bg_pos_str: Option<&str>,
     repeat: RepeatAxes,
     blend_mode: Option<MixBlendMode>,
+    sampling: skia_safe::SamplingOptions,
 ) {
     let img_w = image.width() as f32;
     let img_h = image.height() as f32;
@@ -982,10 +983,11 @@ pub fn render_background_texture(
     for (y, th) in &ys {
         for (x, tw) in &xs {
             let dest_rect = Rect::from_xywh(*x, *y, *tw, *th);
-            canvas.draw_image_rect(
+            canvas.draw_image_rect_with_sampling_options(
                 image,
                 Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
                 dest_rect,
+                sampling,
                 &paint,
             );
         }

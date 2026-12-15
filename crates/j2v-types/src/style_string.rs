@@ -14,6 +14,7 @@ where
             let mut raw_decls = std::collections::BTreeMap::new();
             let mut keyword_decls: Vec<(String, crate::style::CssWideKeyword)> = Vec::new();
             let mut logical_decls: Vec<(String, String)> = Vec::new();
+            let mut shorthand_decls: Vec<(String, String)> = Vec::new();
             let mut clean_map = serde_json::Map::with_capacity(map.len());
             for (k, v) in map {
                 let key = k.trim().to_string();
@@ -42,6 +43,25 @@ where
                         logical_decls.push((key, s.trim().to_string()));
                         continue;
                     }
+                    // Shorthand names have no single typed field; expand
+                    // into longhands after the typed parse (like logical).
+                    let raw_norm = key.to_ascii_lowercase().replace(['-', '_'], "");
+                    if matches!(
+                        raw_norm.as_str(),
+                        "flexflow"
+                            | "placecontent"
+                            | "placeitems"
+                            | "placeself"
+                            | "gridtemplate"
+                            | "grid"
+                            | "overflowinline"
+                            | "overflowblock"
+                            | "container"
+                            | "wordwrap"
+                    ) {
+                        shorthand_decls.push((key, s.trim().to_string()));
+                        continue;
+                    }
                 } else if logical && (v.is_number() || v.is_boolean()) {
                     logical_decls.push((key, v.to_string()));
                     continue;
@@ -63,6 +83,9 @@ where
             style.custom_properties.extend(custom_props);
             style.raw_css_decls.extend(raw_decls);
             for (k, val) in logical_decls {
+                apply_declaration(&mut style, &k, &val);
+            }
+            for (k, val) in shorthand_decls {
                 apply_declaration(&mut style, &k, &val);
             }
             for (k, kw) in keyword_decls {
@@ -210,6 +233,11 @@ pub(crate) fn norm_key(name: &str) -> String {
         "webkittextstroke" => "textstroke".to_string(),
         "webkittextstrokewidth" => "textstrokewidth".to_string(),
         "webkittextstrokecolor" => "textstrokecolor".to_string(),
+        // Legacy/physical aliases fold onto their canonical longhand so
+        // keywords, raw decls, and typed arbitration share one key.
+        "wordwrap" => "overflowwrap".to_string(),
+        "overflowinline" => "overflowx".to_string(),
+        "overflowblock" => "overflowy".to_string(),
         _ => raw,
     }
 }
@@ -1546,6 +1574,256 @@ fn apply_align_value<T>(
     }
     *slot = None;
     raw_decls.retain(|k, _| norm_key(k) != nk);
+}
+
+/// Parses `flex-flow`: `<flex-direction> || <flex-wrap>` in any order;
+/// an omitted component resets to its initial (`row` / `nowrap`).
+/// `balance` is a draft wrap value and is rejected.
+pub fn parse_flex_flow_value(
+    value: &str,
+) -> Option<(crate::style::FlexDirection, crate::style::FlexWrap)> {
+    use crate::style::{FlexDirection, FlexWrap};
+    let mut direction: Option<FlexDirection> = None;
+    let mut wrap: Option<FlexWrap> = None;
+    let mut seen = false;
+    for tok in value.split_whitespace() {
+        seen = true;
+        match tok.to_ascii_lowercase().as_str() {
+            "row" if direction.is_none() => direction = Some(FlexDirection::Row),
+            "column" if direction.is_none() => direction = Some(FlexDirection::Column),
+            "row-reverse" if direction.is_none() => direction = Some(FlexDirection::RowReverse),
+            "column-reverse" if direction.is_none() => {
+                direction = Some(FlexDirection::ColumnReverse)
+            }
+            "nowrap" if wrap.is_none() => wrap = Some(FlexWrap::Nowrap),
+            "wrap" if wrap.is_none() => wrap = Some(FlexWrap::Wrap),
+            "wrap-reverse" if wrap.is_none() => wrap = Some(FlexWrap::WrapReverse),
+            _ => return None,
+        }
+    }
+    if !seen {
+        return None;
+    }
+    Some((
+        direction.unwrap_or(FlexDirection::Row),
+        wrap.unwrap_or(FlexWrap::Nowrap),
+    ))
+}
+
+pub fn is_valid_flex_flow_value(value: &str) -> bool {
+    parse_flex_flow_value(value).is_some()
+}
+
+/// Splits a `place-*` value into `(align, justify)` parts. Each part is
+/// one or two keywords (e.g. `safe center`); a lone align part copies to
+/// justify per the shorthand rules. Backtracks over split points and
+/// keeps the first split both longhands accept.
+fn split_place_value(
+    value: &str,
+    align_norm: &str,
+    justify_norm: &str,
+) -> Option<(String, String)> {
+    let tokens: Vec<String> = value
+        .trim()
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    if tokens.is_empty() || tokens.len() > 4 {
+        return None;
+    }
+    for (alen, jlen) in [(1usize, 1usize), (2, 2), (1, 2), (2, 1), (1, 0), (2, 0)] {
+        if alen + jlen != tokens.len() {
+            continue;
+        }
+        let align = tokens[..alen].join(" ");
+        if !is_valid_align_value(align_norm, &align) {
+            continue;
+        }
+        if jlen == 0 {
+            return Some((align.clone(), align));
+        }
+        let justify = tokens[alen..alen + jlen].join(" ");
+        if is_valid_align_value(justify_norm, &justify) {
+            return Some((align, justify));
+        }
+    }
+    None
+}
+
+pub fn is_valid_place_value(align_norm: &str, justify_norm: &str, value: &str) -> bool {
+    split_place_value(value, align_norm, justify_norm).is_some()
+}
+
+/// Applies a `place-content`/`place-items`/`place-self` shorthand by
+/// delegating each part to the longhand alignment parser (which records
+/// untyped keyword forms as raw declarations).
+fn apply_place_shorthand(
+    style: &mut Style,
+    align_norm: &str,
+    justify_norm: &str,
+    align_name: &str,
+    justify_name: &str,
+    value: &str,
+) {
+    let Some((align, justify)) = split_place_value(value, align_norm, justify_norm) else {
+        // Invalid shorthand: drop both longhands (matches align parsers).
+        apply_align_value_invalid(style, align_norm, align_name);
+        apply_align_value_invalid(style, justify_norm, justify_name);
+        return;
+    };
+    match (align_norm, justify_norm) {
+        ("aligncontent", "justifycontent") => {
+            apply_align_value(
+                &mut style.align_content,
+                &mut style.raw_css_decls,
+                align_name,
+                &align,
+                &["normal", "baseline", "flow-start", "flow-end"],
+                |t| serde_json::from_value(serde_json::json!(t)).ok(),
+            );
+            apply_align_value(
+                &mut style.justify_content,
+                &mut style.raw_css_decls,
+                justify_name,
+                &justify,
+                &["normal", "stretch", "left", "right", "flow-start", "flow-end"],
+                |t| serde_json::from_value(serde_json::json!(t)).ok(),
+            );
+        }
+        ("alignitems", "justifyitems") => {
+            apply_align_value(
+                &mut style.align_items,
+                &mut style.raw_css_decls,
+                align_name,
+                &align,
+                &["normal", "self-start", "self-end", "flow-start", "flow-end"],
+                |t| serde_json::from_value(serde_json::json!(t)).ok(),
+            );
+            apply_align_value(
+                &mut style.justify_items,
+                &mut style.raw_css_decls,
+                justify_name,
+                &justify,
+                &["normal", "self-start", "self-end", "flow-start", "flow-end", "left", "right"],
+                |t| serde_json::from_value(serde_json::json!(t)).ok(),
+            );
+        }
+        _ => {
+            apply_align_value(
+                &mut style.align_self,
+                &mut style.raw_css_decls,
+                align_name,
+                &align,
+                &["normal", "self-start", "self-end", "flow-start", "flow-end"],
+                |t| serde_json::from_value(serde_json::json!(t)).ok(),
+            );
+            apply_align_value(
+                &mut style.justify_self,
+                &mut style.raw_css_decls,
+                justify_name,
+                &justify,
+                &["normal", "self-start", "self-end", "flow-start", "flow-end", "left", "right"],
+                |t| serde_json::from_value(serde_json::json!(t)).ok(),
+            );
+        }
+    }
+}
+
+fn apply_align_value_invalid(style: &mut Style, norm: &str, name: &str) {
+    let nk = norm_key(name);
+    style.raw_css_decls.retain(|k, _| norm_key(k) != nk);
+    match norm {
+        "aligncontent" => style.align_content = None,
+        "justifycontent" => style.justify_content = None,
+        "alignitems" => style.align_items = None,
+        "justifyitems" => style.justify_items = None,
+        "alignself" => style.align_self = None,
+        _ => style.justify_self = None,
+    }
+}
+
+fn is_valid_container_name_token(tok: &str) -> bool {
+    if tok.is_empty() {
+        return false;
+    }
+    let low = tok.to_ascii_lowercase();
+    if matches!(
+        low.as_str(),
+        "none" | "default" | "initial" | "inherit" | "unset" | "revert" | "revert-layer"
+    ) {
+        return false;
+    }
+    let mut chars = tok.chars();
+    let first = chars.next().unwrap_or('\0');
+    if !(first.is_ascii_alphabetic() || first == '_' || first == '-') {
+        return false;
+    }
+    if first == '-' {
+        return chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_');
+    }
+    tok.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// Parses the `container` shorthand: `<container-name> [ / <container-type> ]`.
+/// A lone type keyword (`inline-size`/`size`/`normal`) sets only the type.
+/// Returns `(name, type)`; `type` defaults to `normal`.
+pub fn parse_container_shorthand_value(value: &str) -> Option<(Option<String>, String)> {
+    let v = value.trim();
+    if v.is_empty() || v.contains(',') {
+        return None;
+    }
+    let (left, right) = match v.split_once('/') {
+        Some((l, r)) => {
+            if r.contains('/') {
+                return None;
+            }
+            (l.trim(), Some(r.trim()))
+        }
+        None => (v, None),
+    };
+    let type_kw = |t: &str| -> Option<String> {
+        let low = t.to_ascii_lowercase();
+        match low.as_str() {
+            "normal" | "inline-size" | "size" => Some(low),
+            _ => None,
+        }
+    };
+    if let Some(r) = right {
+        let ty = type_kw(r)?;
+        if left.is_empty() {
+            return None;
+        }
+        if left.eq_ignore_ascii_case("none") {
+            return Some((None, ty));
+        }
+        let names: Vec<&str> = left.split_whitespace().collect();
+        if names.is_empty() || !names.iter().all(|n| is_valid_container_name_token(n)) {
+            return None;
+        }
+        return Some((Some(names.join(" ")), ty));
+    }
+    let tokens: Vec<&str> = left.split_whitespace().collect();
+    if tokens.len() == 1 {
+        let t = tokens[0];
+        if t.eq_ignore_ascii_case("none") {
+            return Some((None, "normal".to_string()));
+        }
+        if let Some(ty) = type_kw(t) {
+            return Some((None, ty));
+        }
+        if is_valid_container_name_token(t) {
+            return Some((Some(t.to_string()), "normal".to_string()));
+        }
+        return None;
+    }
+    if tokens.is_empty() || !tokens.iter().all(|n| is_valid_container_name_token(n)) {
+        return None;
+    }
+    Some((Some(tokens.join(" ")), "normal".to_string()))
+}
+
+pub fn is_valid_container_value(value: &str) -> bool {
+    parse_container_shorthand_value(value).is_some()
 }
 
 fn is_valid_shape_lp_token(tok: &str, allow_negative: bool) -> Option<String> {
@@ -3742,6 +4020,423 @@ pub fn is_valid_text_shadow_value(value: &str) -> bool {
     is_valid_shadow_value(value, true)
 }
 
+/// Longhand expansion of a `grid-template` / `grid` shorthand.
+/// `rows`/`cols` hold `none` or a track list (areas form: row tracks).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GridShorthandExpansion {
+    pub rows: Option<String>,
+    pub cols: Option<String>,
+    pub areas: Option<crate::style::GridTemplateAreasValue>,
+    pub auto_rows: Option<String>,
+    pub auto_cols: Option<String>,
+    pub auto_flow: Option<crate::style::GridAutoFlow>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum GridSide {
+    NoneKw,
+    Tracks(String),
+    Areas {
+        area_rows: Vec<String>,
+        tracks: Vec<String>,
+    },
+    AutoFlow {
+        dense: bool,
+        tracks: String,
+    },
+}
+
+/// Splits on the single top-level `/` (outside parens/brackets/quotes).
+/// `None` result = malformed (zero-field overflow, unbalanced, or >1 slash).
+fn split_grid_slash(value: &str) -> Option<(String, Option<String>)> {
+    let mut depth = 0i32;
+    let mut bracket = 0i32;
+    let mut quote: Option<char> = None;
+    let mut slash_at: Option<usize> = None;
+    for (i, ch) in value.char_indices() {
+        if let Some(q) = quote {
+            if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth < 0 {
+                    return None;
+                }
+            }
+            '[' => bracket += 1,
+            ']' => {
+                bracket -= 1;
+                if bracket < 0 {
+                    return None;
+                }
+            }
+            '/' if depth == 0 && bracket == 0 => {
+                if slash_at.is_some() {
+                    return None;
+                }
+                slash_at = Some(i);
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 || bracket != 0 || quote.is_some() {
+        return None;
+    }
+    match slash_at {
+        Some(i) => Some((
+            value[..i].trim().to_string(),
+            Some(value[i + 1..].trim().to_string()),
+        )),
+        None => Some((value.trim().to_string(), None)),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum AreaTok {
+    LineNames(String),
+    Str(String),
+    Track(String),
+}
+
+fn tokenize_grid_areas(s: &str) -> Option<Vec<AreaTok>> {
+    let mut out = Vec::new();
+    let chars: Vec<char> = s.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c == '[' {
+            let start = i;
+            i += 1;
+            while i < chars.len() && chars[i] != ']' {
+                if chars[i] == '[' || chars[i] == '(' || chars[i] == ')' {
+                    return None;
+                }
+                i += 1;
+            }
+            if i >= chars.len() {
+                return None;
+            }
+            i += 1;
+            out.push(AreaTok::LineNames(
+                chars[start..i].iter().collect::<String>(),
+            ));
+            continue;
+        }
+        if c == '"' || c == '\'' {
+            let q = c;
+            let start = i;
+            i += 1;
+            while i < chars.len() && chars[i] != q {
+                i += 1;
+            }
+            if i >= chars.len() {
+                return None;
+            }
+            i += 1;
+            out.push(AreaTok::Str(chars[start..i].iter().collect::<String>()));
+            continue;
+        }
+        if c == ']' || c == '/' {
+            return None;
+        }
+        let start = i;
+        let mut depth = 0i32;
+        while i < chars.len() {
+            let ch = chars[i];
+            if depth == 0 && (ch.is_whitespace() || ch == '[' || ch == ']' || ch == '"' || ch == '\'') {
+                break;
+            }
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth < 0 {
+                        return None;
+                    }
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        if depth != 0 || start == i {
+            return None;
+        }
+        out.push(AreaTok::Track(chars[start..i].iter().collect::<String>()));
+    }
+    Some(out)
+}
+
+/// Parses the named-area row form: `([line-names]? "areas" track?)+ [line-names]?`.
+/// Adjacent line-name groups before a string merge; a trailing run of
+/// more than one group is invalid. `repeat()` row tracks are invalid.
+fn parse_grid_areas_side(s: &str) -> Option<(Vec<String>, Vec<String>)> {
+    let toks = tokenize_grid_areas(s)?;
+    let mut area_rows: Vec<String> = Vec::new();
+    let mut tracks: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    loop {
+        // Leading line-name groups for this row (validated, then dropped:
+        // layout uses areas+tracks; serialization is best-effort).
+        let mut leading_empty = 0usize;
+        let mut leading_total = 0usize;
+        while i < toks.len() {
+            match &toks[i] {
+                AreaTok::LineNames(g) => {
+                    if !is_valid_line_names_group(g) {
+                        return None;
+                    }
+                    if g.trim() == "[]" {
+                        leading_empty += 1;
+                    }
+                    leading_total += 1;
+                    i += 1;
+                }
+                _ => break,
+            }
+        }
+        // `[] [] "a"` is invalid: an all-empty leading run before the
+        // first row may hold at most one group.
+        if area_rows.is_empty() && leading_total > 1 && leading_empty == leading_total {
+            return None;
+        }
+        if i >= toks.len() {
+            break;
+        }
+        let AreaTok::Str(quoted) = &toks[i] else {
+            return None;
+        };
+        area_rows.push(quoted.clone());
+        i += 1;
+        let mut track = "auto".to_string();
+        if i < toks.len() {
+            if let AreaTok::Track(t) = &toks[i] {
+                let low = t.to_ascii_lowercase();
+                if low.starts_with("repeat(") || !is_valid_grid_track_size(t) {
+                    return None;
+                }
+                track = t.clone();
+                i += 1;
+            }
+        }
+        tracks.push(track);
+    }
+    if area_rows.is_empty() {
+        return None;
+    }
+    // Trailing line-name run: at most one group may remain unconsumed is
+    // impossible here (loop consumes leading groups then breaks at end);
+    // instead validate the authored tail: recount trailing groups.
+    let mut trailing = 0usize;
+    for tok in toks.iter().rev() {
+        if matches!(tok, AreaTok::LineNames(_)) {
+            trailing += 1;
+        } else {
+            break;
+        }
+    }
+    if trailing > 1 {
+        return None;
+    }
+    Some((area_rows, tracks))
+}
+
+fn classify_grid_side(s: &str) -> Option<GridSide> {
+    let t = s.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if t.eq_ignore_ascii_case("none") {
+        return Some(GridSide::NoneKw);
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.iter().any(|tok| tok.eq_ignore_ascii_case("auto-flow")) {
+        let mut dense = false;
+        let mut seen_flow = false;
+        let mut track_parts: Vec<String> = Vec::new();
+        for tok in &tokens {
+            if tok.eq_ignore_ascii_case("auto-flow") {
+                if seen_flow {
+                    return None;
+                }
+                seen_flow = true;
+            } else if tok.eq_ignore_ascii_case("dense") {
+                if dense {
+                    return None;
+                }
+                dense = true;
+            } else {
+                track_parts.push(tok.clone());
+            }
+        }
+        let tracks = if track_parts.is_empty() {
+            "auto".to_string()
+        } else {
+            track_parts.join(" ")
+        };
+        if !is_valid_grid_auto_track_list(&tracks) {
+            return None;
+        }
+        return Some(GridSide::AutoFlow { dense, tracks });
+    }
+    if t.contains('"') || t.contains('\'') {
+        let (area_rows, tracks) = parse_grid_areas_side(t)?;
+        return Some(GridSide::Areas { area_rows, tracks });
+    }
+    if !is_valid_grid_track_list(t) {
+        return None;
+    }
+    Some(GridSide::Tracks(t.to_string()))
+}
+
+/// Parses a `grid-template` (is_grid=false) or `grid` shorthand value
+/// into longhands. Bare track lists without `/` or areas are invalid.
+pub fn parse_grid_shorthand_value(value: &str, is_grid: bool) -> Option<GridShorthandExpansion> {
+    use crate::style::GridAutoFlow;
+    let v = value.trim();
+    if v.is_empty() {
+        return None;
+    }
+    let reset = |rows: Option<String>, cols: Option<String>| GridShorthandExpansion {
+        rows,
+        cols,
+        areas: None,
+        auto_rows: None,
+        auto_cols: None,
+        auto_flow: None,
+    };
+    if v.eq_ignore_ascii_case("none") {
+        return Some(reset(Some("none".to_string()), Some("none".to_string())));
+    }
+    let (left, right) = split_grid_slash(v)?;
+    let left_side = classify_grid_side(&left)?;
+    let right_side = match &right {
+        Some(r) => Some(classify_grid_side(r)?),
+        None => None,
+    };
+
+    // Auto-flow form (grid only): one side auto-flow, other template side.
+    let is_auto = |s: &GridSide| matches!(s, GridSide::AutoFlow { .. });
+    if is_auto(&left_side) || right_side.as_ref().is_some_and(is_auto) {
+        if !is_grid || right.is_none() {
+            return None;
+        }
+        let template_tracks = |s: &GridSide| -> Option<Option<String>> {
+            match s {
+                GridSide::NoneKw => Some(None),
+                GridSide::Tracks(t) => Some(Some(t.clone())),
+                _ => None,
+            }
+        };
+        return match (&left_side, &right_side) {
+            (GridSide::AutoFlow { dense, tracks }, Some(other)) => {
+                let cols = template_tracks(other)?;
+                Some(GridShorthandExpansion {
+                    rows: Some("none".to_string()),
+                    cols: cols.or_else(|| Some("none".to_string())),
+                    areas: None,
+                    auto_rows: Some(tracks.clone()),
+                    auto_cols: None,
+                    auto_flow: Some(if *dense {
+                        GridAutoFlow::RowDense
+                    } else {
+                        GridAutoFlow::Row
+                    }),
+                })
+            }
+            (other, Some(GridSide::AutoFlow { dense, tracks })) => {
+                let rows = template_tracks(other)?;
+                Some(GridShorthandExpansion {
+                    rows: rows.or_else(|| Some("none".to_string())),
+                    cols: Some("none".to_string()),
+                    areas: None,
+                    auto_rows: None,
+                    auto_cols: Some(tracks.clone()),
+                    auto_flow: Some(if *dense {
+                        GridAutoFlow::ColumnDense
+                    } else {
+                        GridAutoFlow::Column
+                    }),
+                })
+            }
+            _ => None,
+        };
+    }
+
+    if right.is_none() {
+        // Only the areas form is valid without `/`.
+        return match left_side {
+            GridSide::Areas { area_rows, tracks } => Some(GridShorthandExpansion {
+                rows: Some(tracks.join(" ")),
+                cols: None,
+                areas: Some(crate::style::GridTemplateAreasValue::Single(
+                    area_rows.join(" "),
+                )),
+                auto_rows: None,
+                auto_cols: None,
+                auto_flow: None,
+            }),
+            _ => None,
+        };
+    }
+
+    let right_side = right_side?;
+    match (left_side, right_side) {
+        (GridSide::Areas { area_rows, tracks }, GridSide::Tracks(cols)) => {
+            Some(GridShorthandExpansion {
+                rows: Some(tracks.join(" ")),
+                cols: Some(cols),
+                areas: Some(crate::style::GridTemplateAreasValue::Single(
+                    area_rows.join(" "),
+                )),
+                auto_rows: None,
+                auto_cols: None,
+                auto_flow: None,
+            })
+        }
+        // Areas rows cannot pair with `none` columns.
+        (GridSide::Areas { .. }, GridSide::NoneKw) => None,
+        (GridSide::NoneKw, GridSide::Tracks(cols)) => Some(reset(
+            Some("none".to_string()),
+            Some(cols),
+        )),
+        (GridSide::Tracks(rows), GridSide::NoneKw) => Some(reset(Some(rows), Some("none".to_string()))),
+        (GridSide::NoneKw, GridSide::NoneKw) => {
+            Some(reset(Some("none".to_string()), Some("none".to_string())))
+        }
+        (GridSide::Tracks(rows), GridSide::Tracks(cols)) => Some(reset(Some(rows), Some(cols))),
+        _ => None,
+    }
+}
+
+pub fn is_valid_grid_template_value(value: &str) -> bool {
+    parse_grid_shorthand_value(value, false).is_some()
+}
+
+pub fn is_valid_grid_value(value: &str) -> bool {
+    parse_grid_shorthand_value(value, true).is_some()
+}
+
+fn apply_grid_expansion(style: &mut Style, exp: GridShorthandExpansion, is_grid: bool) {
+    style.grid_template_rows = exp.rows;
+    style.grid_template_columns = exp.cols;
+    style.grid_template_areas = exp.areas;
+    if is_grid {
+        style.grid_auto_rows = exp.auto_rows;
+        style.grid_auto_columns = exp.auto_cols;
+        style.grid_auto_flow = exp.auto_flow;
+    }
+}
+
 fn is_valid_grid_track_list(value: &str) -> bool {
     let t = value.trim();
     if t.is_empty() {
@@ -4434,6 +5129,21 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "flexwrap" => {
             style.flex_wrap = serde_json::from_value(serde_json::json!(value)).ok();
         }
+        "flexflow" => {
+            match parse_flex_flow_value(value) {
+                Some((direction, wrap)) => {
+                    style.flex_direction = Some(direction);
+                    style.flex_wrap = Some(wrap);
+                }
+                None => {
+                    style.flex_direction = None;
+                    style.flex_wrap = None;
+                }
+            }
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != "flexflow");
+        }
         "justifycontent" => apply_align_value(
             &mut style.justify_content,
             &mut style.raw_css_decls,
@@ -4466,6 +5176,45 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             &["normal", "baseline", "flow-start", "flow-end"],
             |t| serde_json::from_value(serde_json::json!(t)).ok(),
         ),
+        "placecontent" => {
+            apply_place_shorthand(
+                style,
+                "aligncontent",
+                "justifycontent",
+                "align-content",
+                "justify-content",
+                value,
+            );
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != "placecontent");
+        }
+        "placeitems" => {
+            apply_place_shorthand(
+                style,
+                "alignitems",
+                "justifyitems",
+                "align-items",
+                "justify-items",
+                value,
+            );
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != "placeitems");
+        }
+        "placeself" => {
+            apply_place_shorthand(
+                style,
+                "alignself",
+                "justifyself",
+                "align-self",
+                "justify-self",
+                value,
+            );
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != "placeself");
+        }
         "flexgrow" => {
             style.flex_grow = parse_css_number(value).filter(|n| *n >= 0.0);
         }
@@ -4546,6 +5295,21 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             } else {
                 Some(v.to_string())
             };
+        }
+        "container" => {
+            match parse_container_shorthand_value(value) {
+                Some((name_part, type_part)) => {
+                    style.container_name = name_part;
+                    style.container_type = Some(type_part);
+                }
+                None => {
+                    style.container_name = None;
+                    style.container_type = None;
+                }
+            }
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != "container");
         }
         "padding" => {
             style.padding = parse_padding_shorthand(value);
@@ -4976,6 +5740,9 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
                 style.object_position = Some(value.trim().to_string());
             }
         }
+        "imagerendering" => {
+            style.image_rendering = crate::style::ImageRendering::from_css_str(value);
+        }
         "filter" => {
             if is_valid_filter_list(value, true) {
                 style.filter = Some(value.trim().to_string());
@@ -5057,6 +5824,33 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             if is_valid_grid_track_list(value) {
                 style.grid_template_rows = Some(value.trim().to_string());
             }
+        }
+        "gridtemplate" => {
+            match parse_grid_shorthand_value(value, false) {
+                Some(exp) => apply_grid_expansion(style, exp, false),
+                None => {
+                    style.grid_template_rows = None;
+                    style.grid_template_columns = None;
+                    style.grid_template_areas = None;
+                }
+            }
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != "gridtemplate");
+        }
+        "grid" => {
+            match parse_grid_shorthand_value(value, true) {
+                Some(exp) => apply_grid_expansion(style, exp, true),
+                None => {
+                    style.grid_template_rows = None;
+                    style.grid_template_columns = None;
+                    style.grid_template_areas = None;
+                    style.grid_auto_rows = None;
+                    style.grid_auto_columns = None;
+                    style.grid_auto_flow = None;
+                }
+            }
+            style.raw_css_decls.retain(|k, _| norm_key(k) != "grid");
         }
         "gridcolumn" => style.grid_column = Some(value.to_string()),
         "gridrow" => style.grid_row = Some(value.to_string()),
@@ -5427,6 +6221,9 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         }
         "captionside" => {
             style.caption_side = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "emptycells" => {
+            style.empty_cells = crate::style::EmptyCells::from_css_str(value);
         }
         "perspective" => {
             style.perspective = serde_json::from_value(serde_json::json!(value)).ok();
@@ -6267,5 +7064,125 @@ mod tests {
         assert_eq!(s.border_right_color, Color::parse("yellow"));
         assert_eq!(s.border_bottom_color, Color::parse("green"));
         assert_eq!(s.border_left_color, Color::parse("blue"));
+    }
+
+    #[test]
+    fn phase4_shorthand_expansions() {
+        use crate::style::{AlignItems, EmptyCells, FlexDirection, FlexWrap, GridAutoFlow, ImageRendering, Overflow};
+
+        // flex-flow: omitted component resets to its initial value.
+        let s = parse_inline_style_str("flex-flow: column").unwrap();
+        assert_eq!(s.flex_direction, Some(FlexDirection::Column));
+        assert_eq!(s.flex_wrap, Some(FlexWrap::Nowrap));
+        let s = parse_inline_style_str("flex-flow: wrap-reverse row-reverse").unwrap();
+        assert_eq!(s.flex_direction, Some(FlexDirection::RowReverse));
+        assert_eq!(s.flex_wrap, Some(FlexWrap::WrapReverse));
+        for bad in ["flex-flow: balance", "flex-flow: row column", "flex-flow: wrap wrap"] {
+            let s = parse_inline_style_str(bad).unwrap();
+            assert_eq!(s.flex_direction, None, "{bad}");
+            assert_eq!(s.flex_wrap, None, "{bad}");
+        }
+
+        // place-*: single value copies to both; two parts split backtracking.
+        let s = parse_inline_style_str("place-items: center").unwrap();
+        assert_eq!(s.align_items, Some(AlignItems::Center));
+        assert_eq!(s.justify_items, Some(AlignItems::Center));
+        let s = parse_inline_style_str("place-self: safe normal unsafe normal").unwrap();
+        assert_eq!(s.align_self, None);
+        assert_eq!(
+            s.raw_css_decls.get("align-self").map(|v| v.as_str()),
+            Some("safe normal")
+        );
+        assert_eq!(
+            s.raw_css_decls.get("justify-self").map(|v| v.as_str()),
+            Some("unsafe normal")
+        );
+        let s = parse_inline_style_str("place-content: left").unwrap();
+        assert_eq!(s.align_content, None);
+        assert_eq!(s.justify_content, None);
+
+        // grid-template / grid expansions.
+        let s = parse_inline_style_str("grid-template: none").unwrap();
+        assert_eq!(s.grid_template_rows.as_deref(), Some("none"));
+        assert_eq!(s.grid_template_columns.as_deref(), Some("none"));
+        let s = parse_inline_style_str("grid-template: \"head head\" 40px \"nav main\" / 1fr 2fr").unwrap();
+        assert_eq!(s.grid_template_rows.as_deref(), Some("40px auto"));
+        assert_eq!(s.grid_template_columns.as_deref(), Some("1fr 2fr"));
+        assert_eq!(
+            s.grid_template_areas.as_ref().unwrap().to_rows(),
+            vec!["head head", "nav main"]
+        );
+        let s = parse_inline_style_str("grid: 100px / auto-flow dense 50px").unwrap();
+        assert_eq!(s.grid_template_rows.as_deref(), Some("100px"));
+        assert_eq!(s.grid_auto_flow, Some(GridAutoFlow::ColumnDense));
+        assert_eq!(s.grid_auto_columns.as_deref(), Some("50px"));
+        for bad in ["grid-template: 10px", "grid-template: \"a\" / none", "grid: auto-flow 100px"] {
+            let s = parse_inline_style_str(bad).unwrap();
+            assert_eq!(s.grid_template_rows, None, "{bad}");
+            assert_eq!(s.grid_template_columns, None, "{bad}");
+        }
+
+        // Logical overflow + legacy alias.
+        let s = parse_inline_style_str("overflow-inline: hidden; overflow-block: scroll; word-wrap: break-word").unwrap();
+        assert_eq!(s.overflow_x, Some(Overflow::Hidden));
+        assert_eq!(s.overflow_y, Some(Overflow::Scroll));
+        assert_eq!(s.overflow_wrap, Some(crate::style::OverflowWrap::BreakWord));
+
+        // container shorthand.
+        let s = parse_inline_style_str("container: sidebar / inline-size").unwrap();
+        assert_eq!(s.container_name.as_deref(), Some("sidebar"));
+        assert_eq!(s.container_type.as_deref(), Some("inline-size"));
+        let s = parse_inline_style_str("container: sidebar").unwrap();
+        assert_eq!(s.container_name.as_deref(), Some("sidebar"));
+        assert_eq!(s.container_type.as_deref(), Some("normal"));
+        let s = parse_inline_style_str("container: size").unwrap();
+        assert_eq!(s.container_name, None);
+        assert_eq!(s.container_type.as_deref(), Some("size"));
+        let s = parse_inline_style_str("container: none / foo").unwrap();
+        assert_eq!(s.container_name, None);
+        assert_eq!(s.container_type, None);
+
+        // Typed enums + invalid rejection.
+        let s = parse_inline_style_str("image-rendering: pixelated; empty-cells: hide").unwrap();
+        assert_eq!(s.image_rendering, Some(ImageRendering::Pixelated));
+        assert_eq!(s.empty_cells, Some(EmptyCells::Hide));
+        let s = parse_inline_style_str("image-rendering: none; empty-cells: auto").unwrap();
+        assert_eq!(s.image_rendering, None);
+        assert_eq!(s.empty_cells, None);
+
+        // JSON object forms (camelCase shorthand keys expand too; the
+        // Node-level style deserializer runs the shorthand interception).
+        let node: crate::node::Node = serde_json::from_value(serde_json::json!({
+            "tag": "div",
+            "style": {
+                "placeItems": "center",
+                "flexFlow": "column wrap",
+                "overflowInline": "clip",
+                "wordWrap": "anywhere",
+                "imageRendering": "crisp-edges",
+                "emptyCells": "hide",
+                "container": "side / size"
+            }
+        }))
+        .unwrap();
+        let st = node.style.as_ref().unwrap();
+        assert_eq!(st.align_items, Some(AlignItems::Center));
+        assert_eq!(st.justify_items, Some(AlignItems::Center));
+        assert_eq!(st.flex_direction, Some(FlexDirection::Column));
+        assert_eq!(st.flex_wrap, Some(FlexWrap::Wrap));
+        assert_eq!(st.overflow_x, Some(Overflow::Clip));
+        assert_eq!(st.overflow_wrap, Some(crate::style::OverflowWrap::Anywhere));
+        assert_eq!(st.image_rendering, Some(ImageRendering::CrispEdges));
+        assert_eq!(st.empty_cells, Some(EmptyCells::Hide));
+        assert_eq!(st.container_name.as_deref(), Some("side"));
+        assert_eq!(st.container_type.as_deref(), Some("size"));
+
+        // var() deferral is preserved for the computed pass.
+        let s = parse_inline_style_str("place-items: var(--pi)").unwrap();
+        assert_eq!(s.align_items, None);
+        assert_eq!(
+            s.raw_css_decls.get("place-items").map(|v| v.as_str()),
+            Some("var(--pi)")
+        );
     }
 }

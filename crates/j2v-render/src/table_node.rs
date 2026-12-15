@@ -47,7 +47,7 @@ use glam::Mat4;
 use j2v_timeline::query::ActiveNodeState;
 use j2v_timeline::types::ResolvedNode;
 use j2v_types::style::{
-    BorderCollapse, CaptionSide, Style, TableLayout, TextAlign, VerticalAlign,
+    BorderCollapse, CaptionSide, EmptyCells, Style, TableLayout, TextAlign, VerticalAlign,
 };
 use j2v_types::values::{LengthPercentage, LengthPercentageAuto};
 use kurbo::Rect as KurboRect;
@@ -271,6 +271,8 @@ pub fn inherit_style(base: &Style, child: Option<&Style>) -> Style {
         visibility,
         word_break,
         overflow_wrap,
+        empty_cells,
+        image_rendering,
     );
     out
 }
@@ -1641,6 +1643,7 @@ fn box_style_for(
             .and_then(|s| s.box_shadow.as_deref())
             .map(crate::shapes::parse_box_shadows)
             .unwrap_or_default(),
+        image_rendering: style.and_then(|s| s.image_rendering),
         ..Default::default()
     }
 }
@@ -1940,6 +1943,7 @@ pub fn render_table_node(
                 cell_state,
                 active.alpha,
                 row_m,
+                layout.collapsed,
                 active_nodes,
                 fonts,
                 image_cache,
@@ -1985,6 +1989,7 @@ fn paint_cell(
     state: &ActiveNodeState<'_>,
     row_alpha: f32,
     row_m: Mat4,
+    collapsed: bool,
     active_nodes: Option<&HashMap<String, &ActiveNodeState<'_>>>,
     fonts: &FontRegistry,
     image_cache: &ImageCache,
@@ -2040,11 +2045,22 @@ fn paint_cell(
     let local = Rect::from_wh(w, h);
     let own = cell.own_style;
     let box_style = box_style_for(own, w, h, Some(image_cache));
-    if box_style.bg_color.is_some()
-        || box_style.bg_gradient.is_some()
-        || !box_style.bg_layers.is_empty()
-        || box_style.bg_image.is_some()
-        || box_style.borders.has_border()
+    // `empty-cells: hide` (separate borders only): empty cells paint no
+    // background or border.
+    let cell_empty = cell
+        .text
+        .as_deref()
+        .is_none_or(|t| t.trim().is_empty())
+        && cell.node.children.is_empty();
+    let hide_empty = !collapsed
+        && matches!(cell.effective.empty_cells, Some(EmptyCells::Hide))
+        && cell_empty;
+    if !hide_empty
+        && (box_style.bg_color.is_some()
+            || box_style.bg_gradient.is_some()
+            || !box_style.bg_layers.is_empty()
+            || box_style.bg_image.is_some()
+            || box_style.borders.has_border())
     {
         render_box_decoration(canvas, local, &box_style);
     }
@@ -3147,6 +3163,29 @@ mod tests {
         assert_eq!(px_at(&px, 640, 500, 20)[2], 255, "blue across the span: {:?}", px_at(&px, 640, 500, 20));
         // The first column stays red.
         assert_eq!(px_at(&px, 640, 40, 20)[0], 255, "red in column 0");
+    }
+
+    #[test]
+    fn test_empty_cells_hide_skips_empty_cell_background() {
+        let make = |empty_cells: &str| {
+            serde_json::json!({
+                "tag": "table",
+                "style": {"width": "600px", "borderCollapse": "separate", "emptyCells": empty_cells},
+                "children": [{"tag": "tr", "children": [
+                    {"tag": "td", "content": "x", "style": {"backgroundColor": "#ff0000", "padding": "12px"}},
+                    {"tag": "td", "content": "", "style": {"backgroundColor": "#ff0000", "padding": "12px"}}
+                ]}]
+            })
+        };
+        // Shown (default): the empty cell paints its red background.
+        // (Layout gives the empty cell the narrow second column.)
+        let shown = render_table(make("show"), 640, 120, 1.0, true);
+        assert_eq!(px_at(&shown, 640, 625, 20)[0], 255, "shown empty cell paints bg");
+        // Hidden: no background/border for the empty cell; the filled
+        // sibling still paints.
+        let hidden = render_table(make("hide"), 640, 120, 1.0, true);
+        assert_eq!(px_at(&hidden, 640, 625, 20)[3], 0, "hidden empty cell paints nothing: {:?}", px_at(&hidden, 640, 625, 20));
+        assert_eq!(px_at(&hidden, 640, 40, 20)[0], 255, "filled cell still paints");
     }
 
     #[test]

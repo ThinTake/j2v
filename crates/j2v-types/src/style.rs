@@ -622,6 +622,8 @@ pub struct Style {
     pub object_fit: Option<ObjectFit>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "object-position")]
     pub object_position: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "image-rendering")]
+    pub image_rendering: Option<ImageRendering>,
 
     // --- Phase 1: Cinematic Visual FX ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -689,6 +691,8 @@ pub struct Style {
     pub table_layout: Option<TableLayout>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption_side: Option<CaptionSide>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "empty-cells")]
+    pub empty_cells: Option<EmptyCells>,
 
     // --- Phase 3: Transform Pivots & 3D Depth ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -899,6 +903,7 @@ macro_rules! for_each_style_field {
         $macro!(transform);
         $macro!(object_fit);
         $macro!(object_position);
+        $macro!(image_rendering);
         $macro!(backdrop_filter);
         $macro!(background_clip);
         $macro!(filter);
@@ -928,6 +933,7 @@ macro_rules! for_each_style_field {
         $macro!(border_spacing);
         $macro!(table_layout);
         $macro!(caption_side);
+        $macro!(empty_cells);
         $macro!(transform_origin);
         $macro!(perspective);
         $macro!(perspective_origin);
@@ -1082,6 +1088,7 @@ fn _assert_all_style_fields_listed(s: &Style) {
         transform: _,
         object_fit: _,
         object_position: _,
+        image_rendering: _,
         backdrop_filter: _,
         background_clip: _,
         filter: _,
@@ -1111,6 +1118,7 @@ fn _assert_all_style_fields_listed(s: &Style) {
         border_spacing: _,
         table_layout: _,
         caption_side: _,
+        empty_cells: _,
         transform_origin: _,
         perspective: _,
         perspective_origin: _,
@@ -2658,6 +2666,51 @@ pub enum OverflowWrap {
     BreakWord,
     #[serde(rename = "anywhere")]
     Anywhere,
+}
+
+/// CSS `image-rendering` sampling hint (inherited). `Pixelated` and
+/// `CrispEdges` sample with nearest-neighbor; the rest smooth.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ImageRendering {
+    #[default]
+    Auto,
+    Smooth,
+    HighQuality,
+    CrispEdges,
+    Pixelated,
+}
+
+impl ImageRendering {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "smooth" => Self::Smooth,
+            "high-quality" => Self::HighQuality,
+            "crisp-edges" => Self::CrispEdges,
+            "pixelated" => Self::Pixelated,
+            _ => return None,
+        })
+    }
+}
+
+/// CSS `empty-cells` table hint (inherited).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EmptyCells {
+    #[default]
+    Show,
+    Hide,
+}
+
+impl EmptyCells {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "show" => Self::Show,
+            "hide" => Self::Hide,
+            _ => return None,
+        })
+    }
 }
 
 #[cfg(test)]

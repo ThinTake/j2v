@@ -256,6 +256,8 @@ pub struct BgLayer {
     /// layer list so skipped `none`/color entries do not shift `background-size`
     /// or `background-position` cycling.
     pub layer_index: Option<usize>,
+    /// Element's inherited `image-rendering` for raster layers.
+    pub image_rendering: Option<j2v_types::style::ImageRendering>,
 }
 
 /// Shared multi-layer background and fallback solid-color collector used by
@@ -296,6 +298,7 @@ pub fn collect_background_layers(
                 clip,
                 blend_mode,
                 layer_index: Some(idx),
+                image_rendering: style.and_then(|s| s.image_rendering),
             });
         } else {
             // Only `background-image` accepts bare file paths; passing a
@@ -321,6 +324,7 @@ pub fn collect_background_layers(
                         clip,
                         blend_mode,
                         layer_index: Some(idx),
+                        image_rendering: style.and_then(|s| s.image_rendering),
                     });
                 }
             }
@@ -373,6 +377,7 @@ pub struct BoxStyle {
     pub bg_blend_mode: Option<j2v_types::style::MixBlendMode>,
     pub bg_clip: Option<j2v_types::style::BackgroundClip>,
     pub padding: [f32; 4],
+    pub image_rendering: Option<j2v_types::style::ImageRendering>,
 }
 
 impl Default for BoxStyle {
@@ -395,6 +400,7 @@ impl Default for BoxStyle {
             bg_blend_mode: None,
             bg_clip: None,
             padding: [0.0; 4],
+            image_rendering: None,
         }
     }
 }
@@ -802,6 +808,7 @@ pub fn render_box_decoration(
                     position,
                     layer.repeat,
                     layer.blend_mode,
+                    crate::image_node::sampling_options_for(layer.image_rendering),
                 );
             }
         }
@@ -832,6 +839,7 @@ pub fn render_box_decoration(
                 style.bg_position.as_deref(),
                 style.bg_repeat.unwrap_or_default(),
                 style.bg_blend_mode,
+                crate::image_node::sampling_options_for(style.image_rendering),
             );
         }
     }

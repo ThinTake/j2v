@@ -198,6 +198,13 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("justify-content")
             {
                 Some(("justify-content", 15))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("overflow-inline")
+            {
+                Some(("overflow-inline", 15))
             } else if rest_len >= 14
                 && chars[i..i + 14]
                     .iter()
@@ -205,6 +212,13 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("grid-auto-rows")
             {
                 Some(("grid-auto-rows", 14))
+            } else if rest_len >= 14
+                && chars[i..i + 14]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("overflow-block")
+            {
+                Some(("overflow-block", 14))
             } else if rest_len >= 13
                 && chars[i..i + 13]
                     .iter()
@@ -233,6 +247,20 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("align-content")
             {
                 Some(("align-content", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("grid-template")
+            {
+                Some(("grid-template", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("place-content")
+            {
+                Some(("place-content", 13))
             } else if rest_len >= 12
                 && chars[i..i + 12]
                     .iter()
@@ -251,9 +279,30 @@ pub(crate) fn strip_duplicate_list_item_display(
                 && chars[i..i + 11]
                     .iter()
                     .collect::<String>()
+                    .eq_ignore_ascii_case("place-items")
+            {
+                Some(("place-items", 11))
+            } else if rest_len >= 11
+                && chars[i..i + 11]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("empty-cells")
+            {
+                Some(("empty-cells", 11))
+            } else if rest_len >= 11
+                && chars[i..i + 11]
+                    .iter()
+                    .collect::<String>()
                     .eq_ignore_ascii_case("align-items")
             {
                 Some(("align-items", 11))
+            } else if rest_len >= 10
+                && chars[i..i + 10]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("place-self")
+            {
+                Some(("place-self", 10))
             } else if rest_len >= 10
                 && chars[i..i + 10]
                     .iter()
@@ -282,6 +331,13 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("right")
             {
                 Some(("right", 5))
+            } else if rest_len >= 4
+                && chars[i..i + 4]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("grid")
+            {
+                Some(("grid", 4))
             } else if rest_len >= 4
                 && chars[i..i + 4]
                     .iter()
@@ -331,6 +387,13 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("perspective-origin")
             {
                 Some(("perspective-origin", 18))
+            } else if rest_len >= 16
+                && chars[i..i + 16]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("image-rendering")
+            {
+                Some(("image-rendering", 16))
             } else if rest_len >= 16
                 && chars[i..i + 16]
                     .iter()
@@ -387,6 +450,27 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("mask-size")
             {
                 Some(("mask-size", 9))
+            } else if rest_len >= 9
+                && chars[i..i + 9]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("flex-flow")
+            {
+                Some(("flex-flow", 9))
+            } else if rest_len >= 9
+                && chars[i..i + 9]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("word-wrap")
+            {
+                Some(("word-wrap", 9))
+            } else if rest_len >= 9
+                && chars[i..i + 9]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("container")
+            {
+                Some(("container", 9))
             } else if rest_len >= 5
                 && chars[i..i + 5]
                     .iter()
@@ -591,6 +675,52 @@ pub(crate) fn strip_duplicate_list_item_display(
                             !j2v_types::style_string::is_valid_align_value(&nk, cleaned_val)
                                 && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
                                 && !j2v_types::css_math::contains_deferred_css_fn(cleaned_val)
+                        }
+                        "flex-flow" => {
+                            !j2v_types::style_string::is_valid_flex_flow_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "place-content" | "place-items" | "place-self" => {
+                            let (align_norm, justify_norm) = match prop_name {
+                                "place-content" => ("aligncontent", "justifycontent"),
+                                "place-items" => ("alignitems", "justifyitems"),
+                                _ => ("alignself", "justifyself"),
+                            };
+                            !j2v_types::style_string::is_valid_place_value(
+                                align_norm,
+                                justify_norm,
+                                cleaned_val,
+                            ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "grid-template" => {
+                            !j2v_types::style_string::is_valid_grid_template_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "grid" => {
+                            !j2v_types::style_string::is_valid_grid_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "container" => {
+                            !j2v_types::style_string::is_valid_container_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "overflow-inline"
+                        | "overflow-block"
+                        | "word-wrap"
+                        | "image-rendering"
+                        | "empty-cells" => {
+                            let mut scratch = Style::default();
+                            !j2v_types::apply_declaration_checked(
+                                &mut scratch,
+                                prop_name,
+                                cleaned_val,
+                            ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
                         }
                         _ => false,
                     };
@@ -993,6 +1123,18 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "aligncontent"
             | "justifyitems"
             | "justifyself"
+            | "flexflow"
+            | "placecontent"
+            | "placeitems"
+            | "placeself"
+            | "grid"
+            | "gridtemplate"
+            | "overflowinline"
+            | "overflowblock"
+            | "container"
+            | "wordwrap"
+            | "imagerendering"
+            | "emptycells"
     )
 }
 

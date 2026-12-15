@@ -1306,6 +1306,7 @@ pub fn paint_node_with_keyframes(
             .and_then(|s| s.background_clip.as_deref())
             .map(crate::background::first_background_clip),
         padding: resolve_padding_px(style, local_rect.width(), local_rect.height()),
+        image_rendering: style.and_then(|s| s.image_rendering),
     };
 
     // `<table>` paints its own box in the "table" arm: the grid height depends
@@ -1742,7 +1743,8 @@ pub fn paint_node_with_keyframes(
                         .and_then(|s| s.object_fit)
                         .unwrap_or(j2v_types::style::ObjectFit::Contain);
                     let pos = style.and_then(|s| s.object_position.as_deref());
-                    render_image(canvas, &img, local_rect, fit, pos);
+                    let rendering = style.and_then(|s| s.image_rendering);
+                    render_image(canvas, &img, local_rect, fit, pos, rendering);
                     canvas.restore();
                 }
             }
@@ -1921,8 +1923,9 @@ pub fn paint_node_with_keyframes(
                         .and_then(|s| s.object_fit)
                         .unwrap_or(j2v_types::style::ObjectFit::Cover);
                     let pos = style.and_then(|s| s.object_position.as_deref());
+                    let rendering = style.and_then(|s| s.image_rendering);
 
-                    render_image(canvas, &frame_img, local_rect, fit, pos);
+                    render_image(canvas, &frame_img, local_rect, fit, pos, rendering);
                     canvas.restore();
                     rendered_video_frame = true;
                 }

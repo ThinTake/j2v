@@ -126,6 +126,203 @@ fn opt_str(v: &Option<String>) -> Option<String> {
     v.clone()
 }
 
+/// `flex-flow` shorthand synthesized from its longhands (omitted
+/// component is the initial: `row` is dropped unless `nowrap` needs it).
+fn flex_flow_css(style: &Style) -> Option<String> {
+    if style.flex_direction.is_none() && style.flex_wrap.is_none() {
+        return None;
+    }
+    let dir = style.flex_direction.unwrap_or(j2v_types::style::FlexDirection::Row);
+    let wrap = style.flex_wrap.unwrap_or(j2v_types::style::FlexWrap::Nowrap);
+    let dir_css = match dir {
+        j2v_types::style::FlexDirection::Row => "row",
+        j2v_types::style::FlexDirection::Column => "column",
+        j2v_types::style::FlexDirection::RowReverse => "row-reverse",
+        j2v_types::style::FlexDirection::ColumnReverse => "column-reverse",
+    };
+    let wrap_css = match wrap {
+        j2v_types::style::FlexWrap::Nowrap => "nowrap",
+        j2v_types::style::FlexWrap::Wrap => "wrap",
+        j2v_types::style::FlexWrap::WrapReverse => "wrap-reverse",
+    };
+    let parts: Vec<&str> = match (dir_css, wrap_css) {
+        ("row", "nowrap") => vec!["row"],
+        (_, "nowrap") => vec![dir_css],
+        ("row", _) => vec![wrap_css],
+        _ => vec![dir_css, wrap_css],
+    };
+    Some(parts.join(" "))
+}
+
+/// One alignment part for `place-*` synthesis: recorded raw forms win
+/// (with the `legacy` expansion place-items uses), typed values map
+/// flex keywords to flow keywords like CSSOM computed serialization.
+fn place_part_css(style: &Style, prop: &str) -> Option<String> {
+    let nk = norm_key(prop);
+    for (k, v) in &style.raw_css_decls {
+        if norm_key(k) == nk {
+            let raw = align_raw_css(v, prop);
+            if prop == "justify-items" && raw == "normal" && v.trim().eq_ignore_ascii_case("legacy") {
+                return Some("legacy center".to_string());
+            }
+            return Some(raw);
+        }
+    }
+    let typed = format_computed_property(style, prop)?;
+    let mapped: Vec<String> = typed
+        .split_whitespace()
+        .map(|t| match t {
+            "flex-start" => "flow-start".to_string(),
+            "flex-end" => "flow-end".to_string(),
+            other => other.to_string(),
+        })
+        .collect();
+    Some(mapped.join(" "))
+}
+
+fn place_css(
+    style: &Style,
+    align_prop: &str,
+    justify_prop: &str,
+    align_initial: &str,
+    justify_initial: &str,
+) -> Option<String> {
+    let align = place_part_css(style, align_prop);
+    let justify = place_part_css(style, justify_prop);
+    if align.is_none() && justify.is_none() {
+        return None;
+    }
+    let align_s = align.clone().unwrap_or_else(|| align_initial.to_string());
+    let mut justify_s = justify.clone().unwrap_or_else(|| justify_initial.to_string());
+    // `place-content: baseline` computes justify-content to `start`.
+    if align_prop == "align-content"
+        && justify.is_none()
+        && align_s.split_whitespace().last().is_some_and(|t| t == "baseline")
+    {
+        justify_s = "start".to_string();
+    }
+    if align_s == justify_s {
+        Some(align_s)
+    } else {
+        Some(format!("{align_s} {justify_s}"))
+    }
+}
+
+/// `container` shorthand: defaults (`none` name, `normal` type) omitted.
+fn container_css(style: &Style) -> Option<String> {
+    let name = style.container_name.as_deref();
+    let ty = style.container_type.as_deref();
+    if name.is_none() && ty.is_none() {
+        return None;
+    }
+    let ty_s = ty.unwrap_or("normal");
+    let name_s = name.unwrap_or("none");
+    if ty_s == "normal" {
+        Some(name_s.to_string())
+    } else {
+        Some(format!("{name_s} / {ty_s}"))
+    }
+}
+
+/// `grid-template` shorthand synthesized from its longhands. Areas form
+/// interleaves quoted rows with their (non-auto) row tracks.
+fn grid_template_css(style: &Style, prop: &str) -> Option<String> {
+    let rows = style.grid_template_rows.as_deref();
+    let cols = style.grid_template_columns.as_deref();
+    let areas = style.grid_template_areas.as_ref();
+    if rows.is_none() && cols.is_none() && areas.is_none() {
+        return None;
+    }
+    let rows_none = rows.is_none_or(|r| r.eq_ignore_ascii_case("none"));
+    let cols_none = cols.is_none_or(|c| c.eq_ignore_ascii_case("none"));
+    let cols_css = cols.map(|c| format_grid_tracks(c, style, "grid-template-columns"));
+    if let Some(area_val) = areas {
+        let area_rows = area_val.to_rows();
+        let row_tracks: Vec<String> = rows
+            .map(|r| {
+                tokenize_tracks(r)
+                    .into_iter()
+                    .filter(|t| !t.starts_with('['))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut parts: Vec<String> = Vec::new();
+        for (idx, row) in area_rows.iter().enumerate() {
+            let quoted = format!("\"{}\"", row.trim());
+            let track = row_tracks.get(idx).cloned();
+            match track.as_deref() {
+                None => parts.push(quoted),
+                Some(t) if t.eq_ignore_ascii_case("auto") => parts.push(quoted),
+                Some(t) => parts.push(format!("{quoted} {t}")),
+            }
+        }
+        let left = parts.join(" ");
+        return match (cols_none, cols_css) {
+            (false, Some(c)) => Some(format!("{left} / {c}")),
+            _ => Some(left),
+        };
+    }
+    if rows_none && cols_none {
+        return Some("none".to_string());
+    }
+    let rows_css = rows
+        .map(|r| format_grid_tracks(r, style, "grid-template-rows"))
+        .unwrap_or_else(|| "none".to_string());
+    let cols_part = cols_css.unwrap_or_else(|| "none".to_string());
+    let _ = prop;
+    Some(format!("{rows_css} / {cols_part}"))
+}
+
+/// `grid` shorthand: auto-flow form when auto tracks/flow were recorded
+/// through the shorthand, otherwise the template synthesis.
+fn grid_css(style: &Style) -> Option<String> {
+    let flow = style.grid_auto_flow;
+    let auto_rows = style.grid_auto_rows.as_deref();
+    let auto_cols = style.grid_auto_columns.as_deref();
+    let is_column_flow = matches!(
+        flow,
+        Some(j2v_types::style::GridAutoFlow::Column)
+            | Some(j2v_types::style::GridAutoFlow::ColumnDense)
+    );
+    if flow.is_some() || auto_rows.is_some() || auto_cols.is_some() {
+        let dense = matches!(
+            flow,
+            Some(j2v_types::style::GridAutoFlow::RowDense)
+                | Some(j2v_types::style::GridAutoFlow::ColumnDense)
+        );
+        let flow_kw = if dense { "auto-flow dense" } else { "auto-flow" };
+        if is_column_flow {
+            let rows_css = style
+                .grid_template_rows
+                .as_deref()
+                .map(|r| format_grid_tracks(r, style, "grid-template-rows"))
+                .unwrap_or_else(|| "none".to_string());
+            let tracks = auto_cols.unwrap_or("auto");
+            let cols_part = if tracks.eq_ignore_ascii_case("auto") {
+                flow_kw.to_string()
+            } else {
+                format!("{flow_kw} {tracks}")
+            };
+            return Some(format!("{rows_css} / {cols_part}"));
+        }
+        if style.grid_auto_flow.is_some() || auto_rows.is_some() {
+            let cols_css = style
+                .grid_template_columns
+                .as_deref()
+                .map(|c| format_grid_tracks(c, style, "grid-template-columns"))
+                .unwrap_or_else(|| "none".to_string());
+            let tracks = auto_rows.unwrap_or("auto");
+            let rows_part = if tracks.eq_ignore_ascii_case("auto") {
+                flow_kw.to_string()
+            } else {
+                format!("{flow_kw} {tracks}")
+            };
+            return Some(format!("{rows_part} / {cols_css}"));
+        }
+    }
+    grid_template_css(style, "grid")
+}
+
 fn aspect_ratio_css(r: AspectRatio) -> String {
     match r {
         AspectRatio::Auto => "auto".to_string(),
@@ -916,6 +1113,18 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "align-items" => opt_enum(&style.align_items),
         "align-self" => opt_enum(&style.align_self),
         "align-content" => opt_enum(&style.align_content),
+        "flex-flow" => flex_flow_css(style),
+        "place-content" => place_css(style, "align-content", "justify-content", "normal", "normal"),
+        "place-items" => place_css(style, "align-items", "justify-items", "normal", "normal"),
+        "place-self" => place_css(style, "align-self", "justify-self", "auto", "auto"),
+        "grid" => grid_css(style),
+        "grid-template" => grid_template_css(style, "grid-template"),
+        "overflow-inline" => opt_enum(&style.overflow_x.or(style.overflow)),
+        "overflow-block" => opt_enum(&style.overflow_y.or(style.overflow)),
+        "word-wrap" => opt_enum(&style.overflow_wrap),
+        "container" => container_css(style),
+        "image-rendering" => opt_enum(&style.image_rendering),
+        "empty-cells" => opt_enum(&style.empty_cells),
         "grid-auto-flow" => opt_enum(&style.grid_auto_flow),
         "justify-items" => opt_enum(&style.justify_items),
         "justify-self" => opt_enum(&style.justify_self),

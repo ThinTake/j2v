@@ -469,6 +469,8 @@ pub struct ComputedTextStyle {
     pub word_break: Option<WordBreak>,
     pub overflow_wrap: Option<OverflowWrap>,
     pub visibility: Option<Visibility>,
+    pub image_rendering: Option<crate::style::ImageRendering>,
+    pub empty_cells: Option<crate::style::EmptyCells>,
     /// Root element's computed line-height in px, for `rlh` resolution in
     /// descendants; `None` until a root node actually sets a line-height.
     pub root_line_height_px: Option<f32>,
@@ -496,6 +498,8 @@ impl ComputedTextStyle {
             word_break: None,
             overflow_wrap: None,
             visibility: None,
+            image_rendering: None,
+            empty_cells: None,
             root_line_height_px: None,
         }
     }
@@ -650,6 +654,8 @@ pub fn is_inherited_css_property(norm_key: &str) -> bool {
             | "whitespace"
             | "wordbreak"
             | "overflowwrap"
+            | "imagerendering"
+            | "emptycells"
             | "visibility"
             | "bordercollapse"
             | "borderspacing"
@@ -757,6 +763,8 @@ fn resolve_css_wide_keywords(
     let eff_border_collapse = eff("bordercollapse", style.border_collapse.is_some());
     let eff_border_spacing = eff("borderspacing", style.border_spacing.is_some());
     let eff_caption_side = eff("captionside", style.caption_side.is_some());
+    let eff_image_rendering = eff("imagerendering", style.image_rendering.is_some());
+    let eff_empty_cells = eff("emptycells", style.empty_cells.is_some());
     let eff_text_wrap = eff("textwrap", style.text_wrap.is_some());
     let eff_line_height = eff("lineheight", style.line_height.is_some());
 
@@ -865,6 +873,122 @@ fn resolve_css_wide_keywords(
     }
     if eff_caption_side == Some(WideResolution::Initial) {
         style.caption_side = Some(CaptionSide::Top);
+    }
+    if eff_image_rendering == Some(WideResolution::Initial) {
+        style.image_rendering = Some(crate::style::ImageRendering::Auto);
+    }
+    if eff_empty_cells == Some(WideResolution::Initial) {
+        style.empty_cells = Some(crate::style::EmptyCells::Show);
+    }
+    // Shorthand CSS-wide keywords expand to their longhands (`container:
+    // inherit`, `flex-flow: initial`, …); the generic field loop above
+    // only handles typed fields.
+    {
+        let flexflow_present = style.flex_direction.is_some() || style.flex_wrap.is_some();
+        match eff("flexflow", flexflow_present) {
+            Some(WideResolution::Initial) => {
+                style.flex_direction = Some(crate::style::FlexDirection::Row);
+                style.flex_wrap = Some(crate::style::FlexWrap::Nowrap);
+            }
+            Some(WideResolution::Inherit) => {
+                style.flex_direction = parent_style
+                    .and_then(|p| p.flex_direction)
+                    .or(Some(crate::style::FlexDirection::Row));
+                style.flex_wrap = parent_style
+                    .and_then(|p| p.flex_wrap)
+                    .or(Some(crate::style::FlexWrap::Nowrap));
+            }
+            None => {}
+        }
+        let container_present = style.container_name.is_some() || style.container_type.is_some();
+        match eff("container", container_present) {
+            Some(WideResolution::Initial) => {
+                style.container_name = None;
+                style.container_type = Some("normal".to_string());
+            }
+            Some(WideResolution::Inherit) => {
+                style.container_name =
+                    parent_style.and_then(|p| p.container_name.clone());
+                style.container_type = Some(
+                    parent_style
+                        .and_then(|p| p.container_type.clone())
+                        .unwrap_or_else(|| "normal".to_string()),
+                );
+            }
+            None => {}
+        }
+        let grid_present = style.grid_template_rows.is_some()
+            || style.grid_template_columns.is_some()
+            || style.grid_template_areas.is_some();
+        match eff("gridtemplate", grid_present) {
+            Some(WideResolution::Initial) => {
+                style.grid_template_rows = Some("none".to_string());
+                style.grid_template_columns = Some("none".to_string());
+                style.grid_template_areas = None;
+            }
+            Some(WideResolution::Inherit) => {
+                style.grid_template_rows = parent_style
+                    .and_then(|p| p.grid_template_rows.clone())
+                    .or_else(|| Some("none".to_string()));
+                style.grid_template_columns = parent_style
+                    .and_then(|p| p.grid_template_columns.clone())
+                    .or_else(|| Some("none".to_string()));
+                style.grid_template_areas =
+                    parent_style.and_then(|p| p.grid_template_areas.clone());
+            }
+            None => {}
+        }
+        let grid_all_present = grid_present
+            || style.grid_auto_rows.is_some()
+            || style.grid_auto_columns.is_some()
+            || style.grid_auto_flow.is_some();
+        match eff("grid", grid_all_present) {
+            Some(WideResolution::Initial) => {
+                style.grid_template_rows = Some("none".to_string());
+                style.grid_template_columns = Some("none".to_string());
+                style.grid_template_areas = None;
+                style.grid_auto_rows = None;
+                style.grid_auto_columns = None;
+                style.grid_auto_flow = None;
+            }
+            Some(WideResolution::Inherit) => {
+                style.grid_template_rows = parent_style
+                    .and_then(|p| p.grid_template_rows.clone())
+                    .or_else(|| Some("none".to_string()));
+                style.grid_template_columns = parent_style
+                    .and_then(|p| p.grid_template_columns.clone())
+                    .or_else(|| Some("none".to_string()));
+                style.grid_template_areas =
+                    parent_style.and_then(|p| p.grid_template_areas.clone());
+                style.grid_auto_rows =
+                    parent_style.and_then(|p| p.grid_auto_rows.clone());
+                style.grid_auto_columns =
+                    parent_style.and_then(|p| p.grid_auto_columns.clone());
+                style.grid_auto_flow = parent_style.and_then(|p| p.grid_auto_flow);
+            }
+            None => {}
+        }
+        // `place-*` keywords: clear (initial) or copy longhands (inherit).
+        macro_rules! place_kw {
+            ($kw:expr, $align:ident, $justify:ident) => {
+                match eff($kw, style.$align.is_some() || style.$justify.is_some()) {
+                    Some(WideResolution::Initial) => {
+                        style.$align = None;
+                        style.$justify = None;
+                    }
+                    Some(WideResolution::Inherit) => {
+                        if let Some(p) = parent_style {
+                            style.$align = p.$align.clone();
+                            style.$justify = p.$justify.clone();
+                        }
+                    }
+                    None => {}
+                }
+            };
+        }
+        place_kw!("placecontent", align_content, justify_content);
+        place_kw!("placeitems", align_items, justify_items);
+        place_kw!("placeself", align_self, justify_self);
     }
     // Canonical initial materialization: `text-wrap: initial` is `wrap`,
     // `line-height: initial` is the raw `normal` keyword (no typed length).
@@ -1377,6 +1501,12 @@ fn compute_one_node(
         if style.visibility.is_none() && !kw_applied.contains("visibility") {
             style.visibility = parent.visibility;
         }
+        if style.image_rendering.is_none() && !kw_applied.contains("imagerendering") {
+            style.image_rendering = parent.image_rendering;
+        }
+        if style.empty_cells.is_none() && !kw_applied.contains("emptycells") {
+            style.empty_cells = parent.empty_cells;
+        }
 
         next.font_family = style
             .font_family
@@ -1403,6 +1533,8 @@ fn compute_one_node(
         next.word_break = style.word_break;
         next.overflow_wrap = style.overflow_wrap;
         next.visibility = style.visibility;
+        next.image_rendering = style.image_rendering;
+        next.empty_cells = style.empty_cells;
     } else if had_own_font_size {
         // Table internals keep their own explicit size, but inherit the rest
         // through `table_node`'s cascade.
@@ -3961,6 +4093,39 @@ mod tests {
         assert_eq!(style.width, Some(LengthPercentageAuto::Points(28.0)));
         assert!(style.custom_properties.is_empty(), "custom props consumed by computed pass");
         assert!(style.raw_css_decls.is_empty(), "raw decls consumed by computed pass");
+    }
+
+    #[test]
+    fn phase4_inherited_image_rendering_and_empty_cells() {
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": { "imageRendering": "pixelated", "emptyCells": "hide" },
+            "children": [{ "tag": "img", "style": {} }]
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let child = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(child.image_rendering, Some(crate::style::ImageRendering::Pixelated));
+        assert_eq!(child.empty_cells, Some(crate::style::EmptyCells::Hide));
+    }
+
+    #[test]
+    fn phase4_var_shorthand_resolves_and_clears_raw() {
+        let mut nodes = vec![node_from_json(serde_json::json!({
+            "tag": "div",
+            "style": {
+                "--pi": "center",
+                "--ff": "column wrap",
+                "placeItems": "var(--pi)",
+                "flexFlow": "var(--ff)"
+            }
+        }))];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(style.align_items, Some(crate::style::AlignItems::Center));
+        assert_eq!(style.justify_items, Some(crate::style::AlignItems::Center));
+        assert_eq!(style.flex_direction, Some(crate::style::FlexDirection::Column));
+        assert_eq!(style.flex_wrap, Some(crate::style::FlexWrap::Wrap));
+        assert!(style.raw_css_decls.is_empty(), "raw decls consumed: {:?}", style.raw_css_decls);
     }
 
     #[test]

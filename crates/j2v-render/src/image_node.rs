@@ -1,5 +1,16 @@
-use j2v_types::style::ObjectFit;
-use skia_safe::{Canvas, Image, Paint, Rect};
+use j2v_types::style::{ImageRendering, ObjectFit};
+use skia_safe::{Canvas, CubicResampler, FilterMode, Image, MipmapMode, Paint, Rect, SamplingOptions};
+
+/// Maps CSS `image-rendering` to Skia sampling: nearest-neighbor for
+/// `pixelated`/`crisp-edges`, Mitchell cubic for the smooth values.
+pub fn sampling_options_for(rendering: Option<ImageRendering>) -> SamplingOptions {
+    match rendering {
+        Some(ImageRendering::Pixelated) | Some(ImageRendering::CrispEdges) => {
+            SamplingOptions::new(FilterMode::Nearest, MipmapMode::None)
+        }
+        _ => SamplingOptions::from(CubicResampler::mitchell()),
+    }
+}
 
 /// Parses CSS object-position (e.g. `"center"`, `"top left"`, `"50% 20%"`, `"center 80%"`)
 /// into normalized `(pos_x, pos_y)` ratios within `0.0..=1.0`, defaulting to `(0.5, 0.5)`.
@@ -70,6 +81,7 @@ pub fn render_image(
     dest_rect: Rect,
     object_fit: ObjectFit,
     object_position: Option<&str>,
+    image_rendering: Option<ImageRendering>,
 ) {
     let img_w = image.width() as f32;
     let img_h = image.height() as f32;
@@ -136,10 +148,11 @@ pub fn render_image(
     };
 
     let paint = Paint::default();
-    canvas.draw_image_rect(
+    canvas.draw_image_rect_with_sampling_options(
         image,
         Some((&src_rect, skia_safe::canvas::SrcRectConstraint::Strict)),
         target_rect,
+        sampling_options_for(image_rendering),
         &paint,
     );
 }
@@ -160,5 +173,25 @@ mod tests {
         assert_eq!(parse_object_position(Some("left top")), (0.0, 0.0));
         assert_eq!(parse_object_position(Some("bottom right")), (1.0, 1.0));
         assert_eq!(parse_object_position(Some("25% 75%")), (0.25, 0.75));
+    }
+
+    #[test]
+    fn image_rendering_sampling_mapping() {
+        for rendering in [ImageRendering::Pixelated, ImageRendering::CrispEdges] {
+            let opts = sampling_options_for(Some(rendering));
+            assert_eq!(opts.filter, FilterMode::Nearest, "{rendering:?}");
+            assert!(!opts.use_cubic, "{rendering:?}");
+        }
+        for rendering in [
+            ImageRendering::Auto,
+            ImageRendering::Smooth,
+            ImageRendering::HighQuality,
+        ] {
+            let opts = sampling_options_for(Some(rendering));
+            assert!(opts.use_cubic, "{rendering:?} should use cubic");
+            assert_eq!(opts.cubic, CubicResampler::mitchell(), "{rendering:?}");
+        }
+        let unset = sampling_options_for(None);
+        assert!(unset.use_cubic, "unset defaults to smooth cubic sampling");
     }
 }

@@ -29,7 +29,6 @@
     "contain-intrinsic-inline-size": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "contain-intrinsic-size": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "contain-intrinsic-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "container": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "content-visibility": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "corner-block-end-shape": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "corner-block-start-shape": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -47,8 +46,6 @@
     "counter-increment": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "counter-reset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "counter-set": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "empty-cells": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "flex-flow": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "float": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-kerning": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -71,15 +68,12 @@
     "font-variant-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-variation-settings": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "grid": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "grid-template": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hanging-punctuation": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-character": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-limit-chars": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-limit-lines": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphens": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "image-orientation": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "image-rendering": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "image-resolution": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "initial-letter": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "line-break": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -105,12 +99,7 @@
     "offset-path": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "offset-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "offset-rotate": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "overflow-block": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "overflow-clip-margin": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "overflow-inline": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "place-content": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "place-items": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "place-self": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "position-anchor": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "position-area": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "position-try": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -157,7 +146,6 @@
     "translate": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "unicode-bidi": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "white-space-collapse": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "word-wrap": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "writing-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES"
   },
   "entries": {
@@ -296,6 +284,34 @@
     "css/css-align/parsing/justify-self-computed.html#9": {
       "category": "serializer_gap",
       "reason": "Engine enum collapses alignment keywords (start/flex-start/flow-start) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-content-computed.html#1": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-content-computed.html#13": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-content-computed.html#2": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-content-computed.html#3": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-content-computed.html#4": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-items-computed.html#5": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
+    },
+    "css/css-align/parsing/place-self-computed.html#6": {
+      "category": "serializer_gap",
+      "reason": "Engine enum collapses alignment keywords (start/flex-start, end/flex-end, baseline copy) that CSSOM distinguishes; the test serializer cannot recover the original keyword"
     },
     "css/css-align/parsing/row-gap-computed.html#4": {
       "category": "engine_bug",
@@ -1376,6 +1392,42 @@
     "css/css-display/parsing/tentative/display-valid.html#5": {
       "category": "intentional_scope",
       "reason": "Non-video display value (run-in/ruby/grid-lanes/math) is browser-draft scope outside J2V video rendering. Original: Engine rejects/drops valid 'display: grid-lanes inline' instead of recording a computed value"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#0": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#1": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#2": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#3": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#4": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#5": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#6": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#7": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
+    },
+    "css/css-flexbox/balance/flex-flow-valid.html#8": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge draft flex-wrap: balance is unsupported by intentional design; flex-flow balance sub-values are out of scope"
     },
     "css/css-flexbox/balance/flex-wrap-computed.html#3": {
       "category": "unsupported_syntax",

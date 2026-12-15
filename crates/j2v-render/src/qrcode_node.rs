@@ -408,6 +408,7 @@ pub fn render_qr_node(
                 Rect::from_xywh(origin_x + x0, origin_y + y0, logo_w, logo_h),
                 ObjectFit::Contain,
                 None,
+                None,
             );
         }
     }

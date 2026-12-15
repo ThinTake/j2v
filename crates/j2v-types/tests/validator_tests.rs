@@ -420,7 +420,7 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 223);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 235);
 
     // Assert that the remaining non-visual properties are excluded from KNOWN_CSS_PROPERTIES
     let phantoms = ["pointerEvents", "userSelect"];
