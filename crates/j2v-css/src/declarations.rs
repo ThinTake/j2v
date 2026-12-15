@@ -373,6 +373,139 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("text-decoration-thickness")
             {
                 Some(("text-decoration-thickness", 25))
+            } else if rest_len >= 24
+                && chars[i..i + 24]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-decoration-skip-ink")
+            {
+                Some(("text-decoration-skip-ink", 24))
+            } else if rest_len >= 23
+                && chars[i..i + 23]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-variation-settings")
+            {
+                Some(("font-variation-settings", 23))
+            } else if rest_len >= 23
+                && chars[i..i + 23]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-underline-position")
+            {
+                Some(("text-underline-position", 23))
+            } else if rest_len >= 23
+                && chars[i..i + 23]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("-webkit-text-fill-color")
+            {
+                Some(("-webkit-text-fill-color", 23))
+            } else if rest_len >= 22
+                && chars[i..i + 22]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-variant-ligatures")
+            {
+                Some(("font-variant-ligatures", 22))
+            } else if rest_len >= 21
+                && chars[i..i + 21]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-underline-offset")
+            {
+                Some(("text-underline-offset", 21))
+            } else if rest_len >= 20
+                && chars[i..i + 20]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-decoration-line")
+            {
+                Some(("text-decoration-line", 20))
+            } else if rest_len >= 20
+                && chars[i..i + 20]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("white-space-collapse")
+            {
+                Some(("white-space-collapse", 20))
+            } else if rest_len >= 17
+                && chars[i..i + 17]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-variant-caps")
+            {
+                Some(("font-variant-caps", 17))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-align-last")
+            {
+                Some(("text-align-last", 15))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-wrap-style")
+            {
+                Some(("text-wrap-style", 15))
+            } else if rest_len >= 14
+                && chars[i..i + 14]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-wrap-mode")
+            {
+                Some(("text-wrap-mode", 14))
+            } else if rest_len >= 12
+                && chars[i..i + 12]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-variant")
+            {
+                Some(("font-variant", 12))
+            } else if rest_len >= 12
+                && chars[i..i + 12]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-stretch")
+            {
+                Some(("font-stretch", 12))
+            } else if rest_len >= 12
+                && chars[i..i + 12]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-kerning")
+            {
+                Some(("font-kerning", 12))
+            } else if rest_len >= 11
+                && chars[i..i + 11]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("text-indent")
+            {
+                Some(("text-indent", 11))
+            } else if rest_len >= 10
+                && chars[i..i + 10]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font-width")
+            {
+                Some(("font-width", 10))
+            } else if rest_len >= 8
+                && chars[i..i + 8]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("tab-size")
+            {
+                Some(("tab-size", 8))
+            } else if rest_len >= 4
+                && chars[i..i + 4]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("font")
+            {
+                Some(("font", 4))
             } else if rest_len >= 15
                 && chars[i..i + 15]
                     .iter()
@@ -810,6 +943,36 @@ pub(crate) fn strip_duplicate_list_item_display(
                             ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
                                 && !j2v_types::css_math::contains_var_fn(cleaned_val)
                         }
+                        // Phase 6: validate authored text with the lean
+                        // typed parsers (lightningcss leniently accepts
+                        // several invalid forms, e.g. unitless lengths).
+                        "font"
+                        | "font-stretch"
+                        | "font-width"
+                        | "font-kerning"
+                        | "font-variant"
+                        | "font-variant-caps"
+                        | "font-variant-ligatures"
+                        | "font-variation-settings"
+                        | "text-indent"
+                        | "text-align-last"
+                        | "text-decoration-line"
+                        | "text-underline-offset"
+                        | "text-underline-position"
+                        | "text-decoration-skip-ink"
+                        | "text-wrap-mode"
+                        | "text-wrap-style"
+                        | "white-space-collapse"
+                        | "tab-size"
+                        | "-webkit-text-fill-color" => {
+                            let mut scratch = Style::default();
+                            !j2v_types::apply_declaration_checked(
+                                &mut scratch,
+                                prop_name,
+                                cleaned_val,
+                            ) && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
                         _ => false,
                     };
                     // `transform-origin: <y-kw> <x-kw> <z>` misparses in
@@ -1233,6 +1396,25 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "offsetrotate"
             | "offsetanchor"
             | "offsetposition"
+            | "font"
+            | "fontstretch"
+            | "fontwidth"
+            | "fontkerning"
+            | "fontvariant"
+            | "fontvariantcaps"
+            | "fontvariantligatures"
+            | "fontvariationsettings"
+            | "textindent"
+            | "textalignlast"
+            | "textdecorationline"
+            | "textunderlineoffset"
+            | "textunderlineposition"
+            | "textdecorationskipink"
+            | "textwrapmode"
+            | "textwrapstyle"
+            | "whitespacecollapse"
+            | "tabsize"
+            | "webkittextfillcolor"
     )
 }
 
@@ -1475,6 +1657,78 @@ mod tests {
         let (bad_style, bad_warnings) = style_from_declaration_str("filter: blur(-5px);");
         assert_eq!(bad_style.filter, None);
         assert!(!bad_warnings.is_empty());
+    }
+
+    #[test]
+    fn phase6_properties_survive_stylesheet_path_and_var_defers() {
+        // Valid Phase-6 declarations land on typed fields.
+        let (style, warnings) = style_from_declaration_str(
+            "font-variant-ligatures: no-common-ligatures historical-ligatures; \
+             font-variation-settings: \"slnt\" -12, \"wght\" 640; \
+             text-underline-offset: 3px; tab-size: 2; \
+             -webkit-text-fill-color: rgb(1, 2, 3);",
+        );
+        assert!(warnings.is_empty(), "unexpected warnings: {warnings:?}");
+        assert_eq!(
+            style.font_variant_ligatures.map(|l| l.as_css_str()),
+            Some("no-common-ligatures historical-ligatures".to_string())
+        );
+        assert_eq!(
+            style.font_variation_settings.as_deref(),
+            Some("\"slnt\" -12, \"wght\" 640")
+        );
+        assert_eq!(
+            style.text_underline_offset,
+            Some(j2v_types::style::TextUnderlineOffset::Length(
+                j2v_types::LengthPercentage::Points(3.0)
+            ))
+        );
+        assert_eq!(style.tab_size, Some(j2v_types::style::TabSize::Number(2.0)));
+        let fill = style.webkit_text_fill_color.expect("fill recorded");
+        assert_eq!(
+            (
+                (fill.r * 255.0).round() as i32,
+                (fill.g * 255.0).round() as i32,
+                (fill.b * 255.0).round() as i32
+            ),
+            (1, 2, 3)
+        );
+
+        // Invalid authored values are stripped with a warning, not
+        // leniently reserialized by the stylesheet parser.
+        for bad in [
+            ".t { tab-size: -20; color: red; }",
+            ".t { text-indent: 10; color: red; }",
+            ".t { font-variant-ligatures: common-ligatures no-common-ligatures; color: red; }",
+            ".t { font: italic oblique xx-small serif; color: red; }",
+        ] {
+            let (cleaned, warnings) = strip_duplicate_list_item_display(bad, false);
+            assert_eq!(warnings.len(), 1, "{bad}: {warnings:?}");
+            assert!(cleaned.contains("color: red"), "{bad}: {cleaned}");
+        }
+
+        // var() deferral is never stripped and resolves at computed time,
+        // leaving no raw declarations behind.
+        let (style, warnings) =
+            style_from_declaration_str("--lig: none; font-variant-ligatures: var(--lig);");
+        assert!(warnings.is_empty(), "unexpected warnings: {warnings:?}");
+        let mut node = j2v_types::node::Node {
+            tag: "div".to_string(),
+            style: Some(style),
+            ..Default::default()
+        };
+        let ctx = j2v_types::computed::StyleContext::new(800.0, 600.0, 16.0);
+        j2v_types::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+        let computed = node.style.as_ref().unwrap();
+        assert_eq!(
+            computed.font_variant_ligatures,
+            Some(j2v_types::style::FontVariantLigatures::NoneAll)
+        );
+        assert!(
+            computed.raw_css_decls.is_empty(),
+            "raw decls consumed: {:?}",
+            computed.raw_css_decls
+        );
     }
 
     #[test]

@@ -571,6 +571,25 @@ pub fn format_sampled_property(style: &Style, prop: &str) -> Option<String> {
         "outline-offset" => lp(&style.outline_offset),
         "text-stroke-width" | "-webkit-text-stroke-width" => lp(&style.text_stroke_width),
         "text-decoration-thickness" => lp(&style.text_decoration_thickness),
+        // Phase 6 typography channels.
+        "font-stretch" | "font-width" => style
+            .font_stretch
+            .as_ref()
+            .map(|f| f.as_css_str()),
+        "text-indent" => style.text_indent.as_ref().map(|t| t.as_css_str()),
+        "text-underline-offset" => style.text_underline_offset.as_ref().map(|o| match o {
+            j2v_types::style::TextUnderlineOffset::Auto => "auto".to_string(),
+            // Interpolation endpoints keep their calc() form (unlike
+            // computed values, which fold pure percentages).
+            j2v_types::style::TextUnderlineOffset::Length(lp) => match lp {
+                LengthPercentage::Calc(calc) => calc.to_css_string(),
+                other => fmt_lp(other),
+            },
+        }),
+        "tab-size" => style.tab_size.as_ref().map(|t| t.as_css_str()),
+        "-webkit-text-fill-color" | "webkit-text-fill-color" => {
+            color(&style.webkit_text_fill_color)
+        }
         "font-size" => lp(&style.font_size),
         "width" => lpa(&style.width),
         "height" => lpa(&style.height),

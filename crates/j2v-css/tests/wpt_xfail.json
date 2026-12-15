@@ -47,27 +47,19 @@
     "counter-reset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "counter-set": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "float": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-kerning": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-language-override": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-optical-sizing": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-palette": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-size-adjust": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-stretch": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-synthesis": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-synthesis-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-synthesis-small-caps": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-synthesis-style": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-synthesis-weight": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-variant": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-variant-alternates": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-variant-caps": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-variant-east-asian": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-variant-emoji": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-variant-ligatures": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-variant-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-variation-settings": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "font-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hanging-punctuation": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-character": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-limit-chars": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -107,27 +99,18 @@
     "shape-image-threshold": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "shape-margin": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "shape-outside": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "tab-size": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-align-last": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-autospace": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-box": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-box-edge": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-box-trim": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-combine-upright": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-decoration-line": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-decoration-skip-ink": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-emphasis": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-emphasis-color": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-emphasis-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-emphasis-style": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-indent": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-justify": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-orientation": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "text-spacing-trim": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-underline-offset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-underline-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-wrap-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "text-wrap-style": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "transition": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "transition-behavior": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "transition-delay": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -135,7 +118,6 @@
     "transition-property": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "transition-timing-function": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "unicode-bidi": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "white-space-collapse": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "writing-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES"
   },
   "entries": {
@@ -5266,6 +5248,38 @@
     "css/filter-effects/parsing/filter-computed.html#92": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
+    },
+    "css/css-fonts/font-variation-settings-calc.html#5": {
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge sibling-index() math is unsupported by intentional design. Original: Engine computes 'font-variation-settings: \"wght\" sibling-index()' to a different value than WPT expects"
+    },
+    "css/css-text/parsing/tab-size-computed.html#4": {
+      "category": "unsupported_syntax",
+      "reason": "Container-unit sign() math in tab-size calc() is outside J2V's computed-value evaluator. Original: Engine produces no computed value for 'tab-size: calc(10 + (sign(2cqw - 10px) * 5))'"
+    },
+    "css/css-text/parsing/tab-size-computed.html#9": {
+      "category": "unsupported_syntax",
+      "reason": "Container-unit sign() math in tab-size calc() is outside J2V's computed-value evaluator. Original: Engine produces no computed value for 'tab-size: calc(10px + (sign(2cqw - 10px) * 5px))'"
+    },
+    "css/css-text/parsing/text-wrap-mode-valid.html#6": {
+      "category": "engine_bug",
+      "reason": "Engine rejects/drops valid 'text-wrap-mode: revert-layer' instead of recording a computed value"
+    },
+    "css/css-text/parsing/text-wrap-style-valid.html#7": {
+      "category": "engine_bug",
+      "reason": "Engine rejects/drops valid 'text-wrap-style: revert-layer' instead of recording a computed value"
+    },
+    "css/css-text/parsing/white-space-collapse-valid.html#8": {
+      "category": "engine_bug",
+      "reason": "Engine rejects/drops valid 'white-space-collapse: revert-layer' instead of recording a computed value"
+    },
+    "css/css-values/using-font-relative-units-in-font-properties.html#5": {
+      "category": "engine_bug",
+      "reason": "Engine computes 'font-variation-settings: \"xhgt\" calc(1em / 1px)' to a different value than WPT expects"
+    },
+    "css/css-values/using-font-relative-units-in-font-properties.html#7": {
+      "category": "engine_bug",
+      "reason": "Engine computes 'font-width: calc(1em / 1px * 1%)' to a different value than WPT expects"
     }
   }
 }

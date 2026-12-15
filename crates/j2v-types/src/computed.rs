@@ -310,6 +310,17 @@ impl StyleContext {
         style.word_spacing = resolve_lp(style.word_spacing.clone());
         style.text_stroke_width = resolve_lp(style.text_stroke_width.clone());
         style.text_decoration_thickness = resolve_lp(style.text_decoration_thickness.clone());
+        if let Some(ti) = style.text_indent.as_mut() {
+            ti.length = self.resolve_length(ti.length.clone(), em_base);
+        }
+        if let Some(crate::style::TextUnderlineOffset::Length(lp)) =
+            style.text_underline_offset.as_mut()
+        {
+            *lp = self.resolve_length(lp.clone(), em_base);
+        }
+        if let Some(crate::style::TabSize::Length(lp)) = style.tab_size.as_mut() {
+            *lp = self.resolve_length(lp.clone(), em_base);
+        }
 
         // Run existing relative-unit pass on original fields.
         self.resolve_keyframe_style_units(style);
@@ -471,6 +482,21 @@ pub struct ComputedTextStyle {
     pub direction: Option<Direction>,
     pub text_transform: Option<TextTransform>,
     pub font_variant_numeric: Option<FontVariantNumeric>,
+    pub font_stretch: Option<crate::style::FontStretch>,
+    pub font_kerning: Option<crate::style::FontKerning>,
+    pub font_variant_caps: Option<crate::style::FontVariantCaps>,
+    pub font_variant_ligatures: Option<crate::style::FontVariantLigatures>,
+    pub font_variation_settings: Option<String>,
+    pub text_indent: Option<crate::style::TextIndent>,
+    pub text_align_last: Option<crate::style::TextAlignLast>,
+    pub tab_size: Option<crate::style::TabSize>,
+    pub text_underline_offset: Option<crate::style::TextUnderlineOffset>,
+    pub text_underline_position: Option<crate::style::TextUnderlinePosition>,
+    pub text_decoration_skip_ink: Option<crate::style::TextDecorationSkipInk>,
+    pub text_wrap_mode: Option<crate::style::TextWrapMode>,
+    pub text_wrap_style: Option<crate::style::TextWrapStyle>,
+    pub white_space_collapse: Option<crate::style::WhiteSpaceCollapse>,
+    pub webkit_text_fill_color: Option<Color>,
     pub text_wrap: Option<crate::style::TextWrap>,
     pub font_feature_settings: Option<String>,
     pub text_shadow: Option<String>,
@@ -500,6 +526,21 @@ impl ComputedTextStyle {
             direction: None,
             text_transform: None,
             font_variant_numeric: None,
+            font_stretch: None,
+            font_kerning: None,
+            font_variant_caps: None,
+            font_variant_ligatures: None,
+            font_variation_settings: None,
+            text_indent: None,
+            text_align_last: None,
+            tab_size: None,
+            text_underline_offset: None,
+            text_underline_position: None,
+            text_decoration_skip_ink: None,
+            text_wrap_mode: None,
+            text_wrap_style: None,
+            white_space_collapse: None,
+            webkit_text_fill_color: None,
             text_wrap: None,
             font_feature_settings: None,
             text_shadow: None,
@@ -658,6 +699,23 @@ pub fn is_inherited_css_property(norm_key: &str) -> bool {
             | "direction"
             | "texttransform"
             | "fontvariantnumeric"
+            | "fontstretch"
+            | "fontkerning"
+            | "fontvariantcaps"
+            | "fontvariantligatures"
+            | "fontvariationsettings"
+            | "fontvariant"
+            | "font"
+            | "textindent"
+            | "textalignlast"
+            | "tabsize"
+            | "textunderlineoffset"
+            | "textunderlineposition"
+            | "textdecorationskipink"
+            | "textwrapmode"
+            | "textwrapstyle"
+            | "whitespacecollapse"
+            | "webkittextfillcolor"
             | "fontfeaturesettings"
             | "textshadow"
             | "whitespace"
@@ -1015,6 +1073,237 @@ fn resolve_css_wide_keywords(
             .raw_css_decls
             .retain(|k, _| crate::style_string::norm_key(k) != "textwrap");
     }
+    // Phase 6 inherited typography: materialize concrete initial/inherited
+    // values for the new longhands (the generic loop copied from
+    // `parent_style`, which is absent at the root).
+    {
+        use crate::style::*;
+        macro_rules! mat {
+            ($norm:expr, $field:ident, $initial:expr) => {{
+                let present = style.$field.is_some();
+                match eff($norm, present) {
+                    Some(WideResolution::Inherit) => {
+                        if style.$field.is_none() {
+                            style.$field = parent.$field.clone();
+                        }
+                        if style.$field.is_none() {
+                            style.$field = $initial;
+                        }
+                    }
+                    Some(WideResolution::Initial) => {
+                        style.$field = $initial;
+                    }
+                    None => {}
+                }
+            }};
+        }
+        mat!(
+            "fontstretch",
+            font_stretch,
+            Some(FontStretch::NORMAL)
+        );
+        mat!("fontkerning", font_kerning, Some(FontKerning::Auto));
+        mat!(
+            "fontvariantcaps",
+            font_variant_caps,
+            Some(FontVariantCaps::Normal)
+        );
+        mat!(
+            "fontvariantligatures",
+            font_variant_ligatures,
+            Some(FontVariantLigatures::Normal)
+        );
+        mat!(
+            "fontvariationsettings",
+            font_variation_settings,
+            Some("normal".to_string())
+        );
+        mat!(
+            "textindent",
+            text_indent,
+            Some(TextIndent {
+                length: LengthPercentage::Points(0.0),
+                hanging: false,
+                each_line: false,
+            })
+        );
+        mat!(
+            "textalignlast",
+            text_align_last,
+            Some(TextAlignLast::Auto)
+        );
+        mat!("tabsize", tab_size, Some(TabSize::INITIAL));
+        mat!(
+            "textunderlineoffset",
+            text_underline_offset,
+            Some(TextUnderlineOffset::Auto)
+        );
+        mat!(
+            "textunderlineposition",
+            text_underline_position,
+            Some(TextUnderlinePosition::Auto)
+        );
+        mat!(
+            "textdecorationskipink",
+            text_decoration_skip_ink,
+            Some(TextDecorationSkipInk::Auto)
+        );
+        mat!("textwrapmode", text_wrap_mode, Some(TextWrapMode::Wrap));
+        mat!(
+            "textwrapstyle",
+            text_wrap_style,
+            Some(TextWrapStyle::Auto)
+        );
+        mat!(
+            "whitespacecollapse",
+            white_space_collapse,
+            Some(WhiteSpaceCollapse::Collapse)
+        );
+        // `font-variant: inherit|initial` expands to its longhands.
+        let fv_present = style.font_variant_caps.is_some()
+            || style.font_variant_ligatures.is_some()
+            || style.font_variant_numeric.is_some();
+        match eff("fontvariant", fv_present) {
+            Some(WideResolution::Initial) => {
+                style.font_variant_caps = Some(FontVariantCaps::Normal);
+                style.font_variant_ligatures = Some(FontVariantLigatures::Normal);
+                style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+            }
+            Some(WideResolution::Inherit) => {
+                if let Some(p) = parent_style {
+                    if style.font_variant_caps.is_none() {
+                        style.font_variant_caps = p.font_variant_caps;
+                    }
+                    if style.font_variant_ligatures.is_none() {
+                        style.font_variant_ligatures = p.font_variant_ligatures;
+                    }
+                    if style.font_variant_numeric.is_none() {
+                        style.font_variant_numeric = p.font_variant_numeric;
+                    }
+                }
+                if style.font_variant_caps.is_none() {
+                    style.font_variant_caps = Some(FontVariantCaps::Normal);
+                }
+                if style.font_variant_ligatures.is_none() {
+                    style.font_variant_ligatures = Some(FontVariantLigatures::Normal);
+                }
+                if style.font_variant_numeric.is_none() {
+                    style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+                }
+            }
+            None => {}
+        }
+        // `font: inherit|initial` expands to every font sub-property.
+        let font_present = style.font_size.is_some()
+            || style.font_family.is_some()
+            || style.font_weight.is_some()
+            || style.font_style.is_some()
+            || style.font_stretch.is_some();
+        match eff("font", font_present) {
+            Some(WideResolution::Initial) => {
+                style.font_style = Some(FontStyle::Normal);
+                style.font_weight = Some(FontWeight::Numeric(400));
+                style.font_stretch = Some(FontStretch::NORMAL);
+                style.font_variant_caps = Some(FontVariantCaps::Normal);
+                style.font_variant_ligatures = Some(FontVariantLigatures::Normal);
+                style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+                style.font_kerning = Some(FontKerning::Normal);
+                style.font_variation_settings = Some("normal".to_string());
+                style.font_feature_settings = Some("normal".to_string());
+                style.font_size = Some(LengthPercentage::Points(ctx.root_font_size));
+                style.font_family = Some(ComputedTextStyle::root(ctx).font_family);
+                style.line_height = None;
+            }
+            Some(WideResolution::Inherit) => {
+                if let Some(p) = parent_style {
+                    if style.font_style.is_none() {
+                        style.font_style = p.font_style;
+                    }
+                    if style.font_weight.is_none() {
+                        style.font_weight = p.font_weight;
+                    }
+                    if style.font_stretch.is_none() {
+                        style.font_stretch = p.font_stretch.clone();
+                    }
+                    if style.font_size.is_none() {
+                        style.font_size = p.font_size.clone();
+                    }
+                    if style.font_family.is_none() {
+                        style.font_family = p.font_family.clone();
+                    }
+                    if style.line_height.is_none() {
+                        style.line_height = p.line_height.clone();
+                    }
+                    if style.font_variant_caps.is_none() {
+                        style.font_variant_caps = p.font_variant_caps;
+                    }
+                    if style.font_variant_ligatures.is_none() {
+                        style.font_variant_ligatures = p.font_variant_ligatures;
+                    }
+                    if style.font_variant_numeric.is_none() {
+                        style.font_variant_numeric = p.font_variant_numeric;
+                    }
+                    if style.font_kerning.is_none() {
+                        style.font_kerning = p.font_kerning;
+                    }
+                    if style.font_variation_settings.is_none() {
+                        style.font_variation_settings = p.font_variation_settings.clone();
+                    }
+                    if style.font_feature_settings.is_none() {
+                        style.font_feature_settings = p.font_feature_settings.clone();
+                    }
+                }
+                if style.font_stretch.is_none() {
+                    style.font_stretch = Some(FontStretch::NORMAL);
+                }
+                if style.font_kerning.is_none() {
+                    style.font_kerning = Some(FontKerning::Normal);
+                }
+                if style.font_variant_caps.is_none() {
+                    style.font_variant_caps = Some(FontVariantCaps::Normal);
+                }
+                if style.font_variant_ligatures.is_none() {
+                    style.font_variant_ligatures = Some(FontVariantLigatures::Normal);
+                }
+                if style.font_variant_numeric.is_none() {
+                    style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+                }
+                if style.font_variation_settings.is_none() {
+                    style.font_variation_settings = Some("normal".to_string());
+                }
+                if style.font_feature_settings.is_none() {
+                    style.font_feature_settings = Some("normal".to_string());
+                }
+            }
+            None => {}
+        }
+        // Keep the single-line enum in sync after a wide-keyword line change.
+        if eff(
+            "textdecorationline",
+            style.text_decoration_line.is_some(),
+        )
+        .is_some()
+        {
+            style.text_decoration =
+                style.text_decoration_line.map(|l| l.to_text_decoration());
+        }
+        if eff("textdecoration", style.text_decoration.is_some()).is_some()
+            && style.text_decoration_line.is_none()
+        {
+            style.text_decoration_line = style.text_decoration.map(|d| match d {
+                crate::style::TextDecoration::Underline => TextDecorationLine {
+                    bits: TextDecorationLine::UNDERLINE,
+                },
+                crate::style::TextDecoration::Overline => TextDecorationLine {
+                    bits: TextDecorationLine::OVERLINE,
+                },
+                crate::style::TextDecoration::LineThrough => TextDecorationLine {
+                    bits: TextDecorationLine::LINE_THROUGH,
+                },
+                crate::style::TextDecoration::None => TextDecorationLine::NoneAll,
+            });
+        }
+    }
     match eff_line_height {
         Some(WideResolution::Inherit) => {
             style.line_height = parent.line_height.clone();
@@ -1290,6 +1579,50 @@ fn compute_one_node(
                         crate::style_string::apply_declaration(style, prop, &clamped);
                         continue;
                     }
+                    if matches!(
+                        crate::style_string::norm_key(prop).as_str(),
+                        "fontstretch" | "fontvariationsettings"
+                    ) {
+                        // Font-relative units in font properties resolve
+                        // against the *parent* font size.
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, parent.font_size);
+                        let prop_nk = crate::style_string::norm_key(prop);
+                        if prop_nk == "fontstretch" {
+                            let num_part = evaluated.trim().trim_end_matches('%');
+                            let clamped = match num_part.parse::<f32>() {
+                                Ok(n) if n.is_finite() && n < 0.0 => "0%".to_string(),
+                                _ => evaluated,
+                            };
+                            crate::style_string::apply_declaration(style, prop, &clamped);
+                        } else {
+                            crate::style_string::apply_declaration(style, prop, &evaluated);
+                        }
+                        continue;
+                    }
+                    if crate::style_string::norm_key(prop) == "tabsize" {
+                        // Negative calc() results clamp to 0 at computed
+                        // time (literal negatives were rejected on the
+                        // authored text).
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let clamped = if evaluated.trim().starts_with('-')
+                            && evaluated.trim()[1..].trim_start().chars().next().is_some_and(|c| {
+                                c.is_ascii_digit() || c == '.'
+                            }) {
+                            if evaluated.trim().ends_with('%') {
+                                evaluated.clone()
+                            } else if evaluated.trim().chars().any(|c| c.is_ascii_alphabetic()) {
+                                "0px".to_string()
+                            } else {
+                                "0".to_string()
+                            }
+                        } else {
+                            evaluated
+                        };
+                        crate::style_string::apply_declaration(style, prop, &clamped);
+                        continue;
+                    }
                     if crate::style_string::norm_key(prop) == "flex" {
                         let evaluated =
                             crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
@@ -1516,6 +1849,88 @@ fn compute_one_node(
         if style.empty_cells.is_none() && !kw_applied.contains("emptycells") {
             style.empty_cells = parent.empty_cells;
         }
+        // Phase 6 inherited typography (`text-decoration-line` is NOT
+        // inherited and is deliberately absent here).
+        macro_rules! inherit_new {
+            ($field:ident, $norm:expr) => {
+                if style.$field.is_none() && !kw_applied.contains($norm) {
+                    style.$field = parent.$field.clone();
+                }
+            };
+        }
+        inherit_new!(font_stretch, "fontstretch");
+        inherit_new!(font_kerning, "fontkerning");
+        inherit_new!(font_variant_caps, "fontvariantcaps");
+        inherit_new!(font_variant_ligatures, "fontvariantligatures");
+        inherit_new!(font_variation_settings, "fontvariationsettings");
+        inherit_new!(text_indent, "textindent");
+        inherit_new!(text_align_last, "textalignlast");
+        inherit_new!(tab_size, "tabsize");
+        inherit_new!(text_underline_offset, "textunderlineoffset");
+        inherit_new!(text_underline_position, "textunderlineposition");
+        inherit_new!(text_decoration_skip_ink, "textdecorationskipink");
+        inherit_new!(text_wrap_mode, "textwrapmode");
+        inherit_new!(text_wrap_style, "textwrapstyle");
+        inherit_new!(white_space_collapse, "whitespacecollapse");
+        inherit_new!(webkit_text_fill_color, "webkittextfillcolor");
+        // Bidirectional wrap/whitespace synchronization after inheritance:
+        // derive whichever side is missing from the other.
+        if style.text_wrap.is_none()
+            && (style.text_wrap_mode.is_some() || style.text_wrap_style.is_some())
+        {
+            style.text_wrap = Some(match (style.text_wrap_mode, style.text_wrap_style) {
+                (Some(crate::style::TextWrapMode::Nowrap), _) => crate::style::TextWrap::Nowrap,
+                (_, Some(crate::style::TextWrapStyle::Balance)) => {
+                    crate::style::TextWrap::Balance
+                }
+                (_, Some(crate::style::TextWrapStyle::Pretty)) => {
+                    crate::style::TextWrap::Pretty
+                }
+                (_, Some(crate::style::TextWrapStyle::Stable)) => {
+                    crate::style::TextWrap::Stable
+                }
+                _ => crate::style::TextWrap::Wrap,
+            });
+        }
+        if style.text_wrap_mode.is_none() {
+            if let Some(tw) = style.text_wrap {
+                style.text_wrap_mode = Some(
+                    if tw == crate::style::TextWrap::Nowrap {
+                        crate::style::TextWrapMode::Nowrap
+                    } else {
+                        crate::style::TextWrapMode::Wrap
+                    },
+                );
+            }
+        }
+        if style.white_space_collapse.is_none() {
+            style.white_space_collapse = style.white_space.map(|ws| match ws {
+                WhiteSpace::Normal | WhiteSpace::Nowrap => {
+                    crate::style::WhiteSpaceCollapse::Collapse
+                }
+                WhiteSpace::Pre | WhiteSpace::PreWrap => {
+                    crate::style::WhiteSpaceCollapse::Preserve
+                }
+                WhiteSpace::PreLine => crate::style::WhiteSpaceCollapse::PreserveBreaks,
+            });
+        }
+        if style.white_space.is_none() {
+            let nowrap = matches!(
+                style.text_wrap_mode,
+                Some(crate::style::TextWrapMode::Nowrap)
+            ) || style.text_wrap == Some(crate::style::TextWrap::Nowrap);
+            style.white_space = style.white_space_collapse.map(|c| match c {
+                crate::style::WhiteSpaceCollapse::Collapse => {
+                    if nowrap { WhiteSpace::Nowrap } else { WhiteSpace::Normal }
+                }
+                crate::style::WhiteSpaceCollapse::Preserve => {
+                    if nowrap { WhiteSpace::Pre } else { WhiteSpace::PreWrap }
+                }
+                crate::style::WhiteSpaceCollapse::PreserveBreaks => WhiteSpace::PreLine,
+                crate::style::WhiteSpaceCollapse::PreserveSpaces
+                | crate::style::WhiteSpaceCollapse::BreakSpaces => WhiteSpace::PreWrap,
+            });
+        }
 
         next.font_family = style
             .font_family
@@ -1544,6 +1959,21 @@ fn compute_one_node(
         next.visibility = style.visibility;
         next.image_rendering = style.image_rendering;
         next.empty_cells = style.empty_cells;
+        next.font_stretch = style.font_stretch.clone();
+        next.font_kerning = style.font_kerning;
+        next.font_variant_caps = style.font_variant_caps;
+        next.font_variant_ligatures = style.font_variant_ligatures;
+        next.font_variation_settings = style.font_variation_settings.clone();
+        next.text_indent = style.text_indent.clone();
+        next.text_align_last = style.text_align_last;
+        next.tab_size = style.tab_size.clone();
+        next.text_underline_offset = style.text_underline_offset.clone();
+        next.text_underline_position = style.text_underline_position;
+        next.text_decoration_skip_ink = style.text_decoration_skip_ink;
+        next.text_wrap_mode = style.text_wrap_mode;
+        next.text_wrap_style = style.text_wrap_style;
+        next.white_space_collapse = style.white_space_collapse;
+        next.webkit_text_fill_color = style.webkit_text_fill_color;
     } else if had_own_font_size {
         // Table internals keep their own explicit size, but inherit the rest
         // through `table_node`'s cascade.
@@ -1693,6 +2123,19 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.baseline_shift,
     ] {
         map_lp(slot, |v| ctx.resolve_length(v, own_font_size));
+    }
+    // Phase 6 lengths: `text-indent`/`text-underline-offset` may be
+    // negative; `tab-size` lengths clamp at zero.
+    if let Some(ti) = style.text_indent.as_mut() {
+        ti.length = ctx.resolve_length(ti.length.clone(), own_font_size);
+    }
+    if let Some(crate::style::TextUnderlineOffset::Length(lp)) =
+        style.text_underline_offset.as_mut()
+    {
+        *lp = ctx.resolve_length(lp.clone(), own_font_size);
+    }
+    if let Some(crate::style::TabSize::Length(lp)) = style.tab_size.as_mut() {
+        *lp = clamp_lp_non_negative(ctx.resolve_length(lp.clone(), own_font_size));
     }
 
     // `fontSize` was handled before this function ran.
@@ -3142,6 +3585,10 @@ fn canonicalize_flex_basis(tok: &str) -> String {
 }
 
 pub fn expand_style_shorthands(style: &mut Style) {
+    // `font-width` is a CSS Fonts 4 alias of `font-stretch`.
+    if let Some(w) = style.font_width.clone() {
+        style.font_stretch = Some(w);
+    }
     if let Some(border) = style.border.clone() {
         let (w, s, c) = split_border_shorthand(&border);
         if style.border_width.is_none() {
@@ -3341,6 +3788,9 @@ fn is_typed_length_property(key: &str) -> bool {
             | "outlineoffset"
             | "textstrokewidth"
             | "textdecorationthickness"
+            | "textindent"
+            | "textunderlineoffset"
+            | "tabsize"
             | "baselineshift"
             | "borderspacing"
             | "perspective"
@@ -3929,6 +4379,64 @@ mod tests {
         assert_eq!(
             nodes[0].children[0].style.as_ref().unwrap().font_size,
             Some(LengthPercentage::Points(16.0))
+        );
+    }
+
+    #[test]
+    fn phase6_webkit_fill_inherits_independently_of_color() {
+        let red = Color::parse("rgb(255, 0, 0)").unwrap();
+        let blue = Color::parse("rgb(0, 0, 255)").unwrap();
+        let green = Color::parse("rgb(0, 255, 0)").unwrap();
+        let mut nodes = vec![node(Style {
+            color: Some(blue),
+            webkit_text_fill_color: Some(red),
+            ..Default::default()
+        })];
+        nodes[0].children.push(Node {
+            tag: "p".to_string(),
+            style: Some(Style {
+                color: Some(green),
+                ..Default::default()
+            }),
+            ..Default::default()
+        });
+        compute_node_styles(&mut nodes, &ctx());
+        let child = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(child.webkit_text_fill_color, Some(red));
+        assert_eq!(child.color, Some(green));
+    }
+
+    #[test]
+    fn phase6_typography_inherits_but_decoration_line_does_not() {
+        let mut nodes = vec![node(Style {
+            text_decoration_line: Some(crate::style::TextDecorationLine {
+                bits: crate::style::TextDecorationLine::UNDERLINE,
+            }),
+            tab_size: Some(crate::style::TabSize::Number(4.0)),
+            font_stretch: Some(crate::style::FontStretch::Percent(75.0)),
+            text_indent: Some(crate::style::TextIndent {
+                length: LengthPercentage::Points(10.0),
+                hanging: false,
+                each_line: false,
+            }),
+            ..Default::default()
+        })];
+        nodes[0].children.push(Node {
+            tag: "p".to_string(),
+            style: Some(Style::default()),
+            ..Default::default()
+        });
+        compute_node_styles(&mut nodes, &ctx());
+        let child = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(child.text_decoration_line, None);
+        assert_eq!(child.tab_size, Some(crate::style::TabSize::Number(4.0)));
+        assert_eq!(
+            child.font_stretch,
+            Some(crate::style::FontStretch::Percent(75.0))
+        );
+        assert_eq!(
+            child.text_indent.as_ref().map(|t| t.length.clone()),
+            Some(LengthPercentage::Points(10.0))
         );
     }
 

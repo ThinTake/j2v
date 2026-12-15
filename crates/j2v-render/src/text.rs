@@ -73,7 +73,29 @@ pub struct TextRenderParams<'a> {
     pub stroke_paint: Option<skia_safe::Paint>,
     pub text_shadow: Option<&'a str>,
     pub font_variant_numeric: Option<j2v_types::style::FontVariantNumeric>,
+    /// `font-stretch` as a percentage (100 = normal); `None` when unset
+    /// or an unresolved `calc()`.
+    pub font_stretch: Option<f32>,
+    pub font_kerning: Option<j2v_types::style::FontKerning>,
+    pub font_variant_caps: Option<j2v_types::style::FontVariantCaps>,
+    pub font_variant_ligatures: Option<j2v_types::style::FontVariantLigatures>,
+    pub font_variation_settings: Option<&'a str>,
     pub font_feature_settings: Option<&'a str>,
+    /// `text-indent` resolved to px by the caller (percentages need the
+    /// containing width, which only callers know).
+    pub text_indent_px: Option<f32>,
+    pub text_indent_hanging: bool,
+    pub text_indent_each_line: bool,
+    pub text_align_last: Option<j2v_types::style::TextAlignLast>,
+    /// `(is_length, value)`: length already resolved to px by the caller.
+    pub tab_size: Option<(bool, f32)>,
+    pub text_decoration_line: Option<j2v_types::style::TextDecorationLine>,
+    /// Non-`auto` underline offset resolved to px by the painter.
+    pub text_underline_offset: Option<f32>,
+    pub text_underline_position: Option<j2v_types::style::TextUnderlinePosition>,
+    pub text_decoration_skip_ink: Option<j2v_types::style::TextDecorationSkipInk>,
+    /// `-webkit-text-fill-color` override for the foreground fill paint.
+    pub webkit_text_fill_color: Option<Color4f>,
     pub text_transform: Option<j2v_types::style::TextTransform>,
     pub white_space: Option<j2v_types::style::WhiteSpace>,
     pub text_wrap: Option<j2v_types::style::TextWrap>,
@@ -115,7 +137,22 @@ impl<'a> Default for TextRenderParams<'a> {
             stroke_paint: None,
             text_shadow: None,
             font_variant_numeric: None,
+            font_stretch: None,
+            font_kerning: None,
+            font_variant_caps: None,
+            font_variant_ligatures: None,
+            font_variation_settings: None,
             font_feature_settings: None,
+            text_indent_px: None,
+            text_indent_hanging: false,
+            text_indent_each_line: false,
+            text_align_last: None,
+            tab_size: None,
+            text_decoration_line: None,
+            text_underline_offset: None,
+            text_underline_position: None,
+            text_decoration_skip_ink: None,
+            webkit_text_fill_color: None,
             text_transform: None,
             white_space: None,
             text_wrap: None,
@@ -726,6 +763,8 @@ pub struct RichParagraph {
     pub pill_font_size: f32,
     pub runs: Vec<ShiftedRun>,
     pub overline: Option<OverlineSpec>,
+    /// Manually drawn underline for non-default offset/position.
+    pub underline: Option<OverlineSpec>,
 }
 
 /// One `<sub>`/`<sup>` run: its own shaped paragraph plus the placeholder
@@ -744,32 +783,58 @@ pub struct OverlineSpec {
     /// Thickness multiplier, same units as `textDecorationThickness`.
     pub thickness: f32,
     pub font_size: f32,
+    /// Extra downward shift for manual underlines (px).
+    pub offset_y: f32,
 }
 
 /// Skia draws OVERLINE at the underline position (verified pixel-level), so
 /// overlines are masked out of the Skia decoration and drawn manually per
-/// line in [`render_rich_paragraph`]. Returns the manual spec when the style
-/// asks for an overline.
+/// line in [`render_rich_paragraph`]. Returns the manual overline and
+/// underline specs (an underline becomes manual when a non-default
+/// `text-underline-offset`/`-position: under` shifts it).
+/// shortcut: `text-decoration-skip-ink` has no Skia binding in skia-safe
+/// 0.153, so ink-skipping keeps Skia's default behavior for `auto`/`all`
+/// and is not honored for `none`; upgrade when the binding gains it.
 fn apply_base_decoration(
     base_text_style: &mut TextStyle,
     params: &TextRenderParams<'_>,
-) -> Option<OverlineSpec> {
-    if let Some(dec) = params.text_decoration {
-        match dec {
-            j2v_types::style::TextDecoration::Underline => {
-                base_text_style.set_decoration_type(skia_safe::textlayout::TextDecoration::UNDERLINE);
+) -> (Option<OverlineSpec>, Option<OverlineSpec>) {
+    use j2v_types::style::TextDecorationLine;
+    // Effective lines: the multi-flag longhand wins over the legacy enum.
+    let (mut want_underline, want_overline, want_through) =
+        if let Some(line) = params.text_decoration_line {
+            (
+                line.has(TextDecorationLine::UNDERLINE),
+                line.has(TextDecorationLine::OVERLINE),
+                line.has(TextDecorationLine::LINE_THROUGH),
+            )
+        } else {
+            match params.text_decoration {
+                Some(j2v_types::style::TextDecoration::Underline) => (true, false, false),
+                Some(j2v_types::style::TextDecoration::Overline) => (false, true, false),
+                Some(j2v_types::style::TextDecoration::LineThrough) => (false, false, true),
+                _ => (false, false, false),
             }
-            j2v_types::style::TextDecoration::LineThrough => {
-                base_text_style.set_decoration_type(skia_safe::textlayout::TextDecoration::LINE_THROUGH);
-            }
-            j2v_types::style::TextDecoration::Overline => {
-                // Deliberately NOT set on the Skia style (mispositioned) —
-                // drawn manually instead (see below).
-            }
-            j2v_types::style::TextDecoration::None => {
-                base_text_style.set_decoration_type(skia_safe::textlayout::TextDecoration::NO_DECORATION);
-            }
-        }
+        };
+    let underline_manual = want_underline
+        && (params.text_underline_offset.is_some()
+            || matches!(
+                params.text_underline_position,
+                Some(p) if p.vertical == 2
+            ));
+    if underline_manual {
+        want_underline = false;
+    }
+    let mut sk_type = skia_safe::textlayout::TextDecoration::NO_DECORATION;
+    if want_underline {
+        sk_type |= skia_safe::textlayout::TextDecoration::UNDERLINE;
+    }
+    if want_through {
+        sk_type |= skia_safe::textlayout::TextDecoration::LINE_THROUGH;
+    }
+    // Overline is deliberately NOT set on the Skia style (mispositioned).
+    if params.text_decoration_line.is_some() || params.text_decoration.is_some() {
+        base_text_style.set_decoration_type(sk_type);
     }
 
     if let Some(ds) = params.text_decoration_style {
@@ -791,17 +856,34 @@ fn apply_base_decoration(
         base_text_style.set_decoration_thickness_multiplier(thickness);
     }
 
-    if matches!(params.text_decoration, Some(j2v_types::style::TextDecoration::Overline)) {
+    let dec_color = params
+        .text_decoration_color
+        .unwrap_or(params.webkit_text_fill_color.unwrap_or(params.color));
+    let overline = if want_overline {
         Some(OverlineSpec {
-            color: params
-                .text_decoration_color
-                .unwrap_or(params.color),
+            color: dec_color,
             thickness: params.text_decoration_thickness.unwrap_or(1.0),
             font_size: params.font_size,
+            offset_y: 0.0,
         })
     } else {
         None
-    }
+    };
+    let underline = if underline_manual {
+        let mut offset_y = params.text_underline_offset.unwrap_or(0.0);
+        if matches!(params.text_underline_position, Some(p) if p.vertical == 2) {
+            offset_y += params.font_size * 0.12;
+        }
+        Some(OverlineSpec {
+            color: dec_color,
+            thickness: params.text_decoration_thickness.unwrap_or(1.0),
+            font_size: params.font_size,
+            offset_y,
+        })
+    } else {
+        None
+    };
+    (overline, underline)
 }
 
 /// Injects invisible break opportunities (`\u{200B}`) for `word-break: break-all` or
@@ -860,6 +942,200 @@ pub fn apply_word_break_strategy(
     }
 
     result
+}
+
+/// Maps a `font-stretch` percentage to the nearest Skia width face.
+fn sk_width_from_stretch(pct: f32) -> skia_safe::font_style::Width {
+    use skia_safe::font_style::Width;
+    // Keyword percentages in Skia width order (ultra-condensed..ultra-expanded).
+    let keywords = [50.0f32, 62.5, 75.0, 87.5, 100.0, 112.5, 125.0, 150.0, 200.0];
+    let faces = [
+        Width::ULTRA_CONDENSED,
+        Width::EXTRA_CONDENSED,
+        Width::CONDENSED,
+        Width::SEMI_CONDENSED,
+        Width::NORMAL,
+        Width::SEMI_EXPANDED,
+        Width::EXPANDED,
+        Width::EXTRA_EXPANDED,
+        Width::ULTRA_EXPANDED,
+    ];
+    let mut best = 4usize;
+    let mut best_dist = f32::INFINITY;
+    for (i, kw) in keywords.iter().enumerate() {
+        let d = (pct - *kw).abs();
+        if d < best_dist {
+            best_dist = d;
+            best = i;
+        }
+    }
+    faces[best]
+}
+
+/// Parses numeric axes out of a canonical `font-variation-settings` string
+/// (`"wght" 700, "wdth" 110`). Non-numeric (`calc()`/…) values are skipped.
+pub fn parse_variation_axes(s: &str) -> Vec<(String, f32)> {
+    let mut out: Vec<(String, f32)> = Vec::new();
+    let mut rest = s.trim();
+    while !rest.is_empty() {
+        if rest.eq_ignore_ascii_case("normal") {
+            break;
+        }
+        let quote = match rest.chars().next() {
+            Some(q @ ('"' | '\'')) => q,
+            _ => break,
+        };
+        let Some(end) = rest[1..].find(quote) else {
+            break;
+        };
+        let tag = &rest[1..1 + end];
+        let after = rest[1 + end + 1..].trim();
+        // Value runs to the next top-level comma.
+        let value_end = after.find(',').unwrap_or(after.len());
+        let value_str = after[..value_end].trim();
+        if tag.len() == 4 {
+            if let Ok(v) = value_str.parse::<f32>() {
+                if v.is_finite() {
+                    // Last duplicate wins (canonicalization already deduped).
+                    if let Some(slot) = out.iter_mut().find(|(t, _)| t == tag) {
+                        slot.1 = v;
+                    } else {
+                        out.push((tag.to_string(), v));
+                    }
+                }
+            }
+        }
+        rest = after[value_end..].trim_start_matches(',').trim();
+    }
+    out
+}
+
+thread_local! {
+    /// Cloned variable-font typefaces keyed by (families, style, axes), so
+    /// `clone_with_arguments` runs once per distinct setting, never per frame.
+    static VARIATION_TYPEFACE_CACHE: std::cell::RefCell<
+        HashMap<(String, i32, i32, i32, String), skia_safe::Typeface>,
+    > = std::cell::RefCell::new(HashMap::new());
+}
+
+/// Resolves (and caches) a variation-cloned typeface for `axes`. MUST be
+/// called under `fonts::font_lock()` (the paragraph build already holds it).
+fn variation_typeface(
+    collection: &skia_safe::textlayout::FontCollection,
+    families: &[&str],
+    style: SkFontStyle,
+    settings: &str,
+) -> Option<skia_safe::Typeface> {
+    let axes = parse_variation_axes(settings);
+    if axes.is_empty() {
+        return None;
+    }
+    let axes_key = axes
+        .iter()
+        .map(|(t, v)| format!("{t}={}", v.to_bits()))
+        .collect::<Vec<String>>()
+        .join(",");
+    let key = (
+        families.join(","),
+        *style.weight(),
+        *style.width(),
+        style.slant() as i32,
+        axes_key,
+    );
+    if let Some(tf) = VARIATION_TYPEFACE_CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return Some(tf);
+    }
+    let mut coll = collection.clone();
+    let matched = coll.find_typefaces(families, style).into_iter().next()?;
+    let coords: Vec<skia_safe::font_arguments::variation_position::Coordinate> = axes
+        .iter()
+        .filter_map(|(tag, v)| {
+            let b = tag.as_bytes();
+            if b.len() != 4 {
+                return None;
+            }
+            Some(skia_safe::font_arguments::variation_position::Coordinate {
+                axis: skia_safe::FourByteTag::from_chars(
+                    b[0] as char,
+                    b[1] as char,
+                    b[2] as char,
+                    b[3] as char,
+                ),
+                value: *v,
+            })
+        })
+        .collect();
+    if coords.is_empty() {
+        return None;
+    }
+    let args = skia_safe::FontArguments::new()
+        .set_variation_design_position(skia_safe::font_arguments::VariationPosition {
+            coordinates: &coords,
+        });
+    let cloned = matched.clone_with_arguments(&args)?;
+    VARIATION_TYPEFACE_CACHE.with(|c| {
+        let mut store = c.borrow_mut();
+        if store.len() >= 256 {
+            store.clear();
+        }
+        store.insert(key, cloned.clone());
+    });
+    Some(cloned)
+}
+
+/// Expands `\t` characters to `tab_size` spaces (number = space count,
+/// length = width in space-width units). True tab stops are approximated
+/// with a fixed count (see `create_rich_paragraph` shortcut note).
+pub fn expand_tabs(text: &str, tab_size: Option<(bool, f32)>, font_size: f32) -> String {
+    if !text.contains('\t') {
+        return text.to_string();
+    }
+    let spaces = match tab_size {
+        Some((false, n)) => {
+            if n.is_finite() {
+                n.round().clamp(0.0, 64.0) as usize
+            } else {
+                8
+            }
+        }
+        Some((true, px)) => {
+            (px / (font_size.max(1.0) * 0.5)).round().clamp(0.0, 64.0) as usize
+        }
+        None => 8,
+    };
+    let filler: String = " ".repeat(spaces);
+    text.replace('\t', &filler)
+}
+
+/// Applies `text-indent` (already resolved to px) as leading spaces
+/// (first line, plus every line when `each_line` is set). `hanging`
+/// indents trailing lines instead, which a prefix cannot express, so it
+/// is skipped here.
+pub fn apply_text_indent(
+    text: &str,
+    indent_px: Option<f32>,
+    hanging: bool,
+    each_line: bool,
+    font_size: f32,
+) -> String {
+    let Some(px) = indent_px else {
+        return text.to_string();
+    };
+    if hanging || !px.is_finite() || px <= 0.0 {
+        return text.to_string();
+    }
+    let count = (px / (font_size.max(1.0) * 0.5)).round().clamp(0.0, 64.0) as usize;
+    if count == 0 {
+        return text.to_string();
+    }
+    let prefix: String = " ".repeat(count);
+    if each_line {
+        let mut out = prefix.clone();
+        out.push_str(&text.replace('\n', &format!("\n{prefix}")));
+        out
+    } else {
+        format!("{prefix}{text}")
+    }
 }
 
 pub fn create_rich_paragraph(
@@ -969,17 +1245,39 @@ pub fn create_rich_paragraph(
         fg_paint.set_dither(true);
         fg_paint.set_anti_alias(true);
         base_text_style.set_foreground_paint(&fg_paint);
+    } else if let Some(fill) = params.webkit_text_fill_color {
+        // `-webkit-text-fill-color` overrides the fill paint (hollow text
+        // when combined with a stroke pass, whose paint branch above wins
+        // for the outline pass).
+        base_text_style.set_color(fill.to_color());
     } else {
         base_text_style.set_color(params.color.to_color());
     }
     base_text_style.set_font_families(&families);
+    let sk_width = match params.font_stretch {
+        Some(pct) => sk_width_from_stretch(pct),
+        None => skia_safe::font_style::Width::NORMAL,
+    };
     base_text_style.set_font_style(SkFontStyle::new(
         Weight::from(params.font_weight as i32),
-        skia_safe::font_style::Width::NORMAL,
+        sk_width,
         slant,
     ));
 
-    let overline = apply_base_decoration(&mut base_text_style, params);
+    // Variable-font axes: swap in a cached cloned typeface (the caller
+    // holds `font_lock` for the whole build, per Invariant #3).
+    if let Some(vs) = params.font_variation_settings {
+        if let Some(tf) = variation_typeface(
+            &font_registry.collection,
+            &families,
+            base_text_style.font_style(),
+            vs,
+        ) {
+            base_text_style.set_typeface(tf);
+        }
+    }
+
+    let (overline, underline) = apply_base_decoration(&mut base_text_style, params);
 
     if let Some(spacing) = params.letter_spacing {
         base_text_style.set_letter_spacing(spacing);
@@ -1013,6 +1311,25 @@ pub fn create_rich_paragraph(
     if let Some(fvn) = params.font_variant_numeric {
         for tag in fvn.tags() {
             base_text_style.add_font_feature(tag, 1);
+        }
+    }
+
+    // Kerning + variant caps/ligatures map to OpenType feature tags.
+    match params.font_kerning {
+        Some(j2v_types::style::FontKerning::None) => {
+            base_text_style.add_font_feature("kern", 0);
+        }
+        Some(_) => {
+            base_text_style.add_font_feature("kern", 1);
+        }
+        None => {}
+    }
+    if let Some(tag) = params.font_variant_caps.and_then(|c| c.tag()) {
+        base_text_style.add_font_feature(tag, 1);
+    }
+    if let Some(lig) = params.font_variant_ligatures {
+        for (tag, val) in lig.tags() {
+            base_text_style.add_font_feature(tag, val);
         }
     }
 
@@ -1058,6 +1375,20 @@ pub fn create_rich_paragraph(
     } else {
         transformed_raw
     };
+
+    // Phase 6 text layout: expand tabs to `tab-size`, then apply the
+    // first-line `text-indent` as leading space (hanging indents are not
+    // expressible as a prefix; they keep the indent in the cache key).
+    // shortcut: true tab stops / hanging first-line suppression need
+    // paragraph-level support Skia lacks; upgrade if it gains indent APIs.
+    let text_to_format = expand_tabs(&text_to_format, params.tab_size, params.font_size);
+    let text_to_format = apply_text_indent(
+        &text_to_format,
+        params.text_indent_px,
+        params.text_indent_hanging,
+        params.text_indent_each_line,
+        params.font_size,
+    );
 
     let text_with_breaks = apply_word_break_strategy(&text_to_format, params.word_break, params.overflow_wrap);
     let raw_segments = parse_segments_with_default(&text_with_breaks, params.annotation_default.as_ref());
@@ -1112,12 +1443,63 @@ pub fn create_rich_paragraph(
         paragraph.layout(best_w);
     }
 
+    // `text-align-last`: Skia aligns whole paragraphs, so a differing
+    // last-line alignment can only be honored exactly for single-line
+    // paragraphs (the common caption case) via a one-time relayout.
+    if let Some(last) = params.text_align_last {
+        use j2v_types::style::TextAlignLast;
+        if last != TextAlignLast::Auto && paragraph.line_number() == 1 {
+            let is_rtl = matches!(
+                params.direction,
+                Some(j2v_types::style::Direction::Rtl)
+            );
+            let last_align = match last {
+                TextAlignLast::Start => {
+                    if is_rtl {
+                        skia_safe::textlayout::TextAlign::Right
+                    } else {
+                        skia_safe::textlayout::TextAlign::Left
+                    }
+                }
+                TextAlignLast::End => {
+                    if is_rtl {
+                        skia_safe::textlayout::TextAlign::Left
+                    } else {
+                        skia_safe::textlayout::TextAlign::Right
+                    }
+                }
+                TextAlignLast::Left => skia_safe::textlayout::TextAlign::Left,
+                TextAlignLast::Right => skia_safe::textlayout::TextAlign::Right,
+                TextAlignLast::Center => skia_safe::textlayout::TextAlign::Center,
+                TextAlignLast::Justify => skia_safe::textlayout::TextAlign::Justify,
+                TextAlignLast::MatchParent | TextAlignLast::Auto => para_style.text_align(),
+            };
+            if last_align != para_style.text_align() {
+                let mut para_style2 = para_style.clone();
+                para_style2.set_text_align(last_align);
+                let mut builder2 =
+                    ParagraphBuilder::new(&para_style2, font_registry.collection.clone());
+                let _ = build_rich_content(
+                    &mut builder2,
+                    &base_text_style,
+                    params.font_family,
+                    font_registry,
+                    &para_style2,
+                    &segments,
+                );
+                paragraph = builder2.build();
+                paragraph.layout(layout_width);
+            }
+        }
+    }
+
     RichParagraph {
         paragraph: SharedParagraph::new(paragraph),
         mono_highlights,
         pill_font_size: params.font_size,
         runs,
         overline,
+        underline,
     }
 }
 
@@ -1153,6 +1535,7 @@ pub fn render_rich_paragraph(
     highlights: &[MonoHighlight],
     runs: &[ShiftedRun],
     overline: Option<OverlineSpec>,
+    underline: Option<OverlineSpec>,
     origin: Point,
     font_size: f32,
     annotation: Option<&AnnotationPaintCtx>,
@@ -1160,6 +1543,7 @@ pub fn render_rich_paragraph(
     draw_mono_pills(canvas, paragraph, highlights, origin, font_size, annotation);
     paragraph.paint(canvas, origin);
     draw_manual_overline(canvas, paragraph, overline, origin);
+    draw_manual_underline(canvas, paragraph, underline, origin);
     for run in runs {
         let boxes = paragraph.get_rects_for_range(
             run.placeholder_start..run.placeholder_start + 1,
@@ -1231,6 +1615,59 @@ fn draw_manual_overline(
             skia_safe::Rect::from_xywh(
                 origin.x + left,
                 origin.y + top - thickness - 2.0,
+                right - left,
+                thickness,
+            ),
+            &paint,
+        );
+    }
+}
+
+/// Draws a manually positioned underline (non-default
+/// `text-underline-offset`/`-position`) per laid-out line, below the ink.
+fn draw_manual_underline(
+    canvas: &Canvas,
+    paragraph: &Paragraph,
+    underline: Option<OverlineSpec>,
+    origin: Point,
+) {
+    let Some(spec) = underline else { return };
+    if paragraph.line_number() == 0 {
+        return;
+    }
+    let thickness = (spec.thickness * spec.font_size / 14.0).max(1.0);
+    let mut paint = skia_safe::Paint::default();
+    paint.set_style(skia_safe::PaintStyle::Fill);
+    paint.set_color(spec.color.to_color());
+    paint.set_anti_alias(true);
+    for line in paragraph.get_line_metrics() {
+        let start = line.start_index;
+        let end = line.end_index.max(start + 1);
+        let boxes = paragraph.get_rects_for_range(
+            start..end,
+            RectHeightStyle::Tight,
+            RectWidthStyle::Tight,
+        );
+        let (mut left, mut bottom, mut right) =
+            (f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
+        for tb in &boxes {
+            let r = tb.rect;
+            if r.width() <= 0.0 || r.height() <= 0.0 {
+                continue;
+            }
+            left = left.min(r.left());
+            bottom = bottom.max(r.bottom());
+            right = right.max(r.right());
+        }
+        if !matches!(left.partial_cmp(&right), Some(std::cmp::Ordering::Less))
+            || !bottom.is_finite()
+        {
+            continue;
+        }
+        canvas.draw_rect(
+            skia_safe::Rect::from_xywh(
+                origin.x + left,
+                origin.y + bottom + spec.offset_y,
                 right - left,
                 thickness,
             ),
@@ -1627,6 +2064,52 @@ pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: 
     if let Some(ffs) = params.font_feature_settings {
         ffs.hash(&mut h);
     }
+    if let Some(fs) = params.font_stretch {
+        fs.to_bits().hash(&mut h);
+    }
+    if let Some(fk) = params.font_kerning {
+        (fk as u8).hash(&mut h);
+    }
+    if let Some(fc) = params.font_variant_caps {
+        (fc as u8).hash(&mut h);
+    }
+    if let Some(fl) = params.font_variant_ligatures {
+        fl.bits.hash(&mut h);
+    }
+    if let Some(fvs) = params.font_variation_settings {
+        fvs.hash(&mut h);
+    }
+    if let Some(px) = params.text_indent_px {
+        px.to_bits().hash(&mut h);
+    }
+    params.text_indent_hanging.hash(&mut h);
+    params.text_indent_each_line.hash(&mut h);
+    if let Some(tal) = params.text_align_last {
+        (tal as u8).hash(&mut h);
+    }
+    if let Some((is_len, v)) = params.tab_size {
+        is_len.hash(&mut h);
+        v.to_bits().hash(&mut h);
+    }
+    if let Some(tdl) = params.text_decoration_line {
+        tdl.bits.hash(&mut h);
+    }
+    if let Some(uo) = params.text_underline_offset {
+        uo.to_bits().hash(&mut h);
+    }
+    if let Some(up) = params.text_underline_position {
+        up.vertical.hash(&mut h);
+        up.horizontal.hash(&mut h);
+    }
+    if let Some(ski) = params.text_decoration_skip_ink {
+        (ski as u8).hash(&mut h);
+    }
+    if let Some(fill) = params.webkit_text_fill_color {
+        fill.r.to_bits().hash(&mut h);
+        fill.g.to_bits().hash(&mut h);
+        fill.b.to_bits().hash(&mut h);
+        fill.a.to_bits().hash(&mut h);
+    }
     if let Some(tt) = params.text_transform {
         (tt as u8).hash(&mut h);
     }
@@ -1848,6 +2331,7 @@ fn render_cached_paragraph_internal(
                     &rich.mono_highlights,
                     &rich.runs,
                     rich.overline,
+                    rich.underline,
                     origin,
                     rich.pill_font_size,
                     Some(&annot_ctx),
@@ -1868,6 +2352,7 @@ fn render_cached_paragraph_internal(
             &rich.mono_highlights,
             &rich.runs,
             rich.overline,
+            rich.underline,
             origin,
             params.font_size,
             Some(&annot_ctx),
@@ -3091,6 +3576,88 @@ mod tests {
     }
 
     #[test]
+    fn test_phase6_tab_expand_and_indent() {
+        use j2v_types::style::TabSize;
+        // Number tab-size: N spaces per tab (default 8).
+        assert_eq!(
+            expand_tabs("a\tb", Some((false, 4.0)), 16.0),
+            "a    b"
+        );
+        assert_eq!(expand_tabs("a\tb", None, 16.0), "a        b");
+        // Length tab-size: px width in space-width units (8px at 16px font
+        // with 0.5em space width = 1 space... 32px = 4 spaces).
+        assert_eq!(
+            expand_tabs("a\tb", Some((true, 32.0)), 16.0),
+            "a    b"
+        );
+        let _ = TabSize::INITIAL;
+        // First-line indent prefixes spaces; each-line repeats per line.
+        assert_eq!(
+            apply_text_indent("hello", Some(16.0), false, false, 16.0),
+            "  hello"
+        );
+        assert_eq!(
+            apply_text_indent("a\nb", Some(16.0), false, true, 16.0),
+            "  a\n  b"
+        );
+        // Hanging indents are skipped by the prefix approach.
+        assert_eq!(
+            apply_text_indent("hello", Some(16.0), true, false, 16.0),
+            "hello"
+        );
+    }
+
+    #[test]
+    fn test_phase6_paragraph_params_and_cache_hash() {
+        let font_reg = FontRegistry::new();
+        let base = TextRenderParams {
+            text: "Variable headline",
+            font_family: "Google Sans",
+            font_size: 32.0,
+            ..Default::default()
+        };
+        let styled = TextRenderParams {
+            font_stretch: Some(75.0),
+            font_kerning: Some(j2v_types::style::FontKerning::None),
+            font_variant_caps: Some(j2v_types::style::FontVariantCaps::SmallCaps),
+            font_variant_ligatures: Some(
+                j2v_types::style::FontVariantLigatures::NoneAll,
+            ),
+            font_variation_settings: Some("\"wght\" 700, \"wdth\" 90"),
+            text_indent_px: Some(24.0),
+            text_align_last: Some(j2v_types::style::TextAlignLast::Center),
+            tab_size: Some((false, 2.0)),
+            text_decoration_line: Some(j2v_types::style::TextDecorationLine {
+                bits: j2v_types::style::TextDecorationLine::UNDERLINE
+                    | j2v_types::style::TextDecorationLine::OVERLINE,
+            }),
+            text_underline_offset: Some(4.0),
+            webkit_text_fill_color: Some(Color4f::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        // Shaping with every Phase-6 param set must not panic and must
+        // produce a laid-out paragraph.
+        let para = create_paragraph(&styled, &font_reg, 800.0);
+        assert!(para.height() > 0.0);
+        assert!(para.max_intrinsic_width() > 0.0);
+        // Every new field participates in the paragraph cache key.
+        assert_ne!(
+            hash_paragraph_key("n", &base, 800.0),
+            hash_paragraph_key("n", &styled, 800.0)
+        );
+        // Variation axes parse (numeric only).
+        assert_eq!(
+            parse_variation_axes("\"wght\" 700, \"wdth\" 90"),
+            vec![
+                ("wght".to_string(), 700.0),
+                ("wdth".to_string(), 90.0)
+            ]
+        );
+        assert!(parse_variation_axes("normal").is_empty());
+        assert!(parse_variation_axes("\"wght\" calc(10)").is_empty());
+    }
+
+    #[test]
     fn test_phase2_typography_features() {
         let font_reg = FontRegistry::new();
 
@@ -3368,7 +3935,7 @@ mod tests {
             };
             let rich = create_rich_paragraph(&params, &font_reg, 600.0);
             let mut surface = surfaces::raster_n32_premul((400, 100)).unwrap();
-            render_rich_paragraph(surface.canvas(), &rich.paragraph, &rich.mono_highlights, &rich.runs, rich.overline, Point::new(10.0, 10.0), 40.0, None);
+            render_rich_paragraph(surface.canvas(), &rich.paragraph, &rich.mono_highlights, &rich.runs, rich.overline, rich.underline, Point::new(10.0, 10.0), 40.0, None);
             let info = skia_safe::ImageInfo::new((400, 100), skia_safe::ColorType::RGBA8888, skia_safe::AlphaType::Unpremul, None);
             let mut buf = vec![0u8; 400*100*4];
             assert!(surface.read_pixels(&info, &mut buf, 400*4, (0,0)));

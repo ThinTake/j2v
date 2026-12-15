@@ -3134,6 +3134,22 @@ pub fn evaluate_property_animations(
                         "overline" => Some(TextDecoration::Overline),
                         _ => style.text_decoration,
                     };
+                    // Sync the multi-flag longhand from any line keywords
+                    // present in the interpolated shorthand value.
+                    {
+                        use j2v_types::style::TextDecorationLine;
+                        let mut bits = 0u8;
+                        for tok in val_str.split_whitespace() {
+                            bits |= match tok.to_ascii_lowercase().as_str() {
+                                "underline" => TextDecorationLine::UNDERLINE,
+                                "overline" => TextDecorationLine::OVERLINE,
+                                "line-through" => TextDecorationLine::LINE_THROUGH,
+                                "blink" => TextDecorationLine::BLINK,
+                                _ => 0,
+                            };
+                        }
+                        style.text_decoration_line = Some(TextDecorationLine { bits });
+                    }
                 }
                 "baselineshift" => {
                     let fallback = style
@@ -3329,6 +3345,189 @@ pub fn evaluate_property_animations(
                     } else {
                         animated_content = Some(to_str);
                     }
+                }
+                // Phase 6 typography tracks (JSON PropertyAnimation path).
+                "fontstretch" | "fontwidth" => {
+                    use j2v_types::style::FontStretch;
+                    let fallback_num = style
+                        .font_stretch
+                        .as_ref()
+                        .and_then(|f| f.percent_value())
+                        .unwrap_or(100.0);
+                    let from_num = from_val
+                        .and_then(|v| {
+                            FontStretch::from_css_str(&json_val_to_str(v))
+                                .and_then(|f| f.percent_value())
+                        })
+                        .unwrap_or(fallback_num);
+                    let to_num = FontStretch::from_css_str(&json_val_to_str(to_val))
+                        .and_then(|f| f.percent_value())
+                        .unwrap_or(fallback_num);
+                    style.font_stretch = Some(FontStretch::Percent(
+                        (from_num + (to_num - from_num) * eased_t).max(0.0),
+                    ));
+                }
+                "textindent" => {
+                    use j2v_types::style::TextIndent;
+                    let fallback = style
+                        .text_indent
+                        .clone()
+                        .unwrap_or(TextIndent {
+                            length: LengthPercentage::Points(0.0),
+                            hanging: false,
+                            each_line: false,
+                        });
+                    let from_ti = from_val
+                        .and_then(|v| TextIndent::from_css_str(&json_val_to_str(v)))
+                        .unwrap_or_else(|| fallback.clone());
+                    let to_ti = TextIndent::from_css_str(&json_val_to_str(to_val))
+                        .unwrap_or_else(|| fallback.clone());
+                    if from_ti.hanging != to_ti.hanging
+                        || from_ti.each_line != to_ti.each_line
+                    {
+                        style.text_indent = Some(if eased_t < 0.5 { from_ti } else { to_ti });
+                    } else {
+                        let val_str = lerp_property_with_opts(
+                            Some(&serde_json::json!(format_length_percentage(from_ti.length.clone()))),
+                            &serde_json::json!(format_length_percentage(to_ti.length.clone())),
+                            &format_length_percentage(fallback.length.clone()),
+                            eased_t,
+                            color_opts,
+                        );
+                        if let Some(lp) = parse_length_percentage(&val_str) {
+                            style.text_indent = Some(TextIndent {
+                                length: lp,
+                                hanging: from_ti.hanging,
+                                each_line: from_ti.each_line,
+                            });
+                        }
+                    }
+                }
+                "textunderlineoffset" => {
+                    use j2v_types::style::TextUnderlineOffset;
+                    let fallback = style
+                        .text_underline_offset
+                        .clone()
+                        .unwrap_or(TextUnderlineOffset::Auto);
+                    let from_v = from_val
+                        .and_then(|v| TextUnderlineOffset::from_css_str(&json_val_to_str(v)))
+                        .unwrap_or_else(|| fallback.clone());
+                    let to_v = TextUnderlineOffset::from_css_str(&json_val_to_str(to_val))
+                        .unwrap_or_else(|| fallback.clone());
+                    style.text_underline_offset = Some(match (from_v, to_v) {
+                        (
+                            TextUnderlineOffset::Length(la),
+                            TextUnderlineOffset::Length(lb),
+                        ) => {
+                            let fb = match &fallback {
+                                TextUnderlineOffset::Length(lp) => format_length_percentage(lp.clone()),
+                                TextUnderlineOffset::Auto => "0px".to_string(),
+                            };
+                            let val_str = lerp_property_with_opts(
+                                Some(&serde_json::json!(format_length_percentage(la))),
+                                &serde_json::json!(format_length_percentage(lb)),
+                                &fb,
+                                eased_t,
+                                color_opts,
+                            );
+                            parse_length_percentage(&val_str)
+                                .map(TextUnderlineOffset::Length)
+                                .unwrap_or(TextUnderlineOffset::Auto)
+                        }
+                        (x, y) => {
+                            if eased_t < 0.5 {
+                                x
+                            } else {
+                                y
+                            }
+                        }
+                    });
+                }
+                "tabsize" => {
+                    use j2v_types::style::TabSize;
+                    let fallback = style.tab_size.clone().unwrap_or(TabSize::INITIAL);
+                    let from_v = from_val
+                        .and_then(|v| TabSize::from_css_str(&json_val_to_str(v)))
+                        .unwrap_or_else(|| fallback.clone());
+                    let to_v = TabSize::from_css_str(&json_val_to_str(to_val))
+                        .unwrap_or_else(|| fallback.clone());
+                    style.tab_size = Some(match (from_v, to_v) {
+                        (TabSize::Number(na), TabSize::Number(nb)) => {
+                            TabSize::Number((na + (nb - na) * eased_t).max(0.0))
+                        }
+                        (TabSize::Length(la), TabSize::Length(lb)) => {
+                            let fb = match &fallback {
+                                TabSize::Length(lp) => format_length_percentage(lp.clone()),
+                                TabSize::Number(_) => "8px".to_string(),
+                            };
+                            let val_str = lerp_property_with_opts(
+                                Some(&serde_json::json!(format_length_percentage(la))),
+                                &serde_json::json!(format_length_percentage(lb)),
+                                &fb,
+                                eased_t,
+                                color_opts,
+                            );
+                            parse_length_percentage(&val_str)
+                                .map(|lp| match lp {
+                                    LengthPercentage::Points(p) => {
+                                        TabSize::Length(LengthPercentage::Points(p.max(0.0)))
+                                    }
+                                    other => TabSize::Length(other),
+                                })
+                                .unwrap_or(TabSize::INITIAL)
+                        }
+                        (x, y) => {
+                            if eased_t < 0.5 {
+                                x
+                            } else {
+                                y
+                            }
+                        }
+                    });
+                }
+                "textdecorationline" => {
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val
+                        .map(json_val_to_str)
+                        .unwrap_or_else(|| "none".to_string());
+                    let chosen = if eased_t < 0.5 { from_str } else { to_str };
+                    if let Some(line) =
+                        j2v_types::style::TextDecorationLine::from_css_str(&chosen)
+                    {
+                        style.text_decoration_line = Some(line);
+                        style.text_decoration = Some(line.to_text_decoration());
+                    }
+                }
+                "webkittextfillcolor" => {
+                    let fallback = style
+                        .webkit_text_fill_color
+                        .map(|c| c.to_string())
+                        .unwrap_or_else(|| "#ffffff".to_string());
+                    let val_str = lerp_property_with_opts(
+                        from_val,
+                        to_val,
+                        &fallback,
+                        eased_t,
+                        color_opts,
+                    );
+                    if let Some(c) = Color::parse(&val_str) {
+                        style.webkit_text_fill_color = Some(c);
+                    }
+                }
+                "font" | "fontvariant" | "fontkerning" | "fontvariantcaps"
+                | "fontvariantligatures" | "fontvariationsettings" | "textalignlast"
+                | "textunderlineposition" | "textdecorationskipink" | "textwrapmode"
+                | "textwrapstyle" | "whitespacecollapse" => {
+                    // Discrete properties: hold the from-value until the
+                    // midpoint, then jump (CSS discrete animation).
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str);
+                    let chosen = if eased_t < 0.5 {
+                        from_str.unwrap_or_else(|| to_str.clone())
+                    } else {
+                        to_str
+                    };
+                    j2v_types::apply_declaration(style, stripped_style, &chosen);
                 }
                 _ => {
                     let fallback = "";

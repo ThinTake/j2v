@@ -367,6 +367,38 @@ pub fn text_params<'a>(text: &'a str, style: &'a Style) -> TextRenderParams<'a> 
         text_decoration_thickness: style.text_decoration_thickness_px(),
         text_shadow: style.text_shadow.as_deref(),
         font_variant_numeric: style.font_variant_numeric,
+        font_stretch: style
+            .font_stretch
+            .as_ref()
+            .and_then(|f| f.percent_value()),
+        font_kerning: style.font_kerning,
+        font_variant_caps: style.font_variant_caps,
+        font_variant_ligatures: style.font_variant_ligatures,
+        font_variation_settings: style.font_variation_settings.as_deref(),
+        text_indent_px: style
+            .text_indent
+            .as_ref()
+            .map(|ti| ti.length.to_points(0.0)),
+        text_indent_hanging: style
+            .text_indent
+            .as_ref()
+            .is_some_and(|ti| ti.hanging),
+        text_indent_each_line: style
+            .text_indent
+            .as_ref()
+            .is_some_and(|ti| ti.each_line),
+        text_align_last: style.text_align_last,
+        tab_size: style.tab_size.as_ref().map(|t| match t {
+            j2v_types::style::TabSize::Number(n) => (false, *n),
+            j2v_types::style::TabSize::Length(lp) => (true, lp.to_points(font_size_of(style))),
+        }),
+        text_decoration_line: style.text_decoration_line,
+        text_underline_offset: style.text_underline_offset_px(font_size_of(style)),
+        text_underline_position: style.text_underline_position,
+        text_decoration_skip_ink: style.text_decoration_skip_ink,
+        webkit_text_fill_color: style
+            .webkit_text_fill_color
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
         font_feature_settings: style.font_feature_settings.as_deref(),
         text_transform: style.text_transform,
         white_space: style.white_space,

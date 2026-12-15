@@ -707,6 +707,50 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline_shift: Option<LengthPercentage>,
 
+    // --- Phase 6: Visual typography, variable fonts & text decoration ---
+    /// `font-stretch` (CSS Fonts 4 alias `font-width` shares this field
+    /// after `expand_style_shorthands` merges `font_width` into it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_stretch: Option<FontStretch>,
+    /// `font-width` alias field (JSON `fontWidth`); merged into
+    /// `font_stretch` by `expand_style_shorthands`.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "font-width")]
+    pub font_width: Option<FontStretch>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "font-kerning")]
+    pub font_kerning: Option<FontKerning>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "font-variant-caps")]
+    pub font_variant_caps: Option<FontVariantCaps>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "font-variant-ligatures")]
+    pub font_variant_ligatures: Option<FontVariantLigatures>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "font-variation-settings")]
+    pub font_variation_settings: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-indent")]
+    pub text_indent: Option<TextIndent>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-align-last")]
+    pub text_align_last: Option<TextAlignLast>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "tab-size")]
+    pub tab_size: Option<TabSize>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-decoration-line")]
+    pub text_decoration_line: Option<TextDecorationLine>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-underline-offset")]
+    pub text_underline_offset: Option<TextUnderlineOffset>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-underline-position")]
+    pub text_underline_position: Option<TextUnderlinePosition>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-decoration-skip-ink")]
+    pub text_decoration_skip_ink: Option<TextDecorationSkipInk>,
+    /// `text-wrap-mode` longhand (synced with `text_wrap`).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-wrap-mode")]
+    pub text_wrap_mode: Option<TextWrapMode>,
+    /// `text-wrap-style` longhand (synced with `text_wrap`).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "text-wrap-style")]
+    pub text_wrap_style: Option<TextWrapStyle>,
+    /// `white-space-collapse` longhand (synced with `white_space`).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "white-space-collapse")]
+    pub white_space_collapse: Option<WhiteSpaceCollapse>,
+    /// `-webkit-text-fill-color` (inherited; overrides text fill paint).
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "WebkitTextFillColor", alias = "webkitTextFillColor", alias = "-webkit-text-fill-color")]
+    pub webkit_text_fill_color: Option<Color>,
+
     // --- Tables (HTML <table> presentation properties) ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vertical_align: Option<VerticalAlign>,
@@ -965,6 +1009,23 @@ macro_rules! for_each_style_field {
         $macro!(text_decoration_color);
         $macro!(text_decoration_thickness);
         $macro!(baseline_shift);
+        $macro!(font_stretch);
+        $macro!(font_width);
+        $macro!(font_kerning);
+        $macro!(font_variant_caps);
+        $macro!(font_variant_ligatures);
+        $macro!(font_variation_settings);
+        $macro!(text_indent);
+        $macro!(text_align_last);
+        $macro!(tab_size);
+        $macro!(text_decoration_line);
+        $macro!(text_underline_offset);
+        $macro!(text_underline_position);
+        $macro!(text_decoration_skip_ink);
+        $macro!(text_wrap_mode);
+        $macro!(text_wrap_style);
+        $macro!(white_space_collapse);
+        $macro!(webkit_text_fill_color);
         $macro!(vertical_align);
         $macro!(border_collapse);
         $macro!(border_spacing);
@@ -1160,6 +1221,23 @@ fn _assert_all_style_fields_listed(s: &Style) {
         text_decoration_color: _,
         text_decoration_thickness: _,
         baseline_shift: _,
+        font_stretch: _,
+        font_width: _,
+        font_kerning: _,
+        font_variant_caps: _,
+        font_variant_ligatures: _,
+        font_variation_settings: _,
+        text_indent: _,
+        text_align_last: _,
+        tab_size: _,
+        text_decoration_line: _,
+        text_underline_offset: _,
+        text_underline_position: _,
+        text_decoration_skip_ink: _,
+        text_wrap_mode: _,
+        text_wrap_style: _,
+        white_space_collapse: _,
+        webkit_text_fill_color: _,
         vertical_align: _,
         border_collapse: _,
         border_spacing: _,
@@ -1232,6 +1310,13 @@ impl Style {
             };
         }
         for_each_style_field!(clear_if);
+        // `font-width` is an alias of the `font_stretch` field.
+        if norm == "fontwidth" {
+            self.font_stretch = None;
+        }
+        if norm == "fontstretch" {
+            self.font_width = None;
+        }
     }
 
     /// Clears every typed `Option` field (custom properties excluded).
@@ -1481,6 +1566,22 @@ impl Style {
     #[inline]
     pub fn baseline_shift_px(&self) -> Option<f32> {
         self.baseline_shift.as_ref().map(|b| b.to_px())
+    }
+
+    /// `text-indent` resolved to px (`Percent` needs a containing width and
+    /// stays unresolved here; callers with a width use `to_points`).
+    #[inline]
+    pub fn text_indent_px(&self) -> Option<f32> {
+        self.text_indent.as_ref().map(|t| t.length.to_px())
+    }
+
+    /// Non-`auto` `text-underline-offset` in px (percentages of font size).
+    #[inline]
+    pub fn text_underline_offset_px(&self, font_size: f32) -> Option<f32> {
+        match &self.text_underline_offset {
+            Some(TextUnderlineOffset::Length(lp)) => Some(lp.to_points(font_size)),
+            _ => None,
+        }
     }
 }
 
@@ -2379,6 +2480,890 @@ impl<'de> Deserialize<'de> for FontVariantNumeric {
         FontVariantNumeric::from_css_str(&s).ok_or_else(|| {
             serde::de::Error::custom(format!("invalid font-variant-numeric '{s}'"))
         })
+    }
+}
+
+/// Formats a CSS number the way computed values serialize (`62.5`, `100`).
+pub fn fmt_css_number(v: f32) -> String {
+    let v = if v.is_finite() { v } else { 0.0 };
+    let rounded = (v * 10000.0).round() / 10000.0;
+    if (rounded - rounded.round()).abs() < 1e-4 {
+        format!("{}", rounded.round() as i64)
+    } else {
+        let s = format!("{rounded:.4}");
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
+}
+
+/// Canonical CSS serialization of a length/percentage.
+pub fn lp_as_css(lp: &LengthPercentage) -> String {
+    match lp {
+        LengthPercentage::Points(p) => format!("{}px", fmt_css_number(*p)),
+        LengthPercentage::Percent(p) => format!("{}%", fmt_css_number(p * 100.0)),
+        LengthPercentage::Relative(rel) => rel.to_string(),
+        LengthPercentage::Calc(calc) => {
+            // Pure affine results serialize without the `calc()` wrapper.
+            if calc.expr.is_none() && calc.min_px.is_none() && calc.max_px.is_none() {
+                if calc.px == 0.0 && calc.pct != 0.0 {
+                    return format!("{}%", fmt_css_number(calc.pct * 100.0));
+                }
+                if calc.pct == 0.0 && calc.px != 0.0 {
+                    return format!("{}px", fmt_css_number(calc.px));
+                }
+            }
+            calc.to_css_string()
+        }
+    }
+}
+
+/// Parses one length token for the Phase-6 typed wrappers: rejects unitless
+/// nonzero numbers and percentages when `allow_percent` is false.
+fn parse_lp_token_strictish(
+    token: &str,
+    allow_negative: bool,
+    allow_percent: bool,
+) -> Option<LengthPercentage> {
+    let t = token.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if let Ok(n) = t.parse::<f32>() {
+        if n != 0.0 {
+            return None;
+        }
+    }
+    let lp = parse_length_token(t).ok()?;
+    if !allow_percent && matches!(lp, LengthPercentage::Percent(_)) {
+        return None;
+    }
+    if !allow_negative {
+        let neg = match &lp {
+            LengthPercentage::Points(p) => *p < 0.0,
+            LengthPercentage::Percent(p) => *p < 0.0,
+            LengthPercentage::Relative(r) => r.value < 0.0,
+            LengthPercentage::Calc(_) => false,
+        };
+        if neg {
+            return None;
+        }
+    }
+    Some(lp)
+}
+
+/// `font-stretch` / `font-width` (CSS Fonts 4): a percentage, a width
+/// keyword (canonicalized to its percentage), or a deferred `calc()` kept
+/// verbatim until the computed pass evaluates it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FontStretch {
+    Percent(f32),
+    Calc(String),
+}
+
+impl FontStretch {
+    pub const NORMAL: Self = Self::Percent(100.0);
+
+    pub fn percent_value(&self) -> Option<f32> {
+        match self {
+            Self::Percent(p) => Some(*p),
+            Self::Calc(_) => None,
+        }
+    }
+
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let t = value.trim();
+        let lower = t.to_ascii_lowercase();
+        let kw = match lower.as_str() {
+            "ultra-condensed" => Some(50.0),
+            "extra-condensed" => Some(62.5),
+            "condensed" => Some(75.0),
+            "semi-condensed" => Some(87.5),
+            "normal" => Some(100.0),
+            "semi-expanded" => Some(112.5),
+            "expanded" => Some(125.0),
+            "extra-expanded" => Some(150.0),
+            "ultra-expanded" => Some(200.0),
+            _ => None,
+        };
+        if let Some(p) = kw {
+            return Some(Self::Percent(p));
+        }
+        if lower.starts_with("calc(")
+            || lower.starts_with("min(")
+            || lower.starts_with("max(")
+            || lower.starts_with("clamp(")
+        {
+            if lower.ends_with(')') {
+                return Some(Self::Calc(t.to_string()));
+            }
+            return None;
+        }
+        if let Some(num) = lower.strip_suffix('%') {
+            if let Ok(p) = num.trim().parse::<f32>() {
+                if p.is_finite() && p >= 0.0 {
+                    return Some(Self::Percent(p));
+                }
+            }
+        }
+        None
+    }
+
+    pub fn as_css_str(&self) -> String {
+        match self {
+            Self::Percent(p) => format!("{}%", fmt_css_number(*p)),
+            Self::Calc(s) => s.clone(),
+        }
+    }
+}
+
+impl Serialize for FontStretch {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FontStretch {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(deserializer)?;
+        match &v {
+            serde_json::Value::String(s) => FontStretch::from_css_str(s)
+                .ok_or_else(|| serde::de::Error::custom(format!("invalid font-stretch '{s}'"))),
+            serde_json::Value::Number(n) => n
+                .as_f64()
+                .map(|f| FontStretch::Percent(f as f32))
+                .ok_or_else(|| serde::de::Error::custom("invalid font-stretch number")),
+            _ => Err(serde::de::Error::custom("invalid font-stretch")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FontKerning {
+    Auto,
+    Normal,
+    None,
+}
+
+impl FontKerning {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "normal" => Self::Normal,
+            "none" => Self::None,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Normal => "normal",
+            Self::None => "none",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FontVariantCaps {
+    Normal,
+    #[serde(alias = "smallCaps")]
+    SmallCaps,
+    #[serde(alias = "allSmallCaps")]
+    AllSmallCaps,
+    #[serde(alias = "petiteCaps")]
+    PetiteCaps,
+    #[serde(alias = "allPetiteCaps")]
+    AllPetiteCaps,
+    #[serde(alias = "titlingCaps")]
+    TitlingCaps,
+    Unicase,
+}
+
+impl FontVariantCaps {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "normal" => Self::Normal,
+            "small-caps" | "smallcaps" => Self::SmallCaps,
+            "all-small-caps" | "allsmallcaps" => Self::AllSmallCaps,
+            "petite-caps" | "petitecaps" => Self::PetiteCaps,
+            "all-petite-caps" | "allpetitecaps" => Self::AllPetiteCaps,
+            "titling-caps" | "titlingcaps" => Self::TitlingCaps,
+            "unicase" => Self::Unicase,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::SmallCaps => "small-caps",
+            Self::AllSmallCaps => "all-small-caps",
+            Self::PetiteCaps => "petite-caps",
+            Self::AllPetiteCaps => "all-petite-caps",
+            Self::TitlingCaps => "titling-caps",
+            Self::Unicase => "unicase",
+        }
+    }
+    /// OpenType feature tag for Skia shaping (`None` for `normal`).
+    pub fn tag(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Normal => return None,
+            Self::SmallCaps => "smcp",
+            Self::AllSmallCaps => "c2sc",
+            Self::PetiteCaps => "pcap",
+            Self::AllPetiteCaps => "cpcp",
+            Self::TitlingCaps => "titl",
+            Self::Unicase => "unic",
+        })
+    }
+}
+
+/// `font-variant-ligatures` as per-category tri-states (unset/on/off for
+/// common, discretionary, historical, contextual), packed 2 bits each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FontVariantLigatures {
+    pub bits: u8,
+}
+
+#[allow(non_upper_case_globals)]
+impl FontVariantLigatures {
+    const COMMON: u8 = 0;
+    const DISCRETIONARY: u8 = 2;
+    const HISTORICAL: u8 = 4;
+    const CONTEXTUAL: u8 = 6;
+    const UNSET: u8 = 0;
+    const ON: u8 = 1;
+    const OFF: u8 = 2;
+    pub const Normal: Self = Self { bits: 0 };
+    pub const NoneAll: Self = Self { bits: 0b10_10_10_10 };
+
+    fn state(self, shift: u8) -> u8 {
+        (self.bits >> shift) & 0b11
+    }
+    fn with_state(mut self, shift: u8, state: u8) -> Self {
+        self.bits = (self.bits & !(0b11 << shift)) | (state << shift);
+        self
+    }
+
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let tokens: Vec<String> = value
+            .split_whitespace()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        if tokens.is_empty() {
+            return None;
+        }
+        if tokens.len() == 1 && tokens[0] == "normal" {
+            return Some(Self::Normal);
+        }
+        if tokens.len() == 1 && tokens[0] == "none" {
+            return Some(Self::NoneAll);
+        }
+        let mut out = Self::Normal;
+        for tok in &tokens {
+            let (shift, state) = match tok.replace('_', "-").as_str() {
+                "common-ligatures" => (Self::COMMON, Self::ON),
+                "no-common-ligatures" => (Self::COMMON, Self::OFF),
+                "discretionary-ligatures" => (Self::DISCRETIONARY, Self::ON),
+                "no-discretionary-ligatures" => (Self::DISCRETIONARY, Self::OFF),
+                "historical-ligatures" => (Self::HISTORICAL, Self::ON),
+                "no-historical-ligatures" => (Self::HISTORICAL, Self::OFF),
+                "contextual" => (Self::CONTEXTUAL, Self::ON),
+                "no-contextual" => (Self::CONTEXTUAL, Self::OFF),
+                _ => return None,
+            };
+            if out.state(shift) != Self::UNSET {
+                return None;
+            }
+            out = out.with_state(shift, state);
+        }
+        Some(out)
+    }
+
+    pub fn as_css_str(self) -> String {
+        if self == Self::NoneAll {
+            return "none".to_string();
+        }
+        let mut parts: Vec<&str> = Vec::new();
+        for (shift, on_kw, off_kw) in [
+            (Self::COMMON, "common-ligatures", "no-common-ligatures"),
+            (
+                Self::DISCRETIONARY,
+                "discretionary-ligatures",
+                "no-discretionary-ligatures",
+            ),
+            (
+                Self::HISTORICAL,
+                "historical-ligatures",
+                "no-historical-ligatures",
+            ),
+            (Self::CONTEXTUAL, "contextual", "no-contextual"),
+        ] {
+            match self.state(shift) {
+                Self::ON => parts.push(on_kw),
+                Self::OFF => parts.push(off_kw),
+                _ => {}
+            }
+        }
+        if parts.is_empty() {
+            "normal".to_string()
+        } else {
+            parts.join(" ")
+        }
+    }
+
+    /// Explicit OpenType tags to apply (`liga`/`dlig`/`hlig`/`calt` with
+    /// 1 = on, 0 = off); unset categories keep the font default.
+    pub fn tags(self) -> Vec<(&'static str, i32)> {
+        let mut out = Vec::new();
+        for (shift, tag) in [
+            (Self::COMMON, "liga"),
+            (Self::DISCRETIONARY, "dlig"),
+            (Self::HISTORICAL, "hlig"),
+            (Self::CONTEXTUAL, "calt"),
+        ] {
+            match self.state(shift) {
+                Self::ON => out.push((tag, 1)),
+                Self::OFF => out.push((tag, 0)),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    pub fn is_all_off(self) -> bool {
+        self == Self::NoneAll
+    }
+}
+
+impl Serialize for FontVariantLigatures {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FontVariantLigatures {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        FontVariantLigatures::from_css_str(&s).ok_or_else(|| {
+            serde::de::Error::custom(format!("invalid font-variant-ligatures '{s}'"))
+        })
+    }
+}
+
+/// `text-indent`: a length-percentage plus `hanging` / `each-line` flags.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextIndent {
+    pub length: LengthPercentage,
+    pub hanging: bool,
+    pub each_line: bool,
+}
+
+impl TextIndent {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let tokens = crate::style_string::split_css_tokens(value.trim());
+        if tokens.is_empty() || tokens.len() > 3 {
+            return None;
+        }
+        let mut length: Option<LengthPercentage> = None;
+        let mut hanging = false;
+        let mut each_line = false;
+        for tok in &tokens {
+            let low = tok.to_ascii_lowercase();
+            match low.as_str() {
+                "hanging" if !hanging => hanging = true,
+                "each-line" if !each_line => each_line = true,
+                _ => {
+                    if length.is_some() {
+                        return None;
+                    }
+                    length = Some(parse_lp_token_strictish(tok, true, true)?);
+                }
+            }
+        }
+        Some(Self {
+            length: length?,
+            hanging,
+            each_line,
+        })
+    }
+
+    pub fn as_css_str(&self) -> String {
+        let mut s = lp_as_css(&self.length);
+        if self.hanging {
+            s.push_str(" hanging");
+        }
+        if self.each_line {
+            s.push_str(" each-line");
+        }
+        s
+    }
+}
+
+impl Serialize for TextIndent {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TextIndent {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        TextIndent::from_css_str(&s)
+            .ok_or_else(|| serde::de::Error::custom(format!("invalid text-indent '{s}'")))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TextAlignLast {
+    Auto,
+    Start,
+    End,
+    Left,
+    Right,
+    Center,
+    Justify,
+    #[serde(alias = "matchParent")]
+    MatchParent,
+}
+
+impl TextAlignLast {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "start" => Self::Start,
+            "end" => Self::End,
+            "left" => Self::Left,
+            "right" => Self::Right,
+            "center" => Self::Center,
+            "justify" => Self::Justify,
+            "match-parent" | "matchparent" => Self::MatchParent,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Start => "start",
+            Self::End => "end",
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Center => "center",
+            Self::Justify => "justify",
+            Self::MatchParent => "match-parent",
+        }
+    }
+}
+
+/// `tab-size`: a unitless number (in space widths) or a length.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TabSize {
+    Number(f32),
+    Length(LengthPercentage),
+}
+
+impl TabSize {
+    pub const INITIAL: Self = Self::Number(8.0);
+
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let t = value.trim();
+        if t.is_empty() {
+            return None;
+        }
+        if let Ok(n) = t.parse::<f32>() {
+            return if n.is_finite() && n >= 0.0 {
+                Some(Self::Number(n))
+            } else {
+                None
+            };
+        }
+        if t.to_ascii_lowercase().contains('%') {
+            return None;
+        }
+        let lp = parse_lp_token_strictish(t, false, false)?;
+        Some(Self::Length(lp))
+    }
+
+    pub fn as_css_str(&self) -> String {
+        match self {
+            Self::Number(n) => fmt_css_number(*n),
+            Self::Length(lp) => lp_as_css(lp),
+        }
+    }
+}
+
+impl Serialize for TabSize {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TabSize {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(deserializer)?;
+        match &v {
+            serde_json::Value::Number(n) => n
+                .as_f64()
+                .map(|f| TabSize::Number(f as f32))
+                .ok_or_else(|| serde::de::Error::custom("invalid tab-size")),
+            serde_json::Value::String(s) => TabSize::from_css_str(s)
+                .ok_or_else(|| serde::de::Error::custom(format!("invalid tab-size '{s}'"))),
+            _ => Err(serde::de::Error::custom("invalid tab-size")),
+        }
+    }
+}
+
+/// `text-decoration-line` multi-flag set. Unlike `text_decoration`, every
+/// line kind coexists; `spelling-error`/`grammar-error` must stand alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TextDecorationLine {
+    pub bits: u8,
+}
+
+#[allow(non_upper_case_globals)]
+impl TextDecorationLine {
+    pub const UNDERLINE: u8 = 1 << 0;
+    pub const OVERLINE: u8 = 1 << 1;
+    pub const LINE_THROUGH: u8 = 1 << 2;
+    pub const BLINK: u8 = 1 << 3;
+    pub const SPELLING_ERROR: u8 = 1 << 4;
+    pub const GRAMMAR_ERROR: u8 = 1 << 5;
+    pub const NoneAll: Self = Self { bits: 0 };
+
+    pub fn has(self, bit: u8) -> bool {
+        self.bits & bit != 0
+    }
+
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let tokens: Vec<String> = value
+            .split_whitespace()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        if tokens.is_empty() {
+            return None;
+        }
+        if tokens.len() == 1 && tokens[0] == "none" {
+            return Some(Self::NoneAll);
+        }
+        let mut bits: u8 = 0;
+        for tok in &tokens {
+            let bit = match tok.as_str() {
+                "underline" => Self::UNDERLINE,
+                "overline" => Self::OVERLINE,
+                "line-through" => Self::LINE_THROUGH,
+                "blink" => Self::BLINK,
+                "spelling-error" => Self::SPELLING_ERROR,
+                "grammar-error" => Self::GRAMMAR_ERROR,
+                _ => return None,
+            };
+            if bits & bit != 0 {
+                return None;
+            }
+            bits |= bit;
+        }
+        // spelling/grammar errors are mutually exclusive with every line.
+        if (bits & (Self::SPELLING_ERROR | Self::GRAMMAR_ERROR)) != 0 && bits.count_ones() > 1 {
+            return None;
+        }
+        Some(Self { bits })
+    }
+
+    pub fn as_css_str(self) -> String {
+        if self.bits == 0 {
+            return "none".to_string();
+        }
+        let mut parts: Vec<&str> = Vec::new();
+        for (bit, kw) in [
+            (Self::UNDERLINE, "underline"),
+            (Self::OVERLINE, "overline"),
+            (Self::LINE_THROUGH, "line-through"),
+            (Self::BLINK, "blink"),
+            (Self::SPELLING_ERROR, "spelling-error"),
+            (Self::GRAMMAR_ERROR, "grammar-error"),
+        ] {
+            if self.has(bit) {
+                parts.push(kw);
+            }
+        }
+        parts.join(" ")
+    }
+
+    /// First photographic line for the legacy single-line enum.
+    pub fn to_text_decoration(self) -> TextDecoration {
+        if self.has(Self::UNDERLINE) {
+            TextDecoration::Underline
+        } else if self.has(Self::OVERLINE) {
+            TextDecoration::Overline
+        } else if self.has(Self::LINE_THROUGH) {
+            TextDecoration::LineThrough
+        } else {
+            TextDecoration::None
+        }
+    }
+}
+
+impl Serialize for TextDecorationLine {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TextDecorationLine {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        TextDecorationLine::from_css_str(&s).ok_or_else(|| {
+            serde::de::Error::custom(format!("invalid text-decoration-line '{s}'"))
+        })
+    }
+}
+
+/// `text-underline-offset`: `auto` or a length-percentage.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TextUnderlineOffset {
+    Auto,
+    Length(LengthPercentage),
+}
+
+impl TextUnderlineOffset {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let t = value.trim();
+        if t.eq_ignore_ascii_case("auto") {
+            return Some(Self::Auto);
+        }
+        let lp = parse_lp_token_strictish(t, true, true)?;
+        Some(Self::Length(lp))
+    }
+    pub fn as_css_str(&self) -> String {
+        match self {
+            Self::Auto => "auto".to_string(),
+            Self::Length(lp) => lp_as_css(lp),
+        }
+    }
+}
+
+impl Serialize for TextUnderlineOffset {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TextUnderlineOffset {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        TextUnderlineOffset::from_css_str(&s).ok_or_else(|| {
+            serde::de::Error::custom(format!("invalid text-underline-offset '{s}'"))
+        })
+    }
+}
+
+/// `text-underline-position`: an optional vertical keyword
+/// (`auto`/`from-font`/`under`) plus an optional horizontal one
+/// (`left`/`right`); `auto` must stand alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TextUnderlinePosition {
+    pub vertical: u8,   // 0 auto, 1 from-font, 2 under
+    pub horizontal: u8, // 0 none, 1 left, 2 right
+}
+
+impl TextUnderlinePosition {
+    #[allow(non_upper_case_globals)]
+    pub const Auto: Self = Self {
+        vertical: 0,
+        horizontal: 0,
+    };
+
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        let tokens: Vec<String> = value
+            .split_whitespace()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        if tokens.is_empty() || tokens.len() > 2 {
+            return None;
+        }
+        let mut out = Self::Auto;
+        for tok in &tokens {
+            match tok.as_str() {
+                "auto" => {
+                    if tokens.len() != 1 {
+                        return None;
+                    }
+                }
+                "from-font" => {
+                    if out.vertical != 0 {
+                        return None;
+                    }
+                    out.vertical = 1;
+                }
+                "under" => {
+                    if out.vertical != 0 {
+                        return None;
+                    }
+                    out.vertical = 2;
+                }
+                "left" => {
+                    if out.horizontal != 0 {
+                        return None;
+                    }
+                    out.horizontal = 1;
+                }
+                "right" => {
+                    if out.horizontal != 0 {
+                        return None;
+                    }
+                    out.horizontal = 2;
+                }
+                _ => return None,
+            }
+        }
+        Some(out)
+    }
+
+    pub fn as_css_str(self) -> String {
+        let mut parts: Vec<&str> = Vec::new();
+        match self.vertical {
+            1 => parts.push("from-font"),
+            2 => parts.push("under"),
+            _ => {}
+        }
+        match self.horizontal {
+            1 => parts.push("left"),
+            2 => parts.push("right"),
+            _ => {}
+        }
+        if parts.is_empty() {
+            "auto".to_string()
+        } else {
+            parts.join(" ")
+        }
+    }
+}
+
+impl Serialize for TextUnderlinePosition {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.as_css_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TextUnderlinePosition {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        TextUnderlinePosition::from_css_str(&s).ok_or_else(|| {
+            serde::de::Error::custom(format!("invalid text-underline-position '{s}'"))
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextDecorationSkipInk {
+    Auto,
+    None,
+    All,
+}
+
+impl TextDecorationSkipInk {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "none" => Self::None,
+            "all" => Self::All,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::None => "none",
+            Self::All => "all",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TextWrapMode {
+    #[serde(rename = "wrap")]
+    Wrap,
+    #[serde(rename = "nowrap")]
+    Nowrap,
+}
+
+impl TextWrapMode {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "wrap" => Self::Wrap,
+            "nowrap" => Self::Nowrap,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Wrap => "wrap",
+            Self::Nowrap => "nowrap",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextWrapStyle {
+    Auto,
+    Balance,
+    Pretty,
+    Stable,
+}
+
+impl TextWrapStyle {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "balance" => Self::Balance,
+            "pretty" => Self::Pretty,
+            "stable" => Self::Stable,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Balance => "balance",
+            Self::Pretty => "pretty",
+            Self::Stable => "stable",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WhiteSpaceCollapse {
+    Collapse,
+    Preserve,
+    #[serde(alias = "preserveBreaks")]
+    PreserveBreaks,
+    #[serde(alias = "preserveSpaces")]
+    PreserveSpaces,
+    #[serde(alias = "breakSpaces")]
+    BreakSpaces,
+}
+
+impl WhiteSpaceCollapse {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "collapse" => Self::Collapse,
+            "preserve" => Self::Preserve,
+            "preserve-breaks" | "preservebreaks" => Self::PreserveBreaks,
+            "preserve-spaces" | "preservespaces" => Self::PreserveSpaces,
+            "break-spaces" | "breakspaces" => Self::BreakSpaces,
+            _ => return None,
+        })
+    }
+    pub fn as_css_str(self) -> &'static str {
+        match self {
+            Self::Collapse => "collapse",
+            Self::Preserve => "preserve",
+            Self::PreserveBreaks => "preserve-breaks",
+            Self::PreserveSpaces => "preserve-spaces",
+            Self::BreakSpaces => "break-spaces",
+        }
     }
 }
 

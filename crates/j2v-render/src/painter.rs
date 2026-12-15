@@ -1654,6 +1654,38 @@ pub fn paint_node_with_keyframes(
                     stroke_paint: None,
                     text_shadow: style.and_then(|s| s.text_shadow.as_deref()),
                     font_variant_numeric: style.and_then(|s| s.font_variant_numeric),
+                    font_stretch: style
+                        .and_then(|s| s.font_stretch.as_ref())
+                        .and_then(|f| f.percent_value()),
+                    font_kerning: style.and_then(|s| s.font_kerning),
+                    font_variant_caps: style.and_then(|s| s.font_variant_caps),
+                    font_variant_ligatures: style.and_then(|s| s.font_variant_ligatures),
+                    font_variation_settings: style
+                        .and_then(|s| s.font_variation_settings.as_deref()),
+                    text_indent_px: style.and_then(|s| s.text_indent.as_ref()).map(|ti| {
+                        ti.length.to_points(local_rect.width().max(0.0))
+                    }),
+                    text_indent_hanging: style
+                        .and_then(|s| s.text_indent.as_ref())
+                        .is_some_and(|ti| ti.hanging),
+                    text_indent_each_line: style
+                        .and_then(|s| s.text_indent.as_ref())
+                        .is_some_and(|ti| ti.each_line),
+                    text_align_last: style.and_then(|s| s.text_align_last),
+                    tab_size: style.and_then(|s| s.tab_size.as_ref()).map(|t| match t {
+                        j2v_types::style::TabSize::Number(n) => (false, *n),
+                        j2v_types::style::TabSize::Length(lp) => {
+                            (true, lp.to_points(font_size))
+                        }
+                    }),
+                    text_decoration_line: style.and_then(|s| s.text_decoration_line),
+                    text_underline_offset: style
+                        .and_then(|s| s.text_underline_offset_px(font_size)),
+                    text_underline_position: style.and_then(|s| s.text_underline_position),
+                    text_decoration_skip_ink: style.and_then(|s| s.text_decoration_skip_ink),
+                    webkit_text_fill_color: style
+                        .and_then(|s| s.webkit_text_fill_color)
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
                     font_feature_settings: style.and_then(|s| s.font_feature_settings.as_deref()),
                     text_transform: style.and_then(|s| s.text_transform),
                     white_space: style.and_then(|s| s.white_space),

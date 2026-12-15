@@ -238,6 +238,8 @@ pub(crate) fn norm_key(name: &str) -> String {
         "wordwrap" => "overflowwrap".to_string(),
         "overflowinline" => "overflowx".to_string(),
         "overflowblock" => "overflowy".to_string(),
+        // `font-width` is a CSS Fonts 4 alias of `font-stretch`.
+        "fontwidth" => "fontstretch".to_string(),
         _ => raw,
     }
 }
@@ -5554,6 +5556,637 @@ fn is_valid_content_value(value: &str) -> bool {
     true
 }
 
+/// Unescapes the inside of a quoted CSS string token (hex escapes and
+/// escaped punctuation). Shared by the OpenType tag parsers.
+fn unescape_css_string_inner(raw: &str) -> Option<String> {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            let mut hex = String::new();
+            while hex.len() < 6 && chars.peek().is_some_and(|p| p.is_ascii_hexdigit()) {
+                hex.push(chars.next().unwrap_or('\0'));
+            }
+            if hex.is_empty() {
+                match chars.next() {
+                    Some(esc) => out.push(esc),
+                    None => return None,
+                }
+            } else {
+                if chars.peek().is_some_and(|p| p.is_whitespace()) {
+                    chars.next();
+                }
+                match u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                    Some(esc) => out.push(esc),
+                    None => return None,
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    Some(out)
+}
+
+/// Validates and canonicalizes `font-variation-settings`: `normal`, or a
+/// comma list of quoted 4-char axis tags with numeric (or numeric `calc()`)
+/// values. Duplicate tags keep the last value; output sorts by tag.
+fn canonical_font_variation_settings(value: &str) -> Option<String> {
+    use std::collections::BTreeMap;
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("normal") {
+        return Some("normal".to_string());
+    }
+    if t.is_empty() {
+        return None;
+    }
+    let parts = split_top_commas_quoted(t);
+    let mut map: BTreeMap<String, String> = BTreeMap::new();
+    for part in &parts {
+        let p = part.trim();
+        if p.is_empty() {
+            return None;
+        }
+        let tokens = split_css_tokens(p);
+        if tokens.len() != 2 {
+            return None;
+        }
+        let tag_token = &tokens[0];
+        let tb = tag_token.as_bytes();
+        if tb.len() < 2
+            || !((tb[0] == b'"' && tb[tb.len() - 1] == b'"')
+                || (tb[0] == b'\'' && tb[tb.len() - 1] == b'\''))
+        {
+            return None;
+        }
+        let tag = unescape_css_string_inner(&tag_token[1..tag_token.len() - 1])?;
+        if tag.len() != 4 || !tag.bytes().all(|b| (0x20..=0x7e).contains(&b)) {
+            return None;
+        }
+        let vtok = tokens[1].trim();
+        let vlow = vtok.to_ascii_lowercase();
+        let canonical_val = if let Some(open) = vlow.find('(') {
+            let fname = &vlow[..open];
+            if !vlow.ends_with(')') {
+                return None;
+            }
+            if fname == "sibling-index" || fname == "sibling-count" {
+                vtok.to_string()
+            } else if fname == "sign" {
+                vtok.to_string()
+            } else if fname == "calc" || fname == "min" || fname == "max" || fname == "clamp" {
+                // Percentage/dimension arithmetic is not a `<number>`:
+                // reject `%` anywhere and unit-bearing `+`/`-` sums.
+                if vlow.contains('%') {
+                    return None;
+                }
+                let has_unit = vlow.bytes().any(|b| b.is_ascii_alphabetic())
+                    && !vlow.contains("calc")
+                    || vlow.matches("px").count() > 0
+                    || vlow.contains("em")
+                    || vlow.contains("rem");
+                let has_sum = vlow.contains(" + ") || vlow.contains(" - ");
+                if has_unit && has_sum && !vlow.contains('/') {
+                    return None;
+                }
+                vtok.to_string()
+            } else {
+                return None;
+            }
+        } else if let Ok(n) = vtok.parse::<f32>() {
+            if !n.is_finite() {
+                return None;
+            }
+            crate::style::fmt_css_number(n)
+        } else {
+            return None;
+        };
+        map.insert(tag, canonical_val);
+    }
+    if map.is_empty() {
+        return None;
+    }
+    Some(
+        map.iter()
+            .map(|(tag, v)| format!("\"{tag}\" {v}"))
+            .collect::<Vec<String>>()
+            .join(", "),
+    )
+}
+
+/// Derives `text_wrap` from the mode/style longhands.
+fn derive_text_wrap(style: &Style) -> Option<crate::style::TextWrap> {
+    use crate::style::{TextWrap, TextWrapMode, TextWrapStyle};
+    if style.text_wrap_mode.is_none() && style.text_wrap_style.is_none() {
+        return None;
+    }
+    if style.text_wrap_mode == Some(TextWrapMode::Nowrap) {
+        return Some(TextWrap::Nowrap);
+    }
+    Some(match style.text_wrap_style {
+        Some(TextWrapStyle::Balance) => TextWrap::Balance,
+        Some(TextWrapStyle::Pretty) => TextWrap::Pretty,
+        Some(TextWrapStyle::Stable) => TextWrap::Stable,
+        _ => TextWrap::Wrap,
+    })
+}
+
+fn sync_text_wrap_longhands(style: &mut Style) {
+    if let Some(tw) = derive_text_wrap(style) {
+        style.text_wrap = Some(tw);
+    }
+}
+
+/// Derives the collapse component from the legacy `white_space` enum.
+fn collapse_from_white_space(ws: crate::style::WhiteSpace) -> crate::style::WhiteSpaceCollapse {
+    use crate::style::{WhiteSpace, WhiteSpaceCollapse};
+    match ws {
+        WhiteSpace::Normal | WhiteSpace::Nowrap => WhiteSpaceCollapse::Collapse,
+        WhiteSpace::Pre | WhiteSpace::PreWrap => WhiteSpaceCollapse::Preserve,
+        WhiteSpace::PreLine => WhiteSpaceCollapse::PreserveBreaks,
+    }
+}
+
+/// Recomputes `white_space` from `white_space_collapse` + wrap mode.
+fn sync_white_space_from_longhands(style: &mut Style) {
+    use crate::style::{TextWrap, TextWrapMode, WhiteSpace, WhiteSpaceCollapse};
+    let collapse = match style.white_space_collapse {
+        Some(c) => Some(c),
+        None => style.white_space.map(collapse_from_white_space),
+    };
+    let Some(collapse) = collapse else {
+        return;
+    };
+    let nowrap = match style.text_wrap_mode {
+        Some(TextWrapMode::Nowrap) => true,
+        Some(TextWrapMode::Wrap) => false,
+        None => style.text_wrap == Some(TextWrap::Nowrap),
+    };
+    style.white_space = Some(match collapse {
+        WhiteSpaceCollapse::Collapse => {
+            if nowrap { WhiteSpace::Nowrap } else { WhiteSpace::Normal }
+        }
+        WhiteSpaceCollapse::Preserve => {
+            if nowrap { WhiteSpace::Pre } else { WhiteSpace::PreWrap }
+        }
+        WhiteSpaceCollapse::PreserveBreaks => WhiteSpace::PreLine,
+        WhiteSpaceCollapse::PreserveSpaces | WhiteSpaceCollapse::BreakSpaces => {
+            WhiteSpace::PreWrap
+        }
+    });
+}
+
+/// Parses the `font-variant` shorthand into its ligatures/caps/numeric
+/// longhands (omitted components reset to `normal`). Alternates,
+/// east-asian, width and position components are accepted (and reset) but
+/// have no rendering effect. Returns false on any grammar conflict.
+fn apply_font_variant_shorthand(style: &mut Style, value: &str) -> bool {
+    use crate::style::{FontVariantCaps, FontVariantLigatures, FontVariantNumeric};
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() {
+        return false;
+    }
+    let lower: Vec<String> = tokens.iter().map(|t| t.to_ascii_lowercase()).collect();
+    if lower.len() == 1 && lower[0] == "normal" {
+        style.font_variant_ligatures = Some(FontVariantLigatures::Normal);
+        style.font_variant_caps = Some(FontVariantCaps::Normal);
+        style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+        return true;
+    }
+    if lower.len() == 1 && lower[0] == "none" {
+        style.font_variant_ligatures = Some(FontVariantLigatures::NoneAll);
+        style.font_variant_caps = Some(FontVariantCaps::Normal);
+        style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+        return true;
+    }
+    let mut caps: Option<FontVariantCaps> = None;
+    let mut lig_tokens: Vec<String> = Vec::new();
+    let mut num_tokens: Vec<String> = Vec::new();
+    let mut alt_funcs: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut historical_forms = false;
+    let mut east_asian_seen = false;
+    let mut width_seen = false;
+    let mut ruby_seen = false;
+    let mut position_seen = false;
+    for tok in &lower {
+        if let Some(c) = FontVariantCaps::from_css_str(tok) {
+            if caps.is_some() {
+                return false;
+            }
+            caps = Some(c);
+        } else if matches!(
+            tok.as_str(),
+            "common-ligatures"
+                | "no-common-ligatures"
+                | "discretionary-ligatures"
+                | "no-discretionary-ligatures"
+                | "historical-ligatures"
+                | "no-historical-ligatures"
+                | "contextual"
+                | "no-contextual"
+        ) {
+            lig_tokens.push(tok.clone());
+        } else if matches!(
+            tok.as_str(),
+            "oldstyle-nums"
+                | "lining-nums"
+                | "tabular-nums"
+                | "proportional-nums"
+                | "diagonal-fractions"
+                | "stacked-fractions"
+                | "ordinal"
+                | "slashed-zero"
+        ) {
+            num_tokens.push(tok.clone());
+        } else if let Some(open) = tok.find('(') {
+            let fname = &tok[..open];
+            if !matches!(
+                fname,
+                "stylistic" | "styleset" | "character-variant" | "swash" | "ornaments" | "annotation"
+            ) || !tok.ends_with(')')
+            {
+                return false;
+            }
+            if !alt_funcs.insert(fname.to_string()) {
+                return false;
+            }
+        } else if tok == "historical-forms" {
+            if historical_forms {
+                return false;
+            }
+            historical_forms = true;
+        } else if matches!(
+            tok.as_str(),
+            "jis78" | "jis83" | "jis90" | "jis04" | "simplified" | "traditional"
+        ) {
+            if east_asian_seen {
+                return false;
+            }
+            east_asian_seen = true;
+        } else if matches!(tok.as_str(), "full-width" | "proportional-width") {
+            if width_seen {
+                return false;
+            }
+            width_seen = true;
+        } else if tok == "ruby" {
+            if ruby_seen {
+                return false;
+            }
+            ruby_seen = true;
+        } else if matches!(tok.as_str(), "sub" | "super") {
+            if position_seen {
+                return false;
+            }
+            position_seen = true;
+        } else {
+            return false;
+        }
+    }
+    let ligatures = if lig_tokens.is_empty() {
+        FontVariantLigatures::Normal
+    } else {
+        match FontVariantLigatures::from_css_str(&lig_tokens.join(" ")) {
+            Some(l) => l,
+            None => return false,
+        }
+    };
+    let numeric = if num_tokens.is_empty() {
+        FontVariantNumeric::Normal
+    } else {
+        match FontVariantNumeric::from_css_str(&num_tokens.join(" ")) {
+            Some(n) => n,
+            None => return false,
+        }
+    };
+    style.font_variant_ligatures = Some(ligatures);
+    style.font_variant_caps = Some(caps.unwrap_or(FontVariantCaps::Normal));
+    style.font_variant_numeric = Some(numeric);
+    true
+}
+
+fn parse_font_size_token(token: &str) -> Option<LengthPercentage> {
+    let t = token.trim();
+    let low = t.to_ascii_lowercase();
+    let kw = match low.as_str() {
+        "xx-small" => Some(LengthPercentage::Points(9.0)),
+        "x-small" => Some(LengthPercentage::Points(11.0)),
+        "small" => Some(LengthPercentage::Points(13.0)),
+        "medium" => Some(LengthPercentage::Points(16.0)),
+        "large" => Some(LengthPercentage::Points(18.0)),
+        "x-large" => Some(LengthPercentage::Points(24.0)),
+        "xx-large" => Some(LengthPercentage::Points(32.0)),
+        "xxx-large" => Some(LengthPercentage::Points(48.0)),
+        "larger" => Some(LengthPercentage::Relative(
+            crate::values::RelativeLength::new(1.2, crate::values::RelativeUnit::Em),
+        )),
+        "smaller" => Some(LengthPercentage::Relative(crate::values::RelativeLength::new(
+            1.0 / 1.2,
+            crate::values::RelativeUnit::Em,
+        ))),
+        _ => None,
+    };
+    if kw.is_some() {
+        return kw;
+    }
+    if low.contains('(') {
+        return parse_length_token(t).ok();
+    }
+    // Plain numbers are weights, not sizes, inside the shorthand.
+    if t.parse::<f32>().is_ok() {
+        return None;
+    }
+    parse_lp_strict(t, false, false)
+}
+
+struct FontShorthandParts {
+    style: Option<crate::style::FontStyle>,
+    style_raw: Option<String>,
+    weight: Option<crate::style::FontWeight>,
+    weight_raw: Option<String>,
+    stretch: Option<crate::style::FontStretch>,
+    caps: Option<crate::style::FontVariantCaps>,
+    normal_count: usize,
+    assigned: usize,
+}
+
+fn classify_font_pre_tokens(tokens: &[String]) -> Option<FontShorthandParts> {
+    use crate::style::{FontStretch, FontVariantCaps, FontWeight};
+    let mut parts = FontShorthandParts {
+        style: None,
+        style_raw: None,
+        weight: None,
+        weight_raw: None,
+        stretch: None,
+        caps: None,
+        normal_count: 0,
+        assigned: 0,
+    };
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let tok = &tokens[i];
+        let low = tok.to_ascii_lowercase();
+        i += 1;
+        match low.as_str() {
+            "normal" => parts.normal_count += 1,
+            "italic" => {
+                if parts.style.is_some() {
+                    return None;
+                }
+                parts.style = Some(crate::style::FontStyle::Italic);
+                parts.assigned += 1;
+            }
+            "oblique" => {
+                if parts.style.is_some() {
+                    return None;
+                }
+                let mut fs = crate::style::FontStyle::Oblique(None);
+                if i < tokens.len() {
+                    let nxt = &tokens[i];
+                    let nlow = nxt.to_ascii_lowercase();
+                    if crate::style::parse_css_angle_deg(&nlow).is_some()
+                        || nlow.starts_with("calc(")
+                        || nlow.starts_with("sign(")
+                    {
+                        if nlow.contains('(') {
+                            parts.style_raw = Some(format!("oblique {nxt}"));
+                        }
+                        fs = crate::style::FontStyle::from_css_str(&format!("oblique {nxt}"))?;
+                        i += 1;
+                    }
+                }
+                parts.style = Some(fs);
+                parts.assigned += 1;
+            }
+            "small-caps" => {
+                if parts.caps.is_some() {
+                    return None;
+                }
+                parts.caps = Some(FontVariantCaps::SmallCaps);
+                parts.assigned += 1;
+            }
+            "bold" | "bolder" | "lighter" => {
+                if parts.weight.is_some() {
+                    return None;
+                }
+                parts.weight = Some(
+                    serde_json::from_value::<FontWeight>(serde_json::json!(low)).ok()?,
+                );
+                parts.assigned += 1;
+            }
+            _ => {
+                if let Some(fs) = FontStretch::from_css_str(&low) {
+                    // Only width keywords classify as stretch inside the
+                    // shorthand (percentages there are font sizes); `normal`
+                    // was handled above and calc() is a weight.
+                    if matches!(
+                            low.as_str(),
+                            "ultra-condensed"
+                                | "extra-condensed"
+                                | "condensed"
+                                | "semi-condensed"
+                                | "semi-expanded"
+                                | "expanded"
+                                | "extra-expanded"
+                                | "ultra-expanded"
+                        )
+                    {
+                        if parts.stretch.is_some() {
+                            return None;
+                        }
+                        parts.stretch = Some(fs);
+                        parts.assigned += 1;
+                        continue;
+                    }
+                }
+                if low.contains('(') {
+                    // Deferred-math weight (`calc()`/`sign()`…).
+                    if parts.weight.is_some() {
+                        return None;
+                    }
+                    parts.weight = Some(FontWeight::Numeric(400));
+                    parts.weight_raw = Some(tok.clone());
+                    parts.assigned += 1;
+                    continue;
+                }
+                if let Some(n) = parse_css_number(tok) {
+                    if parts.weight.is_some()
+                        || !(1.0..=1000.0).contains(&n)
+                        || (n - n.round()).abs() > 1e-4
+                    {
+                        return None;
+                    }
+                    parts.weight = Some(FontWeight::Numeric(n.round() as u16));
+                    parts.assigned += 1;
+                    continue;
+                }
+                return None;
+            }
+        }
+    }
+    // Each `normal` fills one still-unassigned slot among
+    // style/variant/weight/stretch; overflow is a grammar error.
+    if parts.normal_count > 4 - parts.assigned.min(4) {
+        return None;
+    }
+    Some(parts)
+}
+
+/// Parses the `font` shorthand, resetting every omitted sub-property to
+/// its initial value. Returns false when no valid decomposition exists.
+fn apply_font_shorthand(style: &mut Style, name: &str, value: &str) -> bool {
+    use crate::style::{
+        FontKerning, FontStretch, FontVariantCaps, FontVariantLigatures, FontVariantNumeric,
+        FontWeight,
+    };
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() {
+        return false;
+    }
+    // System-font keywords (`menu`, `caption`, …) have no typed form here.
+    if tokens.len() == 1
+        && matches!(
+            tokens[0].to_ascii_lowercase().as_str(),
+            "caption" | "icon" | "menu" | "message-box" | "small-caption" | "status-bar"
+        )
+    {
+        return false;
+    }
+    for i in 0..tokens.len() {
+        let tok = &tokens[i];
+        // Split a size/line-height token at its top-level `/`.
+        let mut size_tok: &str = tok.as_str();
+        let mut lh_tok: Option<String> = None;
+        let mut consumed = i + 1;
+        let mut slash_at: Option<usize> = None;
+        let mut depth = 0i32;
+        for (idx, ch) in tok.char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                '/' if depth == 0 => slash_at = Some(idx),
+                _ => {}
+            }
+            if slash_at.is_some() {
+                break;
+            }
+        }
+        if let Some(slash) = slash_at {
+            size_tok = tok[..slash].trim();
+            let rest = tok[slash + 1..].trim();
+            if rest.is_empty() {
+                match tokens.get(i + 1) {
+                    Some(nxt) => {
+                        lh_tok = Some(nxt.clone());
+                        consumed = i + 2;
+                    }
+                    None => continue,
+                }
+            } else {
+                lh_tok = Some(rest.to_string());
+            }
+        } else if tokens.get(i + 1).is_some_and(|t| t == "/") {
+            match tokens.get(i + 2) {
+                Some(nxt) => {
+                    lh_tok = Some(nxt.clone());
+                    consumed = i + 3;
+                }
+                None => continue,
+            }
+        }
+        let Some(font_size) = parse_font_size_token(size_tok) else {
+            continue;
+        };
+        let Some(parts) = classify_font_pre_tokens(&tokens[..i]) else {
+            continue;
+        };
+        if consumed >= tokens.len() {
+            continue;
+        }
+        let family_raw = tokens[consumed..].join(" ");
+        let Some(family) = canonical_font_family(&family_raw) else {
+            continue;
+        };
+        // Line-height: `normal`, a number, or a length/percentage.
+        let line_height: Option<LengthPercentage> = match lh_tok.as_deref() {
+            None => None,
+            Some(lh) if lh.eq_ignore_ascii_case("normal") => None,
+            Some(lh) => {
+                if lh.contains('(') {
+                    match parse_length_token(lh.trim()) {
+                        Ok(lp) => Some(lp),
+                        Err(_) => continue,
+                    }
+                } else if let Ok(n) = lh.trim().parse::<f32>() {
+                    if n < 0.0 {
+                        continue;
+                    }
+                    Some(LengthPercentage::Points(n))
+                } else {
+                    match parse_lp_strict(lh, false, false) {
+                        Some(lp) => Some(lp),
+                        None => continue,
+                    }
+                }
+            }
+        };
+        // Success: reset every sub-property, then apply the parsed ones.
+        style.font_style = Some(parts.style.unwrap_or(crate::style::FontStyle::Normal));
+        style.font_weight = Some(parts.weight.unwrap_or(FontWeight::Numeric(400)));
+        style.font_stretch = Some(parts.stretch.unwrap_or(FontStretch::NORMAL));
+        style.font_variant_caps = Some(parts.caps.unwrap_or(FontVariantCaps::Normal));
+        style.font_variant_ligatures = Some(FontVariantLigatures::Normal);
+        style.font_variant_numeric = Some(FontVariantNumeric::Normal);
+        style.font_kerning = Some(FontKerning::Normal);
+        style.font_variation_settings = Some("normal".to_string());
+        style.font_feature_settings = Some("normal".to_string());
+        style.font_size = Some(font_size);
+        style.line_height = line_height;
+        style.font_family = Some(family);
+        // Deferred sub-values ride their longhand raw decls so the
+        // computed pass re-evaluates them with node context.
+        for sub in [
+            "fontstyle",
+            "fontweight",
+            "fontstretch",
+            "fontvariantcaps",
+            "fontvariantligatures",
+            "fontvariantnumeric",
+            "fontkerning",
+            "fontvariationsettings",
+            "fontfeaturesettings",
+            "fontsize",
+            "lineheight",
+            "fontfamily",
+            "font",
+        ] {
+            style
+                .raw_css_decls
+                .retain(|k, _| norm_key(k) != sub);
+        }
+        if let Some(raw) = &parts.style_raw {
+            style.raw_css_decls.insert("font-style".to_string(), raw.clone());
+        }
+        if let Some(raw) = &parts.weight_raw {
+            style.raw_css_decls.insert("font-weight".to_string(), raw.clone());
+        }
+        if size_tok.contains('(') {
+            style
+                .raw_css_decls
+                .insert("font-size".to_string(), size_tok.to_string());
+        }
+        if let Some(lh) = &lh_tok {
+            if lh.contains('(') {
+                style
+                    .raw_css_decls
+                    .insert("line-height".to_string(), lh.clone());
+            }
+        }
+        let _ = name;
+        return true;
+    }
+    false
+}
+
 /// Parses the `text-decoration` shorthand (`<line> || <style> || <color>
 /// || <thickness>`) into the typed longhands plus a canonical raw
 /// declaration for the full computed serialization. Returns `false` on
@@ -5634,6 +6267,21 @@ fn apply_text_decoration_shorthand(
             _ => crate::style::TextDecoration::None,
         })
     };
+    // Keep the multi-flag longhand in sync with the shorthand lines.
+    {
+        use crate::style::TextDecorationLine;
+        let mut bits = 0u8;
+        for l in &lines {
+            bits |= match *l {
+                "underline" => TextDecorationLine::UNDERLINE,
+                "overline" => TextDecorationLine::OVERLINE,
+                "line-through" => TextDecorationLine::LINE_THROUGH,
+                "blink" => TextDecorationLine::BLINK,
+                _ => 0,
+            };
+        }
+        style.text_decoration_line = Some(TextDecorationLine { bits });
+    }
     if dec_style.is_some() {
         style.text_decoration_style = dec_style;
     }
@@ -6154,6 +6802,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "textdecoration" => {
             if !apply_text_decoration_shorthand(style, name, value) {
                 style.text_decoration = None;
+                style.text_decoration_line = None;
                 style.text_decoration_style = None;
                 style.text_decoration_color = None;
                 style.text_decoration_thickness = None;
@@ -6657,6 +7306,297 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "borderleftstyle" => {
             style.border_left_style = serde_json::from_value(serde_json::json!(value)).ok();
         }
+        "font" => {
+            if crate::css_math::contains_var_fn(value) {
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else if !apply_font_shorthand(style, name, value) {
+                style.font_style = None;
+                style.font_weight = None;
+                style.font_stretch = None;
+                style.font_size = None;
+                style.line_height = None;
+                style.font_family = None;
+                style.font_variant_caps = None;
+                style.font_variant_ligatures = None;
+                style.font_variant_numeric = None;
+                style.font_kerning = None;
+                style.font_variation_settings = None;
+                style.font_feature_settings = None;
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "font");
+            }
+        }
+        "fontstretch" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.font_stretch = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.font_stretch = crate::style::FontStretch::from_css_str(value);
+                if style.font_stretch.is_some()
+                    && crate::css_math::contains_deferred_css_fn(value)
+                {
+                    // Evaluated in the computed pass (parent-font `em` base).
+                    style
+                        .raw_css_decls
+                        .insert(name.trim().to_string(), value.trim().to_string());
+                } else {
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "fontstretch");
+                }
+            }
+        }
+        "fontkerning" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.font_kerning = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.font_kerning = crate::style::FontKerning::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "fontkerning");
+            }
+        }
+        "fontvariantcaps" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.font_variant_caps = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.font_variant_caps = crate::style::FontVariantCaps::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "fontvariantcaps");
+            }
+        }
+        "fontvariantligatures" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.font_variant_ligatures = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.font_variant_ligatures =
+                    crate::style::FontVariantLigatures::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "fontvariantligatures");
+            }
+        }
+        "fontvariationsettings" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.font_variation_settings = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.font_variation_settings = canonical_font_variation_settings(value);
+                if style.font_variation_settings.is_some()
+                    && crate::css_math::contains_deferred_css_fn(value)
+                {
+                    style
+                        .raw_css_decls
+                        .insert(name.trim().to_string(), value.trim().to_string());
+                } else {
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "fontvariationsettings");
+                }
+            }
+        }
+        "fontvariant" => {
+            if crate::css_math::contains_var_fn(value) {
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else if !apply_font_variant_shorthand(style, value) {
+                style.font_variant_ligatures = None;
+                style.font_variant_caps = None;
+                style.font_variant_numeric = None;
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "fontvariant");
+            } else {
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "fontvariant");
+            }
+        }
+        "textindent" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_indent = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_indent = crate::style::TextIndent::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textindent");
+            }
+        }
+        "textalignlast" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_align_last = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_align_last = crate::style::TextAlignLast::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textalignlast");
+            }
+        }
+        "tabsize" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.tab_size = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.tab_size = crate::style::TabSize::from_css_str(value);
+                if style.tab_size.is_none()
+                    && crate::css_math::contains_deferred_css_fn(value)
+                    && !value.contains('%')
+                {
+                    // Unevaluated math (`sign()`/container units): defer
+                    // verbatim; the computed pass evaluates what it can.
+                    style
+                        .raw_css_decls
+                        .insert(name.trim().to_string(), value.trim().to_string());
+                } else {
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "tabsize");
+                }
+            }
+        }
+        "textdecorationline" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_decoration_line = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_decoration_line =
+                    crate::style::TextDecorationLine::from_css_str(value);
+                style.text_decoration = style
+                    .text_decoration_line
+                    .map(|l| l.to_text_decoration());
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textdecorationline");
+            }
+        }
+        "textunderlineoffset" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_underline_offset = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_underline_offset =
+                    crate::style::TextUnderlineOffset::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textunderlineoffset");
+            }
+        }
+        "textunderlineposition" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_underline_position = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_underline_position =
+                    crate::style::TextUnderlinePosition::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textunderlineposition");
+            }
+        }
+        "textdecorationskipink" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_decoration_skip_ink = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_decoration_skip_ink =
+                    crate::style::TextDecorationSkipInk::from_css_str(value);
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textdecorationskipink");
+            }
+        }
+        "textwrapmode" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_wrap_mode = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_wrap_mode = crate::style::TextWrapMode::from_css_str(value);
+                if style.text_wrap_mode.is_some() {
+                    sync_text_wrap_longhands(style);
+                    sync_white_space_from_longhands(style);
+                }
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textwrapmode");
+            }
+        }
+        "textwrapstyle" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.text_wrap_style = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.text_wrap_style = crate::style::TextWrapStyle::from_css_str(value);
+                if style.text_wrap_style.is_some() {
+                    sync_text_wrap_longhands(style);
+                }
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "textwrapstyle");
+            }
+        }
+        "whitespacecollapse" => {
+            if crate::css_math::contains_var_fn(value) {
+                style.white_space_collapse = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
+            } else {
+                style.white_space_collapse =
+                    crate::style::WhiteSpaceCollapse::from_css_str(value);
+                if style.white_space_collapse.is_some() {
+                    sync_white_space_from_longhands(style);
+                }
+                style
+                    .raw_css_decls
+                    .retain(|k, _| norm_key(k) != "whitespacecollapse");
+            }
+        }
+        "webkittextfillcolor" => {
+            apply_color_value(
+                &mut style.webkit_text_fill_color,
+                &mut style.raw_css_decls,
+                name,
+                value,
+            );
+        }
         "fontvariantnumeric" => {
             style.font_variant_numeric = crate::style::FontVariantNumeric::from_css_str(value);
         }
@@ -6668,6 +7608,34 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         }
         "whitespace" => {
             style.white_space = serde_json::from_value(serde_json::json!(value)).ok();
+            // Keep the collapse/mode longhands in sync (bidirectional).
+            use crate::style::{TextWrapMode, WhiteSpace, WhiteSpaceCollapse};
+            match style.white_space {
+                Some(WhiteSpace::Normal) => {
+                    style.white_space_collapse = Some(WhiteSpaceCollapse::Collapse);
+                    style.text_wrap_mode = Some(TextWrapMode::Wrap);
+                }
+                Some(WhiteSpace::Nowrap) => {
+                    style.white_space_collapse = Some(WhiteSpaceCollapse::Collapse);
+                    style.text_wrap_mode = Some(TextWrapMode::Nowrap);
+                }
+                Some(WhiteSpace::Pre) => {
+                    style.white_space_collapse = Some(WhiteSpaceCollapse::Preserve);
+                    style.text_wrap_mode = Some(TextWrapMode::Nowrap);
+                }
+                Some(WhiteSpace::PreWrap) => {
+                    style.white_space_collapse = Some(WhiteSpaceCollapse::Preserve);
+                    style.text_wrap_mode = Some(TextWrapMode::Wrap);
+                }
+                Some(WhiteSpace::PreLine) => {
+                    style.white_space_collapse = Some(WhiteSpaceCollapse::PreserveBreaks);
+                    style.text_wrap_mode = Some(TextWrapMode::Wrap);
+                }
+                None => {
+                    style.white_space_collapse = None;
+                    style.text_wrap_mode = None;
+                }
+            }
         }
         "textwrap" => {
             // Two-keyword form: one wrap-mode (`wrap`/`nowrap`) plus one
@@ -6703,6 +7671,24 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             } else {
                 None
             };
+            // Keep the mode/style longhands in sync (bidirectional).
+            if valid {
+                use crate::style::{TextWrapMode, TextWrapStyle};
+                style.text_wrap_mode = Some(match mode {
+                    Some("nowrap") => TextWrapMode::Nowrap,
+                    _ => TextWrapMode::Wrap,
+                });
+                style.text_wrap_style = Some(match style_kw {
+                    Some("balance") => TextWrapStyle::Balance,
+                    Some("pretty") => TextWrapStyle::Pretty,
+                    Some("stable") => TextWrapStyle::Stable,
+                    _ => TextWrapStyle::Auto,
+                });
+                sync_white_space_from_longhands(style);
+            } else {
+                style.text_wrap_mode = None;
+                style.text_wrap_style = None;
+            }
             if valid {
                 // Canonical serialization: `nowrap` pairs keep both
                 // keywords; `wrap` pairs collapse to the style keyword.
@@ -7155,6 +8141,176 @@ mod tests {
             let s = parse_inline_style_str(css).unwrap();
             assert!(s.is_empty(), "{css} should be rejected, got {s:?}");
         }
+    }
+
+    #[test]
+    fn phase6_font_shorthand_decomposes_and_resets() {
+        let s = parse_inline_style_str(
+            "font: italic small-caps bold condensed 12px/1.5 \"My Font\", serif",
+        )
+        .unwrap();
+        assert_eq!(s.font_style, Some(crate::style::FontStyle::Italic));
+        assert_eq!(
+            s.font_variant_caps,
+            Some(crate::style::FontVariantCaps::SmallCaps)
+        );
+        assert_eq!(
+            s.font_weight,
+            Some(crate::style::FontWeight::Named(
+                crate::style::FontWeightName::Bold
+            ))
+        );
+        assert_eq!(
+            s.font_stretch,
+            Some(crate::style::FontStretch::Percent(75.0))
+        );
+        assert_eq!(s.font_size, Some(LengthPercentage::Points(12.0)));
+        assert_eq!(s.line_height, Some(LengthPercentage::Points(1.5)));
+        assert_eq!(s.font_family.as_deref(), Some("My Font, serif"));
+        // Omitted sub-properties reset to initial (not left unset).
+        assert_eq!(
+            s.font_variant_ligatures,
+            Some(crate::style::FontVariantLigatures::Normal)
+        );
+        assert_eq!(s.font_kerning, Some(crate::style::FontKerning::Normal));
+
+        // A shorthand after a longhand resets that longhand to initial.
+        let s = parse_inline_style_str("font-style: italic; font-weight: 700; font: 16px serif")
+            .unwrap();
+        assert_eq!(s.font_style, Some(crate::style::FontStyle::Normal));
+        assert_eq!(
+            s.font_weight,
+            Some(crate::style::FontWeight::Numeric(400))
+        );
+        assert_eq!(
+            s.font_stretch,
+            Some(crate::style::FontStretch::NORMAL)
+        );
+
+        // WPT font-invalid forms stay rejected.
+        for bad in [
+            "menu icon",
+            "italic oblique xx-small serif",
+            "small-caps small-caps medium/normal sans-serif",
+            "bold bolder xx-large/1.2 cursive",
+            "italic small-caps lighter condensed smaller",
+            "italic titling-caps medium serif",
+            "100% larger / 2 fantasy",
+        ] {
+            let s = parse_inline_style_str(&format!("font: {bad}")).unwrap();
+            assert_eq!(s.font_size, None, "{bad}");
+            assert_eq!(s.font_family, None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn phase6_font_variation_settings_canonicalizes() {
+        let s = parse_inline_style_str("font-variation-settings: \"wght\" 700, \"wdth\" 110")
+            .unwrap();
+        assert_eq!(
+            s.font_variation_settings.as_deref(),
+            Some("\"wdth\" 110, \"wght\" 700")
+        );
+        // Duplicate tags keep the last value.
+        let s = parse_inline_style_str("font-variation-settings: \"wght\" 700, \"wght\" 500")
+            .unwrap();
+        assert_eq!(s.font_variation_settings.as_deref(), Some("\"wght\" 500"));
+        let s = parse_inline_style_str("font-variation-settings: normal").unwrap();
+        assert_eq!(s.font_variation_settings.as_deref(), Some("normal"));
+        for bad in ["700", "\"wgt\" 700", "\"wght\"", "'wght' 100px", "'wght' 42%"] {
+            let s = parse_inline_style_str(&format!("font-variation-settings: {bad}")).unwrap();
+            assert_eq!(s.font_variation_settings, None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn phase6_text_decoration_line_multi_flags_and_sync() {
+        let s = parse_inline_style_str("text-decoration-line: underline overline blink").unwrap();
+        let line = s.text_decoration_line.expect("line recorded");
+        assert!(line.has(crate::style::TextDecorationLine::UNDERLINE));
+        assert!(line.has(crate::style::TextDecorationLine::OVERLINE));
+        assert!(line.has(crate::style::TextDecorationLine::BLINK));
+        assert_eq!(line.as_css_str(), "underline overline blink");
+        assert_eq!(
+            s.text_decoration,
+            Some(crate::style::TextDecoration::Underline)
+        );
+        // The shorthand sets the same multi-flag longhand.
+        let s = parse_inline_style_str("text-decoration: overline underline").unwrap();
+        assert_eq!(
+            s.text_decoration_line.map(|l| l.as_css_str()),
+            Some("underline overline".to_string())
+        );
+        for bad in [
+            "underline underline",
+            "none underline",
+            "spelling-error overline",
+            "linethrough",
+        ] {
+            let s = parse_inline_style_str(&format!("text-decoration-line: {bad}")).unwrap();
+            assert_eq!(s.text_decoration_line, None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn phase6_variant_shorthand_and_wrap_longhand_sync() {
+        let s = parse_inline_style_str("font-variant: small-caps tabular-nums").unwrap();
+        assert_eq!(
+            s.font_variant_caps,
+            Some(crate::style::FontVariantCaps::SmallCaps)
+        );
+        assert_eq!(
+            s.font_variant_numeric,
+            Some(crate::style::FontVariantNumeric::TabularNums)
+        );
+        let s = parse_inline_style_str("font-variant: none").unwrap();
+        assert_eq!(
+            s.font_variant_ligatures,
+            Some(crate::style::FontVariantLigatures::NoneAll)
+        );
+
+        let s = parse_inline_style_str("text-wrap-mode: nowrap").unwrap();
+        assert_eq!(
+            s.text_wrap_mode,
+            Some(crate::style::TextWrapMode::Nowrap)
+        );
+        assert_eq!(s.text_wrap, Some(crate::style::TextWrap::Nowrap));
+
+        let s = parse_inline_style_str("white-space-collapse: preserve").unwrap();
+        assert_eq!(
+            s.white_space_collapse,
+            Some(crate::style::WhiteSpaceCollapse::Preserve)
+        );
+        assert_eq!(s.white_space, Some(crate::style::WhiteSpace::PreWrap));
+
+        let s = parse_inline_style_str("white-space: pre").unwrap();
+        assert_eq!(
+            s.white_space_collapse,
+            Some(crate::style::WhiteSpaceCollapse::Preserve)
+        );
+        assert_eq!(
+            s.text_wrap_mode,
+            Some(crate::style::TextWrapMode::Nowrap)
+        );
+    }
+
+    #[test]
+    fn phase6_tab_size_and_text_indent_parse() {
+        let s = parse_inline_style_str("tab-size: 4").unwrap();
+        assert_eq!(s.tab_size, Some(crate::style::TabSize::Number(4.0)));
+        let s = parse_inline_style_str("tab-size: 10px").unwrap();
+        assert_eq!(
+            s.tab_size,
+            Some(crate::style::TabSize::Length(LengthPercentage::Points(10.0)))
+        );
+        for bad in ["tab-size: -1", "tab-size: 30%", "text-indent: hanging", "text-indent: 10"] {
+            let s = parse_inline_style_str(bad).unwrap();
+            assert!(s.tab_size.is_none() && s.text_indent.is_none(), "{bad}");
+        }
+        let s = parse_inline_style_str("text-indent: 10px hanging each-line").unwrap();
+        let ti = s.text_indent.expect("indent recorded");
+        assert!(ti.hanging && ti.each_line);
+        assert_eq!(ti.as_css_str(), "10px hanging each-line");
     }
 
     #[test]

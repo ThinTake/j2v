@@ -1813,6 +1813,118 @@ fn offset_shorthand_css(style: &Style) -> Option<String> {
     Some(parts.join(" "))
 }
 
+/// Synthesizes the `font` shorthand from its sub-properties.
+fn font_shorthand_css(style: &Style) -> Option<String> {
+    use j2v_types::style::{FontStyle, FontStretch, FontVariantCaps, FontWeight};
+    let size = style.font_size.as_ref().map(fmt_lp)?;
+    let family = style.font_family.clone()?;
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(fs) = style.font_style {
+        if fs != FontStyle::Normal {
+            parts.push(fs.as_css_str());
+        }
+    }
+    if let Some(caps) = style.font_variant_caps {
+        if caps != FontVariantCaps::Normal {
+            parts.push(caps.as_css_str().to_string());
+        }
+    }
+    if let Some(w) = style.font_weight {
+        if w != FontWeight::Numeric(400) {
+            parts.push(w.to_u16().to_string());
+        }
+    }
+    if let Some(stretch) = &style.font_stretch {
+        if *stretch != FontStretch::NORMAL {
+            parts.push(stretch.as_css_str());
+        }
+    }
+    let mut size_part = size;
+    if let Some(lh) = &style.line_height {
+        size_part.push('/');
+        size_part.push_str(&fmt_num(lh.to_px()));
+    }
+    parts.push(size_part);
+    parts.push(family);
+    Some(parts.join(" "))
+}
+
+/// Synthesizes the `font-variant` shorthand from its longhands.
+fn font_variant_css(style: &Style) -> Option<String> {
+    use j2v_types::style::{FontVariantCaps, FontVariantLigatures, FontVariantNumeric};
+    let lig = style.font_variant_ligatures;
+    let caps = style.font_variant_caps;
+    let numeric = style.font_variant_numeric;
+    if lig.is_none() && caps.is_none() && numeric.is_none() {
+        return None;
+    }
+    let caps_normal = caps.is_none_or(|c| c == FontVariantCaps::Normal);
+    let numeric_normal = numeric.is_none_or(|n| n == FontVariantNumeric::Normal);
+    if lig.is_some_and(|l| l.is_all_off()) && caps_normal && numeric_normal {
+        return Some("none".to_string());
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(l) = lig {
+        if l != FontVariantLigatures::Normal {
+            parts.push(l.as_css_str());
+        }
+    }
+    if let Some(c) = caps {
+        if c != FontVariantCaps::Normal {
+            parts.push(c.as_css_str().to_string());
+        }
+    }
+    if let Some(n) = numeric {
+        if n != FontVariantNumeric::Normal {
+            parts.push(n.as_css_str());
+        }
+    }
+    if parts.is_empty() {
+        Some("normal".to_string())
+    } else {
+        Some(parts.join(" "))
+    }
+}
+
+fn text_wrap_mode_css(style: &Style) -> Option<String> {
+    if let Some(m) = style.text_wrap_mode {
+        return Some(m.as_css_str().to_string());
+    }
+    style.text_wrap.map(|tw| {
+        if tw == j2v_types::style::TextWrap::Nowrap {
+            "nowrap".to_string()
+        } else {
+            "wrap".to_string()
+        }
+    })
+}
+
+fn text_wrap_style_css(style: &Style) -> Option<String> {
+    if let Some(s) = style.text_wrap_style {
+        return Some(s.as_css_str().to_string());
+    }
+    style.text_wrap.map(|tw| match tw {
+        j2v_types::style::TextWrap::Balance => "balance".to_string(),
+        j2v_types::style::TextWrap::Pretty => "pretty".to_string(),
+        j2v_types::style::TextWrap::Stable => "stable".to_string(),
+        _ => "auto".to_string(),
+    })
+}
+
+fn white_space_collapse_css(style: &Style) -> Option<String> {
+    if let Some(c) = style.white_space_collapse {
+        return Some(c.as_css_str().to_string());
+    }
+    style.white_space.map(|ws| {
+        use j2v_types::style::WhiteSpace;
+        match ws {
+            WhiteSpace::Normal | WhiteSpace::Nowrap => "collapse".to_string(),
+            WhiteSpace::Pre | WhiteSpace::PreWrap => "preserve".to_string(),
+            WhiteSpace::PreLine => "preserve-breaks".to_string(),
+        }
+    })
+}
+
 /// Serializes `style`'s computed value for kebab-case property `prop`
 /// the way CSSOM (`getComputedStyle`) would. `None` means the property
 /// has no recorded value on this style.
@@ -1901,6 +2013,45 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "background-blend-mode" => opt_str(&style.background_blend_mode),
         "isolation" => opt_enum(&style.isolation),
         "font-variant-numeric" => style.font_variant_numeric.map(|f| f.as_css_str()),
+        // Phase 6 typography.
+        "font" => font_shorthand_css(style),
+        "font-stretch" | "font-width" => style
+            .font_stretch
+            .as_ref()
+            .map(|f| f.as_css_str()),
+        "font-kerning" => style.font_kerning.map(|f| f.as_css_str().to_string()),
+        "font-variant" => font_variant_css(style),
+        "font-variant-caps" => style
+            .font_variant_caps
+            .map(|c| c.as_css_str().to_string()),
+        "font-variant-ligatures" => style
+            .font_variant_ligatures
+            .map(|l| l.as_css_str()),
+        "font-variation-settings" => opt_str(&style.font_variation_settings),
+        "text-indent" => style.text_indent.as_ref().map(|t| t.as_css_str()),
+        "text-align-last" => style
+            .text_align_last
+            .map(|a| a.as_css_str().to_string()),
+        "tab-size" => style.tab_size.as_ref().map(|t| t.as_css_str()),
+        "text-decoration-line" => style
+            .text_decoration_line
+            .map(|l| l.as_css_str()),
+        "text-underline-offset" => style
+            .text_underline_offset
+            .as_ref()
+            .map(|o| o.as_css_str()),
+        "text-underline-position" => style
+            .text_underline_position
+            .map(|p| p.as_css_str()),
+        "text-decoration-skip-ink" => style
+            .text_decoration_skip_ink
+            .map(|s| s.as_css_str().to_string()),
+        "text-wrap-mode" => text_wrap_mode_css(style),
+        "text-wrap-style" => text_wrap_style_css(style),
+        "white-space-collapse" => white_space_collapse_css(style),
+        "-webkit-text-fill-color" | "webkit-text-fill-color" => {
+            opt_color(&style.webkit_text_fill_color)
+        }
         "text-transform" => style.text_transform.map(|t| t.as_css_str().to_string()),
         "white-space" => opt_enum(&style.white_space),
         "text-wrap" => opt_enum(&style.text_wrap),

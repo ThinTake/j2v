@@ -139,6 +139,12 @@ pub fn style_has_animatable_paint_props(st: &Style) -> bool {
         || st.mask_size.is_some()
         || st.visibility.is_some()
         || st.mix_blend_mode.is_some()
+        || st.font_stretch.is_some()
+        || st.text_indent.is_some()
+        || st.text_underline_offset.is_some()
+        || st.tab_size.is_some()
+        || st.text_decoration_line.is_some()
+        || st.webkit_text_fill_color.is_some()
         || st.translate.is_some()
         || st.scale.is_some()
         || st.rotate.is_some()
@@ -1043,6 +1049,188 @@ fn apply_styling_tracks(
     });
     apply_id!(offset_anchor, "offsetanchor", "auto", lerp_style_string);
     apply_id!(offset_position, "offsetposition", "normal", lerp_style_string);
+
+    // Phase 6: typography tracks. Keyword stops map onto their identity
+    // values (initial font-stretch is 100%, text-indent 0px, tab-size 8).
+    {
+        use j2v_types::style::FontStretch;
+        let base = dst.font_stretch.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.font_stretch.clone().or_else(|| {
+                    css_keyword_identity(s, "fontstretch", "100%")
+                        .and_then(|v| FontStretch::from_css_str(&v))
+                })
+            },
+            lerp_font_stretch_value,
+        ) {
+            dst.font_stretch = Some(value);
+        }
+    }
+    {
+        use j2v_types::style::TextIndent;
+        let base = dst.text_indent.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.text_indent.clone().or_else(|| {
+                    css_keyword_identity(s, "textindent", "0px")
+                        .and_then(|v| TextIndent::from_css_str(&v))
+                })
+            },
+            lerp_text_indent_value,
+        ) {
+            dst.text_indent = Some(value);
+        }
+    }
+    {
+        use j2v_types::style::TextUnderlineOffset;
+        let base = dst.text_underline_offset.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.text_underline_offset.clone().or_else(|| {
+                    css_keyword_identity(s, "textunderlineoffset", "auto")
+                        .and_then(|v| TextUnderlineOffset::from_css_str(&v))
+                })
+            },
+            lerp_text_underline_offset_value,
+        ) {
+            dst.text_underline_offset = Some(value);
+        }
+    }
+    {
+        use j2v_types::style::TabSize;
+        let base = dst.tab_size.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.tab_size.clone().or_else(|| {
+                    css_keyword_identity(s, "tabsize", "8")
+                        .and_then(|v| TabSize::from_css_str(&v))
+                })
+            },
+            lerp_tab_size_value,
+        ) {
+            dst.tab_size = Some(value);
+        }
+    }
+    {
+        // `text-decoration-line` is discrete; sampled values also sync
+        // the legacy single-line enum used by painters.
+        let base = dst.text_decoration_line;
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| s.text_decoration_line,
+            |a, b, t| if t < 0.5 { a } else { b },
+        ) {
+            dst.text_decoration_line = Some(value);
+            dst.text_decoration = Some(value.to_text_decoration());
+        }
+    }
+    apply!(webkit_text_fill_color, |a, b, t| lerp_color_oklab(a, b, t));
+}
+
+fn lerp_font_stretch_value(
+    a: j2v_types::style::FontStretch,
+    b: j2v_types::style::FontStretch,
+    t: f32,
+) -> j2v_types::style::FontStretch {
+    use j2v_types::style::FontStretch;
+    match (a.percent_value(), b.percent_value()) {
+        (Some(pa), Some(pb)) => FontStretch::Percent((pa + (pb - pa) * t).max(0.0)),
+        _ => {
+            if t < 0.5 {
+                a
+            } else {
+                b
+            }
+        }
+    }
+}
+
+fn lerp_text_indent_value(
+    a: j2v_types::style::TextIndent,
+    b: j2v_types::style::TextIndent,
+    t: f32,
+) -> j2v_types::style::TextIndent {
+    use j2v_types::style::TextIndent;
+    if a.hanging != b.hanging || a.each_line != b.each_line {
+        return if t < 0.5 { a } else { b };
+    }
+    TextIndent {
+        length: lerp_length_percentage_val(a.length, b.length, t),
+        hanging: a.hanging,
+        each_line: a.each_line,
+    }
+}
+
+fn lerp_text_underline_offset_value(
+    a: j2v_types::style::TextUnderlineOffset,
+    b: j2v_types::style::TextUnderlineOffset,
+    t: f32,
+) -> j2v_types::style::TextUnderlineOffset {
+    use j2v_types::style::TextUnderlineOffset;
+    match (a, b) {
+        (TextUnderlineOffset::Length(la), TextUnderlineOffset::Length(lb)) => {
+            TextUnderlineOffset::Length(lerp_length_percentage_val(la, lb, t))
+        }
+        (x, y) => {
+            if t < 0.5 {
+                x
+            } else {
+                y
+            }
+        }
+    }
+}
+
+fn lerp_tab_size_value(
+    a: j2v_types::style::TabSize,
+    b: j2v_types::style::TabSize,
+    t: f32,
+) -> j2v_types::style::TabSize {
+    use j2v_types::style::TabSize;
+    match (a, b) {
+        (TabSize::Number(na), TabSize::Number(nb)) => {
+            TabSize::Number((na + (nb - na) * t).max(0.0))
+        }
+        (TabSize::Length(la), TabSize::Length(lb)) => {
+            let v = lerp_length_percentage_val(la, lb, t);
+            TabSize::Length(match v {
+                LengthPercentage::Points(p) => LengthPercentage::Points(p.max(0.0)),
+                other => other,
+            })
+        }
+        (x, y) => {
+            if t < 0.5 {
+                x
+            } else {
+                y
+            }
+        }
+    }
 }
 
 fn lerp_length_percentage_val(a: LengthPercentage, b: LengthPercentage, t: f32) -> LengthPercentage {
@@ -1881,6 +2069,84 @@ mod tests {
                 "color should be interpolated at midpoint, got {c:?}"
             );
         }
+    }
+
+    #[test]
+    fn phase6_typography_tracks_interpolate() {
+        use j2v_types::style::{
+            FontStretch, TabSize, TextIndent, TextUnderlineOffset,
+        };
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "typo".to_string(),
+            KeyframesRule::new(
+                "typo",
+                vec![
+                    KeyframeStop {
+                        offset: 0.0,
+                        style: Style {
+                            font_stretch: Some(FontStretch::Percent(75.0)),
+                            text_indent: Some(TextIndent {
+                                length: LengthPercentage::Points(0.0),
+                                hanging: true,
+                                each_line: false,
+                            }),
+                            text_underline_offset: Some(TextUnderlineOffset::Length(
+                                LengthPercentage::Points(0.0),
+                            )),
+                            tab_size: Some(TabSize::Number(4.0)),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 1.0,
+                        style: Style {
+                            font_stretch: Some(FontStretch::Percent(125.0)),
+                            text_indent: Some(TextIndent {
+                                length: LengthPercentage::Points(50.0),
+                                hanging: true,
+                                each_line: false,
+                            }),
+                            text_underline_offset: Some(TextUnderlineOffset::Length(
+                                LengthPercentage::Points(10.0),
+                            )),
+                            tab_size: Some(TabSize::Number(12.0)),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                ],
+            ),
+        );
+        assert!(style_has_animatable_paint_props(
+            &keyframes["typo"].stops[0].style
+        ));
+        let specs = vec![ParsedAnimationSpec {
+            name: "typo".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let mut style = Style::default();
+        evaluate_css_animation(&specs, &keyframes, &mut style, 0.5);
+        assert_eq!(
+            style.font_stretch,
+            Some(FontStretch::Percent(100.0))
+        );
+        assert_eq!(
+            style.text_indent,
+            Some(TextIndent {
+                length: LengthPercentage::Points(25.0),
+                hanging: true,
+                each_line: false,
+            })
+        );
+        assert_eq!(
+            style.text_underline_offset,
+            Some(TextUnderlineOffset::Length(LengthPercentage::Points(5.0)))
+        );
+        assert_eq!(style.tab_size, Some(TabSize::Number(8.0)));
     }
 
     #[test]
