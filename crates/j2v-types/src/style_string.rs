@@ -862,9 +862,40 @@ fn parse_single_line_width(value: &str) -> Option<LengthPercentage> {
     parse_line_width_token(&tokens[0])
 }
 
-/// `border-radius` shorthand: 1–4 lengths, optionally `/` and 1–4 more;
-/// each side must be non-empty. First length stored.
-fn parse_border_radius_shorthand(value: &str) -> Option<LengthPercentage> {
+/// One corner radius: horizontal value plus optional vertical value
+/// (`border-bottom-left-radius: 50% 60px`, or the `/` side of the
+/// shorthand). `None` vertical means "same as horizontal".
+type CornerRadius = (LengthPercentage, Option<LengthPercentage>);
+
+fn expand_corner_values(values: Vec<LengthPercentage>) -> Option<[LengthPercentage; 4]> {
+    Some(match values.len() {
+        1 => [
+            values[0].clone(),
+            values[0].clone(),
+            values[0].clone(),
+            values[0].clone(),
+        ],
+        2 => [
+            values[0].clone(),
+            values[1].clone(),
+            values[0].clone(),
+            values[1].clone(),
+        ],
+        3 => [
+            values[0].clone(),
+            values[1].clone(),
+            values[2].clone(),
+            values[1].clone(),
+        ],
+        4 => [values[0].clone(), values[1].clone(), values[2].clone(), values[3].clone()],
+        _ => return None,
+    })
+}
+
+/// `border-radius` shorthand: 1–4 horizontal lengths, optionally `/`
+/// and 1–4 vertical lengths. Returns corners in TL, TR, BR, BL order.
+/// Unitless non-zero and negative radii are rejected.
+pub fn parse_border_radius_corners(value: &str) -> Option<[CornerRadius; 4]> {
     let mut sides: Vec<Vec<String>> = vec![Vec::new()];
     for tok in split_css_tokens(value.trim()) {
         if tok == "/" {
@@ -885,32 +916,564 @@ fn parse_border_radius_shorthand(value: &str) -> Option<LengthPercentage> {
     if sides.len() > 2 || sides.iter().any(|s| s.is_empty() || s.len() > 4) {
         return None;
     }
-    let mut first = None;
+    let mut parsed_sides: Vec<[LengthPercentage; 4]> = Vec::new();
     for side in &sides {
+        let mut values = Vec::with_capacity(side.len());
         for tok in side {
-            let lp = parse_lp_strict(tok, false, false)?;
-            if first.is_none() {
-                first = Some(lp);
-            }
+            values.push(parse_lp_strict(tok, false, false)?);
         }
+        parsed_sides.push(expand_corner_values(values)?);
     }
-    first
+    let horiz = parsed_sides[0].clone();
+    let corners = match parsed_sides.get(1) {
+        Some(vert) => [
+            (horiz[0].clone(), Some(vert[0].clone())),
+            (horiz[1].clone(), Some(vert[1].clone())),
+            (horiz[2].clone(), Some(vert[2].clone())),
+            (horiz[3].clone(), Some(vert[3].clone())),
+        ],
+        None => [
+            (horiz[0].clone(), None),
+            (horiz[1].clone(), None),
+            (horiz[2].clone(), None),
+            (horiz[3].clone(), None),
+        ],
+    };
+    Some(corners)
 }
 
-/// Corner radius longhand (1–2 lengths: horizontal vertical); first stored.
-fn parse_corner_radius(value: &str) -> Option<LengthPercentage> {
+pub fn is_valid_border_radius_value(value: &str) -> bool {
+    parse_border_radius_corners(value).is_some()
+}
+
+/// Corner radius longhand (1–2 lengths: horizontal vertical).
+fn parse_corner_radius(value: &str) -> Option<CornerRadius> {
     let tokens = split_css_tokens(value.trim());
     if tokens.is_empty() || tokens.len() > 2 {
         return None;
     }
-    let mut first = None;
-    for tok in &tokens {
-        let lp = parse_lp_strict(tok, false, false)?;
-        if first.is_none() {
-            first = Some(lp);
+    let h = parse_lp_strict(&tokens[0], false, false)?;
+    let v = match tokens.get(1) {
+        Some(tok) => Some(parse_lp_strict(tok, false, false)?),
+        None => None,
+    };
+    Some((h, v))
+}
+
+/// `flex` shorthand grammar validation (CSS Flexbox 1): `none`/`auto`,
+/// or 1–3 components (grow/shrink numbers and at most one basis, in
+/// either order). Plain negative numbers and unitless non-zero bases
+/// are invalid; `calc()` components are classified by content.
+pub fn is_valid_flex_value(value: &str) -> bool {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() || tokens.len() > 3 {
+        return false;
+    }
+    if tokens.len() == 1 {
+        let t = tokens[0].to_ascii_lowercase();
+        if matches!(t.as_str(), "none" | "auto") {
+            return true;
         }
     }
-    first
+    #[derive(PartialEq, Clone, Copy)]
+    enum Kind {
+        Num,
+        Basis,
+    }
+    let classify = |tok: &str| -> Option<Kind> {
+        let lower = tok.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "auto" | "content" | "min-content" | "max-content" | "fit-content" | "stretch"
+        ) {
+            return Some(Kind::Basis);
+        }
+        for fname in ["fit-content(", "stretch("] {
+            if lower.starts_with(fname) && tok.ends_with(')') {
+                let inner = &tok[fname.len()..tok.len() - 1];
+                return if parse_lp_strict(inner, false, false).is_some() {
+                    Some(Kind::Basis)
+                } else {
+                    None
+                };
+            }
+        }
+        let is_plain_number = parse_css_number(tok).is_some();
+        if is_plain_number {
+            // Lenient: plain negatives classify as numbers here (the
+            // scanner's strict-original check rejects them in source
+            // text; `lightningcss` may also serialize `calc(-1)` to
+            // `-1`, which the computed pass clamps).
+            return Some(Kind::Num);
+        }
+        if tok.trim_start().starts_with('-') && parse_lp_strict(tok, true, false).is_some() {
+            return Some(Kind::Basis); // lenient, see above
+        }
+        let is_fn = ["calc(", "min(", "max(", "clamp("]
+            .iter()
+            .any(|f| lower.starts_with(f));
+        if is_fn {
+            // `sign(…)` returns a number regardless of its argument:
+            // strip those subexpressions before the dimension check.
+            let lower = {
+                let mut cleaned = String::with_capacity(lower.len());
+                let chars: Vec<char> = lower.chars().collect();
+                let mut idx = 0usize;
+                while idx < chars.len() {
+                    let is_sign = chars[idx..]
+                        .iter()
+                        .take(5)
+                        .collect::<String>()
+                        .eq_ignore_ascii_case("sign(");
+                    if is_sign {
+                        let mut depth = 0i32;
+                        while idx < chars.len() {
+                            match chars[idx] {
+                                '(' => depth += 1,
+                                ')' => {
+                                    depth -= 1;
+                                    idx += 1;
+                                    if depth == 0 {
+                                        break;
+                                    }
+                                    continue;
+                                }
+                                _ => {}
+                            }
+                            idx += 1;
+                        }
+                        cleaned.push('0');
+                    } else {
+                        cleaned.push(chars[idx]);
+                        idx += 1;
+                    }
+                }
+                cleaned
+            };
+            // A math function carrying a length/percentage is a basis; a
+            // purely numeric one is a grow/shrink factor. A dimension is
+            // a letter/`%` immediately following a digit (function names
+            // are never digit-prefixed).
+            let mut chars = lower.chars().peekable();
+            let mut has_dim = false;
+            while let Some(c) = chars.next() {
+                if c.is_ascii_digit() {
+                    if let Some(&n) = chars.peek() {
+                        if n.is_ascii_alphabetic() || n == '%' {
+                            // Exclude the function names themselves: they
+                            // are not preceded by a digit, so this is safe.
+                            has_dim = true;
+                        }
+                    }
+                }
+            }
+            return Some(if has_dim { Kind::Basis } else { Kind::Num });
+        }
+        if parse_lp_strict(tok, false, false).is_some() {
+            return Some(Kind::Basis);
+        }
+        None
+    };
+    let mut kinds: Vec<Kind> = Vec::with_capacity(tokens.len());
+    for tok in &tokens {
+        kinds.push(match classify(tok) {
+            Some(k) => k,
+            None => return false,
+        });
+    }
+    let nums = kinds.iter().filter(|k| **k == Kind::Num).count();
+    let bases = kinds.iter().filter(|k| **k == Kind::Basis).count();
+    match tokens.len() {
+        1 => nums + bases == 1,
+        2 => nums + bases == 2 && !(nums == 0 && bases == 2),
+        3 => {
+            // `<grow> <shrink> <basis>` or `<basis> <grow> <shrink>`;
+            // a plain unitless `0` also serves as the trailing basis.
+            (kinds[0] == Kind::Num
+                && kinds[1] == Kind::Num
+                && (kinds[2] == Kind::Basis
+                    || tokens[2].trim().parse::<f64>().is_ok_and(|v| v == 0.0)))
+                || (kinds[0] == Kind::Basis && kinds[1] == Kind::Num && kinds[2] == Kind::Num)
+        }
+        _ => false,
+    }
+}
+
+/// Strict original-text check used by the `j2v-css` pre-strip scanner:
+/// plain negative factors/bases in source text are invalid (negative
+/// `calc()` factors are fine and clamp at computed time).
+pub fn is_valid_flex_declaration_value(value: &str) -> bool {
+    if !is_valid_flex_value(value) {
+        return false;
+    }
+    for tok in split_css_tokens(value.trim()) {
+        let t = tok.trim();
+        if t.starts_with('-')
+            && (parse_css_number(t).is_some() || parse_lp_strict(t, true, false).is_some())
+        {
+            return false;
+        }
+    }
+    true
+}
+
+/// Strict positioning length: `auto` or a length/percentage with a
+/// unit (unitless `0` stays valid). JSON numeric forms never use this.
+fn parse_lpa_strict(value: &str) -> Option<LengthPercentageAuto> {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some(LengthPercentageAuto::Auto);
+    }
+    parse_lp_strict(t, true, false).map(lp_to_lpa)
+}
+
+/// `z-index` integer-math syntax: `calc()`/`clamp()`/`min()`/`max()`/
+/// `round()` etc. over plain numbers, where `none` may appear only as
+/// the whole first or third `clamp()` argument.
+pub fn is_valid_z_index_value(value: &str) -> bool {
+    let t = value.trim().to_ascii_lowercase();
+    if t == "auto" {
+        return true;
+    }
+    if t.parse::<i32>().is_ok() {
+        return true;
+    }
+    const FNS: [&str; 10] = [
+        "calc", "clamp", "min", "max", "round", "abs", "floor", "ceil", "sign", "mod",
+    ];
+    if !FNS.iter().any(|f| t.starts_with(&format!("{f}("))) {
+        return false;
+    }
+    // No length/percentage units: alphabetic runs must be fn names.
+    let is_fn_name = |word: &str| FNS.contains(&word);
+    let chars: Vec<char> = t.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        if chars[i].is_ascii_alphabetic() {
+            let start = i;
+            while i < chars.len() && (chars[i].is_ascii_alphabetic() || chars[i] == '-') {
+                i += 1;
+            }
+            let word: String = chars[start..i].iter().collect();
+            if word == "none" {
+                // `none` only as a whole clamp() bound (arg 1 or 3).
+                let mut prev = start;
+                while prev > 0 && chars[prev - 1].is_whitespace() {
+                    prev -= 1;
+                }
+                let mut next = i;
+                while next < chars.len() && chars[next].is_whitespace() {
+                    next += 1;
+                }
+                let prev_ok = prev == 0 || matches!(chars[prev - 1], '(' | ',');
+                let next_ok = next >= chars.len() || matches!(chars[next], ',' | ')');
+                if !prev_ok || !next_ok {
+                    return false;
+                }
+                // Find the enclosing function and its argument index.
+                let mut depth = 0i32;
+                let mut enclosing: Option<(String, usize)> = None;
+                let mut j = start;
+                while j > 0 {
+                    j -= 1;
+                    match chars[j] {
+                        ')' => depth += 1,
+                        '(' => {
+                            if depth == 0 {
+                                // Function name precedes this paren.
+                                let mut k = j;
+                                while k > 0 && (chars[k - 1].is_ascii_alphabetic()) {
+                                    k -= 1;
+                                }
+                                let fname: String = chars[k..j].iter().collect();
+                                // Argument index: commas at this depth
+                                // between the paren and the `none`.
+                                let mut arg_idx = 0usize;
+                                let mut d = 0i32;
+                                for c in &chars[j + 1..start] {
+                                    match c {
+                                        '(' => d += 1,
+                                        ')' => d -= 1,
+                                        ',' if d == 0 => arg_idx += 1,
+                                        _ => {}
+                                    }
+                                }
+                                enclosing = Some((fname, arg_idx));
+                                break;
+                            }
+                            depth -= 1;
+                        }
+                        _ => {}
+                    }
+                }
+                match enclosing {
+                    Some((fname, idx)) if fname == "clamp" && (idx == 0 || idx == 2) => {}
+                    _ => return false,
+                }
+            } else if !is_fn_name(&word) {
+                return false;
+            }
+            continue;
+        }
+        if chars[i] == '%' {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Alignment value validation per CSS Box Alignment 3, following the
+/// WPT `css-align` parsing suites: `safe`/`unsafe` only pair with
+/// self/content position keywords (and `normal` for items/self);
+/// `first`/`last baseline` are invalid for `justify-content`;
+/// `legacy` forms exist only for `justify-items`.
+pub fn is_valid_align_value(norm: &str, value: &str) -> bool {
+    let tokens: Vec<String> = value
+        .trim()
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    let is_content = matches!(norm, "aligncontent" | "justifycontent");
+    let is_justify_items = norm == "justifyitems";
+    let single_ok = |t: &str| -> bool {
+        match norm {
+            "alignitems" | "alignself" => matches!(
+                t,
+                "normal"
+                    | "stretch"
+                    | "center"
+                    | "baseline"
+                    | "flex-start"
+                    | "flex-end"
+                    | "start"
+                    | "end"
+                    | "self-start"
+                    | "self-end"
+                    | "flow-start"
+                    | "flow-end"
+            ) || (norm == "alignself" && t == "auto"),
+            "aligncontent" => matches!(
+                t,
+                "normal"
+                    | "stretch"
+                    | "center"
+                    | "baseline"
+                    | "flex-start"
+                    | "flex-end"
+                    | "start"
+                    | "end"
+                    | "flow-start"
+                    | "flow-end"
+                    | "space-between"
+                    | "space-around"
+                    | "space-evenly"
+            ),
+            "justifycontent" => matches!(
+                t,
+                "normal"
+                    | "stretch"
+                    | "center"
+                    | "flex-start"
+                    | "flex-end"
+                    | "start"
+                    | "end"
+                    | "flow-start"
+                    | "flow-end"
+                    | "left"
+                    | "right"
+                    | "space-between"
+                    | "space-around"
+                    | "space-evenly"
+            ),
+            "justifyitems" => matches!(
+                t,
+                "normal"
+                    | "stretch"
+                    | "center"
+                    | "baseline"
+                    | "flex-start"
+                    | "flex-end"
+                    | "start"
+                    | "end"
+                    | "self-start"
+                    | "self-end"
+                    | "flow-start"
+                    | "flow-end"
+                    | "left"
+                    | "right"
+                    | "legacy"
+            ),
+            "justifyself" => matches!(
+                t,
+                "auto"
+                    | "normal"
+                    | "stretch"
+                    | "center"
+                    | "baseline"
+                    | "flex-start"
+                    | "flex-end"
+                    | "start"
+                    | "end"
+                    | "self-start"
+                    | "self-end"
+                    | "flow-start"
+                    | "flow-end"
+                    | "left"
+                    | "right"
+            ),
+            _ => false,
+        }
+    };
+    match tokens.len() {
+        1 => single_ok(&tokens[0]),
+        2 => {
+            let (a, b) = (tokens[0].as_str(), tokens[1].as_str());
+            if is_justify_items
+                && ((a == "legacy" && matches!(b, "left" | "right" | "center"))
+                    || (matches!(a, "left" | "right" | "center") && b == "legacy"))
+            {
+                return true;
+            }
+            if (a == "first" || a == "last") && b == "baseline" {
+                return norm != "justifycontent";
+            }
+            if a == "safe" || a == "unsafe" {
+                if is_content {
+                    let mut ok = matches!(
+                        b,
+                        "center"
+                            | "start"
+                            | "end"
+                            | "flex-start"
+                            | "flex-end"
+                            | "flow-start"
+                            | "flow-end"
+                    );
+                    if norm == "justifycontent" {
+                        ok = ok || matches!(b, "left" | "right");
+                    }
+                    return ok;
+                }
+                let mut ok = matches!(
+                    b,
+                    "normal"
+                        | "center"
+                        | "start"
+                        | "end"
+                        | "flex-start"
+                        | "flex-end"
+                        | "self-start"
+                        | "self-end"
+                        | "flow-start"
+                        | "flow-end"
+                );
+                if norm == "justifyitems" || norm == "justifyself" {
+                    ok = ok || matches!(b, "left" | "right");
+                }
+                return ok;
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
+/// `display` two/three-keyword parsing (CSS Display 3): returns the
+/// typed variant plus a canonical multi-keyword serialization when the
+/// computed form needs more than the single legacy keyword
+/// (`inline list-item`, `flow-root list-item`, …). Draft values
+/// (`run-in`, `ruby-*` combos, `grid-lanes`, `math`) are rejected.
+fn parse_display_value(value: &str) -> Option<(crate::style::Display, Option<String>)> {
+    use crate::style::Display;
+    let tokens: Vec<String> = value
+        .trim()
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    if tokens.is_empty() || tokens.len() > 3 {
+        return None;
+    }
+    if tokens.len() == 1 {
+        let d: Display = serde_json::from_value(serde_json::json!(tokens[0])).ok()?;
+        return Some((d, None));
+    }
+    // Draft/non-video multi-keyword forms stay unsupported.
+    if tokens.iter().any(|t| {
+        matches!(
+            t.as_str(),
+            "run-in"
+                | "ruby"
+                | "ruby-base"
+                | "ruby-text"
+                | "ruby-base-container"
+                | "ruby-text-container"
+                | "grid-lanes"
+                | "inline-grid-lanes"
+                | "math"
+        )
+    }) {
+        return None;
+    }
+    let mut outside: Option<&str> = None;
+    let mut inside: Option<&str> = None;
+    let mut list_item = false;
+    for tok in &tokens {
+        match tok.as_str() {
+            "block" | "inline" => {
+                if outside.replace(tok.as_str()).is_some() {
+                    return None;
+                }
+            }
+            "flow" | "flex" | "grid" | "table" | "flow-root" => {
+                if inside.replace(tok.as_str()).is_some() {
+                    return None;
+                }
+            }
+            "list-item" => {
+                if list_item {
+                    return None;
+                }
+                list_item = true;
+            }
+            _ => return None,
+        }
+    }
+    let is_inline = outside == Some("inline");
+    let (base, single): (Display, Option<&str>) = match (outside, inside) {
+        (_, Some("flow")) => {
+            if is_inline {
+                (Display::Inline, Some("inline"))
+            } else {
+                (Display::Block, Some("block"))
+            }
+        }
+        (Some("inline"), Some("flex")) => (Display::InlineFlex, Some("inline-flex")),
+        (_, Some("flex")) => (Display::Flex, Some("flex")),
+        (Some("inline"), Some("grid")) => (Display::InlineGrid, Some("inline-grid")),
+        (_, Some("grid")) => (Display::Grid, Some("grid")),
+        (Some("inline"), Some("table")) => (Display::InlineTable, Some("inline-table")),
+        (_, Some("table")) => (Display::Table, Some("table")),
+        (Some("inline"), Some("flow-root")) => (Display::InlineBlock, Some("inline-block")),
+        (_, Some("flow-root")) => (Display::FlowRoot, Some("flow-root")),
+        (Some("inline"), None) => (Display::Inline, Some("inline")),
+        (_, None) => (Display::Block, Some("block")),
+        _ => (Display::Block, Some("block")),
+    };
+    if !list_item {
+        return Some((base, None));
+    }
+    let canonical = match (is_inline, inside) {
+        (true, Some("flow-root")) => "inline flow-root list-item".to_string(),
+        (true, _) => "inline list-item".to_string(),
+        (false, Some("flow-root")) => "flow-root list-item".to_string(),
+        (false, Some("flex")) => "flex list-item".to_string(),
+        (false, Some("grid")) => "grid list-item".to_string(),
+        (false, Some("table")) => "table list-item".to_string(),
+        _ => return Some((Display::ListItem, None)),
+    };
+    let _ = single;
+    Some((base, Some(canonical)))
 }
 
 /// Applies an alignment keyword value: single keywords go through `parse`;
@@ -927,6 +1490,11 @@ fn apply_align_value<T>(
     parse: impl Fn(&str) -> Option<T>,
 ) {
     let nk = norm_key(name);
+    if !is_valid_align_value(&nk, value) {
+        *slot = None;
+        raw_decls.retain(|k, _| norm_key(k) != nk);
+        return;
+    }
     let tokens: Vec<String> = value
         .trim()
         .split_whitespace()
@@ -935,7 +1503,9 @@ fn apply_align_value<T>(
     // Single keywords with no typed variant for this property (e.g.
     // `align-items: self-start`) are recorded verbatim; layout falls
     // back to the default alignment, as it did when they were dropped.
-    if tokens.len() == 1 && raw_keywords.contains(&tokens[0].as_str()) {
+    if tokens.len() == 1
+        && (raw_keywords.contains(&tokens[0].as_str()) || tokens[0] == "legacy")
+    {
         *slot = None;
         raw_decls.insert(name.trim().to_string(), tokens[0].clone());
         return;
@@ -951,10 +1521,17 @@ fn apply_align_value<T>(
         && (tokens[0] == "safe"
             || tokens[0] == "unsafe"
             || (tokens[0] == "last" && tokens[1] == "baseline")
-            || (tokens[0] == "first" && tokens[1] == "baseline"))
+            || (tokens[0] == "first" && tokens[1] == "baseline")
+            || tokens.iter().any(|t| t == "legacy"))
     {
         *slot = None;
-        raw_decls.insert(name.trim().to_string(), tokens.join(" "));
+        // Canonicalize reversed `legacy` forms (`left legacy`).
+        let canonical = if tokens[1] == "legacy" && tokens[0] != "legacy" {
+            format!("legacy {}", tokens[0])
+        } else {
+            tokens.join(" ")
+        };
+        raw_decls.insert(name.trim().to_string(), canonical);
         return;
     }
     if tokens.len() == 1 {
@@ -2000,6 +2577,38 @@ fn is_valid_grid_track_list(value: &str) -> bool {
     true
 }
 
+/// `grid-auto-columns`/`grid-auto-rows`: a space-separated list of
+/// track sizes; line names and `repeat()` are not allowed, and each
+/// track must pass the shared track-size validator (negative
+/// breadths and malformed `minmax()`/`fit-content()` are rejected).
+pub fn is_valid_grid_auto_track_list(value: &str) -> bool {
+    // CSS comments carry no meaning (`grid-auto-columns: auto /**/`).
+    let mut cleaned = String::with_capacity(value.len());
+    let mut rest = value;
+    while let Some(start) = rest.find("/*") {
+        cleaned.push_str(&rest[..start]);
+        match rest[start + 2..].find("*/") {
+            Some(end) => rest = &rest[start + 2 + end + 2..],
+            None => {
+                rest = "";
+                break;
+            }
+        }
+    }
+    cleaned.push_str(rest);
+    let t = cleaned.trim();
+    if t.is_empty() {
+        return false;
+    }
+    let Some(tokens) = tokenize_grid_track_list(t) else {
+        return false;
+    };
+    !tokens.is_empty()
+        && tokens
+            .iter()
+            .all(|tok| !tok.starts_with('[') && is_valid_grid_track_size(tok))
+}
+
 pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
     let _ = apply_declaration_checked(style, name, value);
 }
@@ -2073,7 +2682,27 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
     style.css_keywords.remove(&key);
     match key.as_str() {
         "display" => {
-            style.display = serde_json::from_value(serde_json::json!(value)).ok();
+            match parse_display_value(value) {
+                Some((d, canonical)) => {
+                    style.display = Some(d);
+                    match canonical {
+                        Some(c) => {
+                            style
+                                .raw_css_decls
+                                .insert(name.trim().to_string(), c);
+                        }
+                        None => {
+                            style
+                                .raw_css_decls
+                                .retain(|k, _| norm_key(k) != "display");
+                        }
+                    }
+                }
+                None => {
+                    style.display = None;
+                    style.raw_css_decls.retain(|k, _| norm_key(k) != "display");
+                }
+            }
         }
         "flexdirection" => {
             style.flex_direction = serde_json::from_value(serde_json::json!(value)).ok();
@@ -2128,7 +2757,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             );
         }
         "flex" => {
-            style.flex = Some(serde_json::Value::String(value.to_string()));
+            style.flex = if is_valid_flex_value(value) {
+                Some(serde_json::Value::String(value.trim().to_string()))
+            } else {
+                None
+            };
         }
         "order" => {
             style.order = value.parse::<i32>().ok();
@@ -2170,16 +2803,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             parse_sizing_value(value, false, true, false, false),
         ),
         "aspectratio" => {
-            let t = value.trim();
-            if let Some((w, h)) = t.split_once('/').or_else(|| t.split_once(':')) {
-                if let (Ok(w), Ok(h)) = (w.trim().parse::<f32>(), h.trim().parse::<f32>()) {
-                    if h != 0.0 {
-                        style.aspect_ratio = Some(w / h);
-                    }
-                }
-            } else if let Ok(v) = t.parse::<f32>() {
-                style.aspect_ratio = Some(v);
-            }
+            style.aspect_ratio = crate::style::AspectRatio::parse_css(value);
         }
         "boxsizing" => {
             style.box_sizing = serde_json::from_value(serde_json::json!(value)).ok();
@@ -2217,10 +2841,10 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "position" => {
             style.position = serde_json::from_value(serde_json::json!(value)).ok();
         }
-        "top" => style.top = parse_lpa(value),
-        "right" => style.right = parse_lpa(value),
-        "bottom" => style.bottom = parse_lpa(value),
-        "left" => style.left = parse_lpa(value),
+        "top" => style.top = parse_lpa_strict(value),
+        "right" => style.right = parse_lpa_strict(value),
+        "bottom" => style.bottom = parse_lpa_strict(value),
+        "left" => style.left = parse_lpa_strict(value),
         "x" => style.x = parse_lpa(value),
         "y" => style.y = parse_lpa(value),
         "zindex" => {
@@ -2229,8 +2853,18 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
                 style
                     .raw_css_decls
                     .insert(name.trim().to_string(), "auto".to_string());
+            } else if let Ok(i) = value.trim().parse::<i32>() {
+                style.z_index = Some(i);
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "zindex");
+            } else if is_valid_z_index_value(value) {
+                // Integer math (`calc()`/`clamp()`…): deferred to the
+                // computed pass, which evaluates it with its context.
+                style.z_index = None;
+                style
+                    .raw_css_decls
+                    .insert(name.trim().to_string(), value.trim().to_string());
             } else {
-                style.z_index = value.parse::<i32>().ok();
+                style.z_index = None;
                 style.raw_css_decls.retain(|k, _| norm_key(k) != "zindex");
             }
         }
@@ -2326,11 +2960,53 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "backgroundblendmode" => {
             style.background_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
         }
-        "borderradius" => style.border_radius = parse_border_radius_shorthand(value),
-        "bordertopleftradius" => style.border_top_left_radius = parse_corner_radius(value),
-        "bordertoprightradius" => style.border_top_right_radius = parse_corner_radius(value),
-        "borderbottomleftradius" => style.border_bottom_left_radius = parse_corner_radius(value),
-        "borderbottomrightradius" => style.border_bottom_right_radius = parse_corner_radius(value),
+        "borderradius" => {
+            match parse_border_radius_corners(value) {
+                Some(corners) => {
+                    let [tl, tr, br, bl] = corners;
+                    style.border_radius = Some(tl.0.clone());
+                    style.border_top_left_radius = Some(tl.0);
+                    style.border_top_left_radius_y = tl.1;
+                    style.border_top_right_radius = Some(tr.0);
+                    style.border_top_right_radius_y = tr.1;
+                    style.border_bottom_right_radius = Some(br.0);
+                    style.border_bottom_right_radius_y = br.1;
+                    style.border_bottom_left_radius = Some(bl.0);
+                    style.border_bottom_left_radius_y = bl.1;
+                }
+                None => {
+                    style.border_radius = None;
+                    style.border_top_left_radius = None;
+                    style.border_top_left_radius_y = None;
+                    style.border_top_right_radius = None;
+                    style.border_top_right_radius_y = None;
+                    style.border_bottom_right_radius = None;
+                    style.border_bottom_right_radius_y = None;
+                    style.border_bottom_left_radius = None;
+                    style.border_bottom_left_radius_y = None;
+                }
+            }
+        }
+        "bordertopleftradius" => {
+            let (h, y) = parse_corner_radius(value).unzip();
+            style.border_top_left_radius = h;
+            style.border_top_left_radius_y = y.flatten();
+        }
+        "bordertoprightradius" => {
+            let (h, y) = parse_corner_radius(value).unzip();
+            style.border_top_right_radius = h;
+            style.border_top_right_radius_y = y.flatten();
+        }
+        "borderbottomleftradius" => {
+            let (h, y) = parse_corner_radius(value).unzip();
+            style.border_bottom_left_radius = h;
+            style.border_bottom_left_radius_y = y.flatten();
+        }
+        "borderbottomrightradius" => {
+            let (h, y) = parse_corner_radius(value).unzip();
+            style.border_bottom_right_radius = h;
+            style.border_bottom_right_radius_y = y.flatten();
+        }
         "borderwidth" => style.border_width = parse_border_width_shorthand(value),
         "bordercolor" => {
             if let Some(c) = Color::parse(value) {
@@ -2377,7 +3053,9 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             }
         }
         "outlinestyle" => {
-            style.outline_style = serde_json::from_value(serde_json::json!(value)).ok();
+            // `hidden` is a border style, not a valid outline style.
+            style.outline_style = crate::style::BorderStyle::from_str_loose(value)
+                .filter(|s| *s != crate::style::BorderStyle::Hidden);
         }
         "outlineoffset" => style.outline_offset = parse_lp(value),
         "boxshadow" => style.box_shadow = Some(value.to_string()),
@@ -2401,7 +3079,70 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "transform" => style.transform = Some(value.to_string()),
         "transformorigin" => style.transform_origin = Some(value.to_string()),
         "objectfit" => {
-            style.object_fit = serde_json::from_value(serde_json::json!(value)).ok();
+            use crate::style::ObjectFit;
+            let from_token = |t: &str| -> Option<ObjectFit> {
+                Some(match t.to_ascii_lowercase().as_str() {
+                    "fill" => ObjectFit::Fill,
+                    "contain" => ObjectFit::Contain,
+                    "cover" => ObjectFit::Cover,
+                    "none" => ObjectFit::None,
+                    "scale-down" => ObjectFit::ScaleDown,
+                    _ => return None,
+                })
+            };
+            let tokens: Vec<String> = value
+                .trim()
+                .split_whitespace()
+                .map(|t| t.to_ascii_lowercase())
+                .collect();
+            let parsed: Option<Vec<ObjectFit>> =
+                tokens.iter().map(|t| from_token(t)).collect();
+            match (tokens.len(), parsed) {
+                (1, Some(fits)) => {
+                    style.object_fit = fits.into_iter().next();
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "objectfit");
+                }
+                (2, Some(mut fits)) if fits[0] != fits[1] => {
+                    if fits.contains(&ObjectFit::ScaleDown) {
+                        let other = if fits[0] == ObjectFit::ScaleDown {
+                            fits.remove(1)
+                        } else {
+                            fits.remove(0)
+                        };
+                        if other == ObjectFit::Contain {
+                            style.object_fit = Some(ObjectFit::ScaleDown);
+                            style
+                                .raw_css_decls
+                                .retain(|k, _| norm_key(k) != "objectfit");
+                        } else if other == ObjectFit::Cover {
+                            style.object_fit = Some(other);
+                            style.raw_css_decls.insert(
+                                name.trim().to_string(),
+                                "cover scale-down".to_string(),
+                            );
+                        } else {
+                            // Only `contain`/`cover` pair with `scale-down`.
+                            style.object_fit = None;
+                            style
+                                .raw_css_decls
+                                .retain(|k, _| norm_key(k) != "objectfit");
+                        }
+                    } else {
+                        style.object_fit = None;
+                        style
+                            .raw_css_decls
+                            .retain(|k, _| norm_key(k) != "objectfit");
+                    }
+                }
+                _ => {
+                    style.object_fit = None;
+                    style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != "objectfit");
+                }
+            }
         }
         "objectposition" => style.object_position = Some(value.to_string()),
         "filter" => {
@@ -2466,8 +3207,20 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "gridcolumnend" => style.grid_column_end = Some(parse_grid_placement(value)),
         "gridrowstart" => style.grid_row_start = Some(parse_grid_placement(value)),
         "gridrowend" => style.grid_row_end = Some(parse_grid_placement(value)),
-        "gridautocolumns" => style.grid_auto_columns = Some(value.to_string()),
-        "gridautorows" => style.grid_auto_rows = Some(value.to_string()),
+        "gridautocolumns" => {
+            style.grid_auto_columns = if is_valid_grid_auto_track_list(value) {
+                Some(value.trim().to_string())
+            } else {
+                None
+            };
+        }
+        "gridautorows" => {
+            style.grid_auto_rows = if is_valid_grid_auto_track_list(value) {
+                Some(value.trim().to_string())
+            } else {
+                None
+            };
+        }
         "gridautoflow" => {
             style.grid_auto_flow = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -2934,5 +3687,281 @@ mod tests {
         assert!(is_valid_background_image_value(
             "radial-gradient(circle in oklab, rgb(255, 0, 0), blue)"
         ));
+    }
+
+    #[test]
+    fn border_radius_expands_two_three_four_values_and_elliptical() {
+        let s = parse_inline_style_str("border-radius: 1px 2% 3px 4%").unwrap();
+        assert_eq!(s.border_top_left_radius, Some(LengthPercentage::Points(1.0)));
+        assert_eq!(
+            s.border_top_right_radius,
+            Some(LengthPercentage::Percent(0.02))
+        );
+        assert_eq!(s.border_bottom_right_radius, Some(LengthPercentage::Points(3.0)));
+        assert_eq!(
+            s.border_bottom_left_radius,
+            Some(LengthPercentage::Percent(0.04))
+        );
+        assert_eq!(s.border_top_left_radius_y, None);
+
+        let s = parse_inline_style_str("border-radius: 1px 2px 3px").unwrap();
+        assert_eq!(s.border_bottom_left_radius, Some(LengthPercentage::Points(2.0)));
+
+        let s = parse_inline_style_str("border-radius: 5em / 1px 2%").unwrap();
+        assert_eq!(s.border_top_left_radius_y, Some(LengthPercentage::Points(1.0)));
+        assert_eq!(
+            s.border_top_right_radius_y,
+            Some(LengthPercentage::Percent(0.02))
+        );
+        assert_eq!(s.border_bottom_right_radius_y, Some(LengthPercentage::Points(1.0)));
+
+        // Rejections: unitless non-zero, negatives, >4 values, empty side.
+        for bad in [
+            "border-radius: 4 / 5",
+            "border-radius: -1px",
+            "border-radius: 1px 2px 3px 4px 5px",
+            "border-radius: / 5px",
+            "border-radius: 5px /",
+        ] {
+            let s = parse_inline_style_str(bad).unwrap();
+            assert_eq!(s.border_radius, None, "{bad}");
+            assert_eq!(s.border_top_left_radius, None, "{bad}");
+        }
+        assert!(is_valid_border_radius_value("calc(0.5em + 10px) 40%"));
+
+        // Longhand two-value form keeps the vertical radius.
+        let s = parse_inline_style_str("border-bottom-left-radius: 50% 60px").unwrap();
+        assert_eq!(
+            s.border_bottom_left_radius,
+            Some(LengthPercentage::Percent(0.5))
+        );
+        assert_eq!(
+            s.border_bottom_left_radius_y,
+            Some(LengthPercentage::Points(60.0))
+        );
+    }
+
+    #[test]
+    fn aspect_ratio_auto_forms_and_serde_compat() {
+        use crate::style::AspectRatio;
+        let parse = |css: &str| parse_inline_style_str(css).unwrap().aspect_ratio;
+        assert_eq!(parse("aspect-ratio: auto"), Some(AspectRatio::Auto));
+        assert_eq!(
+            parse("aspect-ratio: auto 16 / 9"),
+            Some(AspectRatio::AutoRatio(16.0, 9.0))
+        );
+        assert_eq!(
+            parse("aspect-ratio: 16 auto"),
+            Some(AspectRatio::AutoRatio(16.0, 1.0))
+        );
+        assert_eq!(
+            parse("aspect-ratio: 0 auto"),
+            Some(AspectRatio::AutoRatio(0.0, 1.0))
+        );
+        assert_eq!(parse("aspect-ratio: 16 / 0"), Some(AspectRatio::Ratio(16.0, 0.0)));
+        assert_eq!(parse("aspect-ratio: 0 / 0"), Some(AspectRatio::Ratio(0.0, 0.0)));
+        assert_eq!(parse("aspect-ratio: 2"), Some(AspectRatio::Ratio(2.0, 1.0)));
+        for bad in [
+            "aspect-ratio: -1",
+            "aspect-ratio: 16 / -9",
+            "aspect-ratio: 16 9",
+            "aspect-ratio: auto auto",
+            "aspect-ratio: 16 /",
+        ] {
+            assert_eq!(parse(bad), None, "{bad}");
+        }
+        // JSON number and ratio-string forms both deserialize.
+        let st: Style = serde_json::from_value(serde_json::json!({"aspectRatio": 1.777})).unwrap();
+        assert_eq!(st.aspect_ratio, Some(AspectRatio::Ratio(1.777, 1.0)));
+        let st: Style =
+            serde_json::from_value(serde_json::json!({"aspectRatio": "16 / 9"})).unwrap();
+        assert_eq!(st.aspect_ratio, Some(AspectRatio::Ratio(16.0, 9.0)));
+        let st: Style =
+            serde_json::from_value(serde_json::json!({"aspectRatio": "auto"})).unwrap();
+        assert_eq!(st.aspect_ratio, Some(AspectRatio::Auto));
+    }
+
+    #[test]
+    fn flex_shorthand_grammar() {
+        for good in [
+            "flex: none",
+            "flex: auto",
+            "flex: 1",
+            "flex: 1 0",
+            "flex: 1 30px",
+            "flex: 1 2 30px",
+            "flex: 30px",
+            "flex: 0 0",
+            "flex: 0 0 0",
+            "flex: auto 0",
+            "flex: calc(10px - 0.5em)",
+            "flex: 1 1 calc(-10em)",
+            "flex: calc(20px + 40%) 4 3",
+            "flex: 1 1 content",
+        ] {
+            assert!(is_valid_flex_value(good.strip_prefix("flex: ").unwrap()), "{good}");
+            let s = parse_inline_style_str(good).unwrap();
+            // `calc()` forms defer to raw decls for the computed pass.
+            assert!(
+                s.flex.is_some() || s.raw_css_decls.contains_key("flex"),
+                "{good}"
+            );
+        }
+        for bad in [
+            "flex: 2 3 4",
+            "flex: 1 2 3",
+            "flex: 10px 20px",
+            "flex: 1 1 1 1",
+            "flex: 1 bogus",
+            "flex: 1 3px 2",
+            "flex: 1 2 calc(0)",
+            "flex: 1 2 calc(3 - 3)",
+        ] {
+            assert!(!is_valid_flex_value(bad.strip_prefix("flex: ").unwrap()), "{bad}");
+            assert!(!is_valid_flex_declaration_value(bad.strip_prefix("flex: ").unwrap()), "{bad}");
+        }
+        // Plain negatives: invalid in source text (strict check), but
+        // the lenient form accepts them because `lightningcss` may
+        // serialize negative `calc()` results that way; computed
+        // clamping handles them. Inline `flex: 1 -1` via the lean
+        // parser is accepted leniently and clamped in computed.
+        for bad in ["flex: 1 -2 3px", "flex: -2", "flex: 1 -1"] {
+            assert!(!is_valid_flex_declaration_value(bad.strip_prefix("flex: ").unwrap()), "{bad}");
+        }
+        assert!(!is_valid_flex_declaration_value("-1"));
+        assert!(!is_valid_flex_declaration_value("1 1 -10px"));
+        assert!(is_valid_flex_declaration_value("calc(-1) calc(-1) 0"));
+        assert!(is_valid_flex_declaration_value("1 1 calc(-10em)"));
+    }
+
+    #[test]
+    fn positioning_rejects_unitless_but_json_numbers_still_work() {
+        for css in ["left: 60", "top: 60", "right: -5", "bottom: 12"] {
+            let s = parse_inline_style_str(css).unwrap();
+            assert!(s.is_empty(), "{css} should be rejected: {s:?}");
+        }
+        for css in ["left: 0", "top: auto", "left: 60px", "left: -5%"] {
+            let s = parse_inline_style_str(css).unwrap();
+            assert!(!s.is_empty(), "{css} should be accepted");
+        }
+        // JSON numeric serde stays compatible (number means px).
+        let st: Style = serde_json::from_value(serde_json::json!({"left": 60})).unwrap();
+        assert_eq!(
+            st.left,
+            Some(LengthPercentageAuto::Points(60.0))
+        );
+    }
+
+    #[test]
+    fn z_index_integer_strictness() {
+        assert!(is_valid_z_index_value("auto"));
+        assert!(is_valid_z_index_value("-3"));
+        assert!(is_valid_z_index_value("clamp(none, 30, 33)"));
+        assert!(is_valid_z_index_value("clamp(30, 33, none)"));
+        assert!(is_valid_z_index_value("calc(2 * 3)"));
+        for bad in [
+            "clamp(10, none, 20)",
+            "clamp(10, -none, 20)",
+            "clamp(none + 10, 15, 20)",
+            "1.5",
+            "10px",
+            "clamp(10, 15 + none, 20)",
+            "calc(10% / 20%)",
+        ] {
+            assert!(!is_valid_z_index_value(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn grid_auto_track_validation() {
+        assert!(is_valid_grid_auto_track_list("auto"));
+        assert!(is_valid_grid_auto_track_list("10px 1fr minmax(10px, max-content)"));
+        assert!(is_valid_grid_auto_track_list("calc(10px - 0.5em)"));
+        assert!(is_valid_grid_auto_track_list("auto /**/"));
+        for bad in [
+            "-1px",
+            "-4%",
+            "minmax(1px)",
+            "minmax(1px, 2px, 3px)",
+            "minmax(5fr, 1px)",
+            "minmax(6px, -7%)",
+            "fit-content(-1px)",
+            "[a] 10px",
+            "repeat(2, 10px)",
+        ] {
+            assert!(!is_valid_grid_auto_track_list(bad), "{bad}");
+        }
+        let s = parse_inline_style_str("grid-auto-rows: -1px").unwrap();
+        assert_eq!(s.grid_auto_rows, None);
+    }
+
+    #[test]
+    fn alignment_safe_unsafe_and_baseline_rules() {
+        assert!(is_valid_align_value("alignitems", "safe center"));
+        assert!(is_valid_align_value("alignitems", "unsafe normal"));
+        assert!(is_valid_align_value("alignself", "safe self-end"));
+        assert!(is_valid_align_value("aligncontent", "safe flex-start"));
+        assert!(is_valid_align_value("justifycontent", "unsafe right"));
+        assert!(is_valid_align_value("justifyitems", "legacy left"));
+        assert!(is_valid_align_value("justifyitems", "left legacy"));
+        assert!(is_valid_align_value("justifyitems", "legacy"));
+        assert!(is_valid_align_value("alignitems", "last baseline"));
+        assert!(!is_valid_align_value("justifycontent", "last baseline"));
+        assert!(!is_valid_align_value("alignitems", "safe stretch"));
+        assert!(!is_valid_align_value("alignitems", "unsafe baseline"));
+        assert!(!is_valid_align_value("aligncontent", "safe self-end"));
+        assert!(!is_valid_align_value("aligncontent", "safe normal"));
+        assert!(!is_valid_align_value("aligncontent", "left"));
+        assert!(!is_valid_align_value("alignitems", "anchor-center"));
+        assert!(!is_valid_align_value("alignself", "legacy"));
+    }
+
+    #[test]
+    fn display_two_keyword_mapping() {
+        use crate::style::Display;
+        let d = |css: &str| parse_inline_style_str(css).unwrap();
+        assert_eq!(d("display: block flow").display, Some(Display::Block));
+        assert_eq!(d("display: inline flex").display, Some(Display::InlineFlex));
+        assert_eq!(d("display: block grid").display, Some(Display::Grid));
+        assert_eq!(d("display: inline flow-root").display, Some(Display::InlineBlock));
+        assert_eq!(d("display: block list-item").display, Some(Display::ListItem));
+        let s = d("display: inline list-item");
+        assert_eq!(s.display, Some(Display::Inline));
+        assert_eq!(
+            s.raw_css_decls.get("display").map(|v| v.as_str()),
+            Some("inline list-item")
+        );
+        let s = d("display: flow-root list-item");
+        assert_eq!(
+            s.raw_css_decls.get("display").map(|v| v.as_str()),
+            Some("flow-root list-item")
+        );
+        // Draft/non-video values stay unsupported.
+        for css in ["display: run-in flex", "display: block ruby", "display: grid-lanes"] {
+            assert_eq!(d(css).display, None, "{css}");
+        }
+    }
+
+    #[test]
+    fn outline_style_auto_and_object_fit_scale_down() {
+        use crate::style::{BorderStyle, ObjectFit};
+        let s = parse_inline_style_str("outline-style: auto").unwrap();
+        assert_eq!(s.outline_style, Some(BorderStyle::Auto));
+        let s = parse_inline_style_str("outline-style: groove").unwrap();
+        assert_eq!(s.outline_style, Some(BorderStyle::Groove));
+        let s = parse_inline_style_str("outline-style: hidden").unwrap();
+        assert_eq!(s.outline_style, None);
+        let s = parse_inline_style_str("object-fit: scale-down").unwrap();
+        assert_eq!(s.object_fit, Some(ObjectFit::ScaleDown));
+        let s = parse_inline_style_str("object-fit: scale-down cover").unwrap();
+        assert_eq!(s.object_fit, Some(ObjectFit::Cover));
+        assert_eq!(
+            s.raw_css_decls.get("object-fit").map(|v| v.as_str()),
+            Some("cover scale-down")
+        );
+        let s = parse_inline_style_str("object-fit: contain scale-down").unwrap();
+        assert_eq!(s.object_fit, Some(ObjectFit::ScaleDown));
+        let s = parse_inline_style_str("object-fit: fill scale-down").unwrap();
+        assert_eq!(s.object_fit, None);
     }
 }

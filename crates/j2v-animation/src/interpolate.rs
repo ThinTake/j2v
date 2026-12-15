@@ -170,6 +170,7 @@ fn object_fit_name(fit: ObjectFit) -> &'static str {
         ObjectFit::Contain => "contain",
         ObjectFit::Cover => "cover",
         ObjectFit::None => "none",
+        ObjectFit::ScaleDown => "scale-down",
     }
 }
 
@@ -1739,6 +1740,7 @@ pub fn evaluate_property_animations(
                 "aspectratio" => {
                     let fallback = style
                         .aspect_ratio
+                        .and_then(|r| r.ratio_value())
                         .map(|r| format!("{}", r))
                         .unwrap_or_else(|| "1".to_string());
                     let from_str = from_val
@@ -1748,11 +1750,13 @@ pub fn evaluate_property_animations(
                     if let (Some(r1), Some(r2)) =
                         (parse_aspect_ratio(&from_str), parse_aspect_ratio(&to_str))
                     {
-                        style.aspect_ratio = Some(r1 + (r2 - r1) * eased_t);
+                        let v = r1 + (r2 - r1) * eased_t;
+                        style.aspect_ratio = Some(j2v_types::style::AspectRatio::Ratio(v, 1.0));
                     } else {
                         let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                         if let Some(r) = parse_aspect_ratio(&val_str) {
-                            style.aspect_ratio = Some(r);
+                            style.aspect_ratio =
+                                Some(j2v_types::style::AspectRatio::Ratio(r, 1.0));
                         }
                     }
                 }
@@ -3229,14 +3233,14 @@ mod tests {
         )]);
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
         let expected = (16.0 / 9.0 + 4.0 / 3.0) / 2.0;
-        assert!((style.aspect_ratio.unwrap() - expected).abs() < 1e-3);
+        assert!((style.aspect_ratio.unwrap().ratio_value().unwrap() - expected).abs() < 1e-3);
 
         // Colon notation, numeric endpoints, and style fallback.
         let mut style = Style::default();
-        style.aspect_ratio = Some(2.0);
+        style.aspect_ratio = Some(j2v_types::style::AspectRatio::Ratio(2.0, 1.0));
         let anims = test_animation(vec![("aspectRatio", None, serde_json::json!("1/2"))]);
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
-        assert!((style.aspect_ratio.unwrap() - 1.25).abs() < 1e-3);
+        assert!((style.aspect_ratio.unwrap().ratio_value().unwrap() - 1.25).abs() < 1e-3);
 
         let mut style = Style::default();
         let anims = test_animation(vec![(
@@ -3246,7 +3250,7 @@ mod tests {
         )]);
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
         let expected = (16.0 / 9.0) + (2.0 - 16.0 / 9.0) * 0.25;
-        assert!((style.aspect_ratio.unwrap() - expected).abs() < 1e-3);
+        assert!((style.aspect_ratio.unwrap().ratio_value().unwrap() - expected).abs() < 1e-3);
     }
 
     #[test]

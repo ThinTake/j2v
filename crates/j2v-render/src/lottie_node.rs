@@ -234,6 +234,10 @@ fn compute_object_fit_rect(src_w: f32, src_h: f32, bounds: Rect, fit: ObjectFit)
             (src_w * s, src_h * s, true)
         }
         ObjectFit::None => (src_w, src_h, true),
+        ObjectFit::ScaleDown => {
+            let s = (bw / src_w).min(bh / src_h).min(1.0);
+            (src_w * s, src_h * s, false)
+        }
     };
     let x = bounds.left() + (bw - target_w) / 2.0;
     let y = bounds.top() + (bh - target_h) / 2.0;

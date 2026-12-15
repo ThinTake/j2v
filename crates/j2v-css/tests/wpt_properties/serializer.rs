@@ -9,7 +9,9 @@
 //! serde fallback so a newly added `Style` field still serializes
 //! instead of silently returning `None`.
 
-use j2v_types::style::{BorderStyle, GridPlacementValue, GridTemplateAreasValue, Perspective};
+use j2v_types::style::{
+    AspectRatio, BorderStyle, Display, GridPlacementValue, GridTemplateAreasValue, Perspective,
+};
 use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 use j2v_types::Style;
 use serde::Serialize;
@@ -96,6 +98,424 @@ fn opt_color(v: &Option<Color>) -> Option<String> {
 
 fn opt_str(v: &Option<String>) -> Option<String> {
     v.clone()
+}
+
+fn aspect_ratio_css(r: AspectRatio) -> String {
+    match r {
+        AspectRatio::Auto => "auto".to_string(),
+        AspectRatio::Ratio(w, h) => {
+            if h == 1.0 {
+                fmt_num(w)
+            } else {
+                format!("{} / {}", fmt_num(w), fmt_num(h))
+            }
+        }
+        AspectRatio::AutoRatio(w, h) => format!("auto {} / {}", fmt_num(w), fmt_num(h)),
+    }
+}
+
+fn corner_radius_css(
+    h: &Option<LengthPercentage>,
+    y: &Option<LengthPercentage>,
+) -> Option<String> {
+    h.as_ref().map(|h| {
+        let hs = fmt_lp(h);
+        match y {
+            Some(y) => {
+                let ys = fmt_lp(y);
+                if ys != hs {
+                    format!("{hs} {ys}")
+                } else {
+                    hs
+                }
+            }
+            None => hs,
+        }
+    })
+}
+
+/// `border-radius` shorthand synthesized from the four corners
+/// (CSSOM 4→3→2→1 collapse per axis, `h / v` when elliptical).
+fn border_radius_css(style: &Style) -> Option<String> {
+    let corners = [
+        (
+            &style.border_top_left_radius,
+            &style.border_top_left_radius_y,
+        ),
+        (
+            &style.border_top_right_radius,
+            &style.border_top_right_radius_y,
+        ),
+        (
+            &style.border_bottom_right_radius,
+            &style.border_bottom_right_radius_y,
+        ),
+        (
+            &style.border_bottom_left_radius,
+            &style.border_bottom_left_radius_y,
+        ),
+    ];
+    if corners.iter().all(|(h, _)| h.is_some()) || corners.iter().any(|(h, _)| h.is_some()) {
+        let fill = style
+            .border_radius
+            .clone()
+            .unwrap_or(LengthPercentage::Points(0.0));
+        let hs: Vec<String> = corners
+            .iter()
+            .map(|(h, _)| fmt_lp(h.as_ref().unwrap_or(&fill)))
+            .collect();
+        let vs: Vec<String> = corners
+            .iter()
+            .map(|(h, y)| {
+                fmt_lp(
+                    y.as_ref()
+                        .unwrap_or_else(|| h.as_ref().unwrap_or(&fill)),
+                )
+            })
+            .collect();
+        let h_css = collapse_box([hs[0].clone(), hs[1].clone(), hs[2].clone(), hs[3].clone()]);
+        if vs == hs {
+            return Some(h_css);
+        }
+        let v_css = collapse_box([vs[0].clone(), vs[1].clone(), vs[2].clone(), vs[3].clone()]);
+        return Some(format!("{h_css} / {v_css}"));
+    }
+    opt_lp(&style.border_radius)
+}
+
+/// Canonicalizes a recorded two-token alignment raw declaration:
+/// `safe`/`unsafe` forms serialize flex keywords as flow keywords,
+/// and `justify-items: legacy` computes to `normal`.
+fn align_raw_css(raw: &str, prop: &str) -> String {
+    let tokens: Vec<String> = raw
+        .trim()
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    if prop == "justify-items" && tokens.len() == 1 && tokens[0] == "legacy" {
+        return "normal".to_string();
+    }
+    if tokens.len() == 2 && matches!(tokens[0].as_str(), "safe" | "unsafe") {
+        let second = match tokens[1].as_str() {
+            "flex-start" => "flow-start",
+            "flex-end" => "flow-end",
+            other => other,
+        };
+        return format!("{} {second}", tokens[0]);
+    }
+    tokens.join(" ")
+}
+
+// ---------------------------------------------------------------------------
+// Grid track-list canonicalization (spacing, calc(), repeat expansion)
+// ---------------------------------------------------------------------------
+
+fn tokenize_tracks(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut paren = 0i32;
+    for ch in s.chars() {
+        match ch {
+            '(' => {
+                paren += 1;
+                cur.push(ch);
+            }
+            ')' => {
+                if paren > 0 {
+                    paren -= 1;
+                }
+                cur.push(ch);
+            }
+            '[' if paren == 0 => {
+                if !cur.trim().is_empty() {
+                    out.push(cur.trim().to_string());
+                    cur.clear();
+                }
+                cur.push(ch);
+            }
+            ']' if paren == 0 => {
+                cur.push(ch);
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+            c if c.is_whitespace() && paren == 0 => {
+                if !cur.trim().is_empty() {
+                    out.push(cur.trim().to_string());
+                    cur.clear();
+                }
+            }
+            c => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
+
+/// Minimal arithmetic evaluator for `calc()` over px/unitless
+/// numbers (`10px - 0.5em` reaches here only after the computed pass
+/// substituted relative units, as plain `px` terms).
+fn eval_px_expr(s: &str) -> Option<f64> {
+    struct P {
+        toks: Vec<String>,
+        pos: usize,
+    }
+    impl P {
+        fn peek(&self) -> Option<&str> {
+            self.toks.get(self.pos).map(|s| s.as_str())
+        }
+        fn expr(&mut self) -> Option<f64> {
+            let mut v = self.term()?;
+            loop {
+                match self.peek() {
+                    Some("+") => {
+                        self.pos += 1;
+                        v += self.term()?;
+                    }
+                    Some("-") => {
+                        self.pos += 1;
+                        v -= self.term()?;
+                    }
+                    _ => break,
+                }
+            }
+            Some(v)
+        }
+        fn term(&mut self) -> Option<f64> {
+            let mut v = self.factor()?;
+            loop {
+                match self.peek() {
+                    Some("*") => {
+                        self.pos += 1;
+                        v *= self.factor()?;
+                    }
+                    Some("/") => {
+                        self.pos += 1;
+                        let d = self.factor()?;
+                        if d == 0.0 {
+                            return None;
+                        }
+                        v /= d;
+                    }
+                    _ => break,
+                }
+            }
+            Some(v)
+        }
+        fn factor(&mut self) -> Option<f64> {
+            let tok = self.peek()?.to_string();
+            self.pos += 1;
+            match tok.as_str() {
+                "(" => {
+                    let v = self.expr()?;
+                    if self.peek() != Some(")") {
+                        return None;
+                    }
+                    self.pos += 1;
+                    Some(v)
+                }
+                "-" => Some(-self.factor()?),
+                "+" => self.factor(),
+                _ => {
+                    let num = tok.strip_suffix("px").unwrap_or(&tok);
+                    let v: f64 = num.parse().ok()?;
+                    if v.is_finite() {
+                        Some(v)
+                    } else {
+                        None
+                    }
+                }
+            }
+        }
+    }
+    let mut toks: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for ch in s.chars() {
+        match ch {
+            '(' | ')' | '+' | '*' | '/' => {
+                if !cur.trim().is_empty() {
+                    toks.push(cur.trim().to_string());
+                    cur.clear();
+                }
+                toks.push(ch.to_string());
+            }
+            '-' => {
+                // `-` is an operator unless it starts a number right
+                // after `(` or another operator (unary handled by the
+                // parser via a separate token).
+                if !cur.trim().is_empty() {
+                    toks.push(cur.trim().to_string());
+                    cur.clear();
+                }
+                toks.push("-".to_string());
+            }
+            c if c.is_whitespace() => {}
+            c => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() {
+        toks.push(cur.trim().to_string());
+    }
+    if toks.is_empty() {
+        return None;
+    }
+    let mut p = P { toks, pos: 0 };
+    let v = p.expr()?;
+    if p.pos == p.toks.len() && v.is_finite() {
+        Some(v)
+    } else {
+        None
+    }
+}
+
+fn canonicalize_track_token(tok: &str, dim_px: Option<f32>) -> String {
+    let t = tok.trim();
+    if let Some(pct) = t.strip_suffix('%') {
+        if let (Ok(v), Some(dim)) = (pct.trim().parse::<f32>(), dim_px) {
+            if v.is_finite() {
+                return format!("{}px", fmt_num(v / 100.0 * dim));
+            }
+        }
+        return t.to_string();
+    }
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("calc(") && t.ends_with(')') {
+        if let Some(v) = eval_px_expr(&t[5..t.len() - 1]) {
+            return format!("{}px", fmt_num((v.max(0.0)) as f32));
+        }
+        return t.to_string();
+    }
+    for fname in ["minmax(", "fit-content("] {
+        if lower.starts_with(fname) && t.ends_with(')') {
+            let inner = &t[fname.len()..t.len() - 1];
+            let args: Vec<String> = split_top_level_commas(inner)
+                .iter()
+                .map(|a| canonicalize_track_token(a.trim(), dim_px))
+                .collect();
+            return format!("{fname}{})", args.join(", "));
+        }
+    }
+    t.to_string()
+}
+
+fn is_fixed_track_token(tok: &str) -> bool {
+    let t = tok.trim();
+    parse_number_unit(t).is_some()
+        || t.to_ascii_lowercase().starts_with("calc(")
+        || t.ends_with('%')
+}
+
+/// Formats a grid track list the way CSSOM serializes it for
+/// `grid-template-*` computed values: bracket groups are spaced,
+/// resolvable `calc()` tracks evaluate to clamped px, and on an
+/// actual grid container `repeat()` expands (integer counts repeat,
+/// `auto-fill` keeps one iteration of fixed tracks, `auto-fit`
+/// zeroes them) with adjacent line-name groups merged.
+fn format_grid_tracks(raw: &str, style: &Style, prop: &str) -> String {
+    let is_template = prop.starts_with("grid-template");
+    let dim_px = if prop.ends_with("columns") || prop.ends_with("auto-columns") {
+        match &style.width {
+            Some(j2v_types::values::LengthPercentageAuto::Points(p)) if p.is_finite() => Some(*p),
+            _ => None,
+        }
+    } else {
+        match &style.height {
+            Some(j2v_types::values::LengthPercentageAuto::Points(p)) if p.is_finite() => Some(*p),
+            _ => None,
+        }
+    };
+    let expand = is_template
+        && matches!(
+            style.display,
+            Some(Display::Grid) | Some(Display::InlineGrid)
+        );
+    let expand_dim = if expand { dim_px } else { None };
+    let mut out: Vec<String> = Vec::new();
+    for tok in tokenize_tracks(raw) {
+        let lower = tok.to_ascii_lowercase();
+        if expand && lower.starts_with("repeat(") && tok.ends_with(')') {
+            let inner = &tok[7..tok.len() - 1];
+            let (count_raw, sub_raw) = match split_first_top_level_comma(inner) {
+                Some(pair) => pair,
+                None => {
+                    out.push(tok.clone());
+                    continue;
+                }
+            };
+            let count = count_raw.trim().to_ascii_lowercase();
+            let sub_tokens = tokenize_tracks(sub_raw);
+            if let Ok(n) = count.parse::<usize>() {
+                if n >= 1 && n <= 64 {
+                    for _ in 0..n {
+                        for st in &sub_tokens {
+                            out.push(canonicalize_track_token(st, expand_dim));
+                        }
+                    }
+                } else {
+                    out.push(tok.clone());
+                }
+            } else if count == "auto-fill" {
+                for st in &sub_tokens {
+                    if st.starts_with('[') || is_fixed_track_token(st) {
+                        out.push(canonicalize_track_token(st, expand_dim));
+                    } else {
+                        out.push("0px".to_string());
+                    }
+                }
+            } else if count == "auto-fit" {
+                for st in &sub_tokens {
+                    out.push(if st.starts_with('[') {
+                        st.clone()
+                    } else {
+                        "0px".to_string()
+                    });
+                }
+            } else {
+                out.push(tok.clone());
+            }
+        } else {
+            out.push(canonicalize_track_token(&tok, expand_dim));
+        }
+    }
+    if expand {
+        // Merge adjacent bracket groups; drop empty ones.
+        let mut merged: Vec<String> = Vec::new();
+        for tok in out {
+            if tok.starts_with('[') && tok.ends_with(']') {
+                let names: Vec<&str> = tok[1..tok.len() - 1].split_whitespace().collect();
+                if names.is_empty() {
+                    continue;
+                }
+                if let Some(last) = merged.last_mut() {
+                    if last.starts_with('[') && last.ends_with(']') {
+                        let joined = format!("{} {}", &last[1..last.len() - 1], names.join(" "));
+                        *last = format!("[{joined}]");
+                        continue;
+                    }
+                }
+                merged.push(tok);
+            } else {
+                merged.push(tok);
+            }
+        }
+        merged.join(" ")
+    } else {
+        out.join(" ")
+    }
+}
+
+fn split_first_top_level_comma(s: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    for (i, ch) in s.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => return Some((&s[..i], &s[i + 1..])),
+            _ => {}
+        }
+    }
+    None
 }
 
 fn opt_enum<T: Serialize>(v: &Option<T>) -> Option<String> {
@@ -432,6 +852,32 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         return Some(v);
     }
 
+    // Recorded multi-keyword raw declarations (alignment overflow
+    // modifiers, `display: inline list-item`, two-value `object-fit`)
+    // serialize canonically ahead of the typed enum arms.
+    if matches!(
+        p.as_str(),
+        "display"
+            | "object-fit"
+            | "align-items"
+            | "align-self"
+            | "align-content"
+            | "justify-content"
+            | "justify-items"
+            | "justify-self"
+    ) {
+        let nk = norm_key(&p);
+        for (k, v) in &style.raw_css_decls {
+            if norm_key(k) == nk {
+                return Some(if p.starts_with("align-") || p.starts_with("justify-") {
+                    align_raw_css(v, &p)
+                } else {
+                    v.trim().to_string()
+                });
+            }
+        }
+    }
+
     let direct: Option<String> = match p.as_str() {
         // Enums (kebab-case via serde renames).
         "display" => opt_enum(&style.display),
@@ -514,11 +960,23 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "grid-gap" => opt_lp(&style.grid_gap),
         "grid-row-gap" => opt_lp(&style.grid_row_gap),
         "grid-column-gap" => opt_lp(&style.grid_column_gap),
-        "border-radius" => opt_lp(&style.border_radius),
-        "border-top-left-radius" => opt_lp(&style.border_top_left_radius),
-        "border-top-right-radius" => opt_lp(&style.border_top_right_radius),
-        "border-bottom-left-radius" => opt_lp(&style.border_bottom_left_radius),
-        "border-bottom-right-radius" => opt_lp(&style.border_bottom_right_radius),
+        "border-radius" => border_radius_css(style),
+        "border-top-left-radius" => {
+            corner_radius_css(&style.border_top_left_radius, &style.border_top_left_radius_y)
+        }
+        "border-top-right-radius" => {
+            corner_radius_css(&style.border_top_right_radius, &style.border_top_right_radius_y)
+        }
+        "border-bottom-left-radius" => {
+            corner_radius_css(
+                &style.border_bottom_left_radius,
+                &style.border_bottom_left_radius_y,
+            )
+        }
+        "border-bottom-right-radius" => corner_radius_css(
+            &style.border_bottom_right_radius,
+            &style.border_bottom_right_radius_y,
+        ),
         "border-width" => opt_lp(&style.border_width),
         "border-top-width" => opt_lp(&style.border_top_width),
         "border-right-width" => opt_lp(&style.border_right_width),
@@ -547,7 +1005,7 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "flex-grow" => style.flex_grow.map(fmt_num),
         "flex-shrink" => style.flex_shrink.map(fmt_num),
         "opacity" => style.opacity.map(fmt_num),
-        "aspect-ratio" => style.aspect_ratio.map(fmt_num),
+        "aspect-ratio" => style.aspect_ratio.map(aspect_ratio_css),
         "order" => style.order.map(|v| v.to_string()),
         "z-index" => style.z_index.map(|v| v.to_string()),
         "line-clamp" => style.line_clamp.map(|v| v.to_string()),
@@ -569,12 +1027,24 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
             .map(|s| format_filter_list(s, style.color)),
         "text-shadow" => opt_str(&style.text_shadow),
         "font-feature-settings" => opt_str(&style.font_feature_settings),
-        "grid-template-columns" => opt_str(&style.grid_template_columns),
-        "grid-template-rows" => opt_str(&style.grid_template_rows),
+        "grid-template-columns" => style
+            .grid_template_columns
+            .as_deref()
+            .map(|s| format_grid_tracks(s, style, "grid-template-columns")),
+        "grid-template-rows" => style
+            .grid_template_rows
+            .as_deref()
+            .map(|s| format_grid_tracks(s, style, "grid-template-rows")),
         "grid-column" => opt_str(&style.grid_column),
         "grid-row" => opt_str(&style.grid_row),
-        "grid-auto-columns" => opt_str(&style.grid_auto_columns),
-        "grid-auto-rows" => opt_str(&style.grid_auto_rows),
+        "grid-auto-columns" => style
+            .grid_auto_columns
+            .as_deref()
+            .map(|s| format_grid_tracks(s, style, "grid-auto-columns")),
+        "grid-auto-rows" => style
+            .grid_auto_rows
+            .as_deref()
+            .map(|s| format_grid_tracks(s, style, "grid-auto-rows")),
         "grid-area" => opt_str(&style.grid_area),
         "container-type" => opt_str(&style.container_type),
         "container-name" => opt_str(&style.container_name),

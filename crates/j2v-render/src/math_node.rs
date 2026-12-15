@@ -1282,6 +1282,12 @@ fn compute_placement(
             source_h,
             source_w > dest.width() + 0.01 || source_h > dest.height() + 0.01,
         ),
+        ObjectFit::ScaleDown => {
+            let scale = (dest.width() / source_w)
+                .min(dest.height() / source_h)
+                .min(1.0);
+            (scale, scale, source_w * scale, source_h * scale, false)
+        }
     };
     let x = if matches!(fit, ObjectFit::Fill) {
         dest.left()

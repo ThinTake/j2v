@@ -177,6 +177,9 @@ pub fn resolve_corner_radii_for_size(
         lp.map(|r| resolve_radius(r, width, height))
     };
 
+    // shortcut: elliptical vertical radii (`border_top_left_radius_y`)
+    // are parsed/serialized but the painter API takes one radius per
+    // corner; upgrade to per-axis radii if elliptical painting matters.
     let tl = style
         .and_then(|s| extract_radius(s.border_top_left_radius.clone()))
         .unwrap_or(base_r);
@@ -337,7 +340,13 @@ pub fn resolve_outline(style: Option<&Style>) -> Option<OutlineSpec> {
 /// Applies dash or dot path effect and stroke cap to the given Skia paint.
 pub fn apply_border_style_to_paint(paint: &mut Paint, style: BorderStyle, stroke_width: f32) {
     match style {
-        BorderStyle::Solid => {
+        // `auto` (outline focus ring) and the 3D styles paint as solid.
+        BorderStyle::Solid
+        | BorderStyle::Auto
+        | BorderStyle::Groove
+        | BorderStyle::Ridge
+        | BorderStyle::Inset
+        | BorderStyle::Outset => {
             paint.set_path_effect(None);
         }
         BorderStyle::Dashed => {

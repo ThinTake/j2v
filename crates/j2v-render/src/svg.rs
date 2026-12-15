@@ -921,6 +921,10 @@ pub fn render_usvg_tree_in_box_anim(
             svg_h,
             svg_w > box_w + 0.01 || svg_h > box_h + 0.01,
         ),
+        ObjectFit::ScaleDown => {
+            let scale = (box_w / svg_w).min(box_h / svg_h).min(1.0);
+            (scale, scale, svg_w * scale, svg_h * scale, false)
+        }
     };
 
     let offset_x = if matches!(object_fit, ObjectFit::Fill) {

@@ -317,6 +317,10 @@ impl StyleContext {
         style.border_top_right_radius = resolve_length(style.border_top_right_radius.clone());
         style.border_bottom_left_radius = resolve_length(style.border_bottom_left_radius.clone());
         style.border_bottom_right_radius = resolve_length(style.border_bottom_right_radius.clone());
+        style.border_top_left_radius_y = resolve_length(style.border_top_left_radius_y.clone());
+        style.border_top_right_radius_y = resolve_length(style.border_top_right_radius_y.clone());
+        style.border_bottom_left_radius_y = resolve_length(style.border_bottom_left_radius_y.clone());
+        style.border_bottom_right_radius_y = resolve_length(style.border_bottom_right_radius_y.clone());
         style.border_width = resolve_length(style.border_width.clone());
         style.letter_spacing = resolve_length(style.letter_spacing.clone());
         style.outline_width = resolve_length(style.outline_width.clone());
@@ -839,6 +843,58 @@ fn resolve_css_wide_keywords(
     if eff_caption_side == Some(WideResolution::Initial) {
         style.caption_side = Some(CaptionSide::Top);
     }
+    // `border-radius: initial|inherit|…` is a shorthand over the four
+    // corners: materialize the corners so the shorthand has a computed
+    // value (initial corners are `0px`).
+    let eff_radius = eff(
+        "borderradius",
+        style.border_radius.is_some()
+            || style.border_top_left_radius.is_some()
+            || style.border_top_right_radius.is_some()
+            || style.border_bottom_left_radius.is_some()
+            || style.border_bottom_right_radius.is_some(),
+    );
+    match eff_radius {
+        Some(WideResolution::Initial) => {
+            style.border_radius = Some(LengthPercentage::Points(0.0));
+            style.border_top_left_radius = Some(LengthPercentage::Points(0.0));
+            style.border_top_right_radius = Some(LengthPercentage::Points(0.0));
+            style.border_bottom_right_radius = Some(LengthPercentage::Points(0.0));
+            style.border_bottom_left_radius = Some(LengthPercentage::Points(0.0));
+            style.border_top_left_radius_y = None;
+            style.border_top_right_radius_y = None;
+            style.border_bottom_right_radius_y = None;
+            style.border_bottom_left_radius_y = None;
+        }
+        Some(WideResolution::Inherit) => {
+            fn copy(
+                dst: &mut Option<LengthPercentage>,
+                src: &Option<LengthPercentage>,
+            ) {
+                *dst = Some(
+                    src.clone()
+                        .unwrap_or(LengthPercentage::Points(0.0)),
+                );
+            }
+            if let Some(p) = parent_style {
+                copy(&mut style.border_top_left_radius, &p.border_top_left_radius);
+                copy(&mut style.border_top_right_radius, &p.border_top_right_radius);
+                copy(&mut style.border_bottom_right_radius, &p.border_bottom_right_radius);
+                copy(&mut style.border_bottom_left_radius, &p.border_bottom_left_radius);
+                style.border_top_left_radius_y = p.border_top_left_radius_y.clone();
+                style.border_top_right_radius_y = p.border_top_right_radius_y.clone();
+                style.border_bottom_right_radius_y = p.border_bottom_right_radius_y.clone();
+                style.border_bottom_left_radius_y = p.border_bottom_left_radius_y.clone();
+            } else {
+                copy(&mut style.border_top_left_radius, &None);
+                copy(&mut style.border_top_right_radius, &None);
+                copy(&mut style.border_bottom_right_radius, &None);
+                copy(&mut style.border_bottom_left_radius, &None);
+            }
+            style.border_radius = style.border_top_left_radius.clone();
+        }
+        None => {}
+    }
     expand_style_shorthands(style);
     applied
 }
@@ -1002,6 +1058,30 @@ fn compute_one_node(
                     continue;
                 }
                 if let Some(sub) = crate::css_math::resolve_css_vars(raw_val, &own_vars) {
+                    // `z-index` integer math needs `clamp(none, …)` bound
+                    // handling the generic evaluator cannot express;
+                    // invalid forms drop to no value.
+                    // Deferred `flex` math (`calc(10px - 0.5em)`) evaluates
+                    // to signed plain tokens; canonicalize (clamping
+                    // negatives) instead of re-validating as fresh CSS.
+                    if crate::style_string::norm_key(prop) == "flex" {
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        style.flex = Some(serde_json::Value::String(
+                            canonicalize_flex_value(&evaluated),
+                        ));
+                        continue;
+                    }
+                    if crate::style_string::norm_key(prop) == "zindex" {
+                        if sub.trim().eq_ignore_ascii_case("auto") {
+                            crate::style_string::apply_declaration(style, prop, "auto");
+                        } else if let Some(v) = eval_z_index_value(&sub, ctx, own_font_size) {
+                            style.z_index = Some(v);
+                        } else {
+                            style.z_index = None;
+                        }
+                        continue;
+                    }
                     let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
                     // Logical properties deferred at parse time: rewrite to
                     // physical sides against the effective direction. Tokens
@@ -1302,6 +1382,10 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         &mut style.border_top_right_radius,
         &mut style.border_bottom_left_radius,
         &mut style.border_bottom_right_radius,
+        &mut style.border_top_left_radius_y,
+        &mut style.border_top_right_radius_y,
+        &mut style.border_bottom_left_radius_y,
+        &mut style.border_bottom_right_radius_y,
         &mut style.border_width,
         &mut style.border_top_width,
         &mut style.border_right_width,
@@ -1386,7 +1470,8 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
     // `flex` is a JSON value that may be a string shorthand.
     if let Some(serde_json::Value::String(raw)) = style.flex.as_ref() {
         let normalized = normalize_relative_units(raw, ctx, own_font_size);
-        style.flex = Some(serde_json::Value::String(normalized));
+        let canonical = canonicalize_flex_value(&normalized);
+        style.flex = Some(serde_json::Value::String(canonical));
     }
 
     // `<position>` longhands serialize canonically (keyword + offset forms
@@ -2025,6 +2110,199 @@ fn split_border_shorthand(
 
 /// Automatically expands composite shorthands (`border: 2px solid #color`)
 /// into `borderWidth`, `borderStyle`, and `borderColor` AST properties.
+/// Evaluates a plain numeric CSS math expression (`calc(2 * 3)`,
+/// `30`) to a float; anything carrying units or unresolved syntax
+/// returns `None`.
+fn eval_z_index_numeric(expr: &str, ctx: &StyleContext, em_base: f32) -> Option<f64> {
+    let evaluated = crate::css_math::eval_css_math_in_str(expr.trim(), ctx, em_base);
+    let v: f64 = evaluated.trim().parse().ok()?;
+    if v.is_finite() {
+        Some(v)
+    } else {
+        None
+    }
+}
+
+/// Evaluates a `z-index` integer-math value (`calc()`/`clamp()`/
+/// `min()`/`max()`/`round()`…). `none` is legal only as a `clamp()`
+/// bound, where it means unbounded on that side. Non-integer results
+/// are invalid.
+fn eval_z_index_value(raw: &str, ctx: &StyleContext, em_base: f32) -> Option<i32> {
+    let mut s = raw.trim().to_string();
+    for _ in 0..16 {
+        let lower = s.to_ascii_lowercase();
+        let Some(start) = lower.find("clamp(") else {
+            break;
+        };
+        let open = start + "clamp(".len() - 1;
+        let mut depth = 0i32;
+        let mut close = None;
+        for (idx, ch) in s[open..].char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + idx);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let close = close?;
+        let inner = &s[open + 1..close];
+        let args: Vec<&str> = crate::values::split_top_level_commas(inner)
+            .iter()
+            .map(|a| a.trim())
+            .collect();
+        if args.len() != 3 {
+            return None;
+        }
+        let bound = |a: &str| -> Option<f64> {
+            if a.eq_ignore_ascii_case("none") {
+                None
+            } else {
+                eval_z_index_numeric(a, ctx, em_base)
+            }
+        };
+        let val = eval_z_index_numeric(args[1], ctx, em_base)?;
+        let lo = if args[0].eq_ignore_ascii_case("none") {
+            f64::NEG_INFINITY
+        } else {
+            bound(args[0])?
+        };
+        let hi = if args[2].eq_ignore_ascii_case("none") {
+            f64::INFINITY
+        } else {
+            bound(args[2])?
+        };
+        let result = val.clamp(lo, hi);
+        let replacement = if (result - result.round()).abs() < 1e-9 {
+            format!("{}", result.round() as i64)
+        } else {
+            format!("{result}")
+        };
+        s = format!("{}{}{}", &s[..start], replacement, &s[close + 1..]);
+    }
+    if s.to_ascii_lowercase().contains('(') {
+        // Remaining functions (`calc(…)`, `round(…)`) evaluate whole.
+        let v = eval_z_index_numeric(&s, ctx, em_base)?;
+        if (v - v.round()).abs() > 1e-4 {
+            return None;
+        }
+        return i32::try_from(v.round() as i64).ok();
+    }
+    let v: f64 = s.trim().parse().ok()?;
+    if !v.is_finite() || (v - v.round()).abs() > 1e-4 {
+        return None;
+    }
+    i32::try_from(v.round() as i64).ok()
+}
+
+fn fmt_flex_number(v: f64) -> String {
+    let rounded = (v * 10000.0).round() / 10000.0;
+    if (rounded - rounded.round()).abs() < 1e-9 {
+        format!("{}", rounded.round() as i64)
+    } else {
+        let s = format!("{rounded:.4}");
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
+}
+
+/// Canonicalizes a computed `flex` shorthand to `<grow> <shrink>
+/// <basis>`: grow/shrink clamp at `0`, a negative basis clamps to
+/// `0px`, and a simple mixed `calc()` basis serializes its percentage
+/// term first (CSSOM order).
+fn canonicalize_flex_value(raw: &str) -> String {
+    let t = raw.trim();
+    match t.to_ascii_lowercase().as_str() {
+        "none" => return "0 0 auto".to_string(),
+        "auto" => return "1 1 auto".to_string(),
+        "initial" => return "0 1 auto".to_string(),
+        _ => {}
+    }
+    let tokens = crate::style_string::split_css_tokens(t);
+    if tokens.is_empty() || tokens.len() > 3 {
+        return raw.to_string();
+    }
+    let is_number = |tok: &str| tok.parse::<f64>().is_ok();
+    let mut grow: Option<String> = None;
+    let mut shrink: Option<String> = None;
+    let mut basis: Option<String> = None;
+    for tok in &tokens {
+        let lower = tok.to_ascii_lowercase();
+        let base_like = !is_number(tok)
+            && (tok.ends_with('%')
+                || parse_length_token(tok).is_ok()
+                || matches!(
+                    lower.as_str(),
+                    "auto" | "content" | "min-content" | "max-content" | "fit-content"
+                )
+                || lower.starts_with("fit-content(")
+                || lower.starts_with("stretch(")
+                || lower.starts_with("calc(")
+                || lower.starts_with("min(")
+                || lower.starts_with("max(")
+                || lower.starts_with("clamp("));
+        if tok.trim() == "0" && basis.is_none() && grow.is_some() && shrink.is_some() {
+            basis = Some("0px".to_string());
+        } else if is_number(tok) {
+            let v: f64 = tok.parse().unwrap_or(0.0);
+            let clamped = fmt_flex_number(v.max(0.0));
+            if grow.is_none() {
+                grow = Some(clamped);
+            } else if shrink.is_none() {
+                shrink = Some(clamped);
+            } else {
+                return raw.to_string();
+            }
+        } else if base_like && basis.is_none() {
+            basis = Some(canonicalize_flex_basis(tok));
+        } else {
+            return raw.to_string();
+        }
+    }
+    match (grow, shrink, basis) {
+        (Some(g), Some(s), Some(b)) => format!("{g} {s} {b}"),
+        (Some(g), Some(s), None) => format!("{g} {s} 0%"),
+        (Some(g), None, Some(b)) => format!("{g} 1 {b}"),
+        (Some(g), None, None) => format!("{g} 1 0%"),
+        (None, None, Some(b)) => format!("1 1 {b}"),
+        _ => raw.to_string(),
+    }
+}
+
+fn canonicalize_flex_basis(tok: &str) -> String {
+    let t = tok.trim();
+    if t == "0" {
+        return "0px".to_string();
+    }
+    if let Ok(LengthPercentage::Points(px)) = parse_length_token(t) {
+        if px < 0.0 {
+            return "0px".to_string();
+        }
+    }
+    // `calc(<px> + <pct>)` serializes percentage-first in CSSOM.
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("calc(") && t.ends_with(')') {
+        let inner = &t[5..t.len() - 1];
+        let parts: Vec<&str> = inner.split('+').map(|p| p.trim()).collect();
+        if parts.len() == 2 {
+            let (a, b) = (parts[0], parts[1]);
+            let a_pct = a.ends_with('%');
+            let b_pct = b.ends_with('%');
+            let a_px = parse_length_token(a).is_ok_and(|lp| matches!(lp, LengthPercentage::Points(_)));
+            let b_px = parse_length_token(b).is_ok_and(|lp| matches!(lp, LengthPercentage::Points(_)));
+            if a_px && b_pct {
+                return format!("calc({b} + {a})");
+            }
+            let _ = (a_pct, b_px);
+        }
+    }
+    t.to_string()
+}
+
 pub fn expand_style_shorthands(style: &mut Style) {
     if let Some(border) = style.border.clone() {
         let (w, s, c) = split_border_shorthand(&border);

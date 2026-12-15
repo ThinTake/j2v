@@ -87,6 +87,153 @@ pub(crate) fn strip_duplicate_list_item_display(
                     .eq_ignore_ascii_case("display")
             {
                 Some(("display", 7))
+            } else if rest_len >= 23
+                && chars[i..i + 23]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("border-bottom-right-radius")
+            {
+                Some(("border-bottom-right-radius", 23))
+            } else if rest_len >= 21
+                && chars[i..i + 21]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("border-bottom-left-radius")
+            {
+                Some(("border-bottom-left-radius", 21))
+            } else if rest_len >= 20
+                && chars[i..i + 20]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("border-top-right-radius")
+            {
+                Some(("border-top-right-radius", 20))
+            } else if rest_len >= 19
+                && chars[i..i + 19]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("border-top-left-radius")
+            {
+                Some(("border-top-left-radius", 19))
+            } else if rest_len >= 17
+                && chars[i..i + 17]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("grid-auto-columns")
+            {
+                Some(("grid-auto-columns", 17))
+            } else if rest_len >= 15
+                && chars[i..i + 15]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("justify-content")
+            {
+                Some(("justify-content", 15))
+            } else if rest_len >= 14
+                && chars[i..i + 14]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("grid-auto-rows")
+            {
+                Some(("grid-auto-rows", 14))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("border-radius")
+            {
+                Some(("border-radius", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("outline-style")
+            {
+                Some(("outline-style", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("justify-items")
+            {
+                Some(("justify-items", 13))
+            } else if rest_len >= 13
+                && chars[i..i + 13]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("align-content")
+            {
+                Some(("align-content", 13))
+            } else if rest_len >= 12
+                && chars[i..i + 12]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("aspect-ratio")
+            {
+                Some(("aspect-ratio", 12))
+            } else if rest_len >= 12
+                && chars[i..i + 12]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("justify-self")
+            {
+                Some(("justify-self", 12))
+            } else if rest_len >= 11
+                && chars[i..i + 11]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("align-items")
+            {
+                Some(("align-items", 11))
+            } else if rest_len >= 10
+                && chars[i..i + 10]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("align-self")
+            {
+                Some(("align-self", 10))
+            } else if rest_len >= 7
+                && chars[i..i + 7]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("z-index")
+            {
+                Some(("z-index", 7))
+            } else if rest_len >= 6
+                && chars[i..i + 6]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("bottom")
+            {
+                Some(("bottom", 6))
+            } else if rest_len >= 5
+                && chars[i..i + 5]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("right")
+            {
+                Some(("right", 5))
+            } else if rest_len >= 4
+                && chars[i..i + 4]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("flex")
+            {
+                Some(("flex", 4))
+            } else if rest_len >= 4
+                && chars[i..i + 4]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("left")
+            {
+                Some(("left", 4))
+            } else if rest_len >= 3
+                && chars[i..i + 3]
+                    .iter()
+                    .collect::<String>()
+                    .eq_ignore_ascii_case("top")
+            {
+                Some(("top", 3))
             } else if rest_len >= 14
                 && chars[i..i + 14]
                     .iter()
@@ -174,6 +321,58 @@ pub(crate) fn strip_duplicate_list_item_display(
                             !j2v_types::style_string::is_valid_filter_list_strict(cleaned_val)
                                 && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
                                 && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        // Phase-1 strictness: `lightningcss` leniently
+                        // rewrites unitless lengths to `px` (e.g.
+                        // `border-radius: 4 / 5`, `flex: 2 3 4`), so the
+                        // original declaration text is validated here,
+                        // mirroring the lean parsers in `j2v-types`.
+                        "flex" => {
+                            !j2v_types::style_string::is_valid_flex_declaration_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "border-radius"
+                        | "border-top-left-radius"
+                        | "border-top-right-radius"
+                        | "border-bottom-left-radius"
+                        | "border-bottom-right-radius" => {
+                            !j2v_types::style_string::is_valid_border_radius_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "aspect-ratio" => {
+                            j2v_types::style::AspectRatio::parse_css(cleaned_val).is_none()
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !cleaned_val.contains('(')
+                        }
+                        "grid-auto-columns" | "grid-auto-rows" => {
+                            !j2v_types::style_string::is_valid_grid_auto_track_list(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "top" | "right" | "bottom" | "left" => {
+                            let t = cleaned_val.trim();
+                            t.parse::<f32>().is_ok_and(|n| n != 0.0)
+                        }
+                        "z-index" => {
+                            !j2v_types::style_string::is_valid_z_index_value(cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_var_fn(cleaned_val)
+                        }
+                        "outline-style" => cleaned_val.eq_ignore_ascii_case("hidden"),
+                        "align-items"
+                        | "align-self"
+                        | "align-content"
+                        | "justify-content"
+                        | "justify-items"
+                        | "justify-self" => {
+                            let nk = prop_name
+                                .replace(['-', '_'], "")
+                                .to_ascii_lowercase();
+                            !j2v_types::style_string::is_valid_align_value(&nk, cleaned_val)
+                                && j2v_types::parse_css_wide_keyword(cleaned_val).is_none()
+                                && !j2v_types::css_math::contains_deferred_css_fn(cleaned_val)
                         }
                         _ => false,
                     };
@@ -365,7 +564,12 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                         vlow.starts_with("light-dark(") || vlow.starts_with("image(")
                     };
                     if (is_rescuable_typed_property(name.trim()) || is_clip_shape || is_bg_img)
-                        && (!is_align_prop || single_token)
+                        && (!is_align_prop
+                            || single_token
+                            || j2v_types::style_string::is_valid_align_value(
+                                &align_norm,
+                                value.trim(),
+                            ))
                         && apply_declaration_checked(dst, name.trim(), value.trim())
                     {
                         continue;
@@ -502,6 +706,16 @@ fn is_rescuable_typed_property(name: &str) -> bool {
             | "gridtemplatecolumns"
             | "gridtemplaterows"
             | "verticalalign"
+            | "aspectratio"
+            | "gridautocolumns"
+            | "gridautorows"
+            | "flex"
+            | "objectfit"
+            | "outlinestyle"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
             | "justifycontent"
             | "alignitems"
             | "alignself"
@@ -750,5 +964,65 @@ mod tests {
         let (bad_style, bad_warnings) = style_from_declaration_str("filter: blur(-5px);");
         assert_eq!(bad_style.filter, None);
         assert!(!bad_warnings.is_empty());
+    }
+
+    #[test]
+    fn strips_phase1_invalid_declarations_before_lightningcss() {
+        for (css, needle) in [
+            (".t { flex: 2 3 4; color: red; }", "flex"),
+            (".t { flex: -1; color: red; }", "flex"),
+            (".t { border-radius: 4 / 5; color: red; }", "border-radius"),
+            (".t { aspect-ratio: 16 / -9; color: red; }", "aspect-ratio"),
+            (".t { grid-auto-columns: -1px; color: red; }", "grid-auto-columns"),
+            (".t { left: 60; color: red; }", "left"),
+            (".t { z-index: clamp(10, none, 20); color: red; }", "z-index"),
+            (".t { outline-style: hidden; color: red; }", "outline-style"),
+            (".t { align-items: safe stretch; color: red; }", "align-items"),
+        ] {
+            let (cleaned, warnings) = strip_duplicate_list_item_display(css, false);
+            assert_eq!(warnings.len(), 1, "{css}: {warnings:?}");
+            assert!(warnings[0].contains(needle), "{css}: {}", warnings[0]);
+            assert!(cleaned.contains("color: red"), "{css}: {cleaned}");
+            assert!(!cleaned.contains(needle), "{css}: {cleaned}");
+        }
+        // Valid forms survive untouched.
+        for css in [
+            ".t { flex: 1 1 calc(-10em); }",
+            ".t { flex: calc(-1) calc(-1) 0; }",
+            ".t { border-radius: 1px 2% / 3px; }",
+            ".t { aspect-ratio: auto 16 / 9; }",
+            ".t { z-index: clamp(none, 30, 33); }",
+            ".t { align-items: safe flex-start; }",
+            ".t { align-items: unsafe normal; }",
+            ".t { justify-items: legacy left; }",
+            ".t { outline-style: auto; }",
+            ".t { left: 0; }",
+        ] {
+            let (_cleaned, warnings) = strip_duplicate_list_item_display(css, false);
+            assert!(warnings.is_empty(), "{css}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn phase1_values_round_trip_through_declaration_parser() {
+        let (style, warnings) = style_from_declaration_str(
+            "border-radius: 1px 2% 3px 4% / 5px; aspect-ratio: auto; flex: 1 1 calc(-10em);",
+        );
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert!(style.border_top_left_radius.is_some());
+        assert!(style.border_top_left_radius_y.is_some());
+        assert!(style.aspect_ratio.is_some());
+        assert!(style.flex.is_some());
+
+        let (style, _warnings) = style_from_declaration_str("object-fit: scale-down;");
+        assert_eq!(
+            style.object_fit.map(|f| format!("{f:?}")),
+            Some("ScaleDown".to_string())
+        );
+        let (style, _warnings) = style_from_declaration_str("outline-style: auto;");
+        assert_eq!(
+            style.outline_style.map(|s| format!("{s:?}")),
+            Some("Auto".to_string())
+        );
     }
 }

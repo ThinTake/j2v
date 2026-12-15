@@ -745,6 +745,10 @@ fn svg_sub_rect(
             (s, s, svg_w * s, svg_h * s)
         }
         Fit::None => (1.0, 1.0, svg_w, svg_h),
+        Fit::ScaleDown => {
+            let s = (box_w / svg_w).min(box_h / svg_h).min(1.0);
+            (s, s, svg_w * s, svg_h * s)
+        }
     };
     let (offset_x, offset_y) = if matches!(fit, Fit::Fill) {
         (rect.x0 as f32, rect.y0 as f32)

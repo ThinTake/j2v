@@ -41,7 +41,110 @@ where
     }
 }
 
-pub fn deserialize_aspect_ratio_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
+/// CSS `aspect-ratio` value: `auto`, a ratio (`16 / 9`, `2`), or
+/// `auto` combined with a preferred ratio (`auto 16 / 9`). Zero
+/// components are preserved (`16 / 0`, `0 / 0` are valid per WPT);
+/// negative components are rejected.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AspectRatio {
+    Auto,
+    Ratio(f32, f32),
+    AutoRatio(f32, f32),
+}
+
+impl AspectRatio {
+    /// Parses the CSS grammar (`auto`, `<ratio>`, `auto <ratio>`, with
+    /// `auto` allowed before or after a single-number ratio).
+    pub fn parse_css(s: &str) -> Option<Self> {
+        Self::parse_inner(s, '/')
+    }
+
+    fn parse_inner(s: &str, sep: char) -> Option<Self> {
+        let lowered = s.trim().to_ascii_lowercase();
+        if lowered.is_empty() {
+            return None;
+        }
+        let mut auto = false;
+        let mut rest_tokens: Vec<&str> = Vec::new();
+        for tok in lowered.split_whitespace() {
+            if tok == "auto" {
+                if auto {
+                    return None;
+                }
+                auto = true;
+            } else {
+                rest_tokens.push(tok);
+            }
+        }
+        if rest_tokens.is_empty() {
+            return if auto { Some(Self::Auto) } else { None };
+        }
+        let rest = rest_tokens.join(" ");
+        // Each side of `/` must be a single number token (`16 9` is
+        // invalid, not the number `169`).
+        if let Some((a, b)) = rest.split_once(sep) {
+            if a.trim().contains(char::is_whitespace) || b.trim().contains(char::is_whitespace) {
+                return None;
+            }
+        } else if rest_tokens.len() != 1 {
+            return None;
+        }
+        let parse_num = |t: &str| -> Option<f32> {
+            let v: f32 = t.trim().parse().ok()?;
+            if v.is_finite() && v >= 0.0 {
+                Some(v)
+            } else {
+                None
+            }
+        };
+        let (w, h) = if let Some((a, b)) = rest.split_once(sep) {
+            (parse_num(a)?, parse_num(b)?)
+        } else {
+            (parse_num(&rest)?, 1.0)
+        };
+        Some(if auto {
+            Self::AutoRatio(w, h)
+        } else {
+            Self::Ratio(w, h)
+        })
+    }
+
+    /// Numeric `w / h` when it is a usable finite layout ratio.
+    pub fn ratio_value(&self) -> Option<f32> {
+        match *self {
+            Self::Auto => None,
+            Self::Ratio(w, h) | Self::AutoRatio(w, h) => {
+                if h > 0.0 && w >= 0.0 {
+                    let v = w / h;
+                    if v.is_finite() {
+                        Some(v)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    pub fn has_auto(&self) -> bool {
+        matches!(self, Self::Auto | Self::AutoRatio(..))
+    }
+}
+
+impl Serialize for AspectRatio {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match *self {
+            AspectRatio::Auto => serializer.serialize_str("auto"),
+            AspectRatio::Ratio(w, h) if h == 1.0 => serializer.serialize_f32(w),
+            AspectRatio::Ratio(w, h) => serializer.serialize_str(&format!("{w} / {h}")),
+            AspectRatio::AutoRatio(w, h) => serializer.serialize_str(&format!("auto {w} / {h}")),
+        }
+    }
+}
+
+pub fn deserialize_aspect_ratio_opt<'de, D>(deserializer: D) -> Result<Option<AspectRatio>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -49,26 +152,23 @@ where
     let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
     match v {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(serde_json::Value::Number(n)) => Ok(n.as_f64().map(|v| v as f32)),
+        Some(serde_json::Value::Number(n)) => {
+            let v = n.as_f64().ok_or_else(|| D::Error::custom("invalid aspect ratio number"))? as f32;
+            if !v.is_finite() || v < 0.0 {
+                return Err(D::Error::custom("aspect ratio must be non-negative"));
+            }
+            Ok(Some(AspectRatio::Ratio(v, 1.0)))
+        }
         Some(serde_json::Value::String(s)) => {
             let trimmed = s.trim();
             if trimmed.is_empty() {
                 return Ok(None);
             }
-            if let Some((w, h)) = trimmed.split_once('/') {
-                let w_val = w.trim().parse::<f32>().map_err(D::Error::custom)?;
-                let h_val = h.trim().parse::<f32>().map_err(D::Error::custom)?;
-                if h_val != 0.0 {
-                    return Ok(Some(w_val / h_val));
-                }
-            } else if let Some((w, h)) = trimmed.split_once(':') {
-                let w_val = w.trim().parse::<f32>().map_err(D::Error::custom)?;
-                let h_val = h.trim().parse::<f32>().map_err(D::Error::custom)?;
-                if h_val != 0.0 {
-                    return Ok(Some(w_val / h_val));
-                }
-            }
-            trimmed.parse::<f32>().map(Some).map_err(D::Error::custom)
+            // JSON strings also accept the legacy `16:9` separator.
+            AspectRatio::parse_css(trimmed)
+                .or_else(|| AspectRatio::parse_inner(trimmed, ':'))
+                .map(Some)
+                .ok_or_else(|| D::Error::custom("invalid aspect ratio string"))
         }
         _ => Err(D::Error::custom("expected number or aspect ratio string (e.g. 16/9)")),
     }
@@ -334,7 +434,7 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_height: Option<LengthPercentageAuto>,
     #[serde(default, deserialize_with = "deserialize_aspect_ratio_opt", skip_serializing_if = "Option::is_none")]
-    pub aspect_ratio: Option<f32>,
+    pub aspect_ratio: Option<AspectRatio>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "box-sizing")]
     pub box_sizing: Option<BoxSizing>,
     /// `@container` query axis this element establishes:
@@ -441,6 +541,15 @@ pub struct Style {
     pub border_bottom_left_radius: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border_bottom_right_radius: Option<LengthPercentage>,
+    /// Vertical (`/`-separated, or second longhand token) corner radii.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_top_left_radius_y: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_top_right_radius_y: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_bottom_left_radius_y: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_bottom_right_radius_y: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -746,6 +855,10 @@ macro_rules! for_each_style_field {
         $macro!(border_top_right_radius);
         $macro!(border_bottom_left_radius);
         $macro!(border_bottom_right_radius);
+        $macro!(border_top_left_radius_y);
+        $macro!(border_top_right_radius_y);
+        $macro!(border_bottom_left_radius_y);
+        $macro!(border_bottom_right_radius_y);
         $macro!(border_width);
         $macro!(border_color);
         $macro!(box_shadow);
@@ -925,6 +1038,10 @@ fn _assert_all_style_fields_listed(s: &Style) {
         border_top_right_radius: _,
         border_bottom_left_radius: _,
         border_bottom_right_radius: _,
+        border_top_left_radius_y: _,
+        border_top_right_radius_y: _,
+        border_bottom_left_radius_y: _,
+        border_bottom_right_radius_y: _,
         border_width: _,
         border_color: _,
         box_shadow: _,
@@ -1482,6 +1599,8 @@ pub enum ObjectFit {
     Contain,
     Cover,
     None,
+    #[serde(rename = "scale-down", alias = "scaleDown")]
+    ScaleDown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1950,6 +2069,18 @@ pub enum BorderStyle {
     None,
     #[serde(rename = "hidden")]
     Hidden,
+    #[serde(rename = "groove")]
+    Groove,
+    #[serde(rename = "ridge")]
+    Ridge,
+    #[serde(rename = "inset")]
+    Inset,
+    #[serde(rename = "outset")]
+    Outset,
+    /// `outline-style: auto` (focus-ring style). Painted as a solid
+    /// fallback; valid only for outlines, not border styles.
+    #[serde(rename = "auto")]
+    Auto,
 }
 
 impl BorderStyle {
@@ -1961,6 +2092,11 @@ impl BorderStyle {
             "double" => Some(Self::Double),
             "none" => Some(Self::None),
             "hidden" => Some(Self::Hidden),
+            "groove" => Some(Self::Groove),
+            "ridge" => Some(Self::Ridge),
+            "inset" => Some(Self::Inset),
+            "outset" => Some(Self::Outset),
+            "auto" => Some(Self::Auto),
             _ => None,
         }
     }

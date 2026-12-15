@@ -597,7 +597,9 @@ pub fn format_sampled_property(style: &Style, prop: &str) -> Option<String> {
         "border-right-style" => opt_enum(&style.border_right_style),
         "border-bottom-style" => opt_enum(&style.border_bottom_style),
         "border-left-style" => opt_enum(&style.border_left_style),
-        "aspect-ratio" => style.aspect_ratio.map(fmt_num),
+        "aspect-ratio" => style
+            .aspect_ratio
+            .map(|r| r.ratio_value().map(fmt_num).unwrap_or_else(|| "auto".to_string())),
         "margin" => match &style.margin {
             Some(m) => Some(fmt_lpa(m)),
             None => {

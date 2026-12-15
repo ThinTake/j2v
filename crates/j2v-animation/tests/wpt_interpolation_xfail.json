@@ -1042,8 +1042,8 @@
       "reason": "WPT expectation at -0.5 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     },
     "css/css-sizing/animation/stretch-function-interpolation.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine animation evaluator produces no sampled value for 'max-width' (stretch(100px) -> stretch(20%))"
+      "category": "unsupported_syntax",
+      "reason": "Bleeding-edge/browser-draft syntax (stretch() is unsupported by intentional design. Original: Engine animation evaluator produces no sampled value for 'max-width' (stretch(100px) -> stretch(20%))"
     },
     "css/css-sizing/animation/width-interpolation.html#0": {
       "category": "intentional_scope",

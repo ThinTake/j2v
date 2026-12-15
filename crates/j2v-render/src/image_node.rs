@@ -119,6 +119,20 @@ pub fn render_image(
                 Rect::from_xywh(x, y, w, h),
             )
         }
+        // `scale-down` = `min(none, contain)`: never upscale, shrink
+        // to fit when the image overflows the box.
+        ObjectFit::ScaleDown => {
+            let contain_scale = (box_w / img_w).min(box_h / img_h);
+            let scale = contain_scale.min(1.0);
+            let w = img_w * scale;
+            let h = img_h * scale;
+            let x = dest_rect.left() + (box_w - w) * pos_x;
+            let y = dest_rect.top() + (box_h - h) * pos_y;
+            (
+                Rect::from_xywh(0.0, 0.0, img_w, img_h),
+                Rect::from_xywh(x, y, w, h),
+            )
+        }
     };
 
     let paint = Paint::default();

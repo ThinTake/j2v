@@ -243,7 +243,7 @@ pub fn convert_style_with_calc(
             }
         }
     }
-    tf_style.aspect_ratio = style.aspect_ratio;
+    tf_style.aspect_ratio = style.aspect_ratio.and_then(|r| r.ratio_value());
     tf_style.box_sizing = match style.box_sizing {
         Some(j2v_style::BoxSizing::BorderBox) => tf::BoxSizing::BorderBox,
         Some(j2v_style::BoxSizing::ContentBox) | None => tf::BoxSizing::ContentBox,
