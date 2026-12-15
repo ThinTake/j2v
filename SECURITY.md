@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately by email to **contact@thintake.com**
+Please report security issues privately by email to [**support@thintake.com**](mailto:support@thintake.com)  
 with the subject `SECURITY: <summary>`. Do not open a public issue for
 vulnerabilities, leaked credentials, or authentication bypasses.
 
