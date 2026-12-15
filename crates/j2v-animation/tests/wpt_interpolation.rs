@@ -611,6 +611,23 @@ pub fn format_sampled_property(style: &Style, prop: &str) -> Option<String> {
         "border-image-width" => s(&style.border_image_width),
         "border-image-outset" => s(&style.border_image_outset),
         "background-size" => s(&style.background_size),
+        // Phase 8: multi-column & list-image tracks.
+        "column-count" => s(&style.column_count),
+        "column-width" => lpa(&style.column_width),
+        "column-rule-width" => s(&style.column_rule_width),
+        "column-rule-color" => color(&style.column_rule_color),
+        "columns" => s(&style.columns),
+        "list-style-image" => s(&style.list_style_image).map(|v| {
+            // CSSOM serializes url() unquoted when the reference is safe;
+            // lightningcss keeps the authored quotes.
+            let mut out = v.clone();
+            for q in ['"', '\''] {
+                let open = format!("url({q}");
+                let close = format!("{q})");
+                out = out.replace(&open, "url(").replace(&close, ")");
+            }
+            out
+        }),
         "mask-position" => s(&style.mask_position),
         "mask-size" => s(&style.mask_size),
         "transform" => s(&style.transform),

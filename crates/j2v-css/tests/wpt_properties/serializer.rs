@@ -1951,6 +1951,69 @@ fn border_image_css(style: &Style) -> Option<String> {
     Some(j2v_types::style_string::serialize_border_image_parts(&parts))
 }
 
+/// `list-style` shorthand synthesized from its longhands (initial
+/// components omitted), falling back to the recorded shorthand string.
+fn list_style_css(style: &Style) -> Option<String> {
+    if style.list_style_type.is_none()
+        && style.list_style_position.is_none()
+        && style.list_style_image.is_none()
+    {
+        return style.list_style.clone();
+    }
+    Some(j2v_types::style_string::serialize_list_style_parts(
+        style.list_style_type.as_deref().unwrap_or("disc"),
+        style
+            .list_style_position
+            .unwrap_or(j2v_types::style::ListStylePosition::Outside),
+        style.list_style_image.as_deref().unwrap_or("none"),
+    ))
+}
+
+/// `columns` shorthand: the authored canonical string wins (it preserves
+/// the slash form); longhand-only styles synthesize width-then-count.
+fn columns_css(style: &Style) -> Option<String> {
+    if let Some(c) = &style.columns {
+        return Some(c.clone());
+    }
+    if style.column_width.is_none() && style.column_count.is_none() {
+        return None;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(w) = &style.column_width {
+        let s = fmt_lpa(w);
+        if s != "auto" {
+            parts.push(s);
+        }
+    }
+    if let Some(c) = &style.column_count {
+        if !c.eq_ignore_ascii_case("auto") {
+            parts.push(c.clone());
+        }
+    }
+    if parts.is_empty() {
+        Some("auto".to_string())
+    } else {
+        Some(parts.join(" "))
+    }
+}
+
+/// `column-rule` shorthand synthesized from its longhands (initial
+/// `medium`/`none`/`currentcolor` components omitted).
+fn column_rule_css(style: &Style) -> Option<String> {
+    if style.column_rule_width.is_none()
+        && style.column_rule_style.is_none()
+        && style.column_rule_color.is_none()
+    {
+        return style.column_rule.clone();
+    }
+    let color = style.column_rule_color.as_ref().map(|c| fmt_color(*c));
+    Some(j2v_types::style_string::serialize_column_rule_parts(
+        style.column_rule_width.as_deref(),
+        style.column_rule_style,
+        color.as_deref(),
+    ))
+}
+
 /// Serializes `style`'s computed value for kebab-case property `prop`
 /// the way CSSOM (`getComputedStyle`) would. `None` means the property
 /// has no recorded value on this style.
@@ -2052,6 +2115,25 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "mask-origin" => opt_str(&style.mask_origin),
         "mask-mode" => opt_str(&style.mask_mode),
         "mask-composite" => opt_str(&style.mask_composite),
+        // Phase 8: editorial lists, counters & multi-column.
+        "list-style" => list_style_css(style),
+        "list-style-type" => opt_str(&style.list_style_type),
+        "list-style-position" => opt_enum(&style.list_style_position),
+        "list-style-image" => style
+            .list_style_image
+            .as_deref()
+            .map(format_image_layers),
+        "counter-reset" => opt_str(&style.counter_reset),
+        "counter-increment" => opt_str(&style.counter_increment),
+        "counter-set" => opt_str(&style.counter_set),
+        "columns" => columns_css(style),
+        "column-count" => opt_str(&style.column_count),
+        "column-width" => opt_lpa(&style.column_width),
+        "column-rule" => column_rule_css(style),
+        "column-rule-width" => opt_str(&style.column_rule_width),
+        "column-rule-style" => opt_enum(&style.column_rule_style),
+        "column-rule-color" => opt_color(&style.column_rule_color),
+        "column-span" => opt_enum(&style.column_span),
         "mix-blend-mode" => opt_enum(&style.mix_blend_mode),
         "background-blend-mode" => opt_str(&style.background_blend_mode),
         "isolation" => opt_enum(&style.isolation),

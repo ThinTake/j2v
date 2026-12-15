@@ -307,6 +307,12 @@ impl StyleContext {
             &mut style.offset_rotate,
             &mut style.offset_anchor,
             &mut style.offset_position,
+            &mut style.columns,
+            &mut style.list_style_image,
+            &mut style.column_rule_width,
+            &mut style.counter_reset,
+            &mut style.counter_increment,
+            &mut style.counter_set,
         ]
         .into_iter()
         .flatten()
@@ -521,6 +527,9 @@ pub struct ComputedTextStyle {
     pub visibility: Option<Visibility>,
     pub image_rendering: Option<crate::style::ImageRendering>,
     pub empty_cells: Option<crate::style::EmptyCells>,
+    pub list_style_type: Option<String>,
+    pub list_style_position: Option<crate::style::ListStylePosition>,
+    pub list_style_image: Option<String>,
     /// Root element's computed line-height in px, for `rlh` resolution in
     /// descendants; `None` until a root node actually sets a line-height.
     pub root_line_height_px: Option<f32>,
@@ -565,6 +574,9 @@ impl ComputedTextStyle {
             visibility: None,
             image_rendering: None,
             empty_cells: None,
+            list_style_type: None,
+            list_style_position: None,
+            list_style_image: None,
             root_line_height_px: None,
         }
     }
@@ -738,6 +750,10 @@ pub fn is_inherited_css_property(norm_key: &str) -> bool {
             | "overflowwrap"
             | "imagerendering"
             | "emptycells"
+            | "liststyletype"
+            | "liststyleposition"
+            | "liststyleimage"
+            | "liststyle"
             | "visibility"
             | "bordercollapse"
             | "borderspacing"
@@ -847,6 +863,9 @@ fn resolve_css_wide_keywords(
     let eff_caption_side = eff("captionside", style.caption_side.is_some());
     let eff_image_rendering = eff("imagerendering", style.image_rendering.is_some());
     let eff_empty_cells = eff("emptycells", style.empty_cells.is_some());
+    let eff_list_style_type = eff("liststyletype", style.list_style_type.is_some());
+    let eff_list_style_position = eff("liststyleposition", style.list_style_position.is_some());
+    let eff_list_style_image = eff("liststyleimage", style.list_style_image.is_some());
     let eff_text_wrap = eff("textwrap", style.text_wrap.is_some());
     let eff_line_height = eff("lineheight", style.line_height.is_some());
 
@@ -962,6 +981,45 @@ fn resolve_css_wide_keywords(
     if eff_empty_cells == Some(WideResolution::Initial) {
         style.empty_cells = Some(crate::style::EmptyCells::Show);
     }
+    // Phase 8 inherited list-style longhands: concrete initial/inherited
+    // values (generic loop already copied `parent_style` when present).
+    match eff_list_style_type {
+        Some(WideResolution::Initial) => {
+            style.list_style_type = Some("disc".to_string());
+        }
+        Some(WideResolution::Inherit) if style.list_style_type.is_none() => {
+            style.list_style_type = parent
+                .list_style_type
+                .clone()
+                .or_else(|| Some("disc".to_string()));
+        }
+        _ => {}
+    }
+    match eff_list_style_position {
+        Some(WideResolution::Initial) => {
+            style.list_style_position = Some(crate::style::ListStylePosition::Outside);
+        }
+        Some(WideResolution::Inherit) if style.list_style_position.is_none() => {
+            style.list_style_position = Some(
+                parent
+                    .list_style_position
+                    .unwrap_or(crate::style::ListStylePosition::Outside),
+            );
+        }
+        _ => {}
+    }
+    match eff_list_style_image {
+        Some(WideResolution::Initial) => {
+            style.list_style_image = Some("none".to_string());
+        }
+        Some(WideResolution::Inherit) if style.list_style_image.is_none() => {
+            style.list_style_image = parent
+                .list_style_image
+                .clone()
+                .or_else(|| Some("none".to_string()));
+        }
+        _ => {}
+    }
     // Shorthand CSS-wide keywords expand to their longhands (`container:
     // inherit`, `flex-flow: initial`, …); the generic field loop above
     // only handles typed fields.
@@ -1071,6 +1129,91 @@ fn resolve_css_wide_keywords(
         place_kw!("placecontent", align_content, justify_content);
         place_kw!("placeitems", align_items, justify_items);
         place_kw!("placeself", align_self, justify_self);
+        // Phase 8 shorthand wide keywords expand to their longhands.
+        let list_style_present = style.list_style_type.is_some()
+            || style.list_style_position.is_some()
+            || style.list_style_image.is_some();
+        match eff("liststyle", list_style_present) {
+            Some(WideResolution::Initial) => {
+                style.list_style_type = Some("disc".to_string());
+                style.list_style_position = Some(crate::style::ListStylePosition::Outside);
+                style.list_style_image = Some("none".to_string());
+                style.list_style = Some(
+                    crate::style_string::serialize_list_style_parts(
+                        "disc",
+                        crate::style::ListStylePosition::Outside,
+                        "none",
+                    ),
+                );
+            }
+            Some(WideResolution::Inherit) => {
+                style.list_style_type = parent_style
+                    .and_then(|p| p.list_style_type.clone())
+                    .or_else(|| parent.list_style_type.clone())
+                    .or_else(|| Some("disc".to_string()));
+                style.list_style_position = Some(
+                    parent_style
+                        .and_then(|p| p.list_style_position)
+                        .or(parent.list_style_position)
+                        .unwrap_or(crate::style::ListStylePosition::Outside),
+                );
+                style.list_style_image = parent_style
+                    .and_then(|p| p.list_style_image.clone())
+                    .or_else(|| parent.list_style_image.clone())
+                    .or_else(|| Some("none".to_string()));
+                style.list_style = Some(crate::style_string::serialize_list_style_parts(
+                    style.list_style_type.as_deref().unwrap_or("disc"),
+                    style.list_style_position.unwrap_or_default(),
+                    style.list_style_image.as_deref().unwrap_or("none"),
+                ));
+            }
+            None => {}
+        }
+        let columns_present = style.column_width.is_some() || style.column_count.is_some();
+        match eff("columns", columns_present) {
+            Some(WideResolution::Initial) => {
+                style.column_width = Some(LengthPercentageAuto::Auto);
+                style.column_count = Some("auto".to_string());
+                style.columns = Some("auto".to_string());
+            }
+            Some(WideResolution::Inherit) => {
+                style.column_width =
+                    parent_style.and_then(|p| p.column_width.clone()).or(Some(LengthPercentageAuto::Auto));
+                style.column_count = parent_style
+                    .and_then(|p| p.column_count.clone())
+                    .or_else(|| Some("auto".to_string()));
+                style.columns = parent_style
+                    .and_then(|p| p.columns.clone())
+                    .or_else(|| Some("auto".to_string()));
+            }
+            None => {}
+        }
+        let column_rule_present = style.column_rule_width.is_some()
+            || style.column_rule_style.is_some()
+            || style.column_rule_color.is_some();
+        match eff("columnrule", column_rule_present) {
+            Some(WideResolution::Initial) => {
+                style.column_rule_width = Some("medium".to_string());
+                style.column_rule_style = Some(crate::style::BorderStyle::None);
+                style.column_rule_color = None;
+                style.column_rule = Some("none".to_string());
+            }
+            Some(WideResolution::Inherit) => {
+                style.column_rule_width = parent_style
+                    .and_then(|p| p.column_rule_width.clone())
+                    .or_else(|| Some("medium".to_string()));
+                style.column_rule_style = Some(
+                    parent_style
+                        .and_then(|p| p.column_rule_style)
+                        .unwrap_or(crate::style::BorderStyle::None),
+                );
+                style.column_rule_color = parent_style.and_then(|p| p.column_rule_color);
+                style.column_rule = parent_style
+                    .and_then(|p| p.column_rule.clone())
+                    .or_else(|| Some("none".to_string()));
+            }
+            None => {}
+        }
     }
     // Canonical initial materialization: `text-wrap: initial` is `wrap`,
     // `line-height: initial` is the raw `normal` keyword (no typed length).
@@ -1615,6 +1758,29 @@ fn compute_one_node(
                         }
                         continue;
                     }
+                    if matches!(
+                        crate::style_string::norm_key(prop).as_str(),
+                        "columnwidth" | "columnrulewidth" | "columncount"
+                    ) {
+                        // Negative calc() results clamp to the minimum
+                        // (0px / 0px / 1) before validation; literal
+                        // negatives were rejected on the authored text.
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        let num = evaluated.trim().trim_end_matches("px");
+                        let clamped = match num.parse::<f32>() {
+                            Ok(n) if n < 0.0 => {
+                                if crate::style_string::norm_key(prop) == "columncount" {
+                                    "1".to_string()
+                                } else {
+                                    "0px".to_string()
+                                }
+                            }
+                            _ => evaluated,
+                        };
+                        crate::style_string::apply_declaration(style, prop, &clamped);
+                        continue;
+                    }
                     if crate::style_string::norm_key(prop) == "tabsize" {
                         // Negative calc() results clamp to 0 at computed
                         // time (literal negatives were rejected on the
@@ -1764,6 +1930,105 @@ fn compute_one_node(
                 }
             }
         }
+        // Phase 8 computed values: counter lists materialize their default
+        // step (reset/set 0, increment 1) and fold math tokens; `column-count`
+        // folds math to an integer; `column-rule-width` folds math and clamps
+        // negatives. `cqw` resolves against the immediate parent's definite
+        // width (shortcut: nearest-ancestor container widths are not tracked).
+        {
+            let container_w = parent_style.and_then(|p| match p.width {
+                Some(LengthPercentageAuto::Points(w)) if w > 0.0 => Some(w),
+                _ => None,
+            });
+            let eval_num = |raw: &str| -> Option<String> {
+                let substituted = substitute_cqw(raw, container_w);
+                let evaluated =
+                    crate::css_math::eval_css_math_in_str(&substituted, ctx, own_font_size);
+                let num = evaluated
+                    .trim()
+                    .trim_end_matches("px")
+                    .trim_end_matches('%')
+                    .trim();
+                num.parse::<f32>().ok().map(|n| format_number(n))
+            };
+            for (slot, allow_reversed, default) in [
+                (&mut style.counter_reset, true, "0"),
+                (&mut style.counter_increment, false, "1"),
+                (&mut style.counter_set, false, "0"),
+            ] {
+                if let Some(raw) = slot.clone() {
+                    let raw = crate::css_math::resolve_css_vars(&raw, &own_vars)
+                        .unwrap_or(raw);
+                    if let Some(items) =
+                        crate::style_string::parse_counter_list(&raw, allow_reversed)
+                    {
+                        if items.is_empty() {
+                            *slot = Some("none".to_string());
+                        } else {
+                            let mut out: Vec<String> = Vec::with_capacity(items.len());
+                            for item in &items {
+                                let name = if item.reversed {
+                                    format!("reversed({})", item.name)
+                                } else {
+                                    item.name.clone()
+                                };
+                                match &item.value {
+                                    None => {
+                                        if item.reversed {
+                                            out.push(name);
+                                        } else {
+                                            out.push(format!("{name} {default}"));
+                                        }
+                                    }
+                                    Some(tok) => {
+                                        let v = if crate::css_math::contains_deferred_css_fn(tok)
+                                        {
+                                            eval_num(tok).unwrap_or_else(|| tok.clone())
+                                        } else {
+                                            tok.clone()
+                                        };
+                                        out.push(format!("{name} {v}"));
+                                    }
+                                }
+                            }
+                            *slot = Some(out.join(" "));
+                        }
+                    }
+                }
+            }
+            if let Some(raw) = style.column_count.clone() {
+                if crate::css_math::contains_deferred_css_fn(&raw) {
+                    let substituted = substitute_cqw(&raw, container_w);
+                    let evaluated = crate::css_math::eval_css_math_in_str(
+                        &substituted,
+                        ctx,
+                        own_font_size,
+                    );
+                    if let Ok(n) = evaluated.trim().parse::<f32>() {
+                        style.column_count =
+                            Some(format_number(n.round().max(1.0)));
+                    }
+                }
+            }
+            if let Some(raw) = style.column_rule_width.clone() {
+                if crate::css_math::contains_deferred_css_fn(&raw) {
+                    let substituted = substitute_cqw(&raw, container_w);
+                    let evaluated = crate::css_math::eval_css_math_in_str(
+                        &substituted,
+                        ctx,
+                        own_font_size,
+                    );
+                    let num = evaluated
+                        .trim()
+                        .trim_end_matches("px")
+                        .trim();
+                    if let Ok(n) = num.parse::<f32>() {
+                        style.column_rule_width =
+                            Some(format!("{}px", format_number(n.max(0.0))));
+                    }
+                }
+            }
+        }
         expand_style_shorthands(style);
         resolve_style_lengths(style, ctx, own_font_size);
     }
@@ -1900,6 +2165,11 @@ fn compute_one_node(
         inherit_new!(text_wrap_style, "textwrapstyle");
         inherit_new!(white_space_collapse, "whitespacecollapse");
         inherit_new!(webkit_text_fill_color, "webkittextfillcolor");
+        // Phase 8 inherited list-style longhands (counters/columns are NOT
+        // inherited and stay absent here).
+        inherit_new!(list_style_type, "liststyletype");
+        inherit_new!(list_style_position, "liststyleposition");
+        inherit_new!(list_style_image, "liststyleimage");
         // Bidirectional wrap/whitespace synchronization after inheritance:
         // derive whichever side is missing from the other.
         if style.text_wrap.is_none()
@@ -1986,6 +2256,9 @@ fn compute_one_node(
         next.visibility = style.visibility;
         next.image_rendering = style.image_rendering;
         next.empty_cells = style.empty_cells;
+        next.list_style_type = style.list_style_type.clone();
+        next.list_style_position = style.list_style_position;
+        next.list_style_image = style.list_style_image.clone();
         next.font_stretch = style.font_stretch.clone();
         next.font_kerning = style.font_kerning;
         next.font_variant_caps = style.font_variant_caps;
@@ -2190,11 +2463,24 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         }
     }
 
+    // Phase 8: `column-width` calc() with no percentage component folds
+    // against the element's own font size (percentages are invalid here).
+    map_lpa(&mut style.column_width, |v| {
+        match v {
+            LengthPercentageAuto::Calc(calc) if calc.pct == 0.0 => {
+                LengthPercentageAuto::Points(calc.evaluate(own_font_size).max(0.0))
+            }
+            other => clamp_lpa_non_negative(ctx.resolve_length_auto(other, own_font_size)),
+        }
+    });
     for slot in [
         &mut style.grid_template_columns,
         &mut style.grid_template_rows,
         &mut style.grid_auto_columns,
         &mut style.grid_auto_rows,
+        &mut style.columns,
+        &mut style.list_style_image,
+        &mut style.column_rule_width,
         &mut style.border,
         &mut style.border_top,
         &mut style.border_right,
@@ -2701,6 +2987,48 @@ fn resolve_currentcolor_decls(style: &mut Style, parent_color: Color) {
         // Border/outline shorthand colors may only materialize now.
         expand_style_shorthands(style);
     }
+}
+
+/// Replaces `<number>cqw` container-width tokens with px against the given
+/// container width (font-relative/container math in counter values).
+fn substitute_cqw(raw: &str, container_w: Option<f32>) -> String {
+    let Some(width) = container_w else {
+        return raw.to_string();
+    };
+    let chars: Vec<char> = raw.chars().collect();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0usize;
+    while i < chars.len() {
+        let starts_number = chars[i].is_ascii_digit()
+            || (chars[i] == '.' && chars.get(i + 1).is_some_and(|c| c.is_ascii_digit()));
+        if starts_number {
+            let start = i;
+            let mut seen_dot = false;
+            while i < chars.len()
+                && (chars[i].is_ascii_digit() || (chars[i] == '.' && !seen_dot))
+            {
+                if chars[i] == '.' {
+                    seen_dot = true;
+                }
+                i += 1;
+            }
+            let num_str: String = chars[start..i].iter().collect();
+            if chars[i..].starts_with(&['c', 'q', 'w'])
+                && num_str.parse::<f32>().is_ok_and(|n| n.is_finite())
+            {
+                let n: f32 = num_str.parse().unwrap_or(0.0);
+                out.push_str(&format_number(n * width / 100.0));
+                out.push_str("px");
+                i += 3;
+                continue;
+            }
+            out.extend(&chars[start..i]);
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
 /// Folds `calc()` spans whose operands are all plain px/unitless numbers
@@ -3849,6 +4177,58 @@ pub fn expand_style_shorthands(style: &mut Style) {
                 }
                 if style.border_image_repeat.is_none() {
                     style.border_image_repeat = parts.repeat.clone();
+                }
+            }
+        }
+    }
+
+    // Phase 8: JSON-authored shorthands decompose into missing longhands.
+    if let Some(ls) = style.list_style.clone() {
+        if style.list_style_type.is_none()
+            || style.list_style_position.is_none()
+            || style.list_style_image.is_none()
+        {
+            if let Some(parts) = crate::style_string::parse_list_style_shorthand(&ls) {
+                if style.list_style_type.is_none() {
+                    style.list_style_type = Some(parts.style_type);
+                }
+                if style.list_style_position.is_none() {
+                    style.list_style_position = Some(parts.position);
+                }
+                if style.list_style_image.is_none() {
+                    style.list_style_image = Some(parts.image);
+                }
+            }
+        }
+    }
+    if let Some(cols) = style.columns.clone() {
+        if style.column_width.is_none() || style.column_count.is_none() {
+            if let Some(parts) = crate::style_string::parse_columns_shorthand(&cols) {
+                if style.column_width.is_none() {
+                    style.column_width = parts.width;
+                }
+                if style.column_count.is_none() {
+                    style.column_count = parts.count;
+                }
+            }
+        }
+    }
+    if let Some(cr) = style.column_rule.clone() {
+        if style.column_rule_width.is_none()
+            || style.column_rule_style.is_none()
+            || style.column_rule_color.is_none()
+        {
+            if let Some(parts) = crate::style_string::parse_column_rule_shorthand(&cr) {
+                if style.column_rule_width.is_none() {
+                    style.column_rule_width = parts.width;
+                }
+                if style.column_rule_style.is_none() {
+                    style.column_rule_style = parts.style;
+                }
+                if style.column_rule_color.is_none() {
+                    if let Some(color) = &parts.color {
+                        style.column_rule_color = Color::parse(color);
+                    }
                 }
             }
         }

@@ -420,7 +420,7 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 277);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 292);
     // Phase 6 properties.
     for p in [
         "font", "fontStretch", "fontWidth", "fontKerning", "fontVariant", "fontVariantCaps",

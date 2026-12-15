@@ -5,15 +5,7 @@
     "anchor-scope": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "clear": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "clip": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-count": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "column-fill": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-rule": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-rule-color": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-rule-style": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-rule-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-span": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "columns": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "contain": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "contain-intrinsic-block-size": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "contain-intrinsic-height": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -34,9 +26,6 @@
     "corner-top-left-shape": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "corner-top-right-shape": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "corner-top-shape": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "counter-increment": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "counter-reset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "counter-set": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "float": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-language-override": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "font-optical-sizing": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -60,10 +49,6 @@
     "image-resolution": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "initial-letter": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "line-break": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "list-style": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "list-style-image": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "list-style-position": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "list-style-type": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "margin-trim": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-mode": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-outset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -5291,6 +5276,30 @@
     "css/filter-effects/parsing/filter-computed.html#92": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
+    },
+    "css/css-lists/parsing/list-style-image-computed.sub.html#3": {
+      "category": "unsupported_syntax",
+      "reason": "Extracted vector value drops the gradient closing paren, letting lightningcss reject the whole declaration block"
+    },
+    "css/css-lists/parsing/list-style-image-computed.sub.html#5": {
+      "category": "engine_bug",
+      "reason": "Gradient serializer does not clamp negative computed radial-gradient radii to 0px"
+    },
+    "css/css-lists/parsing/list-style-image-computed.sub.html#6": {
+      "category": "engine_bug",
+      "reason": "Gradient serializer does not clamp negative computed radial-gradient radii to 0px"
+    },
+    "css/css-lists/parsing/list-style-image-computed.sub.html#7": {
+      "category": "engine_bug",
+      "reason": "Gradient serializer does not clamp negative computed radial-gradient radii to 0px"
+    },
+    "css/css-lists/parsing/list-style-image-computed.sub.html#8": {
+      "category": "unsupported_syntax",
+      "reason": "Extracted vector value drops the gradient closing paren, letting lightningcss reject the whole declaration block"
+    },
+    "css/css-lists/parsing/list-style-image-computed.sub.html#10": {
+      "category": "unsupported_syntax",
+      "reason": "Extracted vector value drops the gradient closing paren, letting lightningcss reject the whole declaration block"
     }
   }
 }

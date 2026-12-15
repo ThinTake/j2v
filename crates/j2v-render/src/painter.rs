@@ -1386,6 +1386,24 @@ pub fn paint_node_with_keyframes(
         render_box_decoration(canvas, local_rect, &box_style);
     }
 
+    // Phase 8: multi-column rules paint inside the content box (border +
+    // padding already accounted for by layout), centered in column gaps.
+    if style.is_some_and(|s| s.column_count.is_some() || s.column_width.is_some()) {
+        let bw = |side: crate::borders::BorderSide| {
+            if side.is_visible() { side.width.max(0.0) } else { 0.0 }
+        };
+        let pad = box_style.padding;
+        let content_rect = skia_safe::Rect::from_ltrb(
+            local_rect.left() + bw(borders.left) + pad[3],
+            local_rect.top() + bw(borders.top) + pad[0],
+            (local_rect.right() - bw(borders.right) - pad[1])
+                .max(local_rect.left() + bw(borders.left) + pad[3]),
+            (local_rect.bottom() - bw(borders.bottom) - pad[2])
+                .max(local_rect.top() + bw(borders.top) + pad[0]),
+        );
+        crate::borders::paint_column_rules(canvas, content_rect, style);
+    }
+
     // 5. Overflow hidden clipping
     let eff_ox = style.and_then(|s| s.overflow_x.or(s.overflow));
     let eff_oy = style.and_then(|s| s.overflow_y.or(s.overflow));

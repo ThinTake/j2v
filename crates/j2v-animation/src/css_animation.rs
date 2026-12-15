@@ -1062,6 +1062,121 @@ fn apply_styling_tracks(
     apply_id!(offset_anchor, "offsetanchor", "auto", lerp_style_string);
     apply_id!(offset_position, "offsetposition", "normal", lerp_style_string);
 
+    // Phase 8: multi-column tracks. `column-count` lerps as a rounded
+    // integer >= 1; `column-rule-width` keywords map to their used px
+    // (thin 1 / medium 3 / thick 5) before lerping.
+    apply!(column_rule_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply_id!(columns, "columns", "auto", lerp_style_string);
+    apply_id!(list_style_image, "liststyleimage", "none", lerp_style_string);
+    {
+        let base = dst.column_count.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.column_count
+                    .clone()
+                    .or_else(|| css_keyword_identity(s, "columncount", "auto"))
+            },
+            |a: String, b: String, t: f32| {
+                let num = |v: &str| -> f32 {
+                    v.trim().parse::<f32>().unwrap_or(1.0)
+                };
+                let a_num = num(&a);
+                let b_num = num(&b);
+                let v = (a_num + (b_num - a_num) * t).round().max(1.0);
+                if v == 1.0 && a.trim().eq_ignore_ascii_case("auto") && t < 0.5 {
+                    "auto".to_string()
+                } else {
+                    format!("{}", v as i64)
+                }
+            },
+        ) {
+            dst.column_count = Some(value);
+        }
+    }
+    {
+        use j2v_types::values::LengthPercentageAuto as Lpa;
+        let base = dst.column_width.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.column_width.clone().or_else(|| {
+                    css_keyword_identity(s, "columnwidth", "auto").and_then(|v| {
+                        j2v_types::style_string::parse_column_width_value(&v)
+                    })
+                })
+            },
+            |a: Lpa, b: Lpa, t: f32| {
+                let to_lp = |v: &Lpa| match v {
+                    Lpa::Points(p) => Some(LengthPercentage::Points(*p)),
+                    Lpa::Percent(p) => Some(LengthPercentage::Percent(*p)),
+                    Lpa::Relative(r) => Some(LengthPercentage::Relative(r.clone())),
+                    Lpa::Calc(c) => Some(LengthPercentage::Calc(c.clone())),
+                    Lpa::Auto => None,
+                };
+                match (to_lp(&a), to_lp(&b)) {
+                    (Some(x), Some(y)) => match lerp_length_percentage_val(x, y, t) {
+                        LengthPercentage::Points(p) => Lpa::Points(p),
+                        LengthPercentage::Percent(p) => Lpa::Percent(p),
+                        LengthPercentage::Relative(r) => Lpa::Relative(r),
+                        LengthPercentage::Calc(c) => Lpa::Calc(c),
+                    },
+                    _ if t < 0.5 => a,
+                    _ => b,
+                }
+            },
+        ) {
+            dst.column_width = Some(value);
+        }
+    }
+    {
+        let base = dst.column_rule_width.clone();
+        if let Some(value) = sample_property(
+            base,
+            stops,
+            easings,
+            progress,
+            fallback_easing,
+            |s| {
+                s.column_rule_width
+                    .clone()
+                    .or_else(|| css_keyword_identity(s, "columnrulewidth", "medium"))
+            },
+            |a: String, b: String, t: f32| {
+                let px = |v: &str| -> f32 {
+                    match v.trim().to_ascii_lowercase().as_str() {
+                        "thin" => 1.0,
+                        "medium" => 3.0,
+                        "thick" => 5.0,
+                        other => other
+                            .trim_end_matches("px")
+                            .trim()
+                            .parse::<f32>()
+                            .unwrap_or(3.0),
+                    }
+                };
+                let (pa, pb) = (px(&a), px(&b));
+                let v = pa + (pb - pa) * t;
+                if (v * 10000.0).round() % 10000.0 == 0.0 {
+                    format!("{}px", v.round() as i64)
+                } else {
+                    let s = format!("{v:.4}");
+                    format!("{}px", s.trim_end_matches('0').trim_end_matches('.'))
+                }
+            },
+        ) {
+            dst.column_rule_width = Some(value);
+        }
+    }
+
     // Phase 6: typography tracks. Keyword stops map onto their identity
     // values (initial font-stretch is 100%, text-indent 0px, tab-size 8).
     {

@@ -1207,6 +1207,7 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                     };
                     let is_bg_img = (align_norm == "backgroundimage"
                         || align_norm == "maskimage"
+                        || align_norm == "liststyleimage"
                         || align_norm == "mask")
                         && {
                             let vlow = value.trim().to_ascii_lowercase();

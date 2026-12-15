@@ -471,6 +471,78 @@ pub fn convert_style_with_calc(
         tf_style.grid_row = gr_line;
     }
 
+    // Phase 8: multi-column containers map to a Taffy grid with N equal
+    // tracks (or auto-fill minmax tracks from `column-width`), so children
+    // flow across balanced columns; `column-span: all` children span every
+    // track. shortcut: row-major auto-flow balances by row (tallest item per
+    // row), not true CSS fragmentation; upgrade if uneven magazine text
+    // needs column-major balancing.
+    {
+        let count_px: Option<usize> = style.column_count.as_deref().and_then(|c| {
+            c.trim().parse::<usize>().ok().filter(|n| *n >= 1)
+        });
+        let width_px: Option<f32> = match style.column_width {
+            Some(j2v_types::values::LengthPercentageAuto::Points(p)) if p > 0.0 => Some(p),
+            _ => None,
+        };
+        let width_active = matches!(
+            style.column_width,
+            Some(j2v_types::values::LengthPercentageAuto::Points(_))
+                | Some(j2v_types::values::LengthPercentageAuto::Calc(_))
+                | Some(j2v_types::values::LengthPercentageAuto::Relative(_))
+        );
+        let multicol_active = count_px.is_some()
+            || style.column_count.as_deref().is_some_and(|c| !c.trim().eq_ignore_ascii_case("auto"))
+            || width_active;
+        let blockish = !matches!(
+            style.display,
+            Some(j2v_style::Display::Flex)
+                | Some(j2v_style::Display::InlineFlex)
+                | Some(j2v_style::Display::Grid)
+                | Some(j2v_style::Display::InlineGrid)
+                | Some(j2v_style::Display::None)
+        );
+        if multicol_active && blockish && style.grid_template_columns.is_none() {
+            let gap_px = match style.column_gap.clone().or(style.grid_column_gap.clone()) {
+                Some(j2v_types::values::LengthPercentage::Points(p)) => p.max(0.0),
+                _ => 0.0,
+            };
+            let available = match style.width {
+                Some(j2v_types::values::LengthPercentageAuto::Points(w)) if w > 0.0 => Some(w),
+                _ => None,
+            };
+            let (n, _) = crate::engine::multicol_geometry(
+                available,
+                count_px,
+                width_px,
+                gap_px,
+            );
+            tf_style.display = tf::Display::Grid;
+            tf_style.grid_template_columns = match n {
+                Some(n) if n >= 1 => (0..n)
+                    .map(|_| tf::GridTemplateComponent::Single(tf::fr(1.0f32)))
+                    .collect(),
+                _ => match width_px {
+                    Some(w) => parse_grid_template(
+                        &format!("repeat(auto-fill, minmax({w}px, 1fr))"),
+                        calc_arena,
+                    ),
+                    None => vec![tf::GridTemplateComponent::Single(tf::fr(1.0f32))],
+                },
+            };
+        }
+        if style.column_span == Some(j2v_style::ColumnSpan::All)
+            && style.grid_column.is_none()
+            && style.grid_column_start.is_none()
+            && style.grid_column_end.is_none()
+        {
+            tf_style.grid_column = tf::Line {
+                start: tf::line(1),
+                end: tf::line(-1),
+            };
+        }
+    }
+
     tf_style
 }
 
@@ -1452,6 +1524,58 @@ mod tests {
         assert_eq!(arena.resolve(handle, 1000.0), 510.0);
         assert_eq!(arena.resolve(handle, 100.0), 60.0);
         assert_eq!(arena.resolve(handle, 2000.0), 1010.0);
+    }
+
+    #[test]
+    fn test_multicol_maps_to_grid_tracks_and_spanner() {
+        // column-count: 3; column-gap: 24px on a block container becomes a
+        // 3-track grid; a column-span: all child spans every track.
+        let style = j2v_style::Style {
+            display: Some(j2v_style::Display::Block),
+            column_count: Some("3".to_string()),
+            column_gap: Some(j2v_types::values::LengthPercentage::Points(24.0)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.display, tf::Display::Grid);
+        assert_eq!(tf_style.grid_template_columns.len(), 3);
+        assert_eq!(tf_style.gap.width, tf::LengthPercentage::length(24.0));
+
+        let child = j2v_style::Style {
+            column_span: Some(j2v_style::ColumnSpan::All),
+            ..Default::default()
+        };
+        let tf_child = convert_style(&child);
+        assert_eq!(tf_child.grid_column.start, tf::line(1));
+        assert_eq!(tf_child.grid_column.end, tf::line(-1));
+
+        // Geometry: count wins over width when both fit; width caps count.
+        let (n, w) = crate::engine::multicol_geometry(Some(960.0), Some(3), Some(300.0), 24.0);
+        assert_eq!(n, Some(3));
+        assert_eq!(w, Some(304.0));
+        let (n, _) = crate::engine::multicol_geometry(Some(960.0), Some(5), Some(300.0), 24.0);
+        assert_eq!(n, Some(3));
+        let (n, _) = crate::engine::multicol_geometry(Some(960.0), None, Some(300.0), 24.0);
+        assert_eq!(n, Some(3));
+        let (n, w) = crate::engine::multicol_geometry(None, None, Some(300.0), 24.0);
+        assert_eq!(n, None);
+        assert_eq!(w, Some(300.0));
+    }
+
+    #[test]
+    fn test_multicol_width_only_indefinite_maps_to_autofill() {
+        let style = j2v_style::Style {
+            display: Some(j2v_style::Display::Block),
+            column_width: Some(LengthPercentageAuto::Points(300.0)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.display, tf::Display::Grid);
+        assert_eq!(tf_style.grid_template_columns.len(), 1);
+        assert!(matches!(
+            tf_style.grid_template_columns[0],
+            tf::GridTemplateComponent::Repeat(_)
+        ));
     }
 }
 

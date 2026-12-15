@@ -337,6 +337,158 @@ pub fn resolve_outline(style: Option<&Style>) -> Option<OutlineSpec> {
     }
 }
 
+/// Resolved `column-rule` paint spec (Phase 8 multi-column).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColumnRuleSpec {
+    pub width: f32,
+    pub color: Color4f,
+    pub style: BorderStyle,
+}
+
+impl ColumnRuleSpec {
+    pub fn is_visible(&self) -> bool {
+        self.width > 0.0
+            && self.color.a > 0.0
+            && self.style != BorderStyle::None
+            && self.style != BorderStyle::Hidden
+    }
+}
+
+fn column_rule_width_px(raw: Option<&str>) -> f32 {
+    match raw {
+        None => 3.0,
+        Some(w) => match w.trim().to_ascii_lowercase().as_str() {
+            "thin" => 1.0,
+            "medium" => 3.0,
+            "thick" => 5.0,
+            other => other
+                .trim_end_matches("px")
+                .trim()
+                .parse::<f32>()
+                .ok()
+                .filter(|v| v.is_finite() && *v >= 0.0)
+                .unwrap_or(0.0),
+        },
+    }
+}
+
+/// Resolves the effective column count for a multi-column container from
+/// already-computed style fields (no CSS parsing beyond canonical numbers).
+pub fn effective_column_count(style: &Style, content_width: f32) -> usize {
+    let gap = match &style.column_gap {
+        Some(LengthPercentage::Points(p)) => p.max(0.0),
+        Some(LengthPercentage::Percent(p)) => (p * content_width).max(0.0),
+        Some(LengthPercentage::Calc(c)) => c.evaluate(content_width).max(0.0),
+        _ => 0.0,
+    };
+    let count = style
+        .column_count
+        .as_deref()
+        .and_then(|c| c.trim().parse::<usize>().ok())
+        .filter(|n| *n >= 1);
+    let width = match &style.column_width {
+        Some(j2v_types::values::LengthPercentageAuto::Points(p)) if *p > 0.0 => Some(*p),
+        Some(j2v_types::values::LengthPercentageAuto::Calc(c)) => {
+            let v = c.evaluate(content_width);
+            if v > 0.0 { Some(v) } else { None }
+        }
+        _ => None,
+    };
+    let from_width = width.map(|w| {
+        if w + gap <= 0.0 {
+            1
+        } else {
+            (((content_width + gap) / (w + gap)).floor() as usize).max(1)
+        }
+    });
+    match (count, from_width) {
+        (Some(c), Some(f)) => c.min(f).max(1),
+        (Some(c), None) => c,
+        (None, Some(f)) => f,
+        (None, None) => 1,
+    }
+}
+
+/// X positions (relative to content-box left) of column rules, centered in
+/// each inter-column gap.
+pub fn column_rule_positions(content_width: f32, gap: f32, count: usize) -> Vec<f32> {
+    if count < 2 || content_width <= 0.0 {
+        return Vec::new();
+    }
+    let col_w = (content_width - (count as f32 - 1.0) * gap) / count as f32;
+    (1..count)
+        .map(|i| i as f32 * (col_w + gap) - gap / 2.0)
+        .filter(|x| *x > 0.0 && *x < content_width)
+        .collect()
+}
+
+/// Resolves the `column-rule` paint spec, if any rule would be visible.
+pub fn resolve_column_rule(style: Option<&Style>) -> Option<ColumnRuleSpec> {
+    let s = style?;
+    let rule_style = s.column_rule_style.unwrap_or(BorderStyle::None);
+    let color = s
+        .column_rule_color
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+        .or_else(|| s.color.map(|c| Color4f::new(c.r, c.g, c.b, c.a)))
+        .unwrap_or_else(|| Color4f::new(0.0, 0.0, 0.0, 1.0));
+    let spec = ColumnRuleSpec {
+        width: column_rule_width_px(s.column_rule_width.as_deref()),
+        color,
+        style: rule_style,
+    };
+    if spec.is_visible() {
+        Some(spec)
+    } else {
+        None
+    }
+}
+
+/// Paints vertical `column-rule` lines centered in each column gap of the
+/// content rect. Styles follow border painting (dash/dot path effects,
+/// double as a pair of lines).
+pub fn paint_column_rules(canvas: &Canvas, content: Rect, style: Option<&Style>) {
+    let Some(s) = style else { return };
+    let Some(spec) = resolve_column_rule(style) else {
+        return;
+    };
+    let gap = match &s.column_gap {
+        Some(LengthPercentage::Points(p)) => p.max(0.0),
+        Some(LengthPercentage::Percent(p)) => (p * content.width()).max(0.0),
+        Some(LengthPercentage::Calc(c)) => c.evaluate(content.width()).max(0.0),
+        _ => 0.0,
+    };
+    let count = effective_column_count(s, content.width());
+    let positions = column_rule_positions(content.width(), gap, count);
+    if positions.is_empty() {
+        return;
+    }
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(spec.width);
+    paint.set_color4f(spec.color, None);
+    apply_border_style_to_paint(&mut paint, spec.style, spec.width);
+    let (top, bottom) = (content.top(), content.bottom());
+    for rel_x in positions {
+        let x = content.left() + rel_x;
+        if spec.style == BorderStyle::Double {
+            let half = (spec.width / 3.0).max(0.5);
+            canvas.draw_line(
+                Point::new(x - half, top),
+                Point::new(x - half, bottom),
+                &paint,
+            );
+            canvas.draw_line(
+                Point::new(x + half, top),
+                Point::new(x + half, bottom),
+                &paint,
+            );
+        } else {
+            canvas.draw_line(Point::new(x, top), Point::new(x, bottom), &paint);
+        }
+    }
+}
+
 /// Applies dash or dot path effect and stroke cap to the given Skia paint.
 pub fn apply_border_style_to_paint(paint: &mut Paint, style: BorderStyle, stroke_width: f32) {
     match style {
@@ -1291,5 +1443,56 @@ mod tests {
         assert!(coverage(&borders, [0.0; 4], 21, 120) > 0.9, "inner line missing");
         assert_eq!(coverage(&borders, [0.0; 4], 24, 120), 0.0, "gap should be empty");
         assert!(coverage(&borders, [0.0; 4], 27, 120) > 0.9, "outer line missing");
+    }
+
+    #[test]
+    fn test_column_rule_positions_centered_in_gaps() {
+        // 3 columns, 24px gaps, 960px content: rules at gap centers.
+        let pos = column_rule_positions(960.0, 24.0, 3);
+        assert_eq!(pos.len(), 2);
+        assert!((pos[0] - 316.0).abs() < 0.01, "{pos:?}");
+        assert!((pos[1] - 644.0).abs() < 0.01, "{pos:?}");
+        assert!(column_rule_positions(960.0, 24.0, 1).is_empty());
+    }
+
+    #[test]
+    fn test_column_rule_paints_vertical_lines() {
+        use skia_safe::surfaces;
+        let mut surface = surfaces::raster_n32_premul((320, 120)).unwrap();
+        let canvas = surface.canvas();
+        let rect = Rect::from_xywh(10.0, 10.0, 300.0, 100.0);
+        let style = Style {
+            column_count: Some("3".to_string()),
+            column_gap: Some(LengthPercentage::Points(24.0)),
+            column_rule_width: Some("3px".to_string()),
+            column_rule_style: Some(BorderStyle::Solid),
+            column_rule_color: Some(Color::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        paint_column_rules(canvas, rect, Some(&style));
+        let px = surface.peek_pixels().unwrap();
+        // Column width = (300 - 48)/3 = 84; gap centers at 10+84+12=106 and
+        // 10+2*84+36=214.
+        assert!(px.get_alpha_f((106, 60)) > 0.9, "first rule must paint");
+        assert!(px.get_alpha_f((214, 60)) > 0.9, "second rule must paint");
+        assert_eq!(px.get_alpha_f((60, 60)), 0.0, "column interior stays empty");
+    }
+
+    #[test]
+    fn test_column_rule_none_style_paints_nothing() {
+        use skia_safe::surfaces;
+        let mut surface = surfaces::raster_n32_premul((200, 100)).unwrap();
+        let canvas = surface.canvas();
+        let rect = Rect::from_xywh(10.0, 10.0, 180.0, 80.0);
+        let style = Style {
+            column_count: Some("2".to_string()),
+            column_rule_width: Some("3px".to_string()),
+            column_rule_style: Some(BorderStyle::None),
+            ..Default::default()
+        };
+        assert!(resolve_column_rule(Some(&style)).is_none());
+        paint_column_rules(canvas, rect, Some(&style));
+        let px = surface.peek_pixels().unwrap();
+        assert_eq!(px.get_alpha_f((100, 50)), 0.0);
     }
 }

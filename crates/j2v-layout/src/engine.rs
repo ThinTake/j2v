@@ -492,6 +492,41 @@ impl<'a, T, F> taffy::RoundTree for CalcTaffyTree<T, F> {
     }
 }
 
+/// Effective multi-column geometry: column count `N` and column width
+/// `W = (available - (N-1)*gap) / N`. `count` is the authored
+/// `column-count`, `width` the authored `column-width` in px, `available`
+/// the container content width when definite. Returns `(None, width)` when
+/// neither count nor a definite available width can pin `N` (callers fall
+/// back to `repeat(auto-fill, minmax(width, 1fr))` tracks).
+pub fn multicol_geometry(
+    available: Option<f32>,
+    count: Option<usize>,
+    width: Option<f32>,
+    gap: f32,
+) -> (Option<usize>, Option<f32>) {
+    let gap = if gap.is_finite() && gap > 0.0 { gap } else { 0.0 };
+    let from_width = |avail: f32, w: f32| -> usize {
+        if w + gap <= 0.0 {
+            1
+        } else {
+            (((avail + gap) / (w + gap)).floor() as usize).max(1)
+        }
+    };
+    let n = match (count, width, available) {
+        (Some(c), Some(w), Some(a)) => Some(c.min(from_width(a, w)).max(1)),
+        (Some(c), _, _) => Some(c.max(1)),
+        (None, Some(w), Some(a)) => Some(from_width(a, w)),
+        _ => None,
+    };
+    let w = match (available, n, width) {
+        (Some(a), Some(n), _) if n > 0 => {
+            Some(((a - (n as f32 - 1.0) * gap) / n as f32).max(0.0))
+        }
+        _ => width,
+    };
+    (n, w)
+}
+
 pub fn flatten_layout<T, F>(
     tree: &CalcTaffyTree<T, F>,
     node_id: tf::NodeId,

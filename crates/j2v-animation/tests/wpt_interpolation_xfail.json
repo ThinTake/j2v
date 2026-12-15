@@ -2,11 +2,6 @@
   "schema_version": 1,
   "unimplemented_properties": {
     "clip": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-count": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-rule-color": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-rule-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "column-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "columns": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "contain-intrinsic-size": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "content-visibility": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "corner-bottom-left-shape": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -17,7 +12,6 @@
     "font-size-adjust": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-limit-chars": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "hyphenate-limit-lines": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
-    "list-style-image": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-outset": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-slice": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
     "mask-border-width": "Roadmap property (docs/plans/css-checklist.md): not yet in KNOWN_CSS_PROPERTIES",
@@ -2674,6 +2668,94 @@
     "css/motion/animation/ray-angle-interpolation-math-functions.html#1": {
       "category": "intentional_scope",
       "reason": "WPT expectation at -1 extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-lists/animations/list-style-image-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT `inherit` from-value needs a parent element the harness does not provide"
+    },
+    "css/css-lists/animations/list-style-image-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT `unset` from-value inherits through a parent element the harness does not provide"
+    },
+    "css/css-multicol/animation/column-count-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-count-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-color-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-color-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-color-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-color-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-color-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-width-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-width-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-width-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-width-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-rule-width-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-width-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/column-width-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/columns-interpolation.html#0": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/columns-interpolation.html#1": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/columns-interpolation.html#2": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/columns-interpolation.html#3": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/columns-interpolation.html#4": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
+    },
+    "css/css-multicol/animation/columns-interpolation.html#5": {
+      "category": "intentional_scope",
+      "reason": "WPT expectation extrapolates outside [0, 1]; J2V does not extrapolate interpolation overshoot"
     }
   }
 }

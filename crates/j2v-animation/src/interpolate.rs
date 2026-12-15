@@ -2399,6 +2399,54 @@ pub fn evaluate_property_animations(
                     style.border_image_outset =
                         Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
+                "columncount" => {
+                    let fallback = style.column_count.as_deref().unwrap_or("auto");
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
+                    if val_str.trim().eq_ignore_ascii_case("auto") {
+                        style.column_count = Some("auto".to_string());
+                    } else if let Ok(n) = val_str.trim().parse::<f32>() {
+                        style.column_count = Some(format!("{}", n.round().max(1.0) as i64));
+                    }
+                }
+                "columnwidth" => {
+                    let fallback = style
+                        .column_width
+                        .as_ref()
+                        .map(|w| match w {
+                            LengthPercentageAuto::Auto => "auto".to_string(),
+                            LengthPercentageAuto::Points(p) => format!("{p}px"),
+                            LengthPercentageAuto::Percent(p) => format!("{}%", p * 100.0),
+                            LengthPercentageAuto::Relative(r) => r.to_string(),
+                            LengthPercentageAuto::Calc(c) => c.to_css_string(),
+                        })
+                        .unwrap_or_else(|| "auto".to_string());
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
+                    style.column_width =
+                        j2v_types::style_string::parse_column_width_value(&val_str);
+                }
+                "columnrulewidth" => {
+                    let fallback = style.column_rule_width.as_deref().unwrap_or("medium");
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
+                    style.column_rule_width =
+                        j2v_types::style_string::canonicalize_column_rule_width(&val_str);
+                }
+                "columnrulecolor" => {
+                    let fallback = style.column_rule_color.map(|c| c.to_string()).unwrap_or_else(|| "#000000".to_string());
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
+                    if let Some(c) = Color::parse(&val_str) {
+                        style.column_rule_color = Some(c);
+                    }
+                }
+                "columns" => {
+                    let fallback = style.columns.as_deref().unwrap_or("auto");
+                    style.columns =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
+                "liststyleimage" => {
+                    let fallback = style.list_style_image.as_deref().unwrap_or("none");
+                    style.list_style_image =
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
+                }
                 "color" => {
                     let fallback = style.color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
                     let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);

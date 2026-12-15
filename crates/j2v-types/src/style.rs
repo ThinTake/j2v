@@ -845,6 +845,54 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-composite")]
     pub mask_composite: Option<String>,
 
+    // --- Phase 8: editorial lists, counters & multi-column layouts ---
+    /// Canonical `list-style` shorthand (synthesized from the longhands).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "list-style")]
+    pub list_style: Option<String>,
+    /// `list-style-type`: keyword (lowercased), custom ident (case kept),
+    /// quoted string, or `symbols(...)` — stored canonical.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "list-style-type")]
+    pub list_style_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "list-style-position")]
+    pub list_style_position: Option<ListStylePosition>,
+    /// `list-style-image`: `none` or a single image value.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "list-style-image")]
+    pub list_style_image: Option<String>,
+    /// `counter-reset` / `counter-increment` / `counter-set` authored lists.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "counter-reset")]
+    pub counter_reset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "counter-increment")]
+    pub counter_increment: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "counter-set")]
+    pub counter_set: Option<String>,
+    /// Canonical `columns` shorthand (synthesized from the longhands).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "columns")]
+    pub columns: Option<String>,
+    /// `column-count`: `auto`, integer, or `calc(...)` (evaluated at
+    /// computed-value time). Accepts JSON numbers as well as strings.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        alias = "column-count",
+        deserialize_with = "deserialize_opt_string_or_number"
+    )]
+    pub column_count: Option<String>,
+    /// `column-width`: `auto` or a non-negative length (no percentages).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "column-width")]
+    pub column_width: Option<LengthPercentageAuto>,
+    /// Canonical `column-rule` shorthand (synthesized from the longhands).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "column-rule")]
+    pub column_rule: Option<String>,
+    /// `column-rule-width`: `thin`|`medium`|`thick` or a length string.
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "column-rule-width")]
+    pub column_rule_width: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "column-rule-style")]
+    pub column_rule_style: Option<BorderStyle>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "column-rule-color")]
+    pub column_rule_color: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "column-span")]
+    pub column_span: Option<ColumnSpan>,
+
     // --- CSS Animations ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation: Option<String>,
@@ -1098,6 +1146,21 @@ macro_rules! for_each_style_field {
         $macro!(mask_origin);
         $macro!(mask_mode);
         $macro!(mask_composite);
+        $macro!(list_style);
+        $macro!(list_style_type);
+        $macro!(list_style_position);
+        $macro!(list_style_image);
+        $macro!(counter_reset);
+        $macro!(counter_increment);
+        $macro!(counter_set);
+        $macro!(columns);
+        $macro!(column_count);
+        $macro!(column_width);
+        $macro!(column_rule);
+        $macro!(column_rule_width);
+        $macro!(column_rule_style);
+        $macro!(column_rule_color);
+        $macro!(column_span);
         $macro!(animation);
         $macro!(animation_name);
         $macro!(animation_duration);
@@ -1323,6 +1386,21 @@ fn _assert_all_style_fields_listed(s: &Style) {
         mask_origin: _,
         mask_mode: _,
         mask_composite: _,
+        list_style: _,
+        list_style_type: _,
+        list_style_position: _,
+        list_style_image: _,
+        counter_reset: _,
+        counter_increment: _,
+        counter_set: _,
+        columns: _,
+        column_count: _,
+        column_width: _,
+        column_rule: _,
+        column_rule_width: _,
+        column_rule_style: _,
+        column_rule_color: _,
+        column_span: _,
         animation: _,
         animation_name: _,
         animation_duration: _,
@@ -3804,6 +3882,58 @@ impl EmptyCells {
             "hide" => Self::Hide,
             _ => return None,
         })
+    }
+}
+
+/// CSS `list-style-position` (inherited).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ListStylePosition {
+    #[default]
+    Outside,
+    Inside,
+}
+
+impl ListStylePosition {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "outside" => Self::Outside,
+            "inside" => Self::Inside,
+            _ => return None,
+        })
+    }
+
+    pub fn as_css_str(&self) -> &'static str {
+        match self {
+            Self::Outside => "outside",
+            Self::Inside => "inside",
+        }
+    }
+}
+
+/// CSS `column-span` (not inherited). `auto` computes to `none`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ColumnSpan {
+    #[default]
+    None,
+    All,
+}
+
+impl ColumnSpan {
+    pub fn from_css_str(value: &str) -> Option<Self> {
+        Some(match value.trim().to_ascii_lowercase().as_str() {
+            "none" | "auto" => Self::None,
+            "all" => Self::All,
+            _ => return None,
+        })
+    }
+
+    pub fn as_css_str(&self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::All => "all",
+        }
     }
 }
 

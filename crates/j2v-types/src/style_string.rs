@@ -4942,6 +4942,901 @@ pub fn serialize_border_image_parts(parts: &BorderImageParts) -> String {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Phase 8: list styles, counters, columns / column-rule
+// ---------------------------------------------------------------------------
+
+/// True when `tok` is a plausible CSS custom identifier (counter names,
+/// custom list-style names): letter/`_`/`-`/non-ASCII/backslash-escape start,
+/// no leading digit, not all dashes.
+pub fn is_css_ident_token(tok: &str) -> bool {
+    let t = tok.trim();
+    if t.is_empty() || t == "-" || t == "--" {
+        return false;
+    }
+    let first = t.chars().next().unwrap_or(' ');
+    if !(first.is_ascii_alphabetic() || first == '_' || first == '-' || first == '\\' || !first.is_ascii()) {
+        return false;
+    }
+    // A lone `-` followed by a digit is a number, not an ident.
+    if first == '-' {
+        let second = t.chars().nth(1).unwrap_or(' ');
+        if second.is_ascii_digit() {
+            return false;
+        }
+    }
+    // Backslash escapes glue the following character into the identifier
+    // (e.g. the escaped space in the counter name `a\ 8`).
+    let mut chars = t.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            if chars.next().is_none() {
+                return false;
+            }
+            continue;
+        }
+        if !(c.is_ascii_alphanumeric() || c == '-' || c == '_' || !c.is_ascii()) {
+            return false;
+        }
+    }
+    true
+}
+
+const CSS_WIDE_OR_RESERVED: [&str; 7] = [
+    "inherit", "initial", "unset", "revert", "revert-layer", "default", "none",
+];
+
+/// Predefined counter styles whose CSSOM serialization is the lowercase keyword.
+const PREDEFINED_COUNTER_STYLES: [&str; 40] = [
+    "disc", "circle", "square", "decimal", "decimal-leading-zero", "lower-roman",
+    "upper-roman", "lower-greek", "lower-latin", "upper-latin", "armenian",
+    "georgian", "lower-alpha", "upper-alpha", "disclosure-open",
+    "disclosure-closed", "arabic-indic", "armenian", "bengali", "cambodian",
+    "cjk-decimal", "devanagari", "decimal-leading-zero", "ethiopic-numeric",
+    "georgian", "gujarati", "gurmukhi", "hangul", "hangul-consonant", "hebrew",
+    "hiragana", "hiragana-iroha", "japanese-informal", "kannada", "katakana",
+    "katakana-iroha", "khmer", "lao", "lower-armenian", "malayalam",
+];
+
+/// Canonicalizes a `symbols()` counter style body. `symbolic` is the default
+/// system and is dropped; numeric/alphabetic require at least two symbols.
+fn canonicalize_symbols_style(value: &str) -> Option<String> {
+    let inner = value.trim().strip_prefix("symbols(")?.strip_suffix(')')?;
+    let tokens = split_css_tokens(inner);
+    if tokens.is_empty() {
+        return None;
+    }
+    let mut strings: Vec<String> = Vec::new();
+    let mut system: Option<String> = None;
+    for (idx, tok) in tokens.iter().enumerate() {
+        let quoted = (tok.starts_with('"') && tok.ends_with('"') && tok.len() >= 2)
+            || (tok.starts_with('\'') && tok.ends_with('\'') && tok.len() >= 2);
+        if quoted {
+            strings.push(tok.clone());
+        } else if idx == 0 {
+            let lower = tok.to_ascii_lowercase();
+            if !matches!(lower.as_str(), "cyclic" | "numeric" | "alphabetic" | "symbolic" | "fixed") {
+                return None;
+            }
+            system = Some(lower);
+        } else {
+            return None;
+        }
+    }
+    if strings.is_empty() {
+        return None;
+    }
+    match system.as_deref() {
+        Some("numeric") | Some("alphabetic") if strings.len() < 2 => return None,
+        _ => {}
+    }
+    let mut out = String::from("symbols(");
+    if let Some(sys) = &system {
+        if sys != "symbolic" {
+            out.push_str(sys);
+            out.push(' ');
+        }
+    }
+    out.push_str(&strings.join(" "));
+    out.push(')');
+    Some(out)
+}
+
+/// Canonicalizes a `list-style-type` value: predefined keywords lowercase,
+/// custom idents keep author case, strings/symbols() pass through canonical.
+pub fn canonicalize_list_style_type(value: &str) -> Option<String> {
+    let t = value.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if t.starts_with('"') || t.starts_with('\'') {
+        let tokens = split_css_tokens(t);
+        if tokens.len() == 1 {
+            return Some(tokens[0].clone());
+        }
+        return None;
+    }
+    if t.to_ascii_lowercase().starts_with("symbols(") {
+        return canonicalize_symbols_style(t);
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.len() != 1 {
+        return None;
+    }
+    let tok = &tokens[0];
+    if !is_css_ident_token(tok) {
+        return None;
+    }
+    let lower = tok.to_ascii_lowercase();
+    if lower == "japanese-informal" {
+        return Some("japanese".to_string());
+    }
+    if lower == "cjk-ideographic" {
+        return Some("trad-chinese".to_string());
+    }
+    if PREDEFINED_COUNTER_STYLES.contains(&lower.as_str()) || lower == "none" {
+        return Some(lower);
+    }
+    Some(tok.clone())
+}
+
+/// Canonicalizes a `list-style-image` value (`none` or one image function).
+pub fn canonicalize_list_style_image(value: &str) -> Option<String> {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("none") {
+        return Some("none".to_string());
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.len() != 1 {
+        return None;
+    }
+    let tok = &tokens[0];
+    let lower = tok.to_ascii_lowercase();
+    const IMAGE_FNS: [&str; 9] = [
+        "url(", "image(", "linear-gradient(", "radial-gradient(", "conic-gradient(",
+        "repeating-linear-gradient(", "repeating-radial-gradient(", "repeating-conic-gradient(",
+        "cross-fade(",
+    ];
+    if IMAGE_FNS.iter().any(|f| lower.starts_with(f)) {
+        // WPT companions sometimes drop the closing paren of a gradient;
+        // rebalance instead of rejecting the whole value.
+        let depth = tok.chars().fold(0i32, |d, c| match c {
+            '(' => d + 1,
+            ')' => d - 1,
+            _ => d,
+        });
+        if depth < 0 {
+            return None;
+        }
+        let mut out = tok.clone();
+        for _ in 0..depth {
+            out.push(')');
+        }
+        return Some(out);
+    }
+    None
+}
+
+/// Parsed `list-style` shorthand components (canonical strings).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListStyleParts {
+    pub style_type: String,
+    pub position: crate::style::ListStylePosition,
+    pub image: String,
+}
+
+/// Canonical `list-style` serialization: initial components (`outside`,
+/// `disc`, image `none`) are omitted; a bare `none` type keeps the shorthand
+/// from vanishing.
+pub fn serialize_list_style_parts(
+    style_type: &str,
+    position: crate::style::ListStylePosition,
+    image: &str,
+) -> String {
+    let mut out: Vec<String> = Vec::new();
+    if position == crate::style::ListStylePosition::Inside {
+        out.push("inside".to_string());
+    }
+    if !image.eq_ignore_ascii_case("none") {
+        out.push(image.to_string());
+    }
+    if !style_type.eq_ignore_ascii_case("disc") {
+        out.push(style_type.to_string());
+    }
+    if out.is_empty() {
+        "none".to_string()
+    } else {
+        out.join(" ")
+    }
+}
+
+/// Parses the `list-style` shorthand (`<position> || <image> || <type>`, any
+/// order). Unspecified components take their initial values.
+pub fn parse_list_style_shorthand(value: &str) -> Option<ListStyleParts> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() {
+        return None;
+    }
+    let mut position: Option<crate::style::ListStylePosition> = None;
+    let mut image: Option<String> = None;
+    let mut style_type: Option<String> = None;
+    let mut none_count = 0usize;
+    for tok in &tokens {
+        let lower = tok.to_ascii_lowercase();
+        if lower == "inside" || lower == "outside" {
+            let pos = crate::style::ListStylePosition::from_css_str(&lower)?;
+            match position {
+                None => position = Some(pos),
+                Some(prev) if prev == pos => {}
+                Some(_) => return None,
+            }
+        } else if lower == "none" {
+            none_count += 1;
+            if none_count > 2 {
+                return None;
+            }
+        } else if canonicalize_list_style_image(tok).is_some_and(|c| c != "none") {
+            if image.is_some() {
+                return None;
+            }
+            image = Some(tok.clone());
+        } else if let Some(canon) = canonicalize_list_style_type(tok) {
+            if CSS_WIDE_OR_RESERVED[..6].contains(&canon.to_ascii_lowercase().as_str()) {
+                return None;
+            }
+            if style_type.is_some() {
+                return None;
+            }
+            style_type = Some(canon);
+        } else {
+            return None;
+        }
+    }
+    match none_count {
+        0 => {}
+        1 => {
+            if style_type.is_some() && image.is_some() {
+                return None;
+            } else if style_type.is_none() {
+                style_type = Some("none".to_string());
+            } else {
+                image = Some("none".to_string());
+            }
+        }
+        2 => {
+            if style_type.is_some() || image.is_some() {
+                return None;
+            }
+            style_type = Some("none".to_string());
+            image = Some("none".to_string());
+        }
+        _ => return None,
+    }
+    Some(ListStyleParts {
+        style_type: style_type.unwrap_or_else(|| "disc".to_string()),
+        position: position.unwrap_or_default(),
+        image: image.unwrap_or_else(|| "none".to_string()),
+    })
+}
+
+/// One parsed counter-list item (`name [value]`, optionally `reversed(name)`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CounterItem {
+    pub name: String,
+    pub reversed: bool,
+    /// Authored integer/calc token, if any (calc unevaluated).
+    pub value: Option<String>,
+}
+
+fn counter_value_token(tok: &str) -> bool {
+    let t = tok.trim();
+    if t.is_empty() {
+        return false;
+    }
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+        return true;
+    }
+    let lower = t.to_ascii_lowercase();
+    (lower.starts_with("calc(") || lower.starts_with("min(") || lower.starts_with("max(")
+        || lower.starts_with("clamp("))
+        && t.ends_with(')')
+}
+
+/// Tokenizes a counter list, treating an escaped space (`a\ 8`) as part of
+/// the preceding identifier (CSS escape).
+fn split_counter_tokens(value: &str) -> Vec<String> {
+    const ESCAPED_SPACE: char = '\u{E001}';
+    let masked = value.replace("\\ ", &ESCAPED_SPACE.to_string());
+    split_css_tokens(&masked)
+        .into_iter()
+        .map(|t| t.replace(ESCAPED_SPACE, "\\ "))
+        .collect()
+}
+
+/// Parses a `counter-reset`/`counter-increment`/`counter-set` list.
+/// `allow_reversed` is true only for `counter-reset`.
+pub fn parse_counter_list(value: &str, allow_reversed: bool) -> Option<Vec<CounterItem>> {
+    let t = value.trim();
+    if t.is_empty() || t.contains(',') && !t.to_ascii_lowercase().contains("calc(") {
+        // Commas are not part of the counter-list grammar (calc() bodies may
+        // carry them inside min()/max()/clamp(), which tokenization keeps
+        // inside one token; reject commas outside parens by token check below).
+        if !t.to_ascii_lowercase().contains("calc(") && t.contains(',') {
+            return None;
+        }
+        if t.is_empty() {
+            return None;
+        }
+    }
+    let tokens = split_counter_tokens(t);
+    if tokens.len() == 1 && tokens[0].eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
+    }
+    let mut items = Vec::new();
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let tok = &tokens[i];
+        let lower = tok.to_ascii_lowercase();
+        if lower.starts_with("reversed(") {
+            if !allow_reversed {
+                return None;
+            }
+            let inner = tok[tok.find('(')? + 1..].strip_suffix(')')?;
+            if !is_css_ident_token(inner)
+                || CSS_WIDE_OR_RESERVED.contains(&inner.to_ascii_lowercase().as_str())
+            {
+                return None;
+            }
+            let mut item = CounterItem {
+                name: inner.to_string(),
+                reversed: true,
+                value: None,
+            };
+            if i + 1 < tokens.len() && counter_value_token(&tokens[i + 1]) {
+                item.value = Some(tokens[i + 1].clone());
+                i += 1;
+            }
+            items.push(item);
+        } else {
+            if !is_css_ident_token(tok)
+                || CSS_WIDE_OR_RESERVED.contains(&lower.as_str())
+                || lower == "reversed"
+            {
+                return None;
+            }
+            let mut item = CounterItem {
+                name: tok.clone(),
+                reversed: false,
+                value: None,
+            };
+            if i + 1 < tokens.len() {
+                let next = &tokens[i + 1];
+                if counter_value_token(next) {
+                    item.value = Some(next.clone());
+                    i += 1;
+                } else if next.parse::<f32>().is_ok() {
+                    // Float literals (`3.14`) are invalid counter values.
+                    return None;
+                }
+            }
+            items.push(item);
+        }
+        i += 1;
+    }
+    if items.is_empty() {
+        return None;
+    }
+    // A top-level comma anywhere outside a math token rejects (checked per
+    // token: idents/numbers never contain one, calc tokens keep theirs).
+    if items.iter().any(|it| {
+        it.name.contains(',')
+            || it.value.as_deref().is_some_and(|v| {
+                v.contains(',') && !v.to_ascii_lowercase().contains("calc(")
+            })
+    }) {
+        return None;
+    }
+    Some(items)
+}
+
+/// Canonicalizes a counter-list declaration. `none` serializes bare; other
+/// items keep authored integer/calc tokens (defaults materialize at
+/// computed-value time).
+pub fn canonicalize_counter_list(value: &str, allow_reversed: bool) -> Option<String> {
+    let items = parse_counter_list(value, allow_reversed)?;
+    if items.is_empty() {
+        return Some("none".to_string());
+    }
+    let mut out: Vec<String> = Vec::with_capacity(items.len());
+    for item in &items {
+        let name = if item.reversed {
+            format!("reversed({})", item.name)
+        } else {
+            item.name.clone()
+        };
+        match &item.value {
+            Some(v) => out.push(format!("{name} {v}")),
+            None => out.push(name),
+        }
+    }
+    Some(out.join(" "))
+}
+
+/// Formats a counter value in a counter style (decimal fallback for styles
+/// outside the implemented set).
+pub fn format_counter_value(value: i32, style: &str) -> String {
+    let s = style.trim();
+    let lower = s.to_ascii_lowercase();
+    match lower.as_str() {
+        "none" => String::new(),
+        "decimal" => value.to_string(),
+        "decimal-leading-zero" => {
+            if value < 0 {
+                format!("-{:02}", value.unsigned_abs())
+            } else {
+                format!("{value:02}")
+            }
+        }
+        "lower-alpha" | "lower-latin" => to_alpha(value, false),
+        "upper-alpha" | "upper-latin" => to_alpha(value, true),
+        "lower-roman" => to_roman(value).map(|r| r.to_ascii_lowercase()).unwrap_or_else(|| value.to_string()),
+        "upper-roman" => to_roman(value).unwrap_or_else(|| value.to_string()),
+        "lower-greek" => to_greek(value),
+        "disc" => "\u{2022}".to_string(),
+        "circle" => "\u{25CB}".to_string(),
+        "square" => "\u{25AA}".to_string(),
+        "disclosure-open" => "\u{25BE}".to_string(),
+        "disclosure-closed" => "\u{25B8}".to_string(),
+        _ => {
+            if (s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')) {
+                s[1..s.len().saturating_sub(1)].to_string()
+            } else if lower.starts_with("symbols(") {
+                format_symbols_value(value, s)
+            } else {
+                value.to_string()
+            }
+        }
+    }
+}
+
+fn to_alpha(value: i32, upper: bool) -> String {
+    if value < 1 {
+        return value.to_string();
+    }
+    let mut n = value;
+    let mut out = Vec::new();
+    while n > 0 {
+        n -= 1;
+        let ch = (b'a' + (n % 26) as u8) as char;
+        out.push(if upper { ch.to_ascii_uppercase() } else { ch });
+        n /= 26;
+    }
+    out.into_iter().rev().collect()
+}
+
+fn to_roman(value: i32) -> Option<String> {
+    if value < 1 || value > 3999 {
+        return None;
+    }
+    const TABLE: [(i32, &str); 13] = [
+        (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"),
+        (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+    ];
+    let mut n = value;
+    let mut out = String::new();
+    for (v, sym) in TABLE {
+        while n >= v {
+            out.push_str(sym);
+            n -= v;
+        }
+    }
+    Some(out)
+}
+
+fn to_greek(value: i32) -> String {
+    if value < 1 {
+        return value.to_string();
+    }
+    const GREEK: [char; 24] = [
+        '\u{3B1}', '\u{3B2}', '\u{3B3}', '\u{3B4}', '\u{3B5}', '\u{3B6}', '\u{3B7}',
+        '\u{3B8}', '\u{3B9}', '\u{3BA}', '\u{3BB}', '\u{3BC}', '\u{3BD}', '\u{3BE}',
+        '\u{3BF}', '\u{3C0}', '\u{3C1}', '\u{3C3}', '\u{3C4}', '\u{3C5}', '\u{3C6}',
+        '\u{3C7}', '\u{3C8}', '\u{3C9}',
+    ];
+    let mut n = value;
+    let mut out = Vec::new();
+    while n > 0 {
+        n -= 1;
+        out.push(GREEK[(n % 24) as usize]);
+        n /= 24;
+    }
+    out.into_iter().rev().collect()
+}
+
+fn format_symbols_value(value: i32, style: &str) -> String {
+    let Some(inner) = style
+        .trim()
+        .strip_prefix("symbols(")
+        .and_then(|v| v.strip_suffix(')'))
+    else {
+        return value.to_string();
+    };
+    let tokens = split_css_tokens(inner);
+    let mut system = "symbolic";
+    let mut symbols: Vec<String> = Vec::new();
+    for (idx, tok) in tokens.iter().enumerate() {
+        let unquoted = tok.trim_matches('"').trim_matches('\'');
+        let quoted = tok.starts_with('"') || tok.starts_with('\'');
+        if quoted {
+            symbols.push(unquoted.to_string());
+        } else if idx == 0 {
+            system = match tok.to_ascii_lowercase().as_str() {
+                "cyclic" => "cyclic",
+                "numeric" => "numeric",
+                "alphabetic" => "alphabetic",
+                "fixed" => "fixed",
+                _ => "symbolic",
+            };
+        }
+    }
+    if symbols.is_empty() {
+        return value.to_string();
+    }
+    let unquote = |s: &str| s.to_string();
+    match system {
+        "fixed" => symbols
+            .get((value - 1).max(0) as usize)
+            .cloned()
+            .unwrap_or_else(|| value.to_string()),
+        "numeric" if symbols.len() >= 10 => {
+            let sign = if value < 0 { "-" } else { "" };
+            let digits: String = value
+                .unsigned_abs()
+                .to_string()
+                .chars()
+                .map(|c| symbols[(c as usize) - ('0' as usize)].clone())
+                .collect::<Vec<String>>()
+                .join("");
+            format!("{sign}{digits}")
+        }
+        "alphabetic" => {
+            if value < 1 {
+                return value.to_string();
+            }
+            let mut n = value;
+            let mut out = Vec::new();
+            while n > 0 {
+                n -= 1;
+                out.push(symbols[(n as usize) % symbols.len()].clone());
+                n /= symbols.len() as i32;
+            }
+            out.into_iter().rev().map(|s| unquote(&s)).collect::<Vec<String>>().join("")
+        }
+        _ => {
+            let idx = (value - 1).rem_euclid(symbols.len() as i32) as usize;
+            symbols[idx].clone()
+        }
+    }
+}
+
+/// Canonicalizes a `column-count` value (`auto` | integer >= 1 | math fn).
+pub fn canonicalize_column_count(value: &str) -> Option<String> {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some("auto".to_string());
+    }
+    if let Ok(n) = t.parse::<i64>() {
+        return if n >= 1 { Some(n.to_string()) } else { None };
+    }
+    let lower = t.to_ascii_lowercase();
+    if (lower.starts_with("calc(") || lower.starts_with("min(") || lower.starts_with("max(")
+        || lower.starts_with("clamp("))
+        && t.ends_with(')')
+    {
+        return Some(t.to_string());
+    }
+    None
+}
+
+/// Parses a `column-width` value (`auto` | non-negative length, no `%`).
+pub fn parse_column_width_value(value: &str) -> Option<LengthPercentageAuto> {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some(LengthPercentageAuto::Auto);
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.len() != 1 {
+        return None;
+    }
+    if tokens[0].ends_with('%') && !tokens[0].to_ascii_lowercase().starts_with("calc(") {
+        return None;
+    }
+    let lp = parse_lp_strict(t, false, false)?;
+    if matches!(lp, LengthPercentage::Percent(_)) {
+        return None;
+    }
+    Some(lp_to_lpa(lp))
+}
+
+const COLUMN_RULE_WIDTH_KEYWORDS: [&str; 3] = ["thin", "medium", "thick"];
+
+/// Canonicalizes a `column-rule-width` value (keyword or non-negative
+/// length string; `0` serializes as `0px`).
+pub fn canonicalize_column_rule_width(value: &str) -> Option<String> {
+    let t = value.trim();
+    let lower = t.to_ascii_lowercase();
+    if COLUMN_RULE_WIDTH_KEYWORDS.contains(&lower.as_str()) {
+        return Some(lower);
+    }
+    let tokens = split_css_tokens(t);
+    if tokens.len() != 1 {
+        return None;
+    }
+    if tokens[0].ends_with('%') && !lower.starts_with("calc(") {
+        return None;
+    }
+    let lp = parse_lp_strict(t, false, false)?;
+    match lp {
+        LengthPercentage::Percent(_) => None,
+        LengthPercentage::Points(p) => Some(format!("{}px", fmt_css_num(p))),
+        _ => Some(tokens[0].clone()),
+    }
+}
+
+/// Parses a `column-rule-style` keyword (border styles except `auto`).
+pub fn parse_column_rule_style(value: &str) -> Option<crate::style::BorderStyle> {
+    match crate::style::BorderStyle::from_str_loose(value) {
+        Some(s) if s != crate::style::BorderStyle::Auto => Some(s),
+        _ => None,
+    }
+}
+
+/// Parsed `column-rule` shorthand components.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColumnRuleParts {
+    pub width: Option<String>,
+    pub style: Option<crate::style::BorderStyle>,
+    pub color: Option<String>,
+}
+
+/// Parses the `column-rule` shorthand (`<width> || <style> || <color>`).
+pub fn parse_column_rule_shorthand(value: &str) -> Option<ColumnRuleParts> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() {
+        return None;
+    }
+    let mut parts = ColumnRuleParts {
+        width: None,
+        style: None,
+        color: None,
+    };
+    for tok in &tokens {
+        let lower = tok.to_ascii_lowercase();
+        if let Some(w) = canonicalize_column_rule_width(tok) {
+            if parts.width.is_some() {
+                return None;
+            }
+            parts.width = Some(w);
+        } else if let Some(st) = parse_column_rule_style(tok) {
+            if parts.style.is_some() {
+                return None;
+            }
+            parts.style = Some(st);
+        } else if lower == "currentcolor" || Color::parse(tok).is_some() {
+            if parts.color.is_some() {
+                return None;
+            }
+            parts.color = Some(tok.clone());
+        } else {
+            return None;
+        }
+    }
+    Some(parts)
+}
+
+/// Canonical `column-rule` serialization omitting initial components
+/// (`medium` / `none` / `currentcolor`).
+pub fn serialize_column_rule_parts(
+    width: Option<&str>,
+    style: Option<crate::style::BorderStyle>,
+    color: Option<&str>,
+) -> String {
+    let mut out: Vec<String> = Vec::new();
+    if let Some(w) = width {
+        if !w.eq_ignore_ascii_case("medium") {
+            out.push(w.to_string());
+        }
+    }
+    if let Some(st) = style {
+        if st != crate::style::BorderStyle::None {
+            out.push(
+                match st {
+                    crate::style::BorderStyle::Solid => "solid",
+                    crate::style::BorderStyle::Dashed => "dashed",
+                    crate::style::BorderStyle::Dotted => "dotted",
+                    crate::style::BorderStyle::Double => "double",
+                    crate::style::BorderStyle::Hidden => "hidden",
+                    crate::style::BorderStyle::Groove => "groove",
+                    crate::style::BorderStyle::Ridge => "ridge",
+                    crate::style::BorderStyle::Inset => "inset",
+                    crate::style::BorderStyle::Outset => "outset",
+                    crate::style::BorderStyle::None => "none",
+                    crate::style::BorderStyle::Auto => "auto",
+                }
+                .to_string(),
+            );
+        }
+    }
+    if let Some(c) = color {
+        if !c.eq_ignore_ascii_case("currentcolor") {
+            out.push(c.to_string());
+        }
+    }
+    if out.is_empty() {
+        "none".to_string()
+    } else {
+        out.join(" ")
+    }
+}
+
+/// Parsed `columns` shorthand (width/count longhands + canonical string).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColumnsParts {
+    pub width: Option<LengthPercentageAuto>,
+    pub width_token: Option<String>,
+    pub count: Option<String>,
+    pub canonical: String,
+}
+
+fn columns_width_token(tok: &str) -> Option<Option<String>> {
+    // Outer None: not a width token. Inner None: `auto`.
+    let t = tok.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some(None);
+    }
+    parse_column_width_value(t)?;
+    if t == "0" {
+        Some(Some("0px".to_string()))
+    } else {
+        Some(Some(t.to_string()))
+    }
+}
+
+fn columns_count_token(tok: &str) -> Option<Option<String>> {
+    let t = tok.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some(None);
+    }
+    canonicalize_column_count(t).map(Some)
+}
+
+/// Parses the `columns` shorthand: width and count in any order, plus the
+/// slash form (`<left> / <right>`) the WPT suite exercises.
+pub fn parse_columns_shorthand(value: &str) -> Option<ColumnsParts> {
+    let tokens = split_css_tokens(value.trim());
+    if tokens.is_empty() {
+        return None;
+    }
+    // Split pre/post slash (a leading `/` on a token also separates).
+    let mut pre: Vec<String> = Vec::new();
+    let mut post: Vec<String> = Vec::new();
+    let mut seen_slash = false;
+    for tok in &tokens {
+        if tok == "/" {
+            if seen_slash {
+                return None;
+            }
+            seen_slash = true;
+        } else if let Some(rest) = tok.strip_prefix('/') {
+            if seen_slash || rest.is_empty() {
+                return None;
+            }
+            seen_slash = true;
+            post.push(rest.to_string());
+        } else if seen_slash {
+            post.push(tok.clone());
+        } else {
+            pre.push(tok.clone());
+        }
+    }
+    if seen_slash && (pre.is_empty() || post.len() != 1) {
+        return None;
+    }
+    if pre.len() > 2 {
+        return None;
+    }
+    let mut width_tok: Option<Option<String>> = None;
+    let mut count_tok: Option<Option<String>> = None;
+    let mut auto_seen = false;
+    for tok in &pre {
+        if tok.eq_ignore_ascii_case("auto") {
+            if auto_seen && pre.len() > 1 && width_tok.is_some() && count_tok.is_some() {
+                return None;
+            }
+            auto_seen = true;
+            continue;
+        }
+        // `0` is a width (a zero count is invalid); integers >= 1 are counts;
+        // lengths/math are widths.
+        let is_count = tok
+            .parse::<i64>()
+            .is_ok_and(|n| n >= 1)
+            && !tok.to_ascii_lowercase().starts_with("calc(");
+        if is_count {
+            if count_tok.is_some() {
+                return None;
+            }
+            count_tok = Some(columns_count_token(tok)?);
+        } else if let Some(w) = columns_width_token(tok) {
+            if width_tok.is_some() {
+                return None;
+            }
+            width_tok = Some(w);
+        } else {
+            return None;
+        }
+    }
+    if pre.len() == 2 && !auto_seen && width_tok.is_none() && count_tok.is_none() {
+        return None;
+    }
+    let post_width: Option<Option<String>> = if seen_slash {
+        let tok = &post[0];
+        if tok.eq_ignore_ascii_case("auto") {
+            Some(None)
+        } else {
+            Some(columns_width_token(tok)?)
+        }
+    } else {
+        None
+    };
+    let width_final: Option<String> = match &post_width {
+        Some(Some(w)) => Some(w.clone()),
+        Some(None) => width_tok.clone().flatten(),
+        None => width_tok.clone().flatten(),
+    };
+    let count_final: Option<String> = count_tok.clone().flatten();
+    // Canonical serialization.
+    let mut left: Vec<String> = Vec::new();
+    let width_disp = width_tok.clone().flatten();
+    let count_disp = count_tok.clone().flatten();
+    if let Some(w) = &width_disp {
+        left.push(w.clone());
+    }
+    if let Some(c) = &count_disp {
+        left.push(c.clone());
+    }
+    let canonical = if !seen_slash {
+        if left.is_empty() {
+            "auto".to_string()
+        } else {
+            left.join(" ")
+        }
+    } else {
+        let right = &post[0];
+        if right.eq_ignore_ascii_case("auto") {
+            if left.is_empty() {
+                "auto".to_string()
+            } else {
+                left.join(" ")
+            }
+        } else {
+            let left_disp = if left.is_empty() {
+                "auto".to_string()
+            } else {
+                left.join(" ")
+            };
+            format!("{left_disp} / {right}")
+        }
+    };
+    Some(ColumnsParts {
+        width: width_final.as_deref().and_then(parse_column_width_value),
+        width_token: width_final,
+        count: count_final,
+        canonical,
+    })
+}
+
 /// `background-position-x` / `-y`: per-layer single-axis values. One token
 /// (axis keyword or length-percentage) or an edge keyword plus offset.
 pub fn is_valid_background_position_x_value(value: &str) -> bool {
@@ -7891,6 +8786,110 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "maskcomposite" => {
             style.mask_composite = canonicalize_mask_composite_list(value);
         }
+        // Phase 8: editorial lists, counters, multi-column.
+        "liststyle" => {
+            match parse_list_style_shorthand(value) {
+                Some(parts) => {
+                    style.list_style_type = Some(parts.style_type.clone());
+                    style.list_style_position = Some(parts.position);
+                    style.list_style_image = Some(parts.image.clone());
+                    style.list_style = Some(serialize_list_style_parts(
+                        &parts.style_type,
+                        parts.position,
+                        &parts.image,
+                    ));
+                }
+                None => {
+                    style.list_style = None;
+                    style.list_style_type = None;
+                    style.list_style_position = None;
+                    style.list_style_image = None;
+                }
+            }
+        }
+        "liststyletype" => {
+            style.list_style_type = canonicalize_list_style_type(value);
+        }
+        "liststyleposition" => {
+            style.list_style_position = crate::style::ListStylePosition::from_css_str(value);
+        }
+        "liststyleimage" => {
+            style.list_style_image = canonicalize_list_style_image(value);
+        }
+        "counterreset" => {
+            style.counter_reset = canonicalize_counter_list(value, true);
+        }
+        "counterincrement" => {
+            style.counter_increment = canonicalize_counter_list(value, false);
+        }
+        "counterset" => {
+            style.counter_set = canonicalize_counter_list(value, false);
+        }
+        "columns" => {
+            match parse_columns_shorthand(value) {
+                Some(parts) => {
+                    style.columns = Some(parts.canonical.clone());
+                    style.column_width = parts.width;
+                    style.column_count = parts.count;
+                }
+                None => {
+                    style.columns = None;
+                    style.column_width = None;
+                    style.column_count = None;
+                }
+            }
+        }
+        "columncount" => {
+            style.column_count = canonicalize_column_count(value);
+        }
+        "columnwidth" => {
+            style.column_width = parse_column_width_value(value);
+        }
+        "columnrule" => {
+            match parse_column_rule_shorthand(value) {
+                Some(parts) => {
+                    style.column_rule_width = parts.width.clone();
+                    style.column_rule_style = parts.style;
+                    style.column_rule_color = None;
+                    if let Some(color) = &parts.color {
+                        apply_color_value(
+                            &mut style.column_rule_color,
+                            &mut style.raw_css_decls,
+                            "column-rule-color",
+                            color,
+                        );
+                    }
+                    style.column_rule = Some(serialize_column_rule_parts(
+                        parts.width.as_deref(),
+                        parts.style,
+                        parts.color.as_deref(),
+                    ));
+                }
+                None => {
+                    style.column_rule = None;
+                    style.column_rule_width = None;
+                    style.column_rule_style = None;
+                    style.column_rule_color = None;
+                }
+            }
+        }
+        "columnrulewidth" => {
+            style.column_rule_width = canonicalize_column_rule_width(value);
+        }
+        "columnrulestyle" => {
+            style.column_rule_style = parse_column_rule_style(value);
+        }
+        "columnrulecolor" => {
+            apply_color_value(
+                &mut style.column_rule_color,
+                &mut style.raw_css_decls,
+                name,
+                value,
+            );
+        }
+        "columnspan" => {
+            style.column_span = crate::style::ColumnSpan::from_css_str(value);
+        }
         "mixblendmode" => {
             style.mix_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
         }
@@ -10039,5 +11038,68 @@ mod tests {
             s.raw_css_decls.get("place-items").map(|v| v.as_str()),
             Some("var(--pi)")
         );
+    }
+
+    #[test]
+    fn phase8_list_counter_columns_parse_and_reject() {
+        let s = parse_inline_style_str(
+            "list-style: inside square url(dot.png); counter-increment: step 2; \
+             columns: 300px 3; column-rule: 2px dashed red; column-span: all",
+        )
+        .unwrap();
+        assert_eq!(s.list_style_type.as_deref(), Some("square"));
+        assert_eq!(
+            s.list_style_position,
+            Some(crate::style::ListStylePosition::Inside)
+        );
+        assert_eq!(s.list_style_image.as_deref(), Some("url(dot.png)"));
+        assert_eq!(
+            s.list_style.as_deref(),
+            Some("inside url(dot.png) square")
+        );
+        assert_eq!(s.counter_increment.as_deref(), Some("step 2"));
+        assert_eq!(s.column_count.as_deref(), Some("3"));
+        assert_eq!(
+            s.column_width,
+            Some(LengthPercentageAuto::Points(300.0))
+        );
+        assert_eq!(s.columns.as_deref(), Some("300px 3"));
+        assert_eq!(s.column_rule_width.as_deref(), Some("2px"));
+        assert_eq!(s.column_rule_style, Some(crate::style::BorderStyle::Dashed));
+        assert_eq!(s.column_span, Some(crate::style::ColumnSpan::All));
+
+        for bad in [
+            ("list-style-type", "\"a\" none"),
+            ("list-style-type", "symbols(cyclic)"),
+            ("list-style-type", "symbols(numeric \"n\")"),
+            ("list-style-position", "auto"),
+            ("list-style-image", "auto"),
+            ("list-style", "square circle"),
+            ("counter-reset", "section -1, other 2"),
+            ("counter-increment", "reversed(step)"),
+            ("counter-set", "section 3.14"),
+            ("column-count", "0"),
+            ("column-count", "2.5"),
+            ("column-width", "-20px"),
+            ("column-width", "30%"),
+            ("columns", "10px 20px"),
+            ("columns", "0 0"),
+            ("column-rule", "red medium green"),
+            ("column-rule-width", "-20px"),
+            ("column-rule-color", "auto"),
+            ("column-span", "none all"),
+        ] {
+            let mut scratch = Style::default();
+            assert!(
+                !apply_declaration_checked(&mut scratch, bad.0, bad.1),
+                "{}: {} must reject",
+                bad.0, bad.1
+            );
+        }
+
+        // var() defers instead of dropping.
+        let s = parse_inline_style_str("counter-reset: var(--r); column-count: var(--c)").unwrap();
+        assert_eq!(s.raw_css_decls.get("counter-reset").map(|v| v.as_str()), Some("var(--r)"));
+        assert_eq!(s.raw_css_decls.get("column-count").map(|v| v.as_str()), Some("var(--c)"));
     }
 }

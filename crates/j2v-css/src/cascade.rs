@@ -389,6 +389,10 @@ struct PseudoResolved {
     normal: Style,
     important: Style,
     text: String,
+    /// Original `content` expression when it contains `counter()`/`counters()`:
+    /// resolution needs tree-order counter state, so the load-time counter
+    /// pass rewrites the synthesized node's text from this expression.
+    content_expr: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -564,7 +568,17 @@ fn build_pseudo(matched: &[Matched<'_>], data: &DomNodeData) -> Option<PseudoRes
     if trimmed.eq_ignore_ascii_case("none") || trimmed.eq_ignore_ascii_case("normal") {
         return None;
     }
-    let text = resolve_content(&expr, &data.attrs)?;
+    let lower = expr.to_ascii_lowercase();
+    let content_expr = if lower.contains("counter(") {
+        Some(expr.clone())
+    } else {
+        None
+    };
+    let text = if content_expr.is_some() {
+        expr.clone()
+    } else {
+        resolve_content(&expr, &data.attrs)?
+    };
     normal.content = None;
     important.content = None;
     for style in [&mut normal, &mut important] {
@@ -576,6 +590,7 @@ fn build_pseudo(matched: &[Matched<'_>], data: &DomNodeData) -> Option<PseudoRes
         normal,
         important,
         text,
+        content_expr,
     })
 }
 
@@ -698,6 +713,7 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     if sheet.rules.is_empty() && sheet.container_rules.is_empty() {
         seed_root_custom_properties(nodes, sheet);
         seed_registered_initials(nodes, sheet);
+        apply_counters_and_markers(nodes);
         return;
     }
 
@@ -813,6 +829,8 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     // Seed after Pass 2 with fill-missing so inline/rule custom properties win.
     seed_root_custom_properties(nodes, sheet);
     seed_registered_initials(nodes, sheet);
+    // Phase 8: tree-order counters + list markers (load-time only).
+    apply_counters_and_markers(nodes);
 }
 
 fn apply_resolved(nodes: &mut [Node], resolved: &[ResolvedEntry], cursor: &mut usize) {
@@ -871,6 +889,17 @@ fn apply_pseudo(parent: &mut Node, target: PseudoTarget, pseudo: Option<&PseudoR
         existing.tag = tag.to_string();
         existing.id = id;
         existing.content = content;
+        match &pseudo.content_expr {
+            Some(expr) => {
+                existing.attrs.insert(
+                    "_content_expr".to_string(),
+                    serde_json::Value::String(expr.clone()),
+                );
+            }
+            None => {
+                existing.attrs.remove("_content_expr");
+            }
+        }
         let style = existing.style.get_or_insert_with(Style::default);
         if !pseudo.normal.is_empty() {
             style.fill_missing(&pseudo.normal);
@@ -895,6 +924,12 @@ fn apply_pseudo(parent: &mut Node, target: PseudoTarget, pseudo: Option<&PseudoR
         "_pseudo".to_string(),
         serde_json::Value::String(kind.to_string()),
     );
+    if let Some(expr) = &pseudo.content_expr {
+        attrs.insert(
+            "_content_expr".to_string(),
+            serde_json::Value::String(expr.clone()),
+        );
+    }
     let node = Node {
         tag: tag.to_string(),
         id,
@@ -906,6 +941,562 @@ fn apply_pseudo(parent: &mut Node, target: PseudoTarget, pseudo: Option<&PseudoR
     match target {
         PseudoTarget::Before => parent.children.insert(0, node),
         PseudoTarget::After => parent.children.push(node),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 8: load-time CSS counters + list-marker synthesis (zero per-frame cost)
+// ---------------------------------------------------------------------------
+
+#[derive(Default)]
+struct CounterState {
+    stacks: std::collections::HashMap<String, Vec<i32>>,
+    reversed: std::collections::HashSet<String>,
+}
+
+impl CounterState {
+    fn snapshot(&self) -> (std::collections::HashMap<String, usize>, std::collections::HashSet<String>) {
+        (
+            self.stacks.iter().map(|(k, v)| (k.clone(), v.len())).collect(),
+            self.reversed.clone(),
+        )
+    }
+
+    fn restore(
+        &mut self,
+        snap: &(std::collections::HashMap<String, usize>, std::collections::HashSet<String>),
+    ) {
+        self.stacks.retain(|k, v| {
+            let keep = snap.0.get(k).copied().unwrap_or(0);
+            v.truncate(keep);
+            !v.is_empty()
+        });
+        self.reversed = snap.1.clone();
+    }
+
+    fn ensure(&mut self, name: &str) {
+        let stack = self.stacks.entry(name.to_string()).or_default();
+        if stack.is_empty() {
+            stack.push(0);
+        }
+    }
+
+    fn top(&self, name: &str) -> i32 {
+        self.stacks
+            .get(name)
+            .and_then(|v| v.last())
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn reset(&mut self, name: &str, value: i32, reversed: bool) {
+        self.stacks.entry(name.to_string()).or_default().push(value);
+        if reversed {
+            self.reversed.insert(name.to_string());
+        } else {
+            self.reversed.remove(name);
+        }
+    }
+
+    fn set(&mut self, name: &str, value: i32) {
+        self.ensure(name);
+        if let Some(top) = self.stacks.get_mut(name).and_then(|v| v.last_mut()) {
+            *top = value;
+        }
+    }
+
+    fn increment(&mut self, name: &str, delta: i32) {
+        self.ensure(name);
+        if let Some(top) = self.stacks.get_mut(name).and_then(|v| v.last_mut()) {
+            *top += delta;
+        }
+    }
+}
+
+fn split_args_top_level(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut in_str: Option<char> = None;
+    for ch in s.chars() {
+        match in_str {
+            Some(q) => {
+                cur.push(ch);
+                if ch == q {
+                    in_str = None;
+                }
+            }
+            None => match ch {
+                '"' | '\'' => {
+                    in_str = Some(ch);
+                    cur.push(ch);
+                }
+                '(' => {
+                    depth += 1;
+                    cur.push(ch);
+                }
+                ')' => {
+                    depth -= 1;
+                    cur.push(ch);
+                }
+                ',' if depth == 0 => {
+                    out.push(cur.trim().to_string());
+                    cur.clear();
+                }
+                _ => cur.push(ch),
+            },
+        }
+    }
+    out.push(cur.trim().to_string());
+    out
+}
+
+fn counter_token_value(tok: Option<&str>, default: i32) -> i32 {
+    let Some(tok) = tok else { return default };
+    let t = tok.trim();
+    if let Ok(v) = t.parse::<i64>() {
+        return v.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
+    }
+    if let Ok(v) = t.parse::<f32>() {
+        return v as i32;
+    }
+    // calc(...) counter values: fold with a neutral context (shortcut:
+    // container-query units inside counter math resolve against 800px).
+    let ctx = j2v_types::StyleContext::new(800.0, 600.0, 16.0);
+    let evaluated = j2v_types::css_math::eval_css_math_in_str(t, &ctx, 16.0);
+    evaluated.trim().parse::<f32>().map_or(default, |v| v as i32)
+}
+
+fn apply_counter_op(state: &mut CounterState, raw: Option<&str>, kind: u8) {
+    // kind: 0 reset, 1 set, 2 increment
+    let Some(raw) = raw else { return };
+    if raw.trim().eq_ignore_ascii_case("none") {
+        return;
+    }
+    let Some(items) =
+        j2v_types::style_string::parse_counter_list(raw, kind == 0)
+    else {
+        return;
+    };
+    for item in items {
+        match kind {
+            0 => state.reset(
+                &item.name,
+                counter_token_value(item.value.as_deref(), 0),
+                item.reversed,
+            ),
+            1 => state.set(
+                &item.name,
+                counter_token_value(item.value.as_deref(), 0),
+            ),
+            _ => {
+                let delta = counter_token_value(
+                    item.value.as_deref(),
+                    if state.reversed.contains(&item.name) { -1 } else { 1 },
+                );
+                state.increment(&item.name, delta);
+            }
+        }
+    }
+}
+
+/// Resolves `counter()`/`counters()` (plus quoted strings and `attr()`) in a
+/// pseudo-element `content` expression against current counter state.
+fn resolve_counter_content(
+    expr: &str,
+    state: &CounterState,
+    attrs: &std::collections::HashMap<String, serde_json::Value>,
+) -> String {
+    let chars: Vec<char> = expr.chars().collect();
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c == '"' || c == '\'' {
+            let quote = c;
+            i += 1;
+            while i < chars.len() && chars[i] != quote {
+                if chars[i] == '\\' && i + 1 < chars.len() {
+                    i += 1;
+                    let esc = chars[i];
+                    if esc.is_ascii_hexdigit() {
+                        let mut value: u32 = 0;
+                        let mut digits = 0;
+                        while i < chars.len() && digits < 6 && chars[i].is_ascii_hexdigit() {
+                            value = value * 16 + chars[i].to_digit(16).unwrap_or(0);
+                            i += 1;
+                            digits += 1;
+                        }
+                        if i < chars.len() && chars[i].is_whitespace() {
+                            i += 1;
+                        }
+                        out.push(char::from_u32(value).unwrap_or('\u{FFFD}'));
+                        continue;
+                    }
+                    out.push(esc);
+                    i += 1;
+                } else {
+                    out.push(chars[i]);
+                    i += 1;
+                }
+            }
+            i += 1; // closing quote (or end)
+            continue;
+        }
+        // Functional token?
+        let rest_lower: String = chars[i..].iter().take(9).collect::<String>().to_ascii_lowercase();
+        let fname = if rest_lower.starts_with("counters(") {
+            Some("counters")
+        } else if rest_lower.starts_with("counter(") {
+            Some("counter")
+        } else if rest_lower.starts_with("attr(") {
+            Some("attr")
+        } else {
+            None
+        };
+        if let Some(fname) = fname {
+            let open = i + fname.len();
+            let mut depth = 0i32;
+            let mut k = open;
+            while k < chars.len() {
+                match chars[k] {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                k += 1;
+            }
+            if k >= chars.len() {
+                break;
+            }
+            let inside: String = chars[open + 1..k].iter().collect();
+            let args: Vec<String> = split_args_top_level(&inside);
+            match fname {
+                "counter" => {
+                    let name = args.first().map(|a| a.trim().trim_matches('"').to_string()).unwrap_or_default();
+                    let style = args.get(1).map(|a| a.trim()).unwrap_or("decimal");
+                    out.push_str(&j2v_types::style_string::format_counter_value(
+                        state.top(&name),
+                        style,
+                    ));
+                }
+                "counters" => {
+                    let name = args.first().map(|a| a.trim().trim_matches('"').to_string()).unwrap_or_default();
+                    let sep_raw = args.get(1).map(|a| a.trim().to_string()).unwrap_or_default();
+                    let sep = sep_raw.trim_matches('"').trim_matches('\'').to_string();
+                    let style = args.get(2).map(|a| a.trim()).unwrap_or("decimal");
+                    let values: Vec<i32> = state.stacks.get(&name).cloned().unwrap_or_default();
+                    let values = if values.is_empty() { vec![0] } else { values };
+                    let parts: Vec<String> = values
+                        .iter()
+                        .map(|v| j2v_types::style_string::format_counter_value(*v, style))
+                        .collect();
+                    out.push_str(&parts.join(&sep));
+                }
+                "attr" => {
+                    let name = args.first().map(|a| a.trim().to_string()).unwrap_or_default();
+                    if let Some(v) = attrs
+                        .get(&name.to_ascii_lowercase())
+                        .or_else(|| attrs.get(&name))
+                        .and_then(|v| v.as_str())
+                    {
+                        out.push_str(v);
+                    }
+                }
+                _ => {}
+            }
+            i = k + 1;
+            continue;
+        }
+        // Unsupported token (url(), var(), bare ident): skip it.
+        while i < chars.len() && !chars[i].is_whitespace() {
+            if chars[i] == '(' {
+                let mut depth = 0i32;
+                while i < chars.len() {
+                    match chars[i] {
+                        '(' => depth += 1,
+                        ')' => {
+                            depth -= 1;
+                            i += 1;
+                            if depth == 0 {
+                                break;
+                            }
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    i += 1;
+                }
+                break;
+            }
+            i += 1;
+        }
+    }
+    out
+}
+
+#[derive(Clone)]
+struct InheritedListStyle {
+    style_type: String,
+    position: j2v_types::style::ListStylePosition,
+    image: String,
+}
+
+impl Default for InheritedListStyle {
+    fn default() -> Self {
+        Self {
+            style_type: "disc".to_string(),
+            position: j2v_types::style::ListStylePosition::Outside,
+            image: "none".to_string(),
+        }
+    }
+}
+
+fn raw_decl_field<'a>(style: &'a Style, norm: &str) -> Option<&'a str> {
+    style
+        .raw_css_decls
+        .iter()
+        .find(|(k, _)| norm_decl_key(k) == norm)
+        .map(|(_, v)| v.as_str())
+}
+
+fn marker_style_from(li_style: Option<&Style>) -> Style {
+    let mut s = Style::default();
+    if let Some(li) = li_style {
+        s.color = li.color;
+        s.font_size = li.font_size.clone();
+        s.font_family = li.font_family.clone();
+        s.font_weight = li.font_weight;
+        s.font_style = li.font_style;
+        s.line_height = li.line_height.clone();
+        s.letter_spacing = li.letter_spacing.clone();
+    }
+    s
+}
+
+fn extract_url_token(image: &str) -> Option<String> {
+    let t = image.trim();
+    let inner = t.strip_prefix("url(")?.strip_suffix(')')?;
+    let u = inner.trim().trim_matches('"').trim_matches('\'');
+    if u.is_empty() {
+        None
+    } else {
+        Some(u.to_string())
+    }
+}
+
+/// Synthesizes/updates/removes the `__j2v_marker` child (or leaf-content
+/// prefix) for one list-item node. `outside` markers prefix leaf text the
+/// same as `inside` (shortcut: true hanging-indent gutter layout needs
+/// layout-engine support; upgrade when li gets a real marker box).
+fn sync_marker(node: &mut Node, eff: &InheritedListStyle, list_item_value: i32) {
+    let is_marker_child = |n: &Node| {
+        n.attrs.get("_pseudo").and_then(|v| v.as_str()) == Some("marker")
+    };
+    let remove_marker = |node: &mut Node| {
+        if let Some(prev) = node
+            .attrs
+            .remove("_j2v_marker_text")
+            .and_then(|v| v.as_str().map(|s| s.to_string()))
+        {
+            if let Some(content) = &node.content {
+                if let Some(stripped) = content.strip_prefix(&prev) {
+                    node.content = Some(stripped.to_string());
+                }
+            }
+        }
+        node.children.retain(|c| !is_marker_child(c));
+    };
+
+    let glyph_raw =
+        j2v_types::style_string::format_counter_value(list_item_value, &eff.style_type);
+    // Ordered counter styles take a `.` marker suffix (disc/circle/square,
+    // disclosure, `none`, and string styles do not).
+    let lower_type = eff.style_type.trim().to_ascii_lowercase();
+    let unordered = matches!(
+        lower_type.as_str(),
+        "disc" | "circle" | "square" | "none" | "disclosure-open" | "disclosure-closed"
+    ) || eff.style_type.trim().starts_with('"')
+        || eff.style_type.trim().starts_with('\'');
+    let glyph = if unordered || glyph_raw.is_empty() {
+        glyph_raw
+    } else {
+        format!("{glyph_raw}.")
+    };
+    let image_url = if eff.image.eq_ignore_ascii_case("none") {
+        None
+    } else {
+        extract_url_token(&eff.image)
+    };
+    if glyph.is_empty() && image_url.is_none() {
+        remove_marker(node);
+        return;
+    }
+
+    // Leaf list items (own text, no element children): prefix the text.
+    let has_element_children = node.children.iter().any(|c| !is_marker_child(c));
+    if !has_element_children && image_url.is_none() {
+        if let Some(content) = node.content.clone() {
+            if let Some(prev) = node
+                .attrs
+                .get("_j2v_marker_text")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+            {
+                let stripped = content.strip_prefix(&prev).unwrap_or(&content).to_string();
+                node.content = Some(format!("{glyph} {stripped}"));
+            } else {
+                node.content = Some(format!("{glyph} {content}"));
+            }
+            node.attrs.insert(
+                "_j2v_marker_text".to_string(),
+                serde_json::Value::String(format!("{glyph} ")),
+            );
+            return;
+        }
+    }
+
+    // Container list items: a synthesized marker child at index 0.
+    remove_marker(node);
+    // (remove_marker also stripped any leaf prefix; container path re-adds below)
+    let (tag, content) = match &image_url {
+        Some(_) => ("img", None),
+        None => ("span", Some(glyph)),
+    };
+    let mut attrs = std::collections::HashMap::new();
+    attrs.insert(
+        "_pseudo".to_string(),
+        serde_json::Value::String("marker".to_string()),
+    );
+    attrs.insert(
+        "_marker".to_string(),
+        serde_json::Value::String("__j2v_marker".to_string()),
+    );
+    if let Some(url) = &image_url {
+        attrs.insert(
+            "src".to_string(),
+            serde_json::Value::String(url.clone()),
+        );
+    }
+    let id = node.id.as_deref().map(|p| format!("{p}::__j2v_marker"));
+    let marker = Node {
+        tag: tag.to_string(),
+        id,
+        attrs,
+        content,
+        style: Some(marker_style_from(node.style.as_ref())),
+        ..Default::default()
+    };
+    node.children.insert(0, marker);
+}
+
+fn counter_visit(
+    node: &mut Node,
+    inherited: &InheritedListStyle,
+    state: &mut CounterState,
+) {
+    // Marker pseudo-nodes are leaves with no counter/marker semantics.
+    if node.attrs.get("_pseudo").and_then(|v| v.as_str()) == Some("marker") {
+        return;
+    }
+    let tag = node.tag.to_ascii_lowercase();
+    let style = node.style.as_ref();
+    let typed_str = |get: &dyn Fn(&Style) -> &Option<String>, norm: &str| -> Option<String> {
+        style
+            .and_then(|s| get(s).clone())
+            .or_else(|| style.and_then(|s| raw_decl_field(s, norm)).map(|v| v.to_string()))
+    };
+    let own_type = typed_str(&|s: &Style| &s.list_style_type, "liststyletype");
+    let own_image = typed_str(&|s: &Style| &s.list_style_image, "liststyleimage");
+    let own_position = style.and_then(|s| s.list_style_position);
+
+    // Effective list style for this node's marker and its descendants.
+    let eff = InheritedListStyle {
+        style_type: own_type.clone().unwrap_or_else(|| inherited.style_type.clone()),
+        position: own_position.unwrap_or(inherited.position),
+        image: own_image.clone().unwrap_or_else(|| inherited.image.clone()),
+    };
+    let child_inherited = if tag == "ol" {
+        InheritedListStyle {
+            style_type: own_type.clone().unwrap_or_else(|| "decimal".to_string()),
+            position: eff.position,
+            image: eff.image.clone(),
+        }
+    } else {
+        eff.clone()
+    };
+
+    let display = style.and_then(|s| s.display);
+    let is_list_item_display = display == Some(j2v_types::style::Display::ListItem);
+    let is_li = tag == "li" || is_list_item_display;
+    let display_suppressed = matches!(display, Some(d) if d != j2v_types::style::Display::ListItem);
+
+    if tag == "ol" || tag == "ul" || tag == "menu" {
+        let reversed_ol = tag == "ol"
+            && node.attrs.contains_key("reversed")
+            && node.attrs.get("reversed").and_then(|v| v.as_str()) != Some("false");
+        state.reset("list-item", 0, reversed_ol);
+    }
+
+    // Author counters in spec order: reset, set, increment.
+    let reset_raw = typed_str(&|s: &Style| &s.counter_reset, "counterreset");
+    let set_raw = typed_str(&|s: &Style| &s.counter_set, "counterset");
+    let incr_raw = typed_str(&|s: &Style| &s.counter_increment, "counterincrement");
+    apply_counter_op(state, reset_raw.as_deref(), 0);
+    apply_counter_op(state, set_raw.as_deref(), 1);
+    apply_counter_op(state, incr_raw.as_deref(), 2);
+
+    // Implicit `list-item` counter (CSS Lists 3): li increments by one
+    // (decrements inside a reversed ol). Runs even when a flex/grid display
+    // suppresses the marker box itself.
+    if is_li {
+        let delta = if state.reversed.contains("list-item") { -1 } else { 1 };
+        state.increment("list-item", delta);
+    }
+
+    // Resolve counter() content on synthesized pseudo-nodes.
+    if let Some(expr) = node
+        .attrs
+        .get("_content_expr")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+    {
+        let resolved = resolve_counter_content(&expr, state, &node.attrs.clone());
+        node.content = Some(resolved);
+    }
+
+    if is_li && !display_suppressed {
+        let value = state.top("list-item");
+        sync_marker(node, &eff, value);
+    }
+
+    // Children share one counter scope: resets made by a child stay visible
+    // to following siblings and are rolled back when this subtree ends.
+    let snap = state.snapshot();
+    for child in &mut node.children {
+        counter_visit(child, &child_inherited, state);
+    }
+    state.restore(&snap);
+}
+
+/// Load-time pass: evaluates CSS counters over the tree in document order,
+/// resolves `content: counter()` on pseudo-nodes, and synthesizes list
+/// markers for `<li>`/`display: list-item` nodes. Idempotent across
+/// re-cascades (markers/pseudo text are recomputed from scratch).
+pub fn apply_counters_and_markers(nodes: &mut [Node]) {
+    let mut state = CounterState::default();
+    let inherited = InheritedListStyle::default();
+    for node in nodes {
+        counter_visit(node, &inherited, &mut state);
     }
 }
 
@@ -1646,5 +2237,108 @@ mod tests {
         compute(&mut nodes);
         assert!(is_color(&nodes[0], 0.0, 1.0, 0.0));
         assert!(is_color(&nodes[0].children[0], 1.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn phase8_nested_counters_resolve_in_before_content() {
+        let step = |text: &str| {
+            let mut n = node_with("div", None, Some("step"));
+            n.content = Some(text.to_string());
+            n
+        };
+        let mut wrap = node_with("div", None, Some("plain"));
+        wrap.children = vec![step("a"), step("b"), step("c")];
+        let mut nodes = vec![wrap];
+        apply(
+            ".plain { counter-reset: step 0; } \
+             .step { counter-increment: step; } \
+             .step::before { content: counter(step, upper-roman) \". \"; }",
+            &mut nodes,
+        );
+        let got: Vec<Option<String>> = nodes[0]
+            .children
+            .iter()
+            .map(|s| s.children.first().and_then(|b| b.content.clone()))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                Some("I. ".to_string()),
+                Some("II. ".to_string()),
+                Some("III. ".to_string())
+            ]
+        );
+    }
+
+    #[test]
+    fn phase8_counter_set_and_nested_counters() {
+        let item = |class: &str| node_with("div", None, Some(class));
+        let mut nodes = vec![node_with("div", None, Some("plain"))];
+        nodes[0].children = vec![item("outer"), item("outer jump")];
+        // Inner items number via counters(); counter-set jumps the second
+        // outer item to 5 (then its increment makes 6).
+        nodes[0].children[0].children = vec![item("inner"), item("inner")];
+        nodes[0].children[1].children = vec![item("inner"), item("inner"), item("inner")];
+        apply(
+            ".plain { counter-reset: outer 0; } \
+             .outer { counter-increment: outer; } \
+             .outer.jump { counter-set: outer 5; } \
+             .inner { counter-increment: inner; } \
+             .inner::before { content: counters(outer, \".\") \"/\" counter(inner); }",
+            &mut nodes,
+        );
+        let first = &nodes[0].children[0].children;
+        assert_eq!(first[1].children[0].content.as_deref(), Some("1/2"));
+        let second = &nodes[0].children[1].children;
+        assert_eq!(second[2].children[0].content.as_deref(), Some("6/3"));
+    }
+
+    #[test]
+    fn phase8_list_markers_ua_defaults_and_flex_suppression() {
+        let li = |text: &str| {
+            let mut n = node_with("li", None, None);
+            n.content = Some(text.to_string());
+            n
+        };
+        let mut ol = node_with("ol", None, None);
+        ol.children = vec![li("one"), li("two")];
+        let mut ul = node_with("ul", None, None);
+        ul.children = vec![li("a"), li("b")];
+        let mut flex_li = li("flexed");
+        flex_li.style = Some(Style {
+            display: Some(j2v_types::style::Display::Flex),
+            ..Default::default()
+        });
+        let mut ul2 = node_with("ul", None, None);
+        ul2.children = vec![flex_li];
+        let mut boxed = li("boxed");
+        boxed.style = Some(Style {
+            list_style_type: Some("square".to_string()),
+            list_style_position: Some(j2v_types::style::ListStylePosition::Inside),
+            ..Default::default()
+        });
+        let mut ul3 = node_with("ul", None, None);
+        ul3.children = vec![boxed];
+        let mut none_li = li("plain");
+        none_li.style = Some(Style {
+            list_style: Some("none".to_string()),
+            list_style_type: Some("none".to_string()),
+            ..Default::default()
+        });
+        let mut ul4 = node_with("ul", None, None);
+        ul4.children = vec![none_li];
+        let mut nodes = vec![ol, ul, ul2, ul3, ul4];
+        for _ in 0..2 {
+            // Twice: markers must stay idempotent across re-cascades.
+            let sheet = compile_stylesheets(&[String::new()]);
+            apply_sheets_to_nodes(&mut nodes, &sheet);
+        }
+        assert_eq!(nodes[0].children[0].content.as_deref(), Some("1. one"));
+        assert_eq!(nodes[0].children[1].content.as_deref(), Some("2. two"));
+        assert_eq!(nodes[1].children[0].content.as_deref(), Some("• a"));
+        assert!(nodes[1].children[0].children.is_empty());
+        assert_eq!(nodes[2].children[0].content.as_deref(), Some("flexed"));
+        assert_eq!(nodes[3].children[0].content.as_deref(), Some("▪ boxed"));
+        assert_eq!(nodes[4].children[0].content.as_deref(), Some("plain"));
     }
 }
