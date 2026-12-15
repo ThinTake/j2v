@@ -520,7 +520,12 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "baseline-shift" => opt_lp(&style.baseline_shift),
         "border-spacing" => opt_lp(&style.border_spacing),
         // Colors.
-        "color" => opt_color(&style.color),
+        "color" => style
+            .raw_css_decls
+            .iter()
+            .find(|(k, _)| norm_key(k) == "color")
+            .map(|(_, v)| v.trim().to_string())
+            .or_else(|| opt_color(&style.color)),
         "background-color" => opt_color(&style.background_color),
         "border-color" => opt_color(&style.border_color),
         "border-top-color" => opt_color(&style.border_top_color),
@@ -547,8 +552,14 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "box-shadow" => opt_str(&style.box_shadow),
         "transform" => opt_str(&style.transform),
         "object-position" => opt_str(&style.object_position),
-        "backdrop-filter" => opt_str(&style.backdrop_filter),
-        "filter" => opt_str(&style.filter),
+        "backdrop-filter" => style
+            .backdrop_filter
+            .as_deref()
+            .map(|s| format_filter_list(s, style.color)),
+        "filter" => style
+            .filter
+            .as_deref()
+            .map(|s| format_filter_list(s, style.color)),
         "text-shadow" => opt_str(&style.text_shadow),
         "font-feature-settings" => opt_str(&style.font_feature_settings),
         "grid-template-columns" => opt_str(&style.grid_template_columns),
@@ -562,12 +573,15 @@ pub fn format_computed_property(style: &Style, prop: &str) -> Option<String> {
         "container-name" => opt_str(&style.container_name),
         "transform-origin" => opt_str(&style.transform_origin),
         "perspective-origin" => opt_str(&style.perspective_origin),
-        "background-image" => opt_str(&style.background_image),
+        "background-image" => style
+            .background_image
+            .as_deref()
+            .map(format_image_layers),
         "background-size" => opt_str(&style.background_size),
         "background-position" => opt_str(&style.background_position),
         "clip-path" => opt_str(&style.clip_path),
-        "mask" => opt_str(&style.mask),
-        "mask-image" => opt_str(&style.mask_image),
+        "mask" => style.mask.as_deref().map(format_image_layers),
+        "mask-image" => style.mask_image.as_deref().map(format_image_layers),
         "mask-size" => opt_str(&style.mask_size),
         "mask-position" => opt_str(&style.mask_position),
         "animation" => opt_str(&style.animation),
@@ -984,4 +998,450 @@ pub fn css_values_equivalent(actual: &str, expected: &str) -> bool {
     ta.iter()
         .zip(tb.iter())
         .all(|(x, y)| tokens_equivalent(x, y))
+}
+
+// ---------------------------------------------------------------------------
+// Test-only CSSOM canonicalization for `filter`, `backdrop-filter`, gradients
+// ---------------------------------------------------------------------------
+
+fn parse_filter_factor(arg: &str) -> Option<f32> {
+    let t = arg.trim();
+    if let Some(pct) = t.strip_suffix('%') {
+        pct.trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(|v| v / 100.0)
+    } else {
+        t.parse::<f32>().ok().filter(|v| v.is_finite())
+    }
+}
+
+fn norm_length_zero_px(tok: &str) -> String {
+    let t = tok.trim();
+    if t == "0" || t == "+0" || t == "-0" {
+        return "0px".to_string();
+    }
+    if let Some((v, u)) = parse_number_unit(t) {
+        if v == 0.0 && u.is_empty() {
+            return "0px".to_string();
+        }
+        return format!("{}{u}", fmt_num(v as f32));
+    }
+    t.to_string()
+}
+
+fn format_filter_list(raw: &str, current_color: Option<Color>) -> String {
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("none") {
+        return "none".to_string();
+    }
+    let tokens = top_level_tokens(trimmed);
+    let mut out = Vec::with_capacity(tokens.len());
+    for tok in &tokens {
+        let Some((name, inner)) = split_function(tok) else {
+            out.push(tok.clone());
+            continue;
+        };
+        let lname = name.trim().to_ascii_lowercase();
+        let arg = inner.trim();
+        let formatted = match lname.as_str() {
+            "blur" => {
+                if arg.is_empty() {
+                    "blur(0px)".to_string()
+                } else if let Some((v, u)) = parse_number_unit(arg) {
+                    let clamped = v.max(0.0) as f32;
+                    if clamped == 0.0 {
+                        "blur(0px)".to_string()
+                    } else {
+                        format!("blur({}{u})", fmt_num(clamped))
+                    }
+                } else {
+                    format!("blur({arg})")
+                }
+            }
+            "brightness" | "contrast" | "saturate" => {
+                if arg.is_empty() {
+                    format!("{lname}(1)")
+                } else if let Some(v) = parse_filter_factor(arg) {
+                    format!("{lname}({})", fmt_num(v.max(0.0)))
+                } else {
+                    format!("{lname}({arg})")
+                }
+            }
+            "grayscale" | "invert" | "opacity" | "sepia" => {
+                if arg.is_empty() {
+                    format!("{lname}(1)")
+                } else if let Some(v) = parse_filter_factor(arg) {
+                    format!("{lname}({})", fmt_num(v.clamp(0.0, 1.0)))
+                } else {
+                    format!("{lname}({arg})")
+                }
+            }
+            "hue-rotate" => {
+                if arg.is_empty() {
+                    "hue-rotate(0deg)".to_string()
+                } else if let Some((v, u)) = parse_number_unit(arg) {
+                    if v == 0.0 {
+                        "hue-rotate(0deg)".to_string()
+                    } else if let Some(deg) = angle_to_deg(v, &u) {
+                        format!("hue-rotate({}deg)", fmt_num(deg as f32))
+                    } else {
+                        format!("hue-rotate({arg})")
+                    }
+                } else {
+                    format!("hue-rotate({arg})")
+                }
+            }
+            "drop-shadow" => {
+                let parts = top_level_tokens(arg);
+                let mut color: Option<Color> = None;
+                let mut lengths: Vec<String> = Vec::new();
+                for (idx, p) in parts.iter().enumerate() {
+                    if color.is_none()
+                        && (idx == 0 || idx + 1 == parts.len())
+                        && parse_number_unit(p).is_none()
+                    {
+                        if let Some(c) = Color::parse(p) {
+                            color = Some(c);
+                            continue;
+                        }
+                    }
+                    lengths.push(norm_length_zero_px(p));
+                }
+                if lengths.len() == 2 || lengths.len() == 3 {
+                    let c = color.unwrap_or_else(|| current_color.unwrap_or(Color::BLACK));
+                    let blur = lengths.get(2).cloned().unwrap_or_else(|| "0px".to_string());
+                    format!(
+                        "drop-shadow({} {} {} {})",
+                        fmt_color(c),
+                        lengths[0],
+                        lengths[1],
+                        blur
+                    )
+                } else {
+                    format!("drop-shadow({arg})")
+                }
+            }
+            "url" => {
+                let unquoted = arg
+                    .strip_prefix('"')
+                    .and_then(|s| s.strip_suffix('"'))
+                    .or_else(|| arg.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
+                    .unwrap_or(arg);
+                format!("url(\"{unquoted}\")")
+            }
+            _ => tok.clone(),
+        };
+        out.push(formatted);
+    }
+    out.join(" ")
+}
+
+#[derive(Clone)]
+enum GradPosAxis {
+    Percent(f32),
+    Token(String),
+}
+
+impl GradPosAxis {
+    fn to_css(&self) -> String {
+        match self {
+            GradPosAxis::Percent(p) => format!("{}%", fmt_num(*p)),
+            GradPosAxis::Token(t) => t.clone(),
+        }
+    }
+}
+
+fn grad_pos_kw(tok: &str) -> Option<&'static str> {
+    match tok.to_ascii_lowercase().as_str() {
+        "left" => Some("left"),
+        "right" => Some("right"),
+        "top" => Some("top"),
+        "bottom" => Some("bottom"),
+        "center" => Some("center"),
+        _ => None,
+    }
+}
+
+fn grad_pos_kw_base(kw: &str) -> (bool, f32) {
+    match kw {
+        "left" => (true, 0.0),
+        "right" => (true, 100.0),
+        "top" => (false, 0.0),
+        "bottom" => (false, 100.0),
+        _ => (true, 50.0),
+    }
+}
+
+fn grad_pos_val(tok: &str) -> Option<GradPosAxis> {
+    let t = tok.trim();
+    if t == "0" || t == "+0" || t == "-0" {
+        return Some(GradPosAxis::Percent(0.0));
+    }
+    if let Some(pct) = t.strip_suffix('%') {
+        return pct
+            .trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(GradPosAxis::Percent);
+    }
+    if t.to_ascii_lowercase().starts_with("calc(") && t.ends_with(')') {
+        return Some(GradPosAxis::Token(t.to_string()));
+    }
+    let (v, u) = parse_number_unit(t)?;
+    if u.is_empty() {
+        return None;
+    }
+    Some(GradPosAxis::Token(format!("{}{u}", fmt_num(v as f32))))
+}
+
+fn grad_pos_with_offset(base_pct: f32, off: &str) -> Option<GradPosAxis> {
+    match grad_pos_val(off)? {
+        GradPosAxis::Percent(p) => Some(GradPosAxis::Percent(if base_pct >= 100.0 {
+            100.0 - p
+        } else {
+            p
+        })),
+        GradPosAxis::Token(tok) => Some(GradPosAxis::Token(if base_pct >= 100.0 {
+            if let Some(rest) = tok.strip_prefix('-') {
+                format!("calc(100% + {rest})")
+            } else {
+                format!("calc(100% - {tok})")
+            }
+        } else {
+            tok
+        })),
+    }
+}
+
+fn canonicalize_gradient_position(tokens: &[String]) -> Option<String> {
+    let kw = |i: usize| tokens.get(i).and_then(|t| grad_pos_kw(t));
+    let val = |i: usize| tokens.get(i).and_then(|t| grad_pos_val(t));
+    let (x, y) = match tokens.len() {
+        1 => {
+            if let Some(k) = kw(0) {
+                let (is_x, base) = grad_pos_kw_base(k);
+                if k == "center" {
+                    (GradPosAxis::Percent(50.0), GradPosAxis::Percent(50.0))
+                } else if is_x {
+                    (GradPosAxis::Percent(base), GradPosAxis::Percent(50.0))
+                } else {
+                    (GradPosAxis::Percent(50.0), GradPosAxis::Percent(base))
+                }
+            } else {
+                (val(0)?, GradPosAxis::Percent(50.0))
+            }
+        }
+        2 => match (kw(0), kw(1), val(0), val(1)) {
+            (Some(a), Some(b), _, _) => {
+                let (ax, bx) = (grad_pos_kw_base(a), grad_pos_kw_base(b));
+                if a == "center" && b == "center" {
+                    (GradPosAxis::Percent(50.0), GradPosAxis::Percent(50.0))
+                } else if ax.0 && a != "center" {
+                    (
+                        GradPosAxis::Percent(ax.1),
+                        GradPosAxis::Percent(if b == "center" { 50.0 } else { bx.1 }),
+                    )
+                } else if !ax.0 && a != "center" {
+                    (
+                        GradPosAxis::Percent(if b == "center" { 50.0 } else { bx.1 }),
+                        GradPosAxis::Percent(ax.1),
+                    )
+                } else if bx.0 && b != "center" {
+                    (GradPosAxis::Percent(bx.1), GradPosAxis::Percent(50.0))
+                } else if !bx.0 && b != "center" {
+                    (GradPosAxis::Percent(50.0), GradPosAxis::Percent(bx.1))
+                } else {
+                    return None;
+                }
+            }
+            (Some(a), None, _, Some(v)) => {
+                let (is_x, base) = grad_pos_kw_base(a);
+                if a == "center" {
+                    (GradPosAxis::Percent(50.0), v)
+                } else if is_x {
+                    (GradPosAxis::Percent(base), v)
+                } else {
+                    (v, GradPosAxis::Percent(base))
+                }
+            }
+            (None, Some(b), Some(v), _) => {
+                let (is_x, base) = grad_pos_kw_base(b);
+                if b == "center" {
+                    (v, GradPosAxis::Percent(50.0))
+                } else if is_x {
+                    (GradPosAxis::Percent(base), v)
+                } else {
+                    (v, GradPosAxis::Percent(base))
+                }
+            }
+            (None, None, Some(x), Some(y)) => (x, y),
+            _ => return None,
+        },
+        3 => {
+            if let (Some(a), Some(off), Some(b)) = (kw(0), tokens.get(1), kw(2)) {
+                if a != "center" {
+                    let (a_is_x, a_base) = grad_pos_kw_base(a);
+                    let (b_is_x, b_base) = grad_pos_kw_base(b);
+                    if b == "center" || b_is_x != a_is_x {
+                        let with_off = grad_pos_with_offset(a_base, off)?;
+                        let other = GradPosAxis::Percent(if b == "center" { 50.0 } else { b_base });
+                        if a_is_x {
+                            (with_off, other)
+                        } else {
+                            (other, with_off)
+                        }
+                    } else {
+                        return None;
+                    }
+                } else {
+                    return None;
+                }
+            } else if let (Some(a), Some(b), Some(off)) = (kw(0), kw(1), tokens.get(2)) {
+                if b != "center" {
+                    let (a_is_x, a_base) = grad_pos_kw_base(a);
+                    let (b_is_x, b_base) = grad_pos_kw_base(b);
+                    if a == "center" || b_is_x != a_is_x {
+                        let with_off = grad_pos_with_offset(b_base, off)?;
+                        let other = GradPosAxis::Percent(if a == "center" { 50.0 } else { a_base });
+                        if b_is_x {
+                            (with_off, other)
+                        } else {
+                            (other, with_off)
+                        }
+                    } else {
+                        return None;
+                    }
+                } else {
+                    return None;
+                }
+            } else {
+                return None;
+            }
+        }
+        4 => {
+            let (a, b) = (kw(0)?, kw(2)?);
+            if a == "center" || b == "center" {
+                return None;
+            }
+            let (a_is_x, a_base) = grad_pos_kw_base(a);
+            let (b_is_x, b_base) = grad_pos_kw_base(b);
+            if a_is_x == b_is_x {
+                return None;
+            }
+            let va = grad_pos_with_offset(a_base, &tokens[1])?;
+            let vb = grad_pos_with_offset(b_base, &tokens[3])?;
+            if a_is_x {
+                (va, vb)
+            } else {
+                (vb, va)
+            }
+        }
+        _ => return None,
+    };
+    Some(format!("{} {}", x.to_css(), y.to_css()))
+}
+
+fn canonicalize_radial_before_at(tokens: &[String], is_radial: bool) -> Vec<String> {
+    let normed: Vec<String> = tokens
+        .iter()
+        .map(|t| {
+            if t == "0" || t == "+0" || t == "-0" {
+                "0px".to_string()
+            } else {
+                t.clone()
+            }
+        })
+        .collect();
+    if is_radial {
+        if normed.len() == 2
+            && normed[0].eq_ignore_ascii_case("circle")
+            && parse_number_unit(&normed[1]).is_some()
+        {
+            return vec![normed[1].clone()];
+        }
+        if normed.len() == 3
+            && normed[0].eq_ignore_ascii_case("ellipse")
+            && parse_number_unit(&normed[1]).is_some()
+            && parse_number_unit(&normed[2]).is_some()
+        {
+            return vec![normed[1].clone(), normed[2].clone()];
+        }
+    }
+    normed
+}
+
+fn format_gradient_fn(lname: &str, inner: &str) -> String {
+    let args = split_top_level_commas(inner);
+    if args.is_empty() {
+        return format!("{lname}({inner})");
+    }
+    let is_radial = lname.contains("radial");
+    let mut formatted_args = Vec::with_capacity(args.len());
+    for (idx, arg) in args.iter().enumerate() {
+        let tokens = top_level_tokens(arg.trim());
+        if tokens.is_empty() {
+            continue;
+        }
+        if idx == 0 {
+            if let Some(at_pos) = tokens.iter().position(|t| t.eq_ignore_ascii_case("at")) {
+                let before = canonicalize_radial_before_at(&tokens[..at_pos], is_radial);
+                let after = canonicalize_gradient_position(&tokens[at_pos + 1..])
+                    .unwrap_or_else(|| tokens[at_pos + 1..].join(" "));
+                let mut parts = before;
+                parts.push("at".to_string());
+                parts.push(after);
+                formatted_args.push(parts.join(" "));
+                continue;
+            }
+            if is_radial
+                && (tokens[0].eq_ignore_ascii_case("circle")
+                    || tokens[0].eq_ignore_ascii_case("ellipse"))
+            {
+                let before = canonicalize_radial_before_at(&tokens, true);
+                formatted_args.push(before.join(" "));
+                continue;
+            }
+        }
+        // Color stop (or color hint): normalize leading color token if present.
+        let mut stop_tokens = tokens;
+        if parse_number_unit(&stop_tokens[0]).is_none() {
+            if let Some(c) = Color::parse(&stop_tokens[0]) {
+                stop_tokens[0] = fmt_color(c);
+            }
+        }
+        formatted_args.push(stop_tokens.join(" "));
+    }
+    format!("{lname}({})", formatted_args.join(", "))
+}
+
+fn format_image_layers(raw: &str) -> String {
+    let layers = split_top_level_commas(raw);
+    let mut out_layers = Vec::with_capacity(layers.len());
+    for layer in &layers {
+        let tokens = top_level_tokens(layer.trim());
+        let mut out_tokens = Vec::with_capacity(tokens.len());
+        for tok in &tokens {
+            if let Some((name, inner)) = split_function(tok) {
+                let lname = name.trim().to_ascii_lowercase();
+                if matches!(
+                    lname.as_str(),
+                    "linear-gradient"
+                        | "repeating-linear-gradient"
+                        | "radial-gradient"
+                        | "repeating-radial-gradient"
+                        | "conic-gradient"
+                        | "repeating-conic-gradient"
+                ) {
+                    out_tokens.push(format_gradient_fn(&lname, inner));
+                    continue;
+                }
+            }
+            out_tokens.push(tok.clone());
+        }
+        out_layers.push(out_tokens.join(" "));
+    }
+    out_layers.join(", ")
 }

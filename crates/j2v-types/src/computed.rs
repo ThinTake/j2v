@@ -1394,8 +1394,6 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
     for slot in [
         &mut style.background_position,
         &mut style.object_position,
-        &mut style.transform_origin,
-        &mut style.perspective_origin,
         &mut style.mask_position,
     ] {
         if let Some(raw) = slot.as_ref() {
@@ -1403,7 +1401,285 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
         }
     }
 
+    let box_dims = resolve_origin_reference_box(style);
+    if let Some(raw) = style.transform_origin.as_ref() {
+        style.transform_origin = Some(canonicalize_origin_value(raw, box_dims, true));
+    }
+    if let Some(raw) = style.perspective_origin.as_ref() {
+        style.perspective_origin = Some(canonicalize_origin_value(raw, box_dims, false));
+    }
+
+    if let Some(raw) = style.clip_path.as_ref() {
+        style.clip_path = Some(canonicalize_clip_path_shape(raw));
+    }
+
     expand_style_shorthands(style);
+}
+
+fn resolve_origin_reference_box(style: &Style) -> Option<(f32, f32)> {
+    let w = match style.width {
+        Some(LengthPercentageAuto::Points(w)) if w.is_finite() => w,
+        _ => return None,
+    };
+    let h = match style.height {
+        Some(LengthPercentageAuto::Points(h)) if h.is_finite() => h,
+        _ => return None,
+    };
+    let is_border_box = matches!(style.box_sizing, Some(crate::style::BoxSizing::BorderBox));
+    if is_border_box {
+        return Some((w.max(0.0), h.max(0.0)));
+    }
+    let lp_px = |v: &Option<LengthPercentage>| -> f32 {
+        match v {
+            Some(LengthPercentage::Points(p)) if p.is_finite() => *p,
+            _ => 0.0,
+        }
+    };
+    let (pt, pr, pb, pl) = if let Some(pad) = style.padding.as_ref() {
+        (
+            lp_px(&Some(pad.top.clone())),
+            lp_px(&Some(pad.right.clone())),
+            lp_px(&Some(pad.bottom.clone())),
+            lp_px(&Some(pad.left.clone())),
+        )
+    } else {
+        (
+            lp_px(&style.padding_top),
+            lp_px(&style.padding_right),
+            lp_px(&style.padding_bottom),
+            lp_px(&style.padding_left),
+        )
+    };
+    let bw = lp_px(&style.border_width);
+    let bt = style.border_top_width.as_ref().map(|v| lp_px(&Some(v.clone()))).unwrap_or(bw);
+    let br = style.border_right_width.as_ref().map(|v| lp_px(&Some(v.clone()))).unwrap_or(bw);
+    let bb = style.border_bottom_width.as_ref().map(|v| lp_px(&Some(v.clone()))).unwrap_or(bw);
+    let bl = style.border_left_width.as_ref().map(|v| lp_px(&Some(v.clone()))).unwrap_or(bw);
+    Some(((w + pl + pr + bl + br).max(0.0), (h + pt + pb + bt + bb).max(0.0)))
+}
+
+fn parse_affine_pct_px(token: &str) -> Option<(f32, f32)> {
+    let t = token.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if t == "0" || t == "+0" || t == "-0" {
+        return Some((0.0, 0.0));
+    }
+    if let Some(pct) = t.strip_suffix('%') {
+        let v = pct.trim().parse::<f32>().ok()?;
+        return v.is_finite().then_some((v, 0.0));
+    }
+    if let Ok(LengthPercentage::Points(px)) = parse_length_token(t) {
+        return px.is_finite().then_some((0.0, px));
+    }
+    let lower = t.to_ascii_lowercase();
+    let inner = lower.strip_prefix("calc(")?.strip_suffix(')')?.trim();
+    if inner.contains('(') || inner.contains('*') || inner.contains('/') {
+        return None;
+    }
+    let mut pct_sum = 0.0f32;
+    let mut px_sum = 0.0f32;
+    let mut sign = 1.0f32;
+    for part in inner.split_whitespace() {
+        if part == "+" {
+            sign = 1.0;
+        } else if part == "-" {
+            sign = -1.0;
+        } else if let Some(p) = part.strip_suffix('%') {
+            let v = p.parse::<f32>().ok()?;
+            if !v.is_finite() {
+                return None;
+            }
+            pct_sum += sign * v;
+            sign = 1.0;
+        } else if let Ok(LengthPercentage::Points(px)) = parse_length_token(part) {
+            if !px.is_finite() {
+                return None;
+            }
+            px_sum += sign * px;
+            sign = 1.0;
+        } else {
+            return None;
+        }
+    }
+    Some((pct_sum, px_sum))
+}
+
+fn resolve_origin_axis(axis: PositionAxis, dim_px: Option<f32>) -> String {
+    if let Some(dim) = dim_px {
+        match axis {
+            PositionAxis::Percent(p) => return format_px(p / 100.0 * dim),
+            PositionAxis::Token(ref tok) => {
+                if let Some((pct, px)) = parse_affine_pct_px(tok) {
+                    return format_px(pct / 100.0 * dim + px);
+                }
+            }
+        }
+    }
+    axis.to_css()
+}
+
+fn canonicalize_origin_value(raw: &str, box_dims: Option<(f32, f32)>, allow_z: bool) -> String {
+    let tokens = split_css_tokens(raw.trim());
+    if allow_z
+        && tokens.len() == 3
+        && position_keyword(&tokens[2]).is_none()
+        && !tokens[2].trim().ends_with('%')
+    {
+        if let Some((x, y)) = parse_position_tokens(&tokens[..2]) {
+            let z_tok = tokens[2].trim();
+            let z_str = if z_tok == "0" || z_tok == "+0" || z_tok == "-0" {
+                "0px".to_string()
+            } else {
+                z_tok.to_string()
+            };
+            let xs = resolve_origin_axis(x, box_dims.map(|(w, _)| w));
+            let ys = resolve_origin_axis(y, box_dims.map(|(_, h)| h));
+            return format!("{xs} {ys} {z_str}");
+        }
+    }
+    if let Some((x, y)) = parse_position_tokens(&tokens) {
+        let xs = resolve_origin_axis(x, box_dims.map(|(w, _)| w));
+        let ys = resolve_origin_axis(y, box_dims.map(|(_, h)| h));
+        return format!("{xs} {ys}");
+    }
+    raw.trim().to_string()
+}
+
+fn fmt_affine_inset_edge(pct: f32, px: f32) -> String {
+    let pct = if pct.abs() < 1e-4 { 0.0 } else { pct };
+    let px = if px.abs() < 1e-4 { 0.0 } else { px };
+    if pct == 0.0 {
+        format_px(px)
+    } else if px == 0.0 {
+        format!("{}%", fmt_position_percent(pct))
+    } else if px > 0.0 {
+        format!("calc({}% + {})", fmt_position_percent(pct), format_px(px))
+    } else {
+        format!("calc({}% - {})", fmt_position_percent(pct), format_px(-px))
+    }
+}
+
+fn collapse_inset_edges(edges: [String; 4]) -> String {
+    let [t, r, b, l] = edges;
+    if t == r && r == b && b == l {
+        t
+    } else if t == b && r == l {
+        format!("{t} {r}")
+    } else if r == l {
+        format!("{t} {r} {b}")
+    } else {
+        format!("{t} {r} {b} {l}")
+    }
+}
+
+fn canonicalize_clip_path_shape(raw: &str) -> String {
+    let t = raw.trim();
+    let lower = t.to_ascii_lowercase();
+    let (is_xywh, inner) = if lower.starts_with("xywh(") && t.ends_with(')') {
+        (true, &t[5..t.len() - 1])
+    } else if lower.starts_with("rect(") && t.ends_with(')') {
+        (false, &t[5..t.len() - 1])
+    } else {
+        return t.to_string();
+    };
+    let mut expanded = String::with_capacity(inner.len() + 4);
+    let mut depth = 0i32;
+    for ch in inner.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                expanded.push(ch);
+            }
+            ')' => {
+                if depth > 0 {
+                    depth -= 1;
+                }
+                expanded.push(ch);
+            }
+            '/' if depth == 0 => expanded.push_str(" / "),
+            _ => expanded.push(ch),
+        }
+    }
+    let tokens = split_css_tokens(&expanded);
+    if tokens.len() < 4 {
+        return t.to_string();
+    }
+    let (top, right, bottom, left) = if is_xywh {
+        let (Some((xpct, xpx)), Some((ypct, ypx)), Some((wpct, wpx)), Some((hpct, hpx))) = (
+            parse_affine_pct_px(&tokens[0]),
+            parse_affine_pct_px(&tokens[1]),
+            parse_affine_pct_px(&tokens[2]),
+            parse_affine_pct_px(&tokens[3]),
+        ) else {
+            return t.to_string();
+        };
+        (
+            fmt_affine_inset_edge(ypct, ypx),
+            fmt_affine_inset_edge(100.0 - (xpct + wpct), -(xpx + wpx)),
+            fmt_affine_inset_edge(100.0 - (ypct + hpct), -(ypx + hpx)),
+            fmt_affine_inset_edge(xpct, xpx),
+        )
+    } else {
+        let top = if tokens[0].eq_ignore_ascii_case("auto") {
+            "0%".to_string()
+        } else if let Some((pct, px)) = parse_affine_pct_px(&tokens[0]) {
+            fmt_affine_inset_edge(pct, px)
+        } else {
+            return t.to_string();
+        };
+        let right = if tokens[1].eq_ignore_ascii_case("auto") {
+            "0%".to_string()
+        } else if let Some((pct, px)) = parse_affine_pct_px(&tokens[1]) {
+            fmt_affine_inset_edge(100.0 - pct, -px)
+        } else {
+            return t.to_string();
+        };
+        let bottom = if tokens[2].eq_ignore_ascii_case("auto") {
+            "0%".to_string()
+        } else if let Some((pct, px)) = parse_affine_pct_px(&tokens[2]) {
+            fmt_affine_inset_edge(100.0 - pct, -px)
+        } else {
+            return t.to_string();
+        };
+        let left = if tokens[3].eq_ignore_ascii_case("auto") {
+            "0%".to_string()
+        } else if let Some((pct, px)) = parse_affine_pct_px(&tokens[3]) {
+            fmt_affine_inset_edge(pct, px)
+        } else {
+            return t.to_string();
+        };
+        (top, right, bottom, left)
+    };
+    let edges_str = collapse_inset_edges([top, right, bottom, left]);
+    if tokens.len() <= 4 {
+        return format!("inset({edges_str})");
+    }
+    if !tokens[4].eq_ignore_ascii_case("round") || tokens.len() == 5 {
+        return t.to_string();
+    }
+    let norm_r = |tok: &str| -> String {
+        if tok == "0" || tok == "+0" || tok == "-0" {
+            "0px".to_string()
+        } else {
+            tok.to_string()
+        }
+    };
+    let rest: Vec<String> = tokens[5..].iter().map(|s| norm_r(s)).collect();
+    if let Some(slash_idx) = rest.iter().position(|s| s == "/") {
+        let h = &rest[..slash_idx];
+        let v = &rest[slash_idx + 1..];
+        if h.iter().all(|x| x == "0px") && v.iter().all(|x| x == "0px") {
+            format!("inset({edges_str})")
+        } else {
+            format!("inset({edges_str} round {} / {})", h.join(" "), v.join(" "))
+        }
+    } else if rest.iter().all(|x| x == "0px") {
+        format!("inset({edges_str})")
+    } else {
+        format!("inset({edges_str} round {})", rest.join(" "))
+    }
 }
 
 /// Formats a percentage number the way CSSOM serializes it (integers
@@ -1458,6 +1734,9 @@ fn position_keyword_base(kw: &str) -> (bool, f32) {
 
 fn position_value_token(token: &str) -> Option<PositionAxis> {
     let t = token.trim();
+    if t == "0" || t == "+0" || t == "-0" {
+        return Some(PositionAxis::Percent(0.0));
+    }
     if let Some(pct) = t.strip_suffix('%') {
         return pct
             .trim()
@@ -1465,6 +1744,9 @@ fn position_value_token(token: &str) -> Option<PositionAxis> {
             .ok()
             .filter(|p| p.is_finite())
             .map(|p| PositionAxis::Percent(p));
+    }
+    if t.to_ascii_lowercase().starts_with("calc(") && t.ends_with(')') {
+        return Some(PositionAxis::Token(t.to_string()));
     }
     match parse_length_token(t) {
         Ok(LengthPercentage::Percent(p)) => Some(PositionAxis::Percent(p * 100.0)),
@@ -1495,6 +1777,10 @@ fn position_with_offset(base_percent: f32, offset: &str) -> Option<PositionAxis>
 
 fn parse_position_layer(layer: &str) -> Option<(PositionAxis, PositionAxis)> {
     let tokens = split_css_tokens(layer.trim());
+    parse_position_tokens(&tokens)
+}
+
+fn parse_position_tokens(tokens: &[String]) -> Option<(PositionAxis, PositionAxis)> {
     let kw = |i: usize| tokens.get(i).and_then(|t| position_keyword(t));
     let val = |i: usize| tokens.get(i).and_then(|t| position_value_token(t));
     match tokens.len() {

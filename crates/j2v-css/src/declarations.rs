@@ -282,7 +282,11 @@ fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<Strin
                             | "justifyself"
                     );
                     let single_token = !value.trim().contains(char::is_whitespace);
-                    if is_rescuable_typed_property(name.trim())
+                    let is_clip_shape = align_norm == "clippath" && {
+                        let vlow = value.trim().to_ascii_lowercase();
+                        vlow.starts_with("xywh(") || vlow.starts_with("rect(")
+                    };
+                    if (is_rescuable_typed_property(name.trim()) || is_clip_shape)
                         && (!is_align_prop || single_token)
                         && apply_declaration_checked(dst, name.trim(), value.trim())
                     {

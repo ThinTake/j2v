@@ -985,34 +985,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background: red, green' that WPT requires to be dropped"
     },
-    "css/css-backgrounds/parsing/background-position-computed.html#11": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#17": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#24": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#3": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#30": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center, left' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#31": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'background-position: center, left, bottom' to a different value than WPT expects"
-    },
-    "css/css-backgrounds/parsing/background-position-computed.html#7": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-position' as unitless '0' instead of '0%'"
-    },
     "css/css-backgrounds/parsing/background-repeat-computed.html#11": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-repeat: repeat-x, repeat-y'"
@@ -1728,82 +1700,6 @@
     "css/css-color/parsing/color-valid-contrast-color-function.html#9": {
       "category": "unsupported_syntax",
       "reason": "Modern/relative color syntax is not supported by J2V's color parser"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: ActiveText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: ButtonBorder' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: HighlightText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: LinkText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: Mark' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: MarkText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: VisitedText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: SelectedItem' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: SelectedItemText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: AccentColor' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: AccentColorText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: ButtonFace' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: ButtonText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: Canvas' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#5": {
-      "category": "intentional_scope",
-      "reason": "Intentional scope: CanvasText is browser layout syntax outside J2V's video renderer scope"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: Field' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: FieldText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: GrayText' instead of recording a computed value"
-    },
-    "css/css-color/parsing/color-valid-system-color.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'color: Highlight' instead of recording a computed value"
     },
     "css/css-color/parsing/color-valid.html#0": {
       "category": "engine_bug",
@@ -4849,126 +4745,6 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'background-image: linear-gradient(color-mix(in srgb, rgb(85 85 85)), blue)'"
     },
-    "css/css-images/parsing/gradient-position-computed.html#0": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#10": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#11": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#12": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#13": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#14": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#15": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#16": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#17": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#18": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#19": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#2": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#21": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#22": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#23": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#24": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#26": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#27": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#3": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#30": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#31": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#33": {
-      "category": "serializer_gap",
-      "reason": "Engine serializes 0% position component in 'background-image' as unitless '0' instead of '0%'"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#36": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#37": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#38": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#39": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#4": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#40": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#41": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
-    "css/css-images/parsing/gradient-position-computed.html#8": {
-      "category": "serializer_gap",
-      "reason": "Gradient serialization (stop colors/positions/direction order) differs from CSSOM canonical form in the raw style string"
-    },
     "css/css-images/parsing/gradient-position-invalid.html#10": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'background-image: radial-gradient(at bottom right 8%, red, blue)' that WPT requires to be dropped"
@@ -5753,53 +5529,9 @@
       "category": "engine_bug",
       "reason": "Engine computes 'clip-path: circle(calc(10px - 0.5em) at 50% -50%)' to a different value than WPT expects"
     },
-    "css/css-masking/parsing/clip-path-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: xywh(0px 1% 2px 3% round 0 1px)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: xywh(0px 1% 2px 3% round 0px 1px 2em)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: xywh(0px 1% 2px 3% round 0px 1px 2% 3px)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'clip-path: xywh(calc(0px) calc(1px + 1%) calc(2px + 2%) calc(3px + 3%))' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(auto auto auto auto)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(0 1% 2px 0.5em)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(0px 1% auto 0.5em round 0)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(0px 1% auto 3% round 0 1px)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(0px 1% auto 3% round 0px 1px 2em)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(0px 1% auto 3% round 0px 1px 2% 3px)'"
-    },
     "css/css-masking/parsing/clip-path-computed.html#2": {
       "category": "engine_bug",
       "reason": "Engine computes 'clip-path: ellipse(at 50% 50%)' to a different value than WPT expects"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'clip-path: rect(calc(0px) calc(1px + 1%) calc(2px + 2%) calc(3px + 3%))' to a different value than WPT expects"
     },
     "css/css-masking/parsing/clip-path-computed.html#3": {
       "category": "engine_bug",
@@ -5816,14 +5548,6 @@
     "css/css-masking/parsing/clip-path-computed.html#6": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'clip-path: polygon(round 0px, 1px 2px, 3px 4px)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: xywh(0 1% 2px 0.5em)'"
-    },
-    "css/css-masking/parsing/clip-path-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: xywh(0px 1% 2px 0.5em round 0)'"
     },
     "css/css-masking/parsing/clip-path-half-border-box-valid.html#0": {
       "category": "engine_bug",
@@ -6008,50 +5732,6 @@
     "css/css-masking/parsing/clip-path-valid.html#35": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'clip-path: path(nonzero, \"M20,20h60 v60 h-60z M30,30 h40 v40 h-40z\")' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#36": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: xywh(0 1% 2px 3em)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#37": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: xywh(0px 1% 2px 3em round 0)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#38": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: xywh(0px 1% 2px 3em round 0 1px)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#39": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: xywh(0px 1% 2px 3em round 0px 1px 2%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#40": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: xywh(0px 1% 2px 3em round 0px 1px 2% 3em)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#41": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(0 100% 200px 4em)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#42": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(auto auto auto auto)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#43": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(0px 100% auto 4em round 0)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#44": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(0px 100% auto 4em round 0 1px)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#45": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(0px 100% auto 4em round 0px 1px 2%)' instead of recording a computed value"
-    },
-    "css/css-masking/parsing/clip-path-valid.html#46": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(0px 100% auto 4em round 0px 1px 2% 3em)' instead of recording a computed value"
     },
     "css/css-masking/parsing/mask-computed.html#11": {
       "category": "engine_bug",
@@ -6512,94 +6192,6 @@
     "css/css-shapes/shape-functions/path-function-valid.html#1": {
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'clip-path: path(evenodd, 'M10,10h80v80h-80zM25,25h50v50h-50')' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(0 0 0 0)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10px auto 20px 30px)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10px 12% 20px 30px round 20% / 0px 1px 2% 3em)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(auto auto auto auto)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10% 20% 15% 12%)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10% 95% 97% 12%)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(-10% -20% -15% -12%)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10px 12% 20px 30px round 100%)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10px 12% 20px 30px round 0 1px)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10px 12% 20px 30px round 0px 1px 2%)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine produces no computed value for 'clip-path: rect(10px 12% 20px 30px round 0px 1px 2% 3em)'"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(0 0 0 0)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10px auto 20px 30px)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10px 12% 20px 30px round 20% / 0px 1px 2% 3em)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(auto auto auto auto)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10% 20% 15% 12%)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#4": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10% 95% 97% 12%)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(-10% -20% -15% -12%)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10px 12% 20px 30px round 100%)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10px 12% 20px 30px round 0 1px)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10px 12% 20px 30px round 0px 1px 2%)' instead of recording a computed value"
-    },
-    "css/css-shapes/shape-functions/rect-function-valid.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine rejects/drops valid 'clip-path: rect(10px 12% 20px 30px round 0px 1px 2% 3em)' instead of recording a computed value"
     },
     "css/css-shapes/shape-functions/shape-function-computed.html#0": {
       "category": "engine_bug",
@@ -7405,82 +6997,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'perspective: -10' that WPT requires to be dropped"
     },
-    "css/css-transforms/parsing/perspective-origin-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: 10%' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: 10% center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: center center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: center left' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#12": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: left' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: left bottom' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: left center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: right 40%' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#17": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: right 30% top -60px' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#18": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: top' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: right 20px bottom 30px' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: 20% 30px' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: right calc(10px - 0.5em) top calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: 30px center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: bottom 10% right 20%' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: bottom right' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: center 50px' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/perspective-origin-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'perspective-origin: center bottom' to a different value than WPT expects"
-    },
     "css/css-transforms/parsing/perspective-origin-invalid.html#10": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'perspective-origin: bottom 7% left' that WPT requires to be dropped"
@@ -7517,38 +7033,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'transform: perspective(1000)' that WPT requires to be dropped"
     },
-    "css/css-transforms/parsing/transform-origin-computed.html#0": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: 10%' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#1": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: 10% center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#10": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: center left' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#11": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: left' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#13": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: left bottom' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#14": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: left center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#15": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: right 40%' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#16": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: top' to a different value than WPT expects"
-    },
     "css/css-transforms/parsing/transform-origin-computed.html#17": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'transform-origin: -1px bottom 5px'"
@@ -7557,49 +7041,9 @@
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'transform-origin: left center 6px'"
     },
-    "css/css-transforms/parsing/transform-origin-computed.html#19": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: center top' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#2": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: 20% 30px' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#20": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: right bottom 7px' to a different value than WPT expects"
-    },
     "css/css-transforms/parsing/transform-origin-computed.html#21": {
       "category": "engine_bug",
       "reason": "Engine produces no computed value for 'transform-origin: -1px -2px -3px'"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#22": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: calc(-100% + 10px - 0.5em) calc(10px - 0.5em) calc(10px - 0.5em)' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#3": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: 30px center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#5": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: bottom right' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#6": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: center' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#7": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: center 50px' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#8": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: center bottom' to a different value than WPT expects"
-    },
-    "css/css-transforms/parsing/transform-origin-computed.html#9": {
-      "category": "engine_bug",
-      "reason": "Engine computes 'transform-origin: center center' to a different value than WPT expects"
     },
     "css/css-transforms/parsing/transform-origin-invalid.html#7": {
       "category": "engine_bug",
@@ -9129,162 +8573,6 @@
       "category": "engine_bug",
       "reason": "Engine rejects/drops valid 'width: var({--x}, 10px)' instead of recording a computed value"
     },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#11": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#12": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#13": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#15": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#16": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#17": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#18": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#19": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#2": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#20": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#21": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#22": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#23": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#24": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#27": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#3": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#32": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#34": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#35": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#36": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#37": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#39": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#40": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#41": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#42": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#44": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#45": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#46": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#47": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#49": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#50": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#51": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#52": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#6": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#61": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#64": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#7": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#8": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/backdrop-filter-computed.html#9": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/backdrop-filter-parsing-invalid.html#11": {
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'backdrop-filter: blur(-2px)' that WPT requires to be dropped"
@@ -9417,18 +8705,6 @@
       "category": "engine_bug",
       "reason": "Engine accepts invalid 'backdrop-filter: sepia(-0.5)' that WPT requires to be dropped"
     },
-    "css/filter-effects/parsing/filter-computed.html#100": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#101": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#102": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#103": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
@@ -9436,34 +8712,6 @@
     "css/filter-effects/parsing/filter-computed.html#104": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/filter-effects/parsing/filter-computed.html#105": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#106": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#11": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#115": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#118": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#12": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#13": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
     },
     "css/filter-effects/parsing/filter-computed.html#14": {
       "category": "unsupported_syntax",
@@ -9473,38 +8721,6 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/filter-effects/parsing/filter-computed.html#16": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#17": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#19": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#2": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#20": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#22": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#23": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#24": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#25": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
@@ -9513,81 +8729,13 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/filter-effects/parsing/filter-computed.html#27": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#29": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#30": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#31": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#32": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#33": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/filter-effects/parsing/filter-computed.html#34": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#35": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#36": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#37": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#38": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#39": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#4": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/filter-effects/parsing/filter-computed.html#40": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#41": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#42": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#43": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#44": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#45": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
     },
     "css/filter-effects/parsing/filter-computed.html#46": {
       "category": "unsupported_syntax",
@@ -9597,57 +8745,9 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/filter-effects/parsing/filter-computed.html#48": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#49": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#5": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#52": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#53": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#55": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/filter-effects/parsing/filter-computed.html#61": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#62": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#63": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#64": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#65": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#66": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#67": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
     },
     "css/filter-effects/parsing/filter-computed.html#68": {
       "category": "unsupported_syntax",
@@ -9657,46 +8757,6 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/filter-effects/parsing/filter-computed.html#70": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#71": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#73": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#74": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#75": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#76": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#77": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#78": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#79": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#8": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#80": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
@@ -9705,38 +8765,6 @@
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
     },
-    "css/filter-effects/parsing/filter-computed.html#82": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#83": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#85": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#86": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#88": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#89": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#9": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#90": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
     "css/filter-effects/parsing/filter-computed.html#91": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
@@ -9744,30 +8772,6 @@
     "css/filter-effects/parsing/filter-computed.html#92": {
       "category": "unsupported_syntax",
       "reason": "Container-query length units in calc() are not supported by J2V's value resolution"
-    },
-    "css/filter-effects/parsing/filter-computed.html#93": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#94": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#96": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#97": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#98": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
-    },
-    "css/filter-effects/parsing/filter-computed.html#99": {
-      "category": "serializer_gap",
-      "reason": "Filter function arguments are emitted as raw strings without CSSOM percent-to-number/clamp canonicalization"
     },
     "css/filter-effects/parsing/filter-parsing-invalid.html#11": {
       "category": "engine_bug",

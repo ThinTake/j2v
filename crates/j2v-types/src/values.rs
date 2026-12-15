@@ -873,7 +873,96 @@ impl Color {
         if t.to_ascii_lowercase().starts_with("color-mix(") {
             return Self::parse_color_mix(t);
         }
+        if let Some((c, _)) = Self::parse_display_p3_linear(t) {
+            return Some(c);
+        }
         None
+    }
+
+    /// Parses CSS Color 4 `color(display-p3-linear r g b [/ a])`, returning
+    /// both the sRGB-converted `Color` (for rendering/inheritance) and the
+    /// canonical CSSOM string `color(display-p3-linear <r> <g> <b> [/ <a>])`.
+    pub fn parse_display_p3_linear(s: &str) -> Option<(Self, String)> {
+        let t = s.trim();
+        let lower = t.to_ascii_lowercase();
+        let inner = lower.strip_prefix("color(")?.strip_suffix(')')?;
+        let (color_part, alpha_part) = match inner.split_once('/') {
+            Some((left, right)) => (left.trim(), Some(right.trim())),
+            None => (inner.trim(), None),
+        };
+        let tokens: Vec<&str> = color_part.split_whitespace().collect();
+        if tokens.len() != 4 || tokens[0] != "display-p3-linear" {
+            return None;
+        }
+        let parse_channel = |tok: &str| -> Option<(f32, String)> {
+            if tok == "none" {
+                return Some((0.0, "none".to_string()));
+            }
+            let val = if let Some(pct) = tok.strip_suffix('%') {
+                pct.trim().parse::<f32>().ok()? / 100.0
+            } else {
+                tok.parse::<f32>().ok()?
+            };
+            if !val.is_finite() {
+                return None;
+            }
+            Some((val, fmt_color_component(val)))
+        };
+        let (r_lin, r_str) = parse_channel(tokens[1])?;
+        let (g_lin, g_str) = parse_channel(tokens[2])?;
+        let (b_lin, b_str) = parse_channel(tokens[3])?;
+
+        let (a_val, alpha_suffix) = match alpha_part {
+            None => (1.0, String::new()),
+            Some("") => return None,
+            Some(atok) => {
+                if atok.contains(char::is_whitespace) {
+                    return None;
+                }
+                if atok == "none" {
+                    (0.0, " / none".to_string())
+                } else {
+                    let raw_a = if let Some(pct) = atok.strip_suffix('%') {
+                        pct.trim().parse::<f32>().ok()? / 100.0
+                    } else {
+                        atok.parse::<f32>().ok()?
+                    };
+                    if !raw_a.is_finite() {
+                        return None;
+                    }
+                    let clamped_a = raw_a.clamp(0.0, 1.0);
+                    if (clamped_a - 1.0).abs() < 1e-6 {
+                        (1.0, String::new())
+                    } else {
+                        (clamped_a, format!(" / {}", fmt_color_component(clamped_a)))
+                    }
+                }
+            }
+        };
+
+        let lin_to_gamma = |c: f32| -> f32 {
+            let sign = if c < 0.0 { -1.0 } else { 1.0 };
+            let abs = c.abs();
+            let encoded = if abs <= 0.0031308 {
+                12.92 * abs
+            } else {
+                1.055 * abs.powf(1.0 / 2.4) - 0.055
+            };
+            sign * encoded
+        };
+        let d = color::DynamicColor::from_alpha_color(color::AlphaColor::<color::DisplayP3>::new([
+            lin_to_gamma(r_lin),
+            lin_to_gamma(g_lin),
+            lin_to_gamma(b_lin),
+            a_val,
+        ]));
+        let mut c = Self::from_dynamic(d);
+        c.r = c.r.clamp(0.0, 1.0);
+        c.g = c.g.clamp(0.0, 1.0);
+        c.b = c.b.clamp(0.0, 1.0);
+        c.a = c.a.clamp(0.0, 1.0);
+        let canonical = format!("color(display-p3-linear {r_str} {g_str} {b_str}{alpha_suffix})");
+        Some((c, canonical))
     }
 
     fn parse_color_mix(s: &str) -> Option<Self> {
@@ -1028,8 +1117,34 @@ impl Color {
             "purple" => Some(Self::new(0.5, 0.0, 0.5, 1.0)),
             "gold" => Some(Self::new(1.0, 0.843, 0.0, 1.0)),
             "pink" => Some(Self::new(1.0, 0.753, 0.796, 1.0)),
+            // CSS Color 4 system colors (resolved to standard light-mode defaults).
+            "activetext" | "linktext" => Some(Self::new(0.0, 0.0, 0.933, 1.0)),
+            "visitedtext" => Some(Self::new(0.333, 0.102, 0.545, 1.0)),
+            "buttonborder" | "graytext" => Some(Self::new(0.463, 0.463, 0.463, 1.0)),
+            "buttonface" => Some(Self::new(0.937, 0.937, 0.937, 1.0)),
+            "buttontext" | "canvastext" | "fieldtext" | "marktext" => Some(Self::BLACK),
+            "canvas" | "field" => Some(Self::WHITE),
+            "highlight" | "selecteditem" | "accentcolor" => {
+                Some(Self::new(0.0, 0.471, 0.843, 1.0))
+            }
+            "highlighttext" | "selecteditemtext" | "accentcolortext" => Some(Self::WHITE),
+            "mark" => Some(Self::new(1.0, 1.0, 0.0, 1.0)),
             _ => None,
         }
+    }
+}
+
+fn fmt_color_component(v: f32) -> String {
+    let v = if !v.is_finite() || v.abs() < 1e-6 {
+        0.0
+    } else {
+        (v * 10000.0).round() / 10000.0
+    };
+    if (v - v.round()).abs() < 1e-5 {
+        format!("{}", v.round() as i64)
+    } else {
+        let s = format!("{v:.4}");
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
     }
 }
 

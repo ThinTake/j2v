@@ -968,6 +968,181 @@ fn apply_align_value<T>(
     raw_decls.retain(|k, _| norm_key(k) != nk);
 }
 
+fn is_valid_shape_lp_token(tok: &str, allow_negative: bool) -> Option<String> {
+    let t = tok.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if crate::css_math::contains_deferred_css_fn(t) {
+        return Some(t.to_string());
+    }
+    if t == "0" || t == "+0" || t == "-0" {
+        return Some("0px".to_string());
+    }
+    let lp = parse_lp_strict(t, allow_negative, false)?;
+    Some(match lp {
+        LengthPercentage::Points(px) => {
+            if px == 0.0 {
+                "0px".to_string()
+            } else {
+                t.to_string()
+            }
+        }
+        LengthPercentage::Percent(p) => {
+            if p == 0.0 {
+                "0%".to_string()
+            } else {
+                t.to_string()
+            }
+        }
+        LengthPercentage::Relative(_) => t.to_string(),
+        LengthPercentage::Calc(c) => c.to_css_string(),
+    })
+}
+
+fn collapse_round_radii(items: &[String]) -> Vec<String> {
+    match items.len() {
+        1 => vec![items[0].clone()],
+        2 => {
+            if items[0] == items[1] {
+                vec![items[0].clone()]
+            } else {
+                items.to_vec()
+            }
+        }
+        3 => {
+            if items[0] == items[2] {
+                collapse_round_radii(&items[..2])
+            } else {
+                items.to_vec()
+            }
+        }
+        4 => {
+            if items[1] == items[3] {
+                collapse_round_radii(&items[..3])
+            } else {
+                items.to_vec()
+            }
+        }
+        _ => items.to_vec(),
+    }
+}
+
+fn parse_shape_round_clause(tokens: &[String]) -> Option<Option<String>> {
+    if tokens.is_empty() {
+        return Some(None);
+    }
+    if !tokens[0].eq_ignore_ascii_case("round") || tokens.len() == 1 {
+        return None;
+    }
+    let rest = &tokens[1..];
+    let slash_positions: Vec<usize> = rest
+        .iter()
+        .enumerate()
+        .filter_map(|(i, t)| (t == "/").then_some(i))
+        .collect();
+    if slash_positions.len() > 1 {
+        return None;
+    }
+    let (h_raw, v_raw) = if let Some(&idx) = slash_positions.first() {
+        (&rest[..idx], Some(&rest[idx + 1..]))
+    } else {
+        (rest, None)
+    };
+    if h_raw.is_empty() || h_raw.len() > 4 {
+        return None;
+    }
+    let mut h = Vec::with_capacity(h_raw.len());
+    for t in h_raw {
+        h.push(is_valid_shape_lp_token(t, false)?);
+    }
+    let h = collapse_round_radii(&h);
+    if let Some(vr) = v_raw {
+        if vr.is_empty() || vr.len() > 4 {
+            return None;
+        }
+        let mut v = Vec::with_capacity(vr.len());
+        for t in vr {
+            v.push(is_valid_shape_lp_token(t, false)?);
+        }
+        let v = collapse_round_radii(&v);
+        if h.iter().all(|x| x == "0px") && v.iter().all(|x| x == "0px") {
+            return Some(None);
+        }
+        Some(Some(format!("round {} / {}", h.join(" "), v.join(" "))))
+    } else {
+        if h.iter().all(|x| x == "0px") {
+            return Some(None);
+        }
+        Some(Some(format!("round {}", h.join(" "))))
+    }
+}
+
+fn parse_xywh_or_rect(raw: &str) -> Option<String> {
+    let t = raw.trim();
+    let lower = t.to_ascii_lowercase();
+    let (fn_name, inner) = if lower.starts_with("xywh(") && t.ends_with(')') {
+        ("xywh", &t[5..t.len() - 1])
+    } else if lower.starts_with("rect(") && t.ends_with(')') {
+        ("rect", &t[5..t.len() - 1])
+    } else {
+        return None;
+    };
+    // Commas are invalid in xywh() and rect().
+    if inner.contains(',') {
+        return None;
+    }
+    // Split tokens keeping '/' separate if attached, while preserving parens.
+    let mut expanded = String::with_capacity(inner.len() + 4);
+    let mut depth = 0i32;
+    for ch in inner.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                expanded.push(ch);
+            }
+            ')' => {
+                if depth > 0 {
+                    depth -= 1;
+                }
+                expanded.push(ch);
+            }
+            '/' if depth == 0 => expanded.push_str(" / "),
+            _ => expanded.push(ch),
+        }
+    }
+    let tokens = split_css_tokens(&expanded);
+    if tokens.len() < 4 {
+        return None;
+    }
+    let mut args = Vec::with_capacity(4);
+    for (idx, tok) in tokens[..4].iter().enumerate() {
+        if fn_name == "rect" && tok.eq_ignore_ascii_case("auto") {
+            args.push("auto".to_string());
+        } else {
+            let allow_neg = fn_name == "rect" || idx < 2;
+            args.push(is_valid_shape_lp_token(tok, allow_neg)?);
+        }
+    }
+    let round_suffix = parse_shape_round_clause(&tokens[4..])?;
+    Some(match round_suffix {
+        Some(r) => format!("{fn_name}({} {r})", args.join(" ")),
+        None => format!("{fn_name}({})", args.join(" ")),
+    })
+}
+
+fn parse_clip_path_value(value: &str) -> Option<String> {
+    let t = value.trim();
+    if t.is_empty() {
+        return None;
+    }
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("xywh(") || lower.starts_with("rect(") {
+        return parse_xywh_or_rect(t);
+    }
+    Some(t.to_string())
+}
+
 pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
     let _ = apply_declaration_checked(style, name, value);
 }
@@ -1206,8 +1381,12 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             style.visibility = serde_json::from_value(serde_json::json!(value)).ok();
         }
         "color" => {
-            if let Some(c) = Color::parse(value) {
+            if let Some((c, canonical)) = Color::parse_display_p3_linear(value) {
                 style.color = Some(c);
+                style.raw_css_decls.insert("color".to_string(), canonical);
+            } else if let Some(c) = Color::parse(value) {
+                style.color = Some(c);
+                style.raw_css_decls.retain(|k, _| norm_key(k) != "color");
             }
         }
         "fontsize" => {
@@ -1386,7 +1565,11 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
             }
         }
         "textshadow" => style.text_shadow = Some(value.to_string()),
-        "clippath" => style.clip_path = Some(value.to_string()),
+        "clippath" => {
+            if let Some(normalized) = parse_clip_path_value(value) {
+                style.clip_path = Some(normalized);
+            }
+        }
         "mask" => style.mask = Some(value.to_string()),
         "maskimage" => style.mask_image = Some(value.to_string()),
         "masksize" => style.mask_size = Some(value.to_string()),
