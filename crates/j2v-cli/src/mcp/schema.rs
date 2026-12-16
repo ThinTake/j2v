@@ -44,7 +44,7 @@ pub fn sanitize_json_schema(val: &mut Value) {
 
                         if !has_validation {
                             match prop_name.as_str() {
-                                "project" => {
+                                "project" | "projectJson" => {
                                     prop_map.insert(
                                         "anyOf".to_string(),
                                         serde_json::json!([

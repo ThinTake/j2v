@@ -111,6 +111,27 @@ fn relativize_workspace_paths_keys(
                     }
                 }
             }
+            if let Some(images) = payload.get_mut("images").and_then(|s| s.as_array_mut()) {
+                for image in images.iter_mut() {
+                    for key in keys {
+                        let abs = match image.get(*key).and_then(|v| v.as_str()) {
+                            Some(s) => s.to_string(),
+                            None => continue,
+                        };
+                        let norm = abs.replace('\\', "/");
+                        if let Some(rel) = norm.strip_prefix(&prefix) {
+                            image[*key] = serde_json::Value::String(rel.to_string());
+                            image[format!("{}AbsolutePath", *key)] =
+                                serde_json::Value::String(abs.clone());
+                            if *key == "outputPath" {
+                                image["outputAbsolutePath"] =
+                                    serde_json::Value::String(abs);
+                            }
+                            changed = true;
+                        }
+                    }
+                }
+            }
             if changed {
                 if let Ok(s) = serde_json::to_string_pretty(&payload) {
                     item["text"] = serde_json::Value::String(s);
@@ -123,6 +144,36 @@ fn relativize_workspace_paths_keys(
     } else {
         result
     }
+}
+
+/// Resolves a workspace-contained image project file and output path inside
+/// `projects/<project_id>/`.
+pub(crate) fn resolve_image_workspace_paths(
+    projects_dir: &Path,
+    project_id: &str,
+    project_file: Option<&str>,
+    output: Option<&str>,
+) -> Result<(String, PathBuf, PathBuf, PathBuf), String> {
+    let pid = crate::projects::sanitize_project_id(project_id)?;
+    let project_dir = projects_dir.join(&pid);
+    if !project_dir.is_dir() {
+        return Err(format!("Project workspace '{}' does not exist", pid));
+    }
+    let file_rel = project_file.unwrap_or("project.json");
+    let project_file_path = j2v_types::join_contained(&project_dir, file_rel)
+        .ok_or_else(|| format!("Project file '{}' escapes the project workspace", file_rel))?;
+    if !project_file_path.is_file() {
+        return Err(format!(
+            "Project file '{}' not found in workspace '{}'",
+            file_rel, pid
+        ));
+    }
+    let output_path = match output {
+        Some(o) => j2v_types::join_contained(&project_dir, o)
+            .ok_or_else(|| format!("Output path '{}' escapes the project workspace", o))?,
+        None => resolve_workspace_output(projects_dir, &pid, None, "images"),
+    };
+    Ok((pid, project_dir, project_file_path, output_path))
 }
 
 /// Resolves SVG source and PNG output paths inside one project workspace.
@@ -471,6 +522,35 @@ pub struct ServerPreviewVoiceParams {
     #[serde(alias = "output_dir")]
     #[schemars(description = "Destination directory. When projectId is given, a relative path resolves inside projects/<id>/ (default: .j2v/voice-previews).")]
     pub output_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerRenderImagesParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "ID of the project workspace stored on server (e.g. 'social-kit').")]
+    pub project_id: String,
+    #[serde(alias = "project_file")]
+    #[schemars(description = "Workspace-relative path to the image project JSON file (default: 'project.json').")]
+    pub project_file: Option<String>,
+    #[schemars(description = "Workspace-relative output file (single selected image) or output directory (batch) inside the project workspace (default: .j2v/images).")]
+    pub output: Option<String>,
+    #[schemars(description = "Filter images by IDs, 0-based indices, or inclusive ranges like '0..2' (e.g. ['hero', '1..2']).")]
+    pub only: Option<Vec<String>>,
+    #[schemars(description = "Override output format: png, jpeg (jpg), or webp.")]
+    pub format: Option<String>,
+    #[schemars(description = "Override compression quality 1-100 for jpeg/webp.")]
+    pub quality: Option<u8>,
+    #[schemars(description = "Override HiDPI output scale 0.1-4.0.")]
+    pub scale: Option<f32>,
+    #[schemars(description = "Resize rendered output to this pixel width (preserves aspect ratio).")]
+    pub width: Option<u32>,
+    #[serde(alias = "inspect_overlay")]
+    #[schemars(description = "Draw the layout inspect overlay and include inspect metadata (default: false).")]
+    pub inspect_overlay: Option<bool>,
+    #[serde(alias = "include_images")]
+    #[schemars(description = "Include inline MCP image preview blocks alongside JSON metadata (default: true when <= 4 images are selected, else false).")]
+    pub include_images: Option<bool>,
 }
 
 #[derive(Clone)]
@@ -929,7 +1009,7 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "validate_project",
-        description = "Validate a J2V video project JSON. Returns validation success status and any errors with exact RFC 6902 JSON Pointers (/scenes/0/nodes/1/attrs/src)."
+        description = "Validate a J2V video or image project JSON. Returns validation success status and any errors with exact RFC 6902 JSON Pointers (/scenes/0/nodes/1/attrs/src)."
     )]
     pub async fn validate_project(
         &self,
@@ -1121,6 +1201,52 @@ impl J2vServerMcpServer {
             ),
             None => result,
         }
+    }
+
+    #[tool(
+        name = "render_images",
+        description = "Render a J2V image project (top-level 'images' array) from a server project workspace to PNG/JPEG/WebP files without FFmpeg. projectFile defaults to 'project.json'; output defaults to .j2v/images; both are workspace-relative and contained inside projects/<projectId>/. Returns workspace-relative outputPaths plus outputAbsolutePath and inline MCP image preview blocks by default for <= 4 images."
+    )]
+    pub async fn render_images(
+        &self,
+        Parameters(params): Parameters<ServerRenderImagesParams>,
+    ) -> CallToolResult {
+        let (pid, project_dir, project_file_path, output_path) = match resolve_image_workspace_paths(
+            &self.queue.projects_dir,
+            &params.project_id,
+            params.project_file.as_deref(),
+            params.output.as_deref(),
+        ) {
+            Ok(paths) => paths,
+            Err(e) => {
+                return CallToolResult::error(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&serde_json::json!({ "error": e }))
+                        .unwrap_or_else(|_| e),
+                )]);
+            }
+        };
+        let _ = pid;
+        let render_params = RenderImagesParams {
+            project_path: Some(project_file_path.to_string_lossy().to_string()),
+            project_json: None,
+            output: Some(output_path.to_string_lossy().to_string()),
+            only: params.only,
+            format: params.format,
+            quality: params.quality,
+            scale: params.scale,
+            width: params.width,
+            inspect_overlay: params.inspect_overlay,
+            include_images: params.include_images,
+        };
+        let result = tokio::task::spawn_blocking(move || handle_render_images(render_params))
+            .await
+            .unwrap_or_else(|e| {
+                CallToolResult::error(vec![ContentBlock::text(format!(
+                    "render_images task failed: {}",
+                    e
+                ))])
+            });
+        relativize_workspace_paths(result, &project_dir)
     }
 
     #[tool(
@@ -1328,7 +1454,7 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "get_project_schema",
-        description = "Get the complete J2V project specification, supported node types with attributes, animation presets, transition presets, easings, and timeline syntax. Allows agents to discover everything in a single call. Optional 'section' filter: 'all' (default), 'project', 'nodes', 'animations', 'timeline', 'styles'."
+        description = "Get the complete J2V project specification, supported node types with attributes, animation presets, transition presets, easings, and timeline syntax. Allows agents to discover everything in a single call. Optional 'section' filter: 'all' (default), 'project', 'image', 'nodes', 'animations', 'timeline', 'styles'."
     )]
     pub async fn get_project_schema(
         &self,
@@ -1558,6 +1684,7 @@ mod tests {
             "list_audio_tags",
             "preview_voice",
             "capture_frame",
+            "render_images",
             "preview_svg",
             "capture_strip",
             "patch_project",
@@ -1798,6 +1925,175 @@ mod tests {
         assert!(server.get_tool("read_project_file").is_some());
         assert!(server.get_tool("patch_project_file").is_some());
         assert!(server.get_tool("delete_project_file").is_some());
+    }
+
+    #[test]
+    fn test_image_workspace_paths_are_contained() {
+        let root = tempfile::Builder::new()
+            .prefix("j2v-image-paths-")
+            .tempdir_in(svg_test_root())
+            .unwrap();
+        let projects = root.path().join("projects");
+        let project = projects.join("demo");
+        std::fs::create_dir_all(project.join("images")).unwrap();
+        std::fs::write(project.join("project.json"), "{}").unwrap();
+        std::fs::write(project.join("images/pack.json"), "{}").unwrap();
+
+        let (pid, dir, file, out) =
+            resolve_image_workspace_paths(&projects, "demo", None, None).unwrap();
+        assert_eq!(pid, "demo");
+        assert_eq!(dir, project);
+        assert_eq!(file, project.join("project.json"));
+        assert_eq!(out, project.join(".j2v").join("images"));
+
+        let (_, _, custom_file, custom_out) = resolve_image_workspace_paths(
+            &projects,
+            "demo",
+            Some("images/pack.json"),
+            Some("out/hero.png"),
+        )
+        .unwrap();
+        assert_eq!(custom_file, project.join("images/pack.json"));
+        assert_eq!(custom_out, project.join("out/hero.png"));
+
+        assert!(resolve_image_workspace_paths(
+            &projects,
+            "demo",
+            Some("../other/secret.json"),
+            None
+        )
+        .is_err());
+        assert!(resolve_image_workspace_paths(
+            &projects,
+            "demo",
+            None,
+            Some("../escape.png")
+        )
+        .is_err());
+        assert!(resolve_image_workspace_paths(
+            &projects,
+            "demo",
+            None,
+            Some("C:\\evil.png")
+        )
+        .is_err());
+        assert!(resolve_image_workspace_paths(&projects, "missing", None, None).is_err());
+        assert!(resolve_image_workspace_paths(&projects, "../demo", None, None).is_err());
+    }
+
+    #[tokio::test]
+    async fn test_server_render_images_relativizes_outputs_and_contains_paths() {
+        let root = tempfile::Builder::new()
+            .prefix("j2v-images-server-")
+            .tempdir_in(svg_test_root())
+            .unwrap();
+        let projects = root.path().join("projects");
+        let project = projects.join("demo");
+        std::fs::create_dir_all(&project).unwrap();
+        let project_json = serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "demo", "width": 96, "height": 64, "background": "#0f172a" },
+            "images": [{ "id": "hero", "nodes": [] }]
+        });
+        std::fs::write(
+            project.join("project.json"),
+            serde_json::to_string(&project_json).unwrap(),
+        )
+        .unwrap();
+
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let queue = JobQueue::new(
+            root.path().join("artifacts"),
+            root.path().join("assets"),
+            &projects,
+            1,
+            crate::auth::AuthConfig::new(None),
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new(queue);
+
+        let result = server
+            .render_images(Parameters(ServerRenderImagesParams {
+                project_id: "demo".to_string(),
+                project_file: None,
+                output: None,
+                only: None,
+                format: None,
+                quality: None,
+                scale: None,
+                width: None,
+                inspect_overlay: None,
+                include_images: Some(false),
+            }))
+            .await;
+        assert_eq!(result.is_error, Some(false), "{:?}", result.content);
+        let text = match &result.content[0] {
+            ContentBlock::Text(text) => &text.text,
+            _ => panic!("expected metadata text"),
+        };
+        let payload: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(payload["success"], true);
+        assert_eq!(payload["count"], 1);
+        assert_eq!(payload["images"][0]["outputPath"], ".j2v/images/hero.png");
+        let abs = payload["images"][0]["outputAbsolutePath"]
+            .as_str()
+            .expect("outputAbsolutePath must be preserved");
+        assert!(std::path::Path::new(abs).is_file());
+        assert!(abs.replace('\\', "/").ends_with("/demo/.j2v/images/hero.png"));
+        assert!(payload["images"][0]["outputPathAbsolutePath"].is_string());
+
+        // project_file containment
+        let bad_file = server
+            .render_images(Parameters(ServerRenderImagesParams {
+                project_id: "demo".to_string(),
+                project_file: Some("../escape.json".to_string()),
+                output: None,
+                only: None,
+                format: None,
+                quality: None,
+                scale: None,
+                width: None,
+                inspect_overlay: None,
+                include_images: Some(false),
+            }))
+            .await;
+        assert_eq!(bad_file.is_error, Some(true));
+
+        // output containment
+        let bad_out = server
+            .render_images(Parameters(ServerRenderImagesParams {
+                project_id: "demo".to_string(),
+                project_file: None,
+                output: Some("../escape.png".to_string()),
+                only: None,
+                format: None,
+                quality: None,
+                scale: None,
+                width: None,
+                inspect_overlay: None,
+                include_images: Some(false),
+            }))
+            .await;
+        assert_eq!(bad_out.is_error, Some(true));
+        assert!(!projects.join("escape.png").exists());
+
+        // project id traversal
+        let bad_pid = server
+            .render_images(Parameters(ServerRenderImagesParams {
+                project_id: "../demo".to_string(),
+                project_file: None,
+                output: None,
+                only: None,
+                format: None,
+                quality: None,
+                scale: None,
+                width: None,
+                inspect_overlay: None,
+                include_images: Some(false),
+            }))
+            .await;
+        assert_eq!(bad_pid.is_error, Some(true));
     }
 
     #[test]

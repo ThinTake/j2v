@@ -669,6 +669,7 @@ async fn test_mcp_schema_portability() {
         "capture_strip",
         "patch_project",
         "render_video",
+        "render_images",
         "list_voices",
         "list_languages",
         "list_audio_tags",

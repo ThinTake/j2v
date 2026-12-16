@@ -280,6 +280,35 @@ pub struct RenderVideoParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct RenderImagesParams {
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a J2V image project JSON file on disk. Provide either this or projectJson, not both.")]
+    pub project_path: Option<String>,
+    #[serde(alias = "project_json")]
+    #[schemars(description = "Inline J2V image project JSON object or string. Provide either this or projectPath, not both.")]
+    pub project_json: Option<serde_json::Value>,
+    #[schemars(description = "Output file path for a single selected image, or output directory for a batch (default: .j2v/images).")]
+    pub output: Option<String>,
+    #[schemars(description = "Filter images by IDs, 0-based indices, or inclusive ranges like '0..2' (e.g. ['hero', '1..2']).")]
+    pub only: Option<Vec<String>>,
+    #[schemars(description = "Override output format: png, jpeg (jpg), or webp.")]
+    pub format: Option<String>,
+    #[schemars(description = "Override compression quality 1-100 for jpeg/webp.")]
+    pub quality: Option<u8>,
+    #[schemars(description = "Override HiDPI output scale 0.1-4.0.")]
+    pub scale: Option<f32>,
+    #[schemars(description = "Resize rendered output to this pixel width (preserves aspect ratio).")]
+    pub width: Option<u32>,
+    #[serde(alias = "inspect_overlay")]
+    #[schemars(description = "Draw the layout inspect overlay and include inspect metadata (default: false).")]
+    pub inspect_overlay: Option<bool>,
+    #[serde(alias = "include_images")]
+    #[schemars(description = "Include inline MCP image preview blocks alongside JSON metadata (default: true when <= 4 images are selected, else false).")]
+    pub include_images: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ListVoicesParams {
     #[schemars(description = "Optional language filter (e.g. 'en', 'hi-IN'). Voices whose language list matches (or '*') are returned.")]
     pub language: Option<String>,
@@ -386,7 +415,7 @@ pub struct SearchStylesParams {
 #[serde(rename_all = "camelCase")]
 pub struct GetProjectSchemaParams {
     #[schemars(
-        description = "Optional filter to slice the schema: 'all' (default), 'project', 'nodes', 'animations', 'timeline', or 'styles'."
+        description = "Optional filter to slice the schema: 'all' (default), 'project', 'image', 'nodes', 'animations', 'timeline', or 'styles'."
     )]
     pub section: Option<String>,
 }

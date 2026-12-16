@@ -173,9 +173,11 @@ pub fn create_router(
         .route("/api/projects/{id}/render", post(project_render_handler))
         .route("/api/projects/{id}/validate", post(project_validate_handler))
         .route("/api/projects/{id}/frame", post(project_frame_handler))
+        .route("/api/projects/{id}/images", post(project_images_handler))
         .route("/api/projects/{id}/download", get(download_project_handler))
         .route("/api/validate", post(validate_handler))
         .route("/api/frame", post(frame_handler))
+        .route("/api/images", post(images_handler))
         .route("/api/assets", get(list_assets_handler).post(upload_asset_json_handler))
         .route("/api/assets/upload", post(upload_asset_multipart_handler))
         .route("/api/assets/{*path}", delete(delete_asset_handler))
@@ -678,19 +680,421 @@ async fn cancel_job_handler(
 }
 
 async fn validate_handler(Json(payload): Json<serde_json::Value>) -> Response {
-    let project_val = if payload.get("project").is_some() {
-        payload.get("project").unwrap().clone()
+    let project_val = if let Some(project) = payload.get("project") {
+        project.clone()
     } else {
         payload
     };
-
-    let validation = j2v_types::validate_project_value(&project_val);
-    Json(validation).into_response()
+    let base_dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    match j2v_cli::project_load::validate_project_value_with_options(
+        &project_val,
+        &base_dir,
+        None,
+        None,
+        None,
+        None,
+    ) {
+        Ok((report, _)) => Json(report).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
 }
 
 async fn frame_handler(Json(payload): Json<j2v_cli::mcp::types::CaptureFrameParams>) -> Response {
     let tool_res = j2v_cli::mcp::handlers::handle_capture_frame(payload);
     Json(tool_res).into_response()
+}
+
+#[derive(Debug, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProjectImagesRequest {
+    #[serde(alias = "project_file")]
+    project_file: Option<String>,
+    output: Option<String>,
+    only: Option<Vec<String>>,
+    format: Option<String>,
+    quality: Option<u8>,
+    scale: Option<f32>,
+    width: Option<u32>,
+    #[serde(alias = "inspect_overlay")]
+    inspect_overlay: Option<bool>,
+    #[serde(rename = "includeImages", alias = "include_images")]
+    _include_images: Option<bool>,
+}
+
+#[derive(Debug, Default, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InlineImagesOptions {
+    only: Option<Vec<String>>,
+    format: Option<String>,
+    quality: Option<u8>,
+    scale: Option<f32>,
+    width: Option<u32>,
+    #[serde(alias = "inspect_overlay")]
+    inspect_overlay: Option<bool>,
+    #[serde(alias = "include_images")]
+    include_images: Option<bool>,
+}
+
+fn tool_result_is_error(result: &rmcp::model::CallToolResult) -> bool {
+    result.is_error == Some(true)
+}
+
+fn tool_result_payload(result: &rmcp::model::CallToolResult) -> Option<serde_json::Value> {
+    result.content.iter().find_map(|block| match block {
+        rmcp::model::ContentBlock::Text(text) => {
+            serde_json::from_str::<serde_json::Value>(&text.text).ok()
+        }
+        _ => None,
+    })
+}
+
+fn workspace_relative_output(project_dir: &std::path::Path, raw: &str) -> Option<String> {
+    let base = project_dir.canonicalize().ok()?;
+    let target = std::path::Path::new(raw).canonicalize().ok()?;
+    let rel = target.strip_prefix(&base).ok()?;
+    Some(rel.to_string_lossy().replace('\\', "/"))
+}
+
+fn image_mime_type(format: &str) -> &'static str {
+    match format.trim().to_ascii_lowercase().as_str() {
+        "jpeg" | "jpg" => "image/jpeg",
+        "webp" => "image/webp",
+        _ => "image/png",
+    }
+}
+
+fn parse_inline_options(payload: &serde_json::Value) -> InlineImagesOptions {
+    let mut opts: InlineImagesOptions = serde_json::from_value(payload.clone()).unwrap_or_default();
+    if let Some(nested) = payload.get("options") {
+        if let Ok(nested_opts) = serde_json::from_value::<InlineImagesOptions>(nested.clone()) {
+            if nested_opts.only.is_some() {
+                opts.only = nested_opts.only;
+            }
+            if nested_opts.format.is_some() {
+                opts.format = nested_opts.format;
+            }
+            if nested_opts.quality.is_some() {
+                opts.quality = nested_opts.quality;
+            }
+            if nested_opts.scale.is_some() {
+                opts.scale = nested_opts.scale;
+            }
+            if nested_opts.width.is_some() {
+                opts.width = nested_opts.width;
+            }
+            if nested_opts.inspect_overlay.is_some() {
+                opts.inspect_overlay = nested_opts.inspect_overlay;
+            }
+            if nested_opts.include_images.is_some() {
+                opts.include_images = nested_opts.include_images;
+            }
+        }
+    }
+    opts
+}
+
+fn extract_inline_project(payload: serde_json::Value) -> serde_json::Value {
+    if let Some(project) = payload.get("project") {
+        return project.clone();
+    }
+    if let Some(obj) = payload.as_object() {
+        if obj.contains_key("images") || obj.contains_key("scenes") {
+            let mut cleaned = serde_json::Map::new();
+            for (key, value) in obj {
+                if matches!(
+                    key.as_str(),
+                    "only"
+                        | "format"
+                        | "quality"
+                        | "scale"
+                        | "width"
+                        | "inspectOverlay"
+                        | "includeImages"
+                        | "options"
+                ) {
+                    continue;
+                }
+                cleaned.insert(key.clone(), value.clone());
+            }
+            return serde_json::Value::Object(cleaned);
+        }
+    }
+    payload
+}
+
+async fn project_images_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+    Json(req): Json<ProjectImagesRequest>,
+) -> Response {
+    let pid = match crate::projects::sanitize_project_id(&id) {
+        Ok(p) => p,
+        Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    };
+    let project_dir = queue.projects_dir.join(&pid);
+    if !project_dir.is_dir() {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("Project workspace '{}' does not exist", pid) })),
+        )
+            .into_response();
+    }
+    let file_rel = req.project_file.as_deref().unwrap_or("project.json");
+    let project_file = match j2v_types::join_contained(&project_dir, file_rel) {
+        Some(p) => p,
+        None => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": format!("Project file '{}' escapes the project workspace", file_rel)
+                })),
+            )
+                .into_response()
+        }
+    };
+    if !project_file.is_file() {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({
+                "error": format!("Project file '{}' not found in workspace '{}'", file_rel, pid)
+            })),
+        )
+            .into_response();
+    }
+    let output_path = match req.output.as_deref() {
+        Some(o) => match j2v_types::join_contained(&project_dir, o) {
+            Some(p) => p,
+            None => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({
+                        "error": format!("Output path '{}' escapes the project workspace", o)
+                    })),
+                )
+                    .into_response()
+            }
+        },
+        None => project_dir.join(".j2v").join("images"),
+    };
+    let render_params = j2v_cli::mcp::types::RenderImagesParams {
+        project_path: Some(project_file.to_string_lossy().to_string()),
+        project_json: None,
+        output: Some(output_path.to_string_lossy().to_string()),
+        only: req.only,
+        format: req.format,
+        quality: req.quality,
+        scale: req.scale,
+        width: req.width,
+        inspect_overlay: req.inspect_overlay,
+        include_images: Some(false),
+    };
+    let result = match tokio::task::spawn_blocking(move || {
+        j2v_cli::mcp::handlers::handle_render_images(render_params)
+    })
+    .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("render_images task failed: {}", e) })),
+            )
+                .into_response()
+        }
+    };
+    let mut payload = match tool_result_payload(&result) {
+        Some(p) => p,
+        None => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "render_images returned no JSON payload" })),
+            )
+                .into_response()
+        }
+    };
+    if tool_result_is_error(&result) {
+        return (StatusCode::BAD_REQUEST, Json(payload)).into_response();
+    }
+    if let Some(images) = payload.get_mut("images").and_then(|v| v.as_array_mut()) {
+        for image in images.iter_mut() {
+            let abs = image
+                .get("outputPath")
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            if let Some(abs) = abs {
+                if let Some(rel) = workspace_relative_output(&project_dir, &abs) {
+                    image["outputPath"] = json!(rel);
+                    image["url"] = json!(format!("/api/projects/{}/files/{}", pid, rel));
+                }
+            }
+        }
+    }
+    if let Some(dir_str) = payload
+        .get("outputDir")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+    {
+        if let Some(rel) = workspace_relative_output(&project_dir, &dir_str) {
+            payload["outputDir"] = json!(rel);
+        }
+    }
+    Json(payload).into_response()
+}
+
+async fn images_handler(
+    Query(query): Query<std::collections::HashMap<String, String>>,
+    headers: HeaderMap,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    use base64::Engine as _;
+    let options = parse_inline_options(&payload);
+    let include_images_opt = options.include_images;
+    let want_raw = query
+        .get("raw")
+        .map(|v| v == "true" || v == "1")
+        .unwrap_or(false)
+        || headers
+            .get(header::ACCEPT)
+            .and_then(|v| v.to_str().ok())
+            .map(|v| v.to_ascii_lowercase().contains("image/"))
+            .unwrap_or(false);
+    let project = extract_inline_project(payload);
+    let job_dir = format!(".j2v/images/{}", uuid::Uuid::new_v4().simple());
+    let job_dir_cleanup = job_dir.clone();
+    let render_params = j2v_cli::mcp::types::RenderImagesParams {
+        project_path: None,
+        project_json: Some(project),
+        output: Some(job_dir),
+        only: options.only,
+        format: options.format,
+        quality: options.quality,
+        scale: options.scale,
+        width: options.width,
+        inspect_overlay: options.inspect_overlay,
+        include_images: Some(false),
+    };
+    let result = match tokio::task::spawn_blocking(move || {
+        j2v_cli::mcp::handlers::handle_render_images(render_params)
+    })
+    .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("render_images task failed: {}", e) })),
+            )
+                .into_response()
+        }
+    };
+    let mut payload = match tool_result_payload(&result) {
+        Some(p) => p,
+        None => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "render_images returned no JSON payload" })),
+            )
+                .into_response()
+        }
+    };
+    if tool_result_is_error(&result) {
+        return (StatusCode::BAD_REQUEST, Json(payload)).into_response();
+    }
+    if want_raw {
+        let images = payload
+            .get("images")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        if images.len() != 1 {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": "raw image output requires exactly one selected image",
+                    "count": images.len()
+                })),
+            )
+                .into_response();
+        }
+        let image = &images[0];
+        let path_str = match image.get("outputPath").and_then(|v| v.as_str()) {
+            Some(p) => p,
+            None => {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "render_images outputPath missing" })),
+                )
+                    .into_response()
+            }
+        };
+        let bytes = match tokio::fs::read(path_str).await {
+            Ok(b) => b,
+            Err(e) => {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": format!("Failed to read rendered image: {}", e) })),
+                )
+                    .into_response()
+            }
+        };
+        let format_str = image
+            .get("format")
+            .and_then(|v| v.as_str())
+            .unwrap_or("png");
+        let mime = image_mime_type(format_str);
+        let _ = tokio::fs::remove_file(path_str).await;
+        let _ = tokio::fs::remove_dir_all(&job_dir_cleanup).await;
+        return (
+            [(header::CONTENT_TYPE, mime.to_string())],
+            bytes,
+        )
+            .into_response();
+    }
+
+    let image_count = payload
+        .get("images")
+        .and_then(|v| v.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    let want_b64 = include_images_opt.unwrap_or(image_count <= 4);
+    let mut extras: Vec<(usize, String, Option<String>)> = Vec::new();
+    if let Some(images) = payload.get("images").and_then(|v| v.as_array()) {
+        for (idx, image) in images.iter().enumerate() {
+            let path_str = image
+                .get("outputPath")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let format_str = image
+                .get("format")
+                .and_then(|v| v.as_str())
+                .unwrap_or("png")
+                .to_string();
+            let mime = image_mime_type(&format_str).to_string();
+            let bytes = tokio::fs::read(&path_str).await.ok();
+            if let Some(bytes) = bytes {
+                let b64 = if want_b64 {
+                    Some(base64::engine::general_purpose::STANDARD.encode(&bytes))
+                } else {
+                    None
+                };
+                extras.push((idx, mime, b64));
+            } else {
+                extras.push((idx, mime, None));
+            }
+        }
+    }
+    if let Some(images) = payload.get_mut("images").and_then(|v| v.as_array_mut()) {
+        for (idx, mime, b64) in extras {
+            if let Some(item) = images.get_mut(idx) {
+                item["mimeType"] = json!(mime);
+                if let Some(b64) = b64 {
+                    item["base64"] = json!(b64);
+                }
+            }
+        }
+    }
+    Json(payload).into_response()
 }
 
 async fn serve_artifact(
@@ -1013,18 +1417,30 @@ async fn project_validate_handler(
     State(queue): State<JobQueue>,
     Path(id): Path<String>,
 ) -> Response {
-    let project_file = queue.projects_dir.join(&id).join("project.json");
+    let pid = match crate::projects::sanitize_project_id(&id) {
+        Ok(p) => p,
+        Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    };
+    let project_dir = queue.projects_dir.join(&pid);
+    let project_file = project_dir.join("project.json");
     if !project_file.is_file() {
-        return (StatusCode::NOT_FOUND, Json(json!({ "error": format!("project.json not found in project '{}'", id) }))).into_response();
+        return (StatusCode::NOT_FOUND, Json(json!({ "error": format!("project.json not found in project '{}'", pid) }))).into_response();
     }
     match tokio::fs::read_to_string(&project_file).await {
         Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(val) => {
-                let base_dir = queue.projects_dir.join(&id);
-                let bundled = j2v_types::bundle_project_value(&val, &base_dir).unwrap_or(val);
-                let validation = j2v_types::validate_project_value(&bundled);
-                Json(validation).into_response()
-            }
+            Ok(val) => match j2v_cli::project_load::validate_project_value_with_options(
+                &val,
+                &project_dir,
+                Some("project.json"),
+                None,
+                None,
+                None,
+            ) {
+                Ok((report, _)) => Json(report).into_response(),
+                Err(e) => {
+                    (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response()
+                }
+            },
             Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": format!("Invalid project JSON: {}", e) }))).into_response(),
         },
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": format!("Failed to read project.json: {}", e) }))).into_response(),
@@ -1441,5 +1857,331 @@ mod tests {
 
         // Clean up test projects directory
         let _ = std::fs::remove_dir_all(".j2v/test_projects");
+    }
+
+    fn scratch_root() -> std::path::PathBuf {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join(".j2v");
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn build_router_with_projects(projects_dir: &std::path::Path) -> axum::Router {
+        let (notify_tx, _notify_rx) = tokio::sync::mpsc::channel::<()>(10);
+        let cancel_token = CancellationToken::new();
+        let auth = AuthConfig::new(None);
+        let queue = JobQueue::new(
+            std::path::Path::new(".j2v/test_artifacts"),
+            std::path::Path::new(".j2v/test_assets"),
+            projects_dir,
+            1,
+            auth.clone(),
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        create_router(queue, auth, test_security(), cancel_token)
+    }
+
+    fn image_project_json() -> serde_json::Value {
+        serde_json::json!({
+            "version": "1.0",
+            "meta": {
+                "title": "route-images",
+                "width": 96,
+                "height": 64,
+                "background": "#0f172a",
+                "format": "png"
+            },
+            "images": [
+                { "id": "hero", "nodes": [] }
+            ]
+        })
+    }
+
+    #[tokio::test]
+    async fn test_images_schema_and_validate_routes() {
+        let router = build_router_with(AuthConfig::new(None));
+
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/schema?section=image")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert!(json["imageProject"]["images"].is_array());
+        assert!(json.get("projectStructure").is_none());
+
+        let project = image_project_json();
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/validate")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::to_vec(&project).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["success"], true, "{json}");
+        assert_eq!(json["summary"]["scenes"], 1);
+
+        let mut both = project;
+        both["scenes"] = serde_json::json!([{ "id": "s1", "duration": "1s", "nodes": [] }]);
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/validate")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::to_vec(&both).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["success"], false);
+        assert!(json["errors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["message"].as_str().unwrap_or("").contains("mutually exclusive")));
+    }
+
+    #[tokio::test]
+    async fn test_project_images_route_renders_and_relativizes_urls() {
+        let root = tempfile::Builder::new()
+            .prefix("j2v-routes-images-")
+            .tempdir_in(scratch_root())
+            .unwrap();
+        let projects = root.path().join("projects");
+        let project_dir = projects.join("img-proj");
+        std::fs::create_dir_all(&project_dir).unwrap();
+        std::fs::write(
+            project_dir.join("project.json"),
+            serde_json::to_string_pretty(&image_project_json()).unwrap(),
+        )
+        .unwrap();
+        let router = build_router_with_projects(&projects);
+
+        // /api/projects/{id}/validate auto-detects image projects.
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/projects/img-proj/validate")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["success"], true, "{json}");
+
+        // Render image project inside workspace.
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/projects/img-proj/images")
+                    .header("content-type", "application/json")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["success"], true, "{json}");
+        assert_eq!(json["count"], 1);
+        let rel = json["images"][0]["outputPath"].as_str().unwrap();
+        assert_eq!(rel, ".j2v/images/hero.png");
+        let url = json["images"][0]["url"].as_str().unwrap();
+        assert_eq!(url, "/api/projects/img-proj/files/.j2v/images/hero.png");
+        assert!(project_dir.join(".j2v/images/hero.png").is_file());
+
+        // Workspace-relative download URL serves the rendered bytes.
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/projects/img-proj/files/.j2v/images/hero.png?raw=true")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']));
+
+        // Containment: projectFile and output traversal are rejected.
+        for body in [
+            serde_json::json!({ "projectFile": "../escape.json" }),
+            serde_json::json!({ "output": "../escape.png" }),
+            serde_json::json!({ "projectFile": "C:\\evil.json" }),
+        ] {
+            let res = router
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method("POST")
+                        .uri("/api/projects/img-proj/images")
+                        .header("content-type", "application/json")
+                        .body(Body::from(serde_json::to_vec(&body).unwrap()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::BAD_REQUEST, "body: {body}");
+        }
+        assert!(!projects.join("escape.png").exists());
+        assert!(!root.path().join("escape.png").exists());
+    }
+
+    #[tokio::test]
+    async fn test_inline_images_route_raw_and_json() {
+        let router = build_router_with(AuthConfig::new(None));
+        let project = serde_json::json!({
+            "version": "1.0",
+            "meta": { "width": 64, "height": 48, "background": "#0f172a", "format": "png" },
+            "images": [{ "id": "inline-hero", "nodes": [] }]
+        });
+        let body = serde_json::to_vec(&project).unwrap();
+
+        // Accept: image/* returns raw image bytes.
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/images")
+                    .header("content-type", "application/json")
+                    .header("accept", "image/png")
+                    .body(Body::from(body.clone()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(
+            res.headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok()),
+            Some("image/png")
+        );
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']));
+
+        // Otherwise JSON metadata including base64.
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/images")
+                    .header("content-type", "application/json")
+                    .header("accept", "application/json")
+                    .body(Body::from(body.clone()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let resp_body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&resp_body).unwrap();
+        assert_eq!(json["success"], true, "{json}");
+        assert_eq!(json["count"], 1);
+        assert_eq!(json["images"][0]["mimeType"], "image/png");
+        let b64 = json["images"][0]["base64"].as_str().unwrap();
+        assert!(!b64.is_empty());
+        let p = json["images"][0]["outputPath"].as_str().unwrap();
+        assert!(std::path::Path::new(p).is_file());
+        let _ = std::fs::remove_file(p);
+        if let Some(parent) = std::path::Path::new(p).parent() {
+            let _ = std::fs::remove_dir(parent);
+        }
+
+        // ?raw=true also returns raw bytes; multi-image raw is rejected.
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/images?raw=true")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(
+            res.headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok()),
+            Some("image/png")
+        );
+        let _ = axum::body::to_bytes(res.into_body(), usize::MAX).await;
+
+        let multi = serde_json::json!({
+            "version": "1.0",
+            "meta": { "width": 64, "height": 48, "background": "#0f172a" },
+            "images": [
+                { "id": "a", "nodes": [] },
+                { "id": "b", "nodes": [] }
+            ]
+        });
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/images?raw=true")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::to_vec(&multi).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
     }
 }

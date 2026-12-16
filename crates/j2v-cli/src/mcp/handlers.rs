@@ -14,7 +14,10 @@ use j2v_render::{
     StripFrameItem, StripOptions, SvgCache, VideoCache, VideoDecodeOptions,
 };
 use j2v_timeline::resolve_project;
-use j2v_types::{parse_project_json_with_base_dir, validate_project_value, Project};
+use j2v_types::{
+    parse_image_project_json_with_base_dir, parse_project_json_with_base_dir,
+    validate_project_value, ImageOutputFormat, LoweredImageJob, Project,
+};
 use json_patch::{patch, Patch};
 use rmcp::model::{CallToolResult, ContentBlock};
 
@@ -822,6 +825,254 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
         }
     }
 
+    CallToolResult::success(blocks)
+}
+
+const MAX_MCP_PREVIEW_WIDTH: u32 = 1280;
+
+fn image_preview_block(bytes: &[u8], format: ImageOutputFormat) -> ContentBlock {
+    use base64::Engine;
+    if let Ok(img) = image::load_from_memory(bytes) {
+        if img.width() > MAX_MCP_PREVIEW_WIDTH {
+            let target_h = ((MAX_MCP_PREVIEW_WIDTH as f64) * (img.height() as f64)
+                / (img.width() as f64))
+                .round()
+                .max(1.0) as u32;
+            let resized = img.resize(MAX_MCP_PREVIEW_WIDTH, target_h, FilterType::Lanczos3);
+            let mut png = Vec::new();
+            let mut cursor = std::io::Cursor::new(&mut png);
+            if resized.write_to(&mut cursor, ImageFormat::Png).is_ok() {
+                return ContentBlock::image(
+                    base64::prelude::BASE64_STANDARD.encode(&png),
+                    "image/png",
+                );
+            }
+        }
+    }
+    ContentBlock::image(
+        base64::prelude::BASE64_STANDARD.encode(bytes),
+        format.mime_type(),
+    )
+}
+
+pub fn handle_render_images(params: RenderImagesParams) -> CallToolResult {
+    let _three_d_guard = ThreeDCacheGuard;
+    match (params.project_path.as_deref(), params.project_json.as_ref()) {
+        (Some(_), Some(_)) => {
+            return tool_error("Provide either 'projectPath' or 'projectJson', not both.");
+        }
+        (None, None) => {
+            return tool_error(
+                "Provide either 'projectPath' (JSON file path) or 'projectJson' (inline JSON).",
+            );
+        }
+        _ => {}
+    }
+
+    let (raw_val, base_dir, source_file) = match resolve_raw_value_and_dir(
+        params.project_json.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+    if raw_val.get("images").is_none() {
+        return tool_error(
+            "Project is not an image project: missing top-level 'images' array. Use render_video for video projects.",
+        );
+    }
+
+    let main_file = source_file
+        .as_ref()
+        .and_then(|p| crate::project_load::main_file_label(p));
+    let (report, tree) = match crate::project_load::validate_project_value_with_options(
+        &raw_val,
+        &base_dir,
+        main_file.as_deref(),
+        None,
+        None,
+        None,
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+    if !report.success {
+        let validation = serde_json::to_value(&report).unwrap_or(serde_json::Value::Null);
+        return tool_validation_error("Project validation failed", &validation);
+    }
+    let warnings_value =
+        serde_json::to_value(&report.warnings).unwrap_or_else(|_| serde_json::json!([]));
+
+    let target_json = match serde_json::to_string(&tree.target) {
+        Ok(s) => s,
+        Err(e) => return tool_error(format!("Failed to serialize expanded project: {}", e)),
+    };
+    let image_project = match parse_image_project_json_with_base_dir(&target_json, &base_dir) {
+        Ok(p) => p,
+        Err(e) => return tool_error(format!("Image project parse error: {}", e)),
+    };
+    let all_jobs = image_project.into_single_frame_projects();
+    if all_jobs.is_empty() {
+        return tool_error("Image project contains no images to render");
+    }
+
+    let selected_indices = match params.only.as_deref() {
+        Some(only) => {
+            if only.iter().all(|s| s.trim().is_empty()) {
+                return tool_error("'only' filter cannot be empty");
+            }
+            let ids: Vec<Option<&str>> = all_jobs.iter().map(|j| Some(j.id.as_str())).collect();
+            match crate::project_load::resolve_scene_selection(&ids, only) {
+                Ok(indices) => indices,
+                Err(e) => return tool_error(format!("Image selection error: {}", e)),
+            }
+        }
+        None => (0..all_jobs.len()).collect(),
+    };
+
+    let mut slots: Vec<Option<LoweredImageJob>> = all_jobs.into_iter().map(Some).collect();
+    let mut selected = Vec::with_capacity(selected_indices.len());
+    for idx in selected_indices {
+        if let Some(job) = slots.get_mut(idx).and_then(Option::take) {
+            selected.push(job);
+        }
+    }
+    if selected.is_empty() {
+        return tool_error("No images selected to render");
+    }
+
+    let explicit_format = match params.format.as_deref() {
+        Some(raw) => match crate::commands::images::parse_image_format_arg(raw) {
+            Ok(f) => Some(f),
+            Err(e) => return tool_error(e),
+        },
+        None => None,
+    };
+    let single_ext_format = if selected.len() == 1 {
+        params
+            .output
+            .as_deref()
+            .map(Path::new)
+            .and_then(crate::commands::images::infer_format_from_extension)
+    } else {
+        None
+    };
+    let format_override = explicit_format.or(single_ext_format);
+
+    if matches!(params.width, Some(0)) {
+        return tool_error("'width' must be greater than zero");
+    }
+    if let Some(q) = params.quality {
+        if !(1..=100).contains(&q) {
+            return tool_error("'quality' must be between 1 and 100");
+        }
+    }
+    if let Some(s) = params.scale {
+        if !s.is_finite() || !(0.1..=4.0).contains(&s) {
+            return tool_error("'scale' must be between 0.1 and 4.0");
+        }
+    }
+
+    let inputs: Vec<crate::commands::images::ImageOutputInput> = selected
+        .iter()
+        .map(|job| crate::commands::images::ImageOutputInput {
+            id: job.id.clone(),
+            index: job.index,
+            format: format_override.unwrap_or(job.format),
+            output_override: job.output_override.clone(),
+        })
+        .collect();
+    let output_arg = params.output.as_deref().map(Path::new);
+    let plan =
+        match crate::commands::images::plan_image_outputs(&inputs, output_arg, format_override) {
+            Ok(p) => p,
+            Err(e) => return tool_error(e),
+        };
+
+    let options = j2v_render::ImageRenderOptions {
+        format_override,
+        quality_override: params.quality,
+        scale_override: params.scale,
+        width_override: params.width,
+        inspect_overlay: params.inspect_overlay.unwrap_or(false),
+    };
+    let started = Instant::now();
+    let rendered = match j2v_render::render_image_jobs(selected, &options, &base_dir) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+    if rendered.len() != plan.files.len() {
+        return tool_error(
+            "Internal error: rendered image count does not match planned output paths",
+        );
+    }
+
+    for (output, planned) in rendered.iter().zip(plan.files.iter()) {
+        if let Some(parent) = planned.path.parent() {
+            if !parent.as_os_str().is_empty() {
+                if let Err(e) = fs::create_dir_all(parent) {
+                    return tool_error(format!(
+                        "Failed to create output directory '{}': {}",
+                        parent.display(),
+                        e
+                    ));
+                }
+            }
+        }
+        if let Err(e) = fs::write(&planned.path, &output.bytes) {
+            return tool_error(format!(
+                "Failed to write '{}': {}",
+                planned.path.display(),
+                e
+            ));
+        }
+    }
+    let total_render_time_ms = started.elapsed().as_secs_f64() * 1000.0;
+
+    let images_json: Vec<serde_json::Value> = rendered
+        .iter()
+        .zip(plan.files.iter())
+        .map(|(output, planned)| {
+            let mut item = serde_json::json!({
+                "id": output.id,
+                "index": output.index,
+                "outputPath": planned.path.to_string_lossy(),
+                "width": output.width,
+                "height": output.height,
+                "logicalWidth": output.logical_width,
+                "logicalHeight": output.logical_height,
+                "scale": output.scale,
+                "format": serde_json::to_value(output.format).unwrap_or(serde_json::Value::Null),
+                "bytes": output.bytes.len(),
+                "renderTimeMs": output.render_time_ms,
+            });
+            if let Some(inspect) = &output.inspect {
+                if let Ok(iv) = serde_json::to_value(inspect) {
+                    item["inspect"] = iv;
+                }
+            }
+            item
+        })
+        .collect();
+
+    let payload = serde_json::json!({
+        "success": true,
+        "count": rendered.len(),
+        "outputDir": plan.output_dir.to_string_lossy(),
+        "images": images_json,
+        "warnings": warnings_value,
+        "totalRenderTimeMs": total_render_time_ms,
+    });
+    let mut blocks = vec![ContentBlock::text(
+        serde_json::to_string_pretty(&payload)
+            .unwrap_or_else(|_| "{\"success\":true}".to_string()),
+    )];
+    let include_images = params.include_images.unwrap_or(rendered.len() <= 4);
+    if include_images {
+        for output in &rendered {
+            blocks.push(image_preview_block(&output.bytes, output.format));
+        }
+    }
     CallToolResult::success(blocks)
 }
 

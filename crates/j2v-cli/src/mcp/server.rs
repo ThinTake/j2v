@@ -81,7 +81,7 @@ impl J2vMcpServer {
     // --- Validation ---
     #[tool(
         name = "validate_project",
-        description = "Validate a J2V video project JSON. Returns validation success status and any errors with exact RFC 6902 JSON Pointers (/scenes/0/nodes/1/attrs/src)."
+        description = "Validate a J2V video or image project JSON. Returns validation success status and any errors with exact RFC 6902 JSON Pointers (/scenes/0/nodes/1/attrs/src)."
     )]
     pub async fn validate_project(
         &self,
@@ -204,6 +204,24 @@ impl J2vMcpServer {
         Parameters(params): Parameters<RenderVideoParams>,
     ) -> CallToolResult {
         handle_render_video(params)
+    }
+
+    // --- Render Images ---
+    #[tool(
+        name = "render_images",
+        description = "Render a J2V image project (top-level 'images' array) to PNG/JPEG/WebP files in one batch without FFmpeg or audio. Supports per-image dimensions, HiDPI scale, quality, format override, 'only' selection (IDs, indices, ranges), optional inspect overlay, and inline preview image blocks (default true for <= 4 images). Use render_video for video projects and capture_frame for a single video timestamp."
+    )]
+    pub async fn render_images(
+        &self,
+        Parameters(params): Parameters<RenderImagesParams>,
+    ) -> CallToolResult {
+        tokio::task::spawn_blocking(move || handle_render_images(params))
+            .await
+            .unwrap_or_else(|e| {
+                rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(
+                    format!("render_images task failed: {e}"),
+                )])
+            })
     }
 
     // --- Voice Discovery & Speech ---
@@ -351,7 +369,7 @@ impl J2vMcpServer {
 
     #[tool(
         name = "get_project_schema",
-        description = "Get the complete J2V project specification, supported node types with attributes, animation presets, transition presets, easings, and timeline syntax. Allows agents to discover everything in a single call. Optional 'section' filter: 'all' (default), 'project', 'nodes', 'animations', 'timeline', 'styles'."
+        description = "Get the complete J2V project specification, supported node types with attributes, animation presets, transition presets, easings, and timeline syntax. Allows agents to discover everything in a single call. Optional 'section' filter: 'all' (default), 'project', 'image', 'nodes', 'animations', 'timeline', 'styles'."
     )]
     pub async fn get_project_schema(
         &self,

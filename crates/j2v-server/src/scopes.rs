@@ -88,6 +88,7 @@ pub fn tool_scope_map() -> &'static HashMap<&'static str, &'static str> {
         m.insert("capture_frame", SCOPE_READ);
         m.insert("preview_svg", SCOPE_READ);
         m.insert("capture_strip", SCOPE_READ);
+        m.insert("render_images", SCOPE_READ);
         m.insert("patch_project", SCOPE_WRITE);
         // Docs & reference (read-only)
         m.insert("list_docs", SCOPE_READ);
@@ -188,6 +189,7 @@ mod tests {
         assert_eq!(required_scope_for_tool("list_audio_tags"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("preview_voice"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("preview_svg"), SCOPE_READ);
+        assert_eq!(required_scope_for_tool("render_images"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("unknown_future_tool"), SCOPE_READ);
     }
 
