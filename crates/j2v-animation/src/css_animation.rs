@@ -159,6 +159,10 @@ pub fn style_has_animatable_paint_props(st: &Style) -> bool {
         || st.offset_rotate.is_some()
         || st.offset_anchor.is_some()
         || st.offset_position.is_some()
+        || st.column_count.is_some()
+        || st.column_width.is_some()
+        || st.column_rule_width.is_some()
+        || st.column_rule_color.is_some()
 }
 
 /// A parsed animation specification for a single animation layer.
@@ -2196,6 +2200,28 @@ mod tests {
                 "color should be interpolated at midpoint, got {c:?}"
             );
         }
+    }
+
+    #[test]
+    fn html_phase1_multicol_fields_are_animatable_paint_props() {
+        use j2v_types::values::{Color, LengthPercentageAuto};
+        assert!(style_has_animatable_paint_props(&Style {
+            column_count: Some("3".to_string()),
+            ..Default::default()
+        }));
+        assert!(style_has_animatable_paint_props(&Style {
+            column_width: Some(LengthPercentageAuto::Points(200.0)),
+            ..Default::default()
+        }));
+        assert!(style_has_animatable_paint_props(&Style {
+            column_rule_width: Some("2px".to_string()),
+            ..Default::default()
+        }));
+        assert!(style_has_animatable_paint_props(&Style {
+            column_rule_color: Some(Color::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        }));
+        assert!(!style_has_animatable_paint_props(&Style::default()));
     }
 
     #[test]

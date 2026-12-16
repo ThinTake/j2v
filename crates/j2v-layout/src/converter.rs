@@ -927,6 +927,58 @@ fn convert_length(
     }
 }
 
+/// True when the author styled the box explicitly (height, any border
+/// longhand/shorthand, or any background paint) — the `<hr>` UA rule must
+/// not touch it (HTML Phase 1).
+pub fn hr_style_has_explicit_box(style: &j2v_style::Style) -> bool {
+    style.height.is_some()
+        || style.background_color.is_some()
+        || style.background.is_some()
+        || style.background_image.is_some()
+        || style.border.is_some()
+        || style.border_width.is_some()
+        || style.border_style.is_some()
+        || style.border_color.is_some()
+        || style.border_top.is_some()
+        || style.border_right.is_some()
+        || style.border_bottom.is_some()
+        || style.border_left.is_some()
+        || style.border_top_width.is_some()
+        || style.border_right_width.is_some()
+        || style.border_bottom_width.is_some()
+        || style.border_left_width.is_some()
+        || style.border_top_style.is_some()
+        || style.border_right_style.is_some()
+        || style.border_bottom_style.is_some()
+        || style.border_left_style.is_some()
+        || style.border_top_color.is_some()
+        || style.border_right_color.is_some()
+        || style.border_bottom_color.is_some()
+        || style.border_left_color.is_some()
+        || style.border_image.is_some()
+        || style.border_image_source.is_some()
+}
+
+/// HTML Phase 1 `<hr>` UA layout defaults, applied to the converted Taffy
+/// style only when the author left the box unstyled: `width: 100%` (when
+/// unset), `height: 1px`, block margins `8px`. Explicit author
+/// height/border/background wins 100%.
+pub fn apply_hr_ua_defaults(tf_style: &mut tf::Style, style: &j2v_style::Style) {
+    if hr_style_has_explicit_box(style) {
+        return;
+    }
+    if style.width.is_none() {
+        tf_style.size.width = tf::Dimension::percent(1.0);
+    }
+    tf_style.size.height = tf::Dimension::length(1.0);
+    if style.margin_top.is_none() && style.margin.is_none() {
+        tf_style.margin.top = tf::LengthPercentageAuto::length(8.0);
+    }
+    if style.margin_bottom.is_none() && style.margin.is_none() {
+        tf_style.margin.bottom = tf::LengthPercentageAuto::length(8.0);
+    }
+}
+
 fn convert_margin(
     len: Option<LengthPercentageAuto>,
     arena: &mut CalcArena,
@@ -1576,6 +1628,36 @@ mod tests {
             tf_style.grid_template_columns[0],
             tf::GridTemplateComponent::Repeat(_)
         ));
+    }
+
+    #[test]
+    fn test_hr_ua_defaults_and_author_override() {
+        // Bare <hr>: 100% wide, 1px tall, 8px block margins.
+        let bare = j2v_style::Style::default();
+        let mut tf_style = convert_style(&bare);
+        apply_hr_ua_defaults(&mut tf_style, &bare);
+        assert_eq!(tf_style.size.width, tf::Dimension::percent(1.0));
+        assert_eq!(tf_style.size.height, tf::Dimension::length(1.0));
+        assert_eq!(tf_style.margin.top, tf::LengthPercentageAuto::length(8.0));
+        assert_eq!(tf_style.margin.bottom, tf::LengthPercentageAuto::length(8.0));
+
+        // Explicit height wins: no UA size/margin rewrite.
+        let authored = j2v_style::Style {
+            height: Some(LengthPercentageAuto::Points(4.0)),
+            ..Default::default()
+        };
+        assert!(hr_style_has_explicit_box(&authored));
+        let mut tf_style = convert_style(&authored);
+        apply_hr_ua_defaults(&mut tf_style, &authored);
+        assert_eq!(tf_style.size.height, tf::Dimension::length(4.0));
+        assert_eq!(tf_style.margin.top, tf::LengthPercentageAuto::length(0.0));
+
+        // Explicit backgroundColor also opts out.
+        let bg = j2v_style::Style {
+            background_color: Some(j2v_types::values::Color::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        assert!(hr_style_has_explicit_box(&bg));
     }
 }
 

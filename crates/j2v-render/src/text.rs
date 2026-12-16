@@ -399,6 +399,15 @@ pub enum InlineRunItem {
         /// baseline; upgrade by slotting shifted runs through placeholders
         /// like `<sub>`/`<sup>` in `build_rich_content`.
         baseline_shift: Option<f32>,
+        /// HTML Phase 1 parity with standalone spans: the multi-flag
+        /// `text-decoration-line` longhand wins over `text_decoration`.
+        text_decoration_line: Option<j2v_types::style::TextDecorationLine>,
+        /// `-webkit-text-fill-color` fill override (hollow text with stroke).
+        webkit_text_fill_color: Option<Color4f>,
+        /// `font-stretch` as a percentage (100 = normal).
+        font_stretch: Option<f32>,
+        /// `font-variation-settings` (canonical string, e.g. `"wght" 700`).
+        font_variation_settings: Option<String>,
     },
     InlineBlock {
         node_key: String,
@@ -492,6 +501,10 @@ pub fn create_inline_paragraph(
                 letter_spacing,
                 word_spacing,
                 baseline_shift: _,
+                text_decoration_line,
+                webkit_text_fill_color,
+                font_stretch,
+                font_variation_settings,
             } => {
                 let slant = match font_style {
                     Some(j2v_types::style::FontStyle::Italic)
@@ -500,31 +513,60 @@ pub fn create_inline_paragraph(
                 };
                 let mut span_style = TextStyle::new();
                 span_style.set_font_size(*font_size);
-                span_style.set_font_families(&inline_span_families(font_family));
+                let families = inline_span_families(font_family);
+                span_style.set_font_families(&families);
+                let sk_width = match font_stretch {
+                    Some(pct) => sk_width_from_stretch(*pct),
+                    None => skia_safe::font_style::Width::NORMAL,
+                };
                 span_style.set_font_style(SkFontStyle::new(
                     Weight::from(*font_weight as i32),
-                    skia_safe::font_style::Width::NORMAL,
+                    sk_width,
                     slant,
                 ));
-                span_style.set_color(color.to_color());
+                // `-webkit-text-fill-color` overrides the fill, like
+                // standalone spans.
+                span_style.set_color(webkit_text_fill_color.unwrap_or(*color).to_color());
+                if let Some(vs) = font_variation_settings {
+                    if let Some(tf) = variation_typeface(
+                        &font_registry.collection,
+                        &families,
+                        span_style.font_style(),
+                        vs,
+                    ) {
+                        span_style.set_typeface(tf);
+                    }
+                }
                 if let Some(bg) = background_color {
                     let mut bg_paint = skia_safe::Paint::default();
                     bg_paint.set_color(bg.to_color());
                     span_style.set_background_paint(&bg_paint);
                 }
-                match text_decoration {
-                    Some(j2v_types::style::TextDecoration::Underline) => {
-                        span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::UNDERLINE);
+                // `text-decoration-line` (multi-flag) wins over the legacy
+                // enum. Skia draws OVERLINE at the underline position (see
+                // `apply_base_decoration`); overlines skipped for IFC spans.
+                if let Some(line) = text_decoration_line {
+                    let mut sk_type = skia_safe::textlayout::TextDecoration::NO_DECORATION;
+                    if line.has(j2v_types::style::TextDecorationLine::UNDERLINE) {
+                        sk_type |= skia_safe::textlayout::TextDecoration::UNDERLINE;
                     }
-                    Some(j2v_types::style::TextDecoration::LineThrough) => {
-                        span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::LINE_THROUGH);
+                    if line.has(j2v_types::style::TextDecorationLine::LINE_THROUGH) {
+                        sk_type |= skia_safe::textlayout::TextDecoration::LINE_THROUGH;
                     }
-                    Some(j2v_types::style::TextDecoration::None) => {
-                        span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::NO_DECORATION);
+                    span_style.set_decoration_type(sk_type);
+                } else {
+                    match text_decoration {
+                        Some(j2v_types::style::TextDecoration::Underline) => {
+                            span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::UNDERLINE);
+                        }
+                        Some(j2v_types::style::TextDecoration::LineThrough) => {
+                            span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::LINE_THROUGH);
+                        }
+                        Some(j2v_types::style::TextDecoration::None) => {
+                            span_style.set_decoration_type(skia_safe::textlayout::TextDecoration::NO_DECORATION);
+                        }
+                        Some(j2v_types::style::TextDecoration::Overline) | None => {}
                     }
-                    // Skia draws OVERLINE at the underline position (see
-                    // `apply_base_decoration`); skipped for IFC spans.
-                    Some(j2v_types::style::TextDecoration::Overline) | None => {}
                 }
                 if let Some(spacing) = letter_spacing {
                     span_style.set_letter_spacing(*spacing);
@@ -623,6 +665,10 @@ fn hash_inline_run_key(
                 letter_spacing,
                 word_spacing,
                 baseline_shift,
+                text_decoration_line,
+                webkit_text_fill_color,
+                font_stretch,
+                font_variation_settings,
             } => {
                 0u8.hash(&mut h);
                 text.hash(&mut h);
@@ -653,6 +699,21 @@ fn hash_inline_run_key(
                 }
                 if let Some(v) = baseline_shift {
                     v.to_bits().hash(&mut h);
+                }
+                if let Some(line) = text_decoration_line {
+                    line.bits.hash(&mut h);
+                }
+                if let Some(fill) = webkit_text_fill_color {
+                    fill.r.to_bits().hash(&mut h);
+                    fill.g.to_bits().hash(&mut h);
+                    fill.b.to_bits().hash(&mut h);
+                    fill.a.to_bits().hash(&mut h);
+                }
+                if let Some(v) = font_stretch {
+                    v.to_bits().hash(&mut h);
+                }
+                if let Some(vs) = font_variation_settings {
+                    vs.hash(&mut h);
                 }
             }
             InlineRunItem::InlineBlock {

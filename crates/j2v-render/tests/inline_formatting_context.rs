@@ -9,7 +9,7 @@ use j2v_render::text::InlineRunItem;
 use j2v_render::FontRegistry;
 use j2v_timeline::query::ActiveNodeState;
 use j2v_timeline::types::ResolvedNode;
-use j2v_types::style::{Display, FontWeight, Style};
+use j2v_types::style::{Display, FontStretch, FontWeight, Style, TextDecorationLine};
 use j2v_types::values::{Color, LengthPercentage, LengthPercentageAuto};
 
 fn resolved(
@@ -212,4 +212,43 @@ fn inline_block_pill_sits_at_exact_placeholder_rect_and_paints() {
         r < 100 && (60..=150).contains(&g) && b > 180,
         "pill center pixel should be #2563eb blue, got rgb({r}, {g}, {b}) at ({cx}, {cy})"
     );
+}
+
+#[test]
+fn ifc_spans_carry_text_fill_stretch_variation_and_decoration_line() {
+    // HTML Phase 1 (Part A2): IFC spans forward the same text properties as
+    // standalone spans.
+    let font_reg = FontRegistry::new();
+    let mut styled = Style::default();
+    styled.text_decoration_line = Some(TextDecorationLine {
+        bits: TextDecorationLine::UNDERLINE | TextDecorationLine::LINE_THROUGH,
+    });
+    styled.webkit_text_fill_color = Some(Color::new(1.0, 0.0, 0.0, 1.0));
+    styled.font_stretch = Some(FontStretch::Percent(75.0));
+    styled.font_variation_settings = Some("\"wght\" 700".to_string());
+    let p = paragraph(
+        vec![resolved("s1", "span", styled, Some("styled"), Vec::new())],
+        400.0,
+    );
+    let layout = compute_scene_layout(&[&p], 800.0, 400.0, &font_reg);
+    let run = layout.inline_runs.get("p").expect("IFC run stored");
+    match &run[0] {
+        InlineRunItem::TextSpan {
+            text_decoration_line,
+            webkit_text_fill_color,
+            font_stretch,
+            font_variation_settings,
+            ..
+        } => {
+            assert_eq!(
+                text_decoration_line.map(|l| l.bits),
+                Some(TextDecorationLine::UNDERLINE | TextDecorationLine::LINE_THROUGH)
+            );
+            let fill = webkit_text_fill_color.expect("fill forwarded");
+            assert!((fill.r - 1.0).abs() < 0.01 && fill.g.abs() < 0.01 && fill.b.abs() < 0.01);
+            assert_eq!(*font_stretch, Some(75.0));
+            assert_eq!(font_variation_settings.as_deref(), Some("\"wght\" 700"));
+        }
+        other => panic!("expected text span, got {other:?}"),
+    }
 }

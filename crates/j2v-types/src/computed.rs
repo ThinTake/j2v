@@ -2070,7 +2070,47 @@ fn compute_one_node(
         style.color = Some(color);
 
         if style.font_family.is_none() && !kw_applied.contains("fontfamily") {
-            style.font_family = Some(parent.font_family.clone());
+            // HTML Phase 1 UA sheet: <pre> defaults to monospace.
+            style.font_family = Some(if tag == "pre" {
+                "monospace".to_string()
+            } else {
+                parent.font_family.clone()
+            });
+        }
+        // HTML Phase 1 UA sheet (lowest layer — only when the author left
+        // the corresponding margin unset): <blockquote>/<figure> get 40px
+        // inline margins, <dd> a 40px inline-start margin. Logical sides
+        // resolve against the effective direction.
+        {
+            let no_margin_kw = !kw_applied.iter().any(|k| k.starts_with("margin"));
+            let can_left = style.margin.is_none() && style.margin_left.is_none() && no_margin_kw;
+            let can_right =
+                style.margin.is_none() && style.margin_right.is_none() && no_margin_kw;
+            let m40 = || LengthPercentageAuto::Points(40.0);
+            match tag.as_str() {
+                "blockquote" | "figure" => {
+                    if can_left {
+                        style.margin_left = Some(m40());
+                    }
+                    if can_right {
+                        style.margin_right = Some(m40());
+                    }
+                }
+                "dd" => {
+                    let rtl = matches!(
+                        style.direction.or(parent.direction),
+                        Some(Direction::Rtl)
+                    );
+                    if rtl {
+                        if can_right {
+                            style.margin_right = Some(m40());
+                        }
+                    } else if can_left {
+                        style.margin_left = Some(m40());
+                    }
+                }
+                _ => {}
+            }
         }
         let font_style = style
             .font_style
@@ -2124,7 +2164,16 @@ fn compute_one_node(
             style.text_shadow = parent.text_shadow.clone();
         }
         if style.white_space.is_none() && !kw_applied.contains("whitespace") {
-            style.white_space = parent.white_space;
+            // HTML Phase 1 UA sheet: <pre> preserves whitespace (UA layer
+            // beats inheritance but loses to any author value above).
+            style.white_space = if tag == "pre" {
+                Some(WhiteSpace::Pre)
+            } else {
+                parent.white_space
+            };
+            if tag == "pre" {
+                style.white_space_collapse = Some(crate::style::WhiteSpaceCollapse::Preserve);
+            }
         }
         if style.word_break.is_none() && !kw_applied.contains("wordbreak") {
             style.word_break = parent.word_break;
@@ -5381,6 +5430,56 @@ mod tests {
                 node.tag
             );
         }
+    }
+
+    #[test]
+    fn html_phase1_ua_defaults_address_pre_blockquote_dd() {
+        use crate::style::{FontStyle, WhiteSpace};
+        use crate::values::LengthPercentageAuto;
+        let mut nodes = vec![
+            child("address", None),
+            child("pre", None),
+            child("blockquote", None),
+            child("dd", None),
+            // Author values win over the UA sheet.
+            child(
+                "blockquote",
+                Some(Style {
+                    margin_left: Some(LengthPercentageAuto::Points(5.0)),
+                    ..Default::default()
+                }),
+            ),
+            child(
+                "address",
+                Some(Style {
+                    font_style: Some(FontStyle::Normal),
+                    ..Default::default()
+                }),
+            ),
+        ];
+        compute_node_styles(&mut nodes, &ctx());
+
+        let addr = nodes[0].style.as_ref().unwrap();
+        assert_eq!(addr.font_style, Some(FontStyle::Italic));
+
+        let pre = nodes[1].style.as_ref().unwrap();
+        assert_eq!(pre.white_space, Some(WhiteSpace::Pre));
+        assert_eq!(pre.font_family.as_deref(), Some("monospace"));
+
+        let bq = nodes[2].style.as_ref().unwrap();
+        assert_eq!(bq.margin_left, Some(LengthPercentageAuto::Points(40.0)));
+        assert_eq!(bq.margin_right, Some(LengthPercentageAuto::Points(40.0)));
+
+        let dd = nodes[3].style.as_ref().unwrap();
+        assert_eq!(dd.margin_left, Some(LengthPercentageAuto::Points(40.0)));
+        assert_eq!(dd.margin_right, None);
+
+        let bq_author = nodes[4].style.as_ref().unwrap();
+        assert_eq!(bq_author.margin_left, Some(LengthPercentageAuto::Points(5.0)));
+        assert_eq!(bq_author.margin_right, Some(LengthPercentageAuto::Points(40.0)));
+
+        let addr_author = nodes[5].style.as_ref().unwrap();
+        assert_eq!(addr_author.font_style, Some(FontStyle::Normal));
     }
 
     #[test]

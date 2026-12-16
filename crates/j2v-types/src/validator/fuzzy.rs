@@ -384,6 +384,11 @@ pub const KNOWN_TAGS: &[&str] = &[
     "h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "text", "strong", "em",
     // Containers & Layout
     "div", "flex", "row", "grid", "hr", "ul", "ol", "li",
+    // Sectioning Landmarks (HTML §0)
+    "body", "header", "footer", "main", "section", "article", "aside", "nav", "hgroup",
+    "search", "address",
+    // Block Text Content (HTML §1)
+    "blockquote", "figure", "figcaption", "dl", "dt", "dd", "pre", "menu",
     // Media & Rich Content
     "video", "img", "audio", "waveform", "chart", "kpi",
     // Code & Syntax

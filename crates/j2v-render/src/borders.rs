@@ -443,10 +443,77 @@ pub fn resolve_column_rule(style: Option<&Style>) -> Option<ColumnRuleSpec> {
     }
 }
 
+/// Subtracts `bands` (y intervals) from `[top, bottom]`, returning the
+/// surviving vertical segments in order. HTML Phase 1: a
+/// `column-span: all` spanner's y-band is removed so the rule splits
+/// above/below the spanner instead of painting through it.
+pub fn subtract_y_bands(top: f32, bottom: f32, bands: &[(f32, f32)]) -> Vec<(f32, f32)> {
+    let mut segments = vec![(top, bottom)];
+    for &(band_top, band_bottom) in bands {
+        let mut next = Vec::new();
+        for (seg_top, seg_bottom) in segments {
+            if band_bottom <= seg_top || band_top >= seg_bottom {
+                next.push((seg_top, seg_bottom));
+                continue;
+            }
+            if band_top > seg_top {
+                next.push((seg_top, band_top));
+            }
+            if band_bottom < seg_bottom {
+                next.push((band_bottom, seg_bottom));
+            }
+        }
+        segments = next;
+        if segments.is_empty() {
+            break;
+        }
+    }
+    segments
+        .into_iter()
+        .filter(|(t, b)| *b > *t)
+        .collect()
+}
+
+/// Paints the UA `<hr>` rule: a crisp 1px horizontal line through the
+/// vertical center of `rect`, in `color` (fallback `#888888` at 50% alpha).
+pub fn paint_hr_ua_rule(canvas: &Canvas, rect: Rect, color: Option<Color4f>) {
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return;
+    }
+    let color = color.unwrap_or_else(|| {
+        let v = 0x88 as f32 / 255.0;
+        Color4f::new(v, v, v, 0.5)
+    });
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(1.0);
+    paint.set_color4f(color, None);
+    // Half-pixel snap keeps the 1px stroke crisp (no 50% smear).
+    let y = rect.top() + (rect.height() / 2.0).floor() + 0.5;
+    canvas.draw_line(
+        Point::new(rect.left(), y),
+        Point::new(rect.right(), y),
+        &paint,
+    );
+}
+
 /// Paints vertical `column-rule` lines centered in each column gap of the
 /// content rect. Styles follow border painting (dash/dot path effects,
 /// double as a pair of lines).
 pub fn paint_column_rules(canvas: &Canvas, content: Rect, style: Option<&Style>) {
+    paint_column_rules_excluding(canvas, content, style, &[]);
+}
+
+/// Like [`paint_column_rules`], but vertical segments intersecting any
+/// `excluded` rect (a `column-span: all` spanner's box, in the same
+/// coordinate space as `content`) are clipped away.
+pub fn paint_column_rules_excluding(
+    canvas: &Canvas,
+    content: Rect,
+    style: Option<&Style>,
+    excluded: &[Rect],
+) {
     let Some(s) = style else { return };
     let Some(spec) = resolve_column_rule(style) else {
         return;
@@ -471,20 +538,33 @@ pub fn paint_column_rules(canvas: &Canvas, content: Rect, style: Option<&Style>)
     let (top, bottom) = (content.top(), content.bottom());
     for rel_x in positions {
         let x = content.left() + rel_x;
-        if spec.style == BorderStyle::Double {
-            let half = (spec.width / 3.0).max(0.5);
-            canvas.draw_line(
-                Point::new(x - half, top),
-                Point::new(x - half, bottom),
-                &paint,
-            );
-            canvas.draw_line(
-                Point::new(x + half, top),
-                Point::new(x + half, bottom),
-                &paint,
-            );
-        } else {
-            canvas.draw_line(Point::new(x, top), Point::new(x, bottom), &paint);
+        // Clip segments whose x falls inside a spanner rect (same coords).
+        let bands: Vec<(f32, f32)> = excluded
+            .iter()
+            .filter(|r| x >= r.left() && x <= r.right())
+            .map(|r| (r.top(), r.bottom()))
+            .collect();
+        let segments = subtract_y_bands(top, bottom, &bands);
+        for (seg_top, seg_bottom) in segments {
+            if spec.style == BorderStyle::Double {
+                let half = (spec.width / 3.0).max(0.5);
+                canvas.draw_line(
+                    Point::new(x - half, seg_top),
+                    Point::new(x - half, seg_bottom),
+                    &paint,
+                );
+                canvas.draw_line(
+                    Point::new(x + half, seg_top),
+                    Point::new(x + half, seg_bottom),
+                    &paint,
+                );
+            } else {
+                canvas.draw_line(
+                    Point::new(x, seg_top),
+                    Point::new(x, seg_bottom),
+                    &paint,
+                );
+            }
         }
     }
 }
@@ -1494,5 +1574,49 @@ mod tests {
         paint_column_rules(canvas, rect, Some(&style));
         let px = surface.peek_pixels().unwrap();
         assert_eq!(px.get_alpha_f((100, 50)), 0.0);
+    }
+
+    #[test]
+    fn test_column_rule_clipped_around_spanner() {
+        use skia_safe::surfaces;
+        // Segment math: band in the middle splits; band past an edge trims.
+        assert_eq!(
+            subtract_y_bands(0.0, 100.0, &[(40.0, 60.0)]),
+            vec![(0.0, 40.0), (60.0, 100.0)]
+        );
+        assert_eq!(subtract_y_bands(0.0, 100.0, &[(0.0, 30.0)]), vec![(30.0, 100.0)]);
+        assert!(subtract_y_bands(0.0, 100.0, &[(0.0, 100.0)]).is_empty());
+
+        let mut surface = surfaces::raster_n32_premul((320, 120)).unwrap();
+        let canvas = surface.canvas();
+        let rect = Rect::from_xywh(10.0, 10.0, 300.0, 100.0);
+        let style = Style {
+            column_count: Some("3".to_string()),
+            column_gap: Some(LengthPercentage::Points(24.0)),
+            column_rule_width: Some("3px".to_string()),
+            column_rule_style: Some(BorderStyle::Solid),
+            column_rule_color: Some(Color::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        // Spanner covers the full width between y=50 and y=70.
+        let spanner = Rect::from_xywh(10.0, 50.0, 300.0, 20.0);
+        paint_column_rules_excluding(canvas, rect, Some(&style), &[spanner]);
+        let px = surface.peek_pixels().unwrap();
+        // Rule x=106: painted above and below the spanner, not through it.
+        assert!(px.get_alpha_f((106, 30)) > 0.9, "above spanner must paint");
+        assert!(px.get_alpha_f((106, 90)) > 0.9, "below spanner must paint");
+        assert_eq!(px.get_alpha_f((106, 60)), 0.0, "through spanner must be clipped");
+    }
+
+    #[test]
+    fn test_hr_ua_rule_paints_center_line() {
+        use skia_safe::surfaces;
+        let mut surface = surfaces::raster_n32_premul((200, 40)).unwrap();
+        let canvas = surface.canvas();
+        let rect = Rect::from_xywh(10.0, 10.0, 180.0, 20.0);
+        paint_hr_ua_rule(canvas, rect, Some(Color4f::new(1.0, 0.0, 0.0, 1.0)));
+        let px = surface.peek_pixels().unwrap();
+        assert!(px.get_alpha_f((100, 20)) > 0.9, "center line must paint");
+        assert_eq!(px.get_alpha_f((100, 12)), 0.0, "off-line stays empty");
     }
 }

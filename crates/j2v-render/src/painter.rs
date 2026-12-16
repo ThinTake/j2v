@@ -1386,6 +1386,25 @@ pub fn paint_node_with_keyframes(
         render_box_decoration(canvas, local_rect, &box_style);
     }
 
+    // HTML Phase 1 `<hr>` UA rule: with no explicit height/border/background
+    // box painted above, draw the crisp 1px rule (style.color, else the
+    // `#888888` @ 50% fallback inside the helper).
+    if node.tag.eq_ignore_ascii_case("hr")
+        && !style.is_some_and(|s| s.height.is_some())
+        && !(box_style.bg_color.is_some()
+            || box_style.bg_gradient.is_some()
+            || !box_style.bg_layers.is_empty()
+            || box_style.bg_image.is_some()
+            || box_style.borders.has_border()
+            || box_style.border_image.is_some()
+            || border_width > 0.0)
+    {
+        let hr_color = style
+            .and_then(|s| s.color)
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
+        crate::borders::paint_hr_ua_rule(canvas, local_rect, hr_color);
+    }
+
     // Phase 8: multi-column rules paint inside the content box (border +
     // padding already accounted for by layout), centered in column gaps.
     if style.is_some_and(|s| s.column_count.is_some() || s.column_width.is_some()) {
@@ -1401,7 +1420,37 @@ pub fn paint_node_with_keyframes(
             (local_rect.bottom() - bw(borders.bottom) - pad[2])
                 .max(local_rect.top() + bw(borders.top) + pad[0]),
         );
-        crate::borders::paint_column_rules(canvas, content_rect, style);
+        // HTML Phase 1: clip rule segments around direct
+        // `column-span: all` children (their layout rects are relative to
+        // this node's origin, matching `content_rect` space).
+        let mut spanner_rects: Vec<skia_safe::Rect> = Vec::new();
+        if let Some(layout_ref) = layout {
+            for child in &resolved.children {
+                let is_spanner = child
+                    .node
+                    .style
+                    .as_ref()
+                    .and_then(|s| s.column_span)
+                    == Some(j2v_types::style::ColumnSpan::All);
+                if is_spanner {
+                    let key = crate::layout_bridge::get_node_key(child);
+                    if let Some(b) = layout_ref.node_bounds.get(&key) {
+                        spanner_rects.push(skia_safe::Rect::from_ltrb(
+                            b.x0 as f32,
+                            b.y0 as f32,
+                            b.x1 as f32,
+                            b.y1 as f32,
+                        ));
+                    }
+                }
+            }
+        }
+        crate::borders::paint_column_rules_excluding(
+            canvas,
+            content_rect,
+            style,
+            &spanner_rects,
+        );
     }
 
     // 5. Overflow hidden clipping

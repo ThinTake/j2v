@@ -213,7 +213,7 @@ pub fn ua_text_defaults(tag: &str) -> UaTextDefaults {
         "th" => (UaFontSize::Inherit, Some(700), None, Some(TextAlign::Center)),
         "caption" => (UaFontSize::Inherit, None, None, Some(TextAlign::Center)),
         "strong" | "b" => (UaFontSize::Inherit, Some(700), None, None),
-        "em" | "i" => (UaFontSize::Inherit, None, Some(FontStyle::Italic), None),
+        "em" | "i" | "address" => (UaFontSize::Inherit, None, Some(FontStyle::Italic), None),
         _ => (UaFontSize::Inherit, None, None, None),
     };
     UaTextDefaults {
@@ -4113,6 +4113,7 @@ mod tests {
         assert_eq!(ua_text_defaults("th").text_align, Some(TextAlign::Center));
         assert_eq!(ua_text_defaults("caption").text_align, Some(TextAlign::Center));
         assert_eq!(ua_text_defaults("em").font_style, Some(FontStyle::Italic));
+        assert_eq!(ua_text_defaults("address").font_style, Some(FontStyle::Italic));
 
         assert_eq!(default_font_size_for_tag("h1"), 32.0);
         assert_eq!(default_font_size_for_tag("p"), 16.0);

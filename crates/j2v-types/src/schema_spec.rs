@@ -67,7 +67,9 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         "totalCount": KNOWN_TAGS.len(),
         "categories": {
             "typography": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "text", "strong", "em"],
-            "layout": ["div", "flex", "grid", "row", "ul", "ol", "li", "hr"],
+            "layout": ["div", "flex", "grid", "row", "ul", "ol", "li", "hr", "menu"],
+            "sectioning": ["body", "header", "footer", "main", "section", "article", "aside", "nav", "hgroup", "search", "address"],
+            "blockText": ["blockquote", "figure", "figcaption", "dl", "dt", "dd", "pre"],
             "media": ["video", "img", "audio", "waveform", "chart", "kpi"],
             "code": ["rich-code", "terminal"],
             "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon", "diagram", "flow"],

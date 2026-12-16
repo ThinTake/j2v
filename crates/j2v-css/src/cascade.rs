@@ -1399,6 +1399,38 @@ fn sync_marker(node: &mut Node, eff: &InheritedListStyle, list_item_value: i32) 
     node.children.insert(0, marker);
 }
 
+/// HTML attribute as an integer (`start="5"` / `"value": 5` in JSON).
+fn attr_int(node: &Node, name: &str) -> Option<i32> {
+    match node.attrs.get(name)? {
+        serde_json::Value::String(s) => s.trim().parse::<i32>().ok(),
+        serde_json::Value::Number(n) => n.as_i64().map(|v| v.clamp(i32::MIN as i64, i32::MAX as i64) as i32),
+        _ => None,
+    }
+}
+
+/// Boolean HTML attribute (`reversed` present and not `"false"`/`false`).
+fn attr_bool_true(node: &Node, name: &str) -> bool {
+    match node.attrs.get(name) {
+        None => false,
+        Some(serde_json::Value::Bool(b)) => *b,
+        Some(serde_json::Value::String(s)) => !s.trim().eq_ignore_ascii_case("false"),
+        Some(_) => true,
+    }
+}
+
+/// `<ol type="1|a|A|i|I">` → default `list-style-type` (HTML Phase 1).
+fn ol_type_attr_style_type(node: &Node) -> Option<String> {
+    let t = node.attrs.get("type")?.as_str()?;
+    Some(match t.trim() {
+        "1" => "decimal",
+        "a" => "lower-alpha",
+        "A" => "upper-alpha",
+        "i" => "lower-roman",
+        "I" => "upper-roman",
+        _ => return None,
+    }.to_string())
+}
+
 fn counter_visit(
     node: &mut Node,
     inherited: &InheritedListStyle,
@@ -1427,7 +1459,19 @@ fn counter_visit(
     };
     let child_inherited = if tag == "ol" {
         InheritedListStyle {
-            style_type: own_type.clone().unwrap_or_else(|| "decimal".to_string()),
+            // HTML Phase 1: `<ol type>` supplies the default type; author
+            // CSS `list-style-type` (`own_type`) still wins.
+            style_type: own_type
+                .clone()
+                .or_else(|| ol_type_attr_style_type(node))
+                .unwrap_or_else(|| "decimal".to_string()),
+            position: eff.position,
+            image: eff.image.clone(),
+        }
+    } else if tag == "ul" || tag == "menu" {
+        InheritedListStyle {
+            // HTML Phase 1: `<ul>`/`<menu>` reset to `disc` (author CSS wins).
+            style_type: own_type.clone().unwrap_or_else(|| "disc".to_string()),
             position: eff.position,
             image: eff.image.clone(),
         }
@@ -1440,11 +1484,80 @@ fn counter_visit(
     let is_li = tag == "li" || is_list_item_display;
     let display_suppressed = matches!(display, Some(d) if d != j2v_types::style::Display::ListItem);
 
-    if tag == "ol" || tag == "ul" || tag == "menu" {
-        let reversed_ol = tag == "ol"
-            && node.attrs.contains_key("reversed")
-            && node.attrs.get("reversed").and_then(|v| v.as_str()) != Some("false");
-        state.reset("list-item", 0, reversed_ol);
+    if tag == "ol" {
+        // HTML Phase 1: `<ol start>` / `<ol reversed>` seed the counter so
+        // the first item shows `start` (or the item count when reversed
+        // without an explicit start).
+        let reversed_ol = attr_bool_true(node, "reversed");
+        let seed = match attr_int(node, "start") {
+            Some(start) => {
+                if reversed_ol {
+                    start.saturating_add(1)
+                } else {
+                    start.saturating_sub(1)
+                }
+            }
+            None => {
+                if reversed_ol {
+                    let k = node
+                        .children
+                        .iter()
+                        .filter(|c| {
+                            c.tag.eq_ignore_ascii_case("li")
+                                || c.style.as_ref().and_then(|s| s.display)
+                                    == Some(j2v_types::style::Display::ListItem)
+                        })
+                        .count() as i32;
+                    k.saturating_add(1)
+                } else {
+                    0
+                }
+            }
+        };
+        state.reset("list-item", seed, reversed_ol);
+    } else if tag == "ul" || tag == "menu" {
+        state.reset("list-item", 0, false);
+    }
+
+    // HTML Phase 1 default list indentation: outside markers need a gutter.
+    // Only when the author set no padding at all (typed or raw logical).
+    // Mutation is deferred below (the immutable `style` borrow is still
+    // live for the counter ops).
+    let mut default_pad_rtl: Option<bool> = None;
+    if (tag == "ol" || tag == "ul" || tag == "menu")
+        && eff.position == j2v_types::style::ListStylePosition::Outside
+    {
+        let padding_unset = {
+            let s = node.style.as_ref();
+            let typed_unset = s.map_or(true, |s| {
+                s.padding.is_none()
+                    && s.padding_left.is_none()
+                    && s.padding_right.is_none()
+            });
+            let raw_unset = s.map_or(true, |s| {
+                !s.raw_css_decls.iter().any(|(k, _)| {
+                    matches!(
+                        norm_decl_key(k).as_str(),
+                        "padding"
+                            | "paddingleft"
+                            | "paddingright"
+                            | "paddinginlinestart"
+                            | "paddinginlineend"
+                            | "paddinginline"
+                    )
+                })
+            });
+            typed_unset && raw_unset
+        };
+        if padding_unset {
+            let rtl = {
+                let s = node.style.as_ref();
+                s.and_then(|s| s.direction) == Some(j2v_types::style::Direction::Rtl)
+                    || s.and_then(|s| raw_decl_field(s, "direction"))
+                        .is_some_and(|v| v.trim().eq_ignore_ascii_case("rtl"))
+            };
+            default_pad_rtl = Some(rtl);
+        }
     }
 
     // Author counters in spec order: reset, set, increment.
@@ -1455,12 +1568,32 @@ fn counter_visit(
     apply_counter_op(state, set_raw.as_deref(), 1);
     apply_counter_op(state, incr_raw.as_deref(), 2);
 
+    if let Some(rtl) = default_pad_rtl {
+        let st = node.style.get_or_insert_with(Style::default);
+        if rtl {
+            st.padding_right = Some(j2v_types::values::LengthPercentage::Points(24.0));
+        } else {
+            st.padding_left = Some(j2v_types::values::LengthPercentage::Points(24.0));
+        }
+    }
+
     // Implicit `list-item` counter (CSS Lists 3): li increments by one
     // (decrements inside a reversed ol). Runs even when a flex/grid display
     // suppresses the marker box itself.
     if is_li {
-        let delta = if state.reversed.contains("list-item") { -1 } else { 1 };
-        state.increment("list-item", delta);
+        // HTML Phase 1: `<li value="N">` sets the counter directly (no
+        // increment); following siblings step from N.
+        if tag == "li" {
+            if let Some(v) = attr_int(node, "value") {
+                state.set("list-item", v);
+            } else {
+                let delta = if state.reversed.contains("list-item") { -1 } else { 1 };
+                state.increment("list-item", delta);
+            }
+        } else {
+            let delta = if state.reversed.contains("list-item") { -1 } else { 1 };
+            state.increment("list-item", delta);
+        }
     }
 
     // Resolve counter() content on synthesized pseudo-nodes.
@@ -2340,5 +2473,121 @@ mod tests {
         assert_eq!(nodes[2].children[0].content.as_deref(), Some("flexed"));
         assert_eq!(nodes[3].children[0].content.as_deref(), Some("▪ boxed"));
         assert_eq!(nodes[4].children[0].content.as_deref(), Some("plain"));
+    }
+
+    #[test]
+    fn html_phase1_ol_attrs_and_li_value() {
+        use j2v_types::values::LengthPercentage;
+        let li = |text: &str, value: Option<i32>| {
+            let mut n = node_with("li", None, None);
+            n.content = Some(text.to_string());
+            if let Some(v) = value {
+                n.attrs.insert(
+                    "value".to_string(),
+                    serde_json::Value::String(v.to_string()),
+                );
+            }
+            n
+        };
+        let ol = |attrs: &[(&str, &str)], items: Vec<Node>| {
+            let mut n = node_with("ol", None, None);
+            for (k, v) in attrs {
+                n.attrs
+                    .insert(k.to_string(), serde_json::Value::String(v.to_string()));
+            }
+            n.children = items;
+            n
+        };
+        let mut nodes = vec![
+            ol(
+                &[("reversed", "")],
+                vec![li("a", None), li("b", None), li("c", None)],
+            ),
+            ol(&[("start", "5")], vec![li("a", None), li("b", None)]),
+            ol(
+                &[("type", "A")],
+                vec![li("a", None), li("b", None)],
+            ),
+            ol(
+                &[],
+                vec![li("a", Some(10)), li("b", None), li("c", None)],
+            ),
+            // Author CSS type overrides the `type` attribute default.
+            {
+                let mut n = ol(
+                    &[("type", "A")],
+                    vec![li("a", None), li("b", None)],
+                );
+                n.style = Some(Style {
+                    list_style_type: Some("lower-roman".to_string()),
+                    ..Default::default()
+                });
+                n
+            },
+        ];
+        let sheet = compile_stylesheets(&[String::new()]);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+
+        assert_eq!(nodes[0].children[0].content.as_deref(), Some("3. a"));
+        assert_eq!(nodes[0].children[1].content.as_deref(), Some("2. b"));
+        assert_eq!(nodes[0].children[2].content.as_deref(), Some("1. c"));
+
+        assert_eq!(nodes[1].children[0].content.as_deref(), Some("5. a"));
+        assert_eq!(nodes[1].children[1].content.as_deref(), Some("6. b"));
+
+        assert_eq!(nodes[2].children[0].content.as_deref(), Some("A. a"));
+        assert_eq!(nodes[2].children[1].content.as_deref(), Some("B. b"));
+
+        assert_eq!(nodes[3].children[0].content.as_deref(), Some("10. a"));
+        assert_eq!(nodes[3].children[1].content.as_deref(), Some("11. b"));
+        assert_eq!(nodes[3].children[2].content.as_deref(), Some("12. c"));
+
+        assert_eq!(nodes[4].children[0].content.as_deref(), Some("i. a"));
+        assert_eq!(nodes[4].children[1].content.as_deref(), Some("ii. b"));
+
+        // Default outside-marker gutter (author padding unset).
+        for n in &nodes {
+            assert_eq!(
+                n.style.as_ref().and_then(|s| s.padding_left.clone()),
+                Some(LengthPercentage::Points(24.0)),
+                "ol should gain default 24px start padding"
+            );
+        }
+    }
+
+    #[test]
+    fn html_phase1_nested_ul_and_menu_reset_to_disc() {
+        let li = |text: &str| {
+            let mut n = node_with("li", None, None);
+            n.content = Some(text.to_string());
+            n
+        };
+        let wrap = |tag: &str, items: Vec<Node>| {
+            let mut n = node_with(tag, None, None);
+            n.children = items;
+            n
+        };
+        let mut nodes = vec![
+            // `<ul>`/`<menu>` nested inside `<ol>` must reset to `disc`,
+            // not inherit `decimal`.
+            wrap("ol", vec![wrap("ul", vec![li("nested-ul")])]),
+            wrap("ol", vec![wrap("menu", vec![li("nested-menu")])]),
+            wrap("menu", vec![li("top-menu")]),
+        ];
+        let sheet = compile_stylesheets(&[String::new()]);
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+
+        assert_eq!(
+            nodes[0].children[0].children[0].content.as_deref(),
+            Some("• nested-ul")
+        );
+        assert_eq!(
+            nodes[1].children[0].children[0].content.as_deref(),
+            Some("• nested-menu")
+        );
+        assert_eq!(
+            nodes[2].children[0].content.as_deref(),
+            Some("• top-menu")
+        );
     }
 }

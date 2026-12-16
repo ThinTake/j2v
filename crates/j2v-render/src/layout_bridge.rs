@@ -428,6 +428,25 @@ fn inline_text_span(
             .and_then(|s| s.word_spacing_px())
             .or_else(|| parent_style.word_spacing_px()),
         baseline_shift,
+        text_decoration_line: style
+            .and_then(|s| s.text_decoration_line)
+            .or(parent_style.text_decoration_line),
+        webkit_text_fill_color: style
+            .and_then(|s| s.webkit_text_fill_color)
+            .or(parent_style.webkit_text_fill_color)
+            .map(|c| skia_safe::Color4f::new(c.r, c.g, c.b, c.a)),
+        font_stretch: style
+            .and_then(|s| s.font_stretch.as_ref())
+            .and_then(|f| f.percent_value())
+            .or_else(|| {
+                parent_style
+                    .font_stretch
+                    .as_ref()
+                    .and_then(|f| f.percent_value())
+            }),
+        font_variation_settings: style
+            .and_then(|s| s.font_variation_settings.clone())
+            .or_else(|| parent_style.font_variation_settings.clone()),
     }
 }
 
@@ -1396,6 +1415,12 @@ fn build_taffy_node_inner<F>(
     }
 
     let mut tf_style = convert_style_with_calc(&style, parent_ctx, tree.calc_arena_mut());
+
+    // HTML Phase 1: `<hr>` UA layout defaults (100% × 1px, 8px block
+    // margins) when the author left the box unstyled.
+    if node.tag.eq_ignore_ascii_case("hr") {
+        j2v_layout::apply_hr_ua_defaults(&mut tf_style, &style);
+    }
 
     // 9A: judged on the evaluated (post-animation) style. `contents`
     // splices children into the parent below; `fixed` subtrees are hoisted
