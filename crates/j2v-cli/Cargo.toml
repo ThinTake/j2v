@@ -3,6 +3,9 @@ name = "j2v-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Native Rust + Google Skia JSON-to-Video and JSON-to-Image CLI and MCP server"
 
 [[bin]]
 name = "j2v"

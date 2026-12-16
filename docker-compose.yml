@@ -3,7 +3,10 @@ services:
   # 1. J2V Rendering Engine, Task Queue & Streamable MCP Server
   # ============================================================================
   j2v-server:
-    image: registry.092001.xyz/j2v-server:v0.1.20
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: j2v-server:latest
     container_name: j2v-server
     restart: unless-stopped
     expose:
@@ -88,7 +91,7 @@ services:
     build:
       context: ./services/supertonic
       dockerfile: Dockerfile
-    image: registry.092001.xyz/j2v-supertonic:v0.1.8
+    image: j2v-supertonic:latest
     container_name: j2v-supertonic
     restart: unless-stopped
     expose:
@@ -158,7 +161,7 @@ services:
     build:
       context: ./services/aligner
       dockerfile: Dockerfile
-    image: registry.092001.xyz/j2v-aligner:v0.1.8
+    image: j2v-aligner:latest
     container_name: j2v-aligner
     restart: unless-stopped
     expose:

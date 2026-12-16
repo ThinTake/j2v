@@ -98,7 +98,7 @@ def load_catalog(repo_root: Path):
     implemented = load_implemented_props(
         repo_root / "crates/j2v-types/src/validator/fuzzy.rs"
     )
-    roadmap = load_roadmap_props(repo_root / "docs/plans/css-checklist.md", implemented)
+    roadmap = load_roadmap_props(repo_root / "scripts/wpt-css-checklist.md", implemented)
     return implemented, roadmap
 
 

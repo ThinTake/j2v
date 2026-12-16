@@ -1,8 +1,18 @@
 # J2V (Rust + Google Skia)
 
-High-performance native JSON-to-Video rendering engine implemented in Rust and Google Skia (`skia-safe`) — zero headless browser or Chromium dependencies, familiar CSS layout (Flexbox/Grid), and narration-first timeline synchronization.
+[![CI](https://github.com/ThinTake/j2v/actions/workflows/ci.yml/badge.svg)](https://github.com/ThinTake/j2v/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-J2V%20Source--Available%20(%E2%89%A42%20Free)-blue.svg)](LICENSE)
+
+High-performance native JSON-to-Video and JSON-to-Image rendering engine implemented in Rust and Google Skia (`skia-safe`) — zero headless browser or Chromium dependencies, familiar CSS layout (Flexbox/Grid), narration-first timeline synchronization, and fast batch static image exports.
 
 > **Built for AI Agents & Developers:** J2V ships with an embedded documentation engine (`j2v docs`), native stdio and HTTP MCP servers (`j2v mcp` / `j2v-server`), RFC 6902 JSON validation/patching, and installable agent skills (`j2v skill install`). See [`docs/README.md`](docs/README.md) and [`skills/README.md`](skills/README.md).
+
+---
+
+## Visual Showcase
+
+<!-- TODO: Replace with YouTube demo link or embedded MP4/GIF showcase once published -->
+> **Demo Reel / Visual Showcase (Coming Soon):** Replace this placeholder with a YouTube link or MP4/GIF preview (for example `[![Watch J2V Demo](https://img.youtube.com/vi/<VIDEO_ID>/maxresdefault.jpg)](https://youtu.be/<VIDEO_ID>)` or a direct `.mp4` attachment).
 
 ---
 
@@ -21,11 +31,14 @@ Download and extract the latest release archive (`j2v-v<version>-<os>-<arch>`) c
 # 3. Generate a multi-frame filmstrip contact sheet (~250ms)
 ./j2v strip examples/showcase.json -n 6 -c 3 -o .j2v/filmstrip.png
 
-# 4. Render full MP4 (requires ffmpeg on PATH)
+# 4. Batch-render static / motion-frozen images (PNG, JPEG, WebP — zero FFmpeg)
+./j2v images examples/social-kit-images.json -o .j2v/social-kit
+
+# 5. Render full MP4 (requires ffmpeg on PATH)
 ./j2v render examples/showcase.json -o .j2v/showcase.mp4
 ```
 
-> **FFmpeg Note:** `validate`, `patch`, `duration`, `inspect`, `frame`, `strip`, `svg-to-png`, `docs`, `nodes`, `styles`, `skill`, and `mcp` run **100% natively without FFmpeg**. Only `j2v render` pipes YUV frames to `ffmpeg` (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`).
+> **FFmpeg Note:** `validate`, `patch`, `duration`, `inspect`, `frame`, `strip`, `images`, `svg-to-png`, `docs`, `nodes`, `styles`, `skill`, and `mcp` run **100% natively without FFmpeg**. Only video `j2v render` pipes YUV frames to `ffmpeg` (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`).
 
 ### AI Agent Setup
 ```bash
@@ -78,6 +91,7 @@ Full flag and MCP tool documentation lives in [`docs/reference/cli-and-mcp.md`](
 | `j2v patch` | Apply RFC 6902 JSON Patch operations (`--dry-run`, stdin piping, post-patch validation) |
 | `j2v frame` | Extract a single keyframe (`png`/`jpeg`/`webp`) at absolute or relative time (`hero@75%`) |
 | `j2v strip` | Generate a labeled multi-frame filmstrip / contact sheet across scenes |
+| `j2v images` | Batch-render static or motion-frozen multi-image packs (`images[]`) to PNG/JPEG/WebP with HiDPI `scale` & alpha support |
 | `j2v svg-to-png` | Rasterize standalone static or SMIL-animated SVG (`--time`) directly to PNG without a project or FFmpeg |
 | `j2v render` | Stream-render MP4 (hardware-accelerated `auto`/`nvenc`/`videotoolbox`/`vaapi`) or transparent WebM (`--alpha`) |
 | `j2v preview` | Launch interactive native desktop live preview window |

@@ -3,6 +3,9 @@ name = "j2v-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "HTTP render queue and streamable MCP server for the J2V engine"
 
 [[bin]]
 name = "j2v-server"
