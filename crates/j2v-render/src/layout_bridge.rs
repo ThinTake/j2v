@@ -231,9 +231,12 @@ pub fn get_node_key(node: &ResolvedNode) -> String {
 }
 
 /// HTML tags that are inline-level by default (UA stylesheet).
+/// HTML Phase 2: unified 29-tag list (25 promoted inline tags + the
+/// pre-existing `span`/`strong`/`em`/`label`).
 pub const INLINE_TAGS: &[&str] = &[
-    "span", "strong", "b", "em", "i", "u", "s", "code", "kbd", "mark", "small", "sub", "sup",
-    "a", "label",
+    "span", "strong", "b", "em", "i", "u", "s", "code", "kbd", "samp", "mark", "small", "sub",
+    "sup", "a", "abbr", "cite", "dfn", "var", "q", "time", "data", "bdi", "bdo", "del", "ins",
+    "br", "wbr", "label",
 ];
 
 fn is_inline_level_child(child: &ResolvedNode) -> bool {
@@ -337,7 +340,8 @@ fn inline_node_text(node: &ResolvedNode) -> Option<String> {
         if matches!(
             tag.as_str(),
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
-        ) {
+        ) || INLINE_TAGS.contains(&tag.as_str())
+        {
             node.node
                 .attrs
                 .get("text")
@@ -389,6 +393,12 @@ fn inline_text_span(
         .map(|w| w.to_u16())
         .unwrap_or_else(|| j2v_types::style::default_font_weight_for_tag(&tag_lower));
     let white = skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0);
+    // UA fallbacks (Phase 2) for styles that bypassed the computed pass;
+    // in the real pipeline the computed pass already materialized these.
+    let ua = j2v_types::style::ua_text_defaults_for_node(
+        &tag_lower,
+        tag_lower == "abbr" && node.node.attrs.contains_key("title"),
+    );
     let baseline_shift = style
         .and_then(|s| s.baseline_shift_px())
         .or_else(|| {
@@ -406,17 +416,23 @@ fn inline_text_span(
         font_family: style
             .and_then(|s| s.font_family.clone())
             .or_else(|| parent_style.font_family.clone())
+            .or_else(|| ua.font_family.map(str::to_string))
             .unwrap_or_else(|| "Google Sans".to_string()),
         font_size,
         font_weight,
-        font_style: style.and_then(|s| s.font_style).or(parent_style.font_style),
+        font_style: style
+            .and_then(|s| s.font_style)
+            .or(parent_style.font_style)
+            .or(ua.font_style),
         color: style
             .and_then(|s| s.color)
             .or(parent_style.color)
+            .or(ua.color)
             .map(|c| skia_safe::Color4f::new(c.r, c.g, c.b, c.a))
             .unwrap_or(white),
         background_color: style
             .and_then(|s| s.background_color)
+            .or(ua.background_color)
             .map(|c| skia_safe::Color4f::new(c.r, c.g, c.b, c.a)),
         text_decoration: style
             .and_then(|s| s.text_decoration)
@@ -430,7 +446,12 @@ fn inline_text_span(
         baseline_shift,
         text_decoration_line: style
             .and_then(|s| s.text_decoration_line)
-            .or(parent_style.text_decoration_line),
+            .or(parent_style.text_decoration_line)
+            .or(ua.text_decoration_line),
+        text_decoration_style: style
+            .and_then(|s| s.text_decoration_style)
+            .or(parent_style.text_decoration_style)
+            .or(ua.text_decoration_style),
         webkit_text_fill_color: style
             .and_then(|s| s.webkit_text_fill_color)
             .or(parent_style.webkit_text_fill_color)
@@ -519,11 +540,124 @@ fn measure_inline_block(
     (width.max(0.0), height.max(0.0), baseline_offset.max(0.0))
 }
 
+/// Typographic quotes for a `<q>` at the given nesting depth (Phase 2):
+/// outer curly double, nested single.
+pub fn q_quotes_for_depth(depth: usize) -> (&'static str, &'static str) {
+    if depth == 0 {
+        ("\u{201C}", "\u{201D}")
+    } else {
+        ("\u{2018}", "\u{2019}")
+    }
+}
+
+/// Whether a `<bdo>` resolves to RTL: explicit `attrs.dir` wins, then the
+/// computed `direction`, else LTR.
+pub fn bdo_is_rtl(node: &ResolvedNode, style: Option<&JStyle>) -> bool {
+    if let Some(dir) = node.node.attrs.get("dir").and_then(|v| v.as_str()) {
+        if dir.trim().eq_ignore_ascii_case("rtl") {
+            return true;
+        }
+        if dir.trim().eq_ignore_ascii_case("ltr") {
+            return false;
+        }
+    }
+    matches!(
+        style.and_then(|s| s.direction),
+        Some(j2v_types::style::Direction::Rtl)
+    )
+}
+
+fn subtree_has_inline_text(node: &ResolvedNode) -> bool {
+    if inline_node_text(node).is_some() {
+        return true;
+    }
+    let tag = node.tag.to_ascii_lowercase();
+    if tag == "br" || tag == "wbr" {
+        return true;
+    }
+    // Author `::before`/`::after` synthesis is tagged in attrs by j2v-css.
+    node.children.iter().any(subtree_has_inline_text)
+}
+
+fn has_pseudo_child(node: &ResolvedNode) -> bool {
+    node.children
+        .iter()
+        .any(|c| c.node.attrs.contains_key("_pseudo"))
+}
+
+/// Effective parent style for nested inline children: the parent's style
+/// overlaid with this node's own declarations (layout-time data only).
+/// The computed pass materializes inherited metrics, but non-inherited
+/// inline properties (decoration, background, baseline shift) must flow
+/// down the ancestor chain here (e.g. `<a><b>bold link</b></a>`).
+fn overlay_inline_style(parent: &JStyle, style: &JStyle, tag: &str) -> JStyle {
+    let mut merged = parent.clone();
+    if style.font_size.is_some() {
+        merged.font_size = style.font_size.clone();
+    }
+    if style.font_weight.is_some() {
+        merged.font_weight = style.font_weight;
+    }
+    if style.font_style.is_some() {
+        merged.font_style = style.font_style;
+    }
+    if style.font_family.is_some() {
+        merged.font_family = style.font_family.clone();
+    }
+    if style.color.is_some() {
+        merged.color = style.color;
+    }
+    if style.background_color.is_some() {
+        merged.background_color = style.background_color;
+    }
+    if style.text_decoration.is_some() {
+        merged.text_decoration = style.text_decoration;
+    }
+    if style.text_decoration_line.is_some() {
+        merged.text_decoration_line = style.text_decoration_line;
+    }
+    if style.text_decoration_style.is_some() {
+        merged.text_decoration_style = style.text_decoration_style;
+    }
+    if style.letter_spacing.is_some() {
+        merged.letter_spacing = style.letter_spacing.clone();
+    }
+    if style.word_spacing.is_some() {
+        merged.word_spacing = style.word_spacing.clone();
+    }
+    if style.baseline_shift.is_some() {
+        merged.baseline_shift = style.baseline_shift.clone();
+    }
+    if style.webkit_text_fill_color.is_some() {
+        merged.webkit_text_fill_color = style.webkit_text_fill_color;
+    }
+    if style.font_stretch.is_some() {
+        merged.font_stretch = style.font_stretch.clone();
+    }
+    if style.font_variation_settings.is_some() {
+        merged.font_variation_settings = style.font_variation_settings.clone();
+    }
+    // Tag-implied sub/sup shift when the style bypassed the computed pass.
+    if style.baseline_shift.is_none() && merged.baseline_shift.is_none() {
+        let fs = points_font_size(Some(&merged))
+            .unwrap_or_else(|| j2v_types::style::default_font_size_for_tag(tag));
+        if tag == "sub" {
+            merged.baseline_shift =
+                Some(j2v_types::values::LengthPercentage::Points(-0.33 * fs));
+        } else if tag == "sup" {
+            merged.baseline_shift =
+                Some(j2v_types::values::LengthPercentage::Points(0.33 * fs));
+        }
+    }
+    merged
+}
+
 fn push_inline_items(
     node: &ResolvedNode,
     parent_style: &JStyle,
     font_registry: &FontRegistry,
     available_width: f32,
+    q_depth: usize,
     out: &mut Vec<InlineRunItem>,
 ) {
     let style = node.node.style.as_ref();
@@ -531,8 +665,14 @@ fn push_inline_items(
         return;
     }
     if style.and_then(|s| s.display) == Some(j2v_types::style::Display::InlineBlock) {
-        let (width, height, baseline_offset) =
+        let (width, height, mut baseline_offset) =
             measure_inline_block(node, style, parent_style, font_registry, available_width);
+        if let Some(shift) = style.and_then(|s| s.baseline_shift_px()) {
+            // Placeholder baseline sits on the line baseline; the painted
+            // text baseline is `top + ascent`, so offset = ascent + shift
+            // raises (sup, +) or lowers (sub, -) it by the shift.
+            baseline_offset = (baseline_offset + shift).max(0.0);
+        }
         out.push(InlineRunItem::InlineBlock {
             node_key: get_node_key(node),
             width,
@@ -541,12 +681,118 @@ fn push_inline_items(
         });
         return;
     }
-    let fallback = style.unwrap_or(parent_style);
+    let tag_lower = node.tag.to_ascii_lowercase();
+    // HTML Phase 2 void breaks: hard break / soft break opportunity.
+    if tag_lower == "br" {
+        out.push(inline_text_span(node, style, parent_style, "\n".to_string()));
+        return;
+    }
+    if tag_lower == "wbr" {
+        out.push(inline_text_span(
+            node,
+            style,
+            parent_style,
+            "\u{200B}".to_string(),
+        ));
+        return;
+    }
+
+    let merged_owned: Option<JStyle> = match style {
+        Some(s) if !node.children.is_empty() => {
+            Some(overlay_inline_style(parent_style, s, &tag_lower))
+        }
+        _ => None,
+    };
+    let fallback: &JStyle = merged_owned.as_ref().or(style).unwrap_or(parent_style);
+
+    // Wrapper controls (Phase 2): <q> quotes, <bdo> bidi override,
+    // <bdi> bidi isolate. Skipped for textless subtrees; <q> also yields
+    // to author-supplied ::before/::after pseudo content.
+    let mut close_control: Option<&'static str> = None;
+    let mut child_q_depth = q_depth;
+    let has_text = subtree_has_inline_text(node);
+    match tag_lower.as_str() {
+        "q" if has_text && !has_pseudo_child(node) => {
+            let (open, close) = q_quotes_for_depth(q_depth);
+            out.push(inline_text_span(node, style, parent_style, open.to_string()));
+            close_control = Some(close);
+            child_q_depth = q_depth + 1;
+        }
+        "bdo" if has_text => {
+            let open = if bdo_is_rtl(node, style) {
+                "\u{202E}"
+            } else {
+                "\u{202D}"
+            };
+            out.push(inline_text_span(node, style, parent_style, open.to_string()));
+            close_control = Some("\u{202C}");
+        }
+        "bdi" if has_text => {
+            out.push(inline_text_span(
+                node,
+                style,
+                parent_style,
+                "\u{2068}".to_string(),
+            ));
+            close_control = Some("\u{2069}");
+        }
+        _ => {}
+    }
+
     if let Some(text) = inline_node_text(node) {
-        out.push(inline_text_span(node, style, parent_style, text));
+        let span = inline_text_span(node, style, parent_style, text);
+        let shift = match &span {
+            InlineRunItem::TextSpan {
+                baseline_shift: Some(v),
+                ..
+            } if v.abs() > 0.01 => Some(*v),
+            _ => None,
+        };
+        // Skia ignores TextStyle baseline shift: slot shifted leaf runs
+        // through a baseline-aligned placeholder (painted at its rect by
+        // the generic children pass), like rich-content <sub>/<sup>.
+        // shortcut: wrapper tags (q/bdo/bdi) keep the carried shift
+        // unapplied; upgrade when rich-content placeholders cover them.
+        if let Some(shift) = shift {
+            if node.children.is_empty() && !matches!(tag_lower.as_str(), "q" | "bdo" | "bdi") {
+                let (width, height, baseline_offset) = measure_inline_block(
+                    node,
+                    style,
+                    parent_style,
+                    font_registry,
+                    available_width,
+                );
+                out.push(InlineRunItem::InlineBlock {
+                    node_key: get_node_key(node),
+                    width,
+                    height,
+                    // offset = ascent + shift (see inline-block arm above).
+                    baseline_offset: (baseline_offset + shift).max(0.0),
+                });
+            } else {
+                out.push(span);
+            }
+        } else {
+            out.push(span);
+        }
     }
     for child in &node.children {
-        push_inline_items(child, fallback, font_registry, available_width, out);
+        push_inline_items(
+            child,
+            fallback,
+            font_registry,
+            available_width,
+            child_q_depth,
+            out,
+        );
+    }
+    if let Some(close) = close_control {
+        out.push(inline_text_span(
+            node,
+            style,
+            parent_style,
+            close.to_string(),
+        ));
     }
 }
 
@@ -569,6 +815,7 @@ pub fn build_inline_run_items(
             container_style,
             font_registry,
             available_width,
+            0,
             &mut out,
         );
     }
@@ -1361,10 +1608,12 @@ fn build_taffy_node_inner<F>(
     let mut style = node.style.clone().unwrap_or_default();
     let mut content = node.content.clone();
     if content.is_none()
-        && matches!(
+        && (matches!(
             node.tag.to_ascii_lowercase().as_str(),
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
-        )
+        ) || INLINE_TAGS
+            .iter()
+            .any(|t| t.eq_ignore_ascii_case(&node.tag)))
     {
         // `attrs.text` authoring fallback: measure it so it participates in
         // layout instead of collapsing to a zero-height box.
@@ -1527,7 +1776,8 @@ fn build_taffy_node_inner<F>(
     let is_text_tag = matches!(
         tag_lower.as_str(),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
-    ) || (content.is_some()
+    ) || INLINE_TAGS.iter().any(|t| t.eq_ignore_ascii_case(&tag_lower))
+        || (content.is_some()
         && !matches!(
             tag_lower.as_str(),
             "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
@@ -1538,7 +1788,26 @@ fn build_taffy_node_inner<F>(
                 | "diagram" | "flow"
         ));
 
-    let mut context = if is_text_tag {
+    // HTML Phase 2: a standalone `<br>` (not inside an IFC paragraph, where
+    // it lowers to "\n") occupies exactly one empty line.
+    // shortcut: raw line-height values > 3 are read as px (the
+    // `resolve_line_height` convention); upgrade to the computed px basis.
+    let br_standalone_height = if tag_lower == "br" && content.is_none() {
+        let font_size = points_font_size(Some(&style))
+            .unwrap_or_else(|| j2v_types::style::default_font_size_for_tag("br"));
+        let height = match style.line_height_val() {
+            Some(v) if v > 0.0 && v <= 3.0 => v * font_size,
+            Some(v) if v > 3.0 => v,
+            _ => 1.2 * font_size,
+        };
+        Some(height.max(0.0))
+    } else {
+        None
+    };
+
+    let mut context = if let Some(height) = br_standalone_height {
+        Some(LayoutMeasureContext::leaf(Some((0.0, height)), None))
+    } else if is_text_tag {
         let default_size = j2v_types::style::default_font_size_for_tag(&tag_lower);
 
         let font_size = style

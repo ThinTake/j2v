@@ -1672,3 +1672,41 @@ fn test_html_phase1_sectioning_and_block_tags_accepted() {
         .collect();
     assert!(unknown.is_empty(), "promoted tags must not warn: {unknown:?}");
 }
+
+#[test]
+fn test_html_phase2_inline_tags_accepted() {
+    use j2v_types::validator::KNOWN_TAGS;
+    let promoted = [
+        "a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "dfn", "i", "kbd", "mark",
+        "q", "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr", "del", "ins",
+    ];
+    assert_eq!(promoted.len(), 25);
+    for tag in promoted {
+        assert!(KNOWN_TAGS.contains(&tag), "{tag} missing from KNOWN_TAGS");
+    }
+    // Phase 3 tags and the 14 excluded tags must still stay out.
+    for tag in [
+        "label", "button", "fieldset", "legend", "form", "meter", "details", "summary",
+        "dialog", "ruby", "rt", "rp", "map", "area", "track", "iframe", "embed", "object",
+        "picture", "source", "canvas", "datalist", "selectedcontent",
+    ] {
+        assert!(!KNOWN_TAGS.contains(&tag), "{tag} must remain excluded");
+    }
+
+    let nodes: Vec<serde_json::Value> = promoted
+        .iter()
+        .map(|t| json!({ "tag": t, "content": "x" }))
+        .collect();
+    let project = json!({
+        "meta": { "title": "t", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{ "id": "s1", "duration": "2s", "nodes": nodes }]
+    });
+    let report = validate_project_value(&project);
+    assert!(report.success, "errors: {:?}", report.errors);
+    let unknown: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|w| w.message.contains("Unknown node tag"))
+        .collect();
+    assert!(unknown.is_empty(), "promoted tags must not warn: {unknown:?}");
+}

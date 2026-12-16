@@ -197,31 +197,109 @@ pub struct UaTextDefaults {
     pub font_style: Option<FontStyle>,
     /// `None` = inherit the parent's alignment.
     pub text_align: Option<TextAlign>,
+    /// HTML Phase 2: `monospace` for `code`/`kbd`/`samp`/`pre`.
+    pub font_family: Option<&'static str>,
+    /// HTML Phase 2: underline for `u`/`ins`/`a`/`abbr[title]`,
+    /// line-through for `s`/`del`.
+    pub text_decoration_line: Option<TextDecorationLine>,
+    /// HTML Phase 2: `dotted` for `abbr[title]`.
+    pub text_decoration_style: Option<TextDecorationStyle>,
+    /// HTML Phase 2: `#000000` for `mark`, `#0000ee` for `a`.
+    pub color: Option<Color>,
+    /// HTML Phase 2: `#ffff00` for `mark`.
+    pub background_color: Option<Color>,
+    /// HTML Phase 2: baseline shift in `em` (`-0.33` for `sub`,
+    /// `+0.33` for `sup`); resolved against the node's own computed
+    /// font size by the computed-style pass.
+    pub baseline_shift_em: Option<f32>,
 }
 
 /// Browser UA stylesheet for text tags, restricted to the properties j2v
 /// supports. Heading sizes are parent-relative `em` values, exactly like the
 /// HTML rendering spec; `p`/`div`/`span`/`text`/`li` inherit everything.
 pub fn ua_text_defaults(tag: &str) -> UaTextDefaults {
-    let (font_size, font_weight, font_style, text_align) = match tag.to_ascii_lowercase().as_str() {
-        "h1" => (UaFontSize::Em(2.0), Some(700), None, None),
-        "h2" => (UaFontSize::Em(1.5), Some(700), None, None),
-        "h3" => (UaFontSize::Em(1.17), Some(700), None, None),
-        "h4" => (UaFontSize::Em(1.0), Some(700), None, None),
-        "h5" => (UaFontSize::Em(0.83), Some(700), None, None),
-        "h6" => (UaFontSize::Em(0.67), Some(700), None, None),
-        "th" => (UaFontSize::Inherit, Some(700), None, Some(TextAlign::Center)),
-        "caption" => (UaFontSize::Inherit, None, None, Some(TextAlign::Center)),
-        "strong" | "b" => (UaFontSize::Inherit, Some(700), None, None),
-        "em" | "i" | "address" => (UaFontSize::Inherit, None, Some(FontStyle::Italic), None),
-        _ => (UaFontSize::Inherit, None, None, None),
+    let underline = TextDecorationLine {
+        bits: TextDecorationLine::UNDERLINE,
     };
+    let line_through = TextDecorationLine {
+        bits: TextDecorationLine::LINE_THROUGH,
+    };
+    // (font_size, font_weight, font_style, text_align, font_family,
+    //  text_decoration_line, text_decoration_style, color,
+    //  background_color, baseline_shift_em)
+    let (font_size, font_weight, font_style, text_align, font_family, line, line_style, color, background_color, baseline_shift_em) =
+        match tag.to_ascii_lowercase().as_str() {
+            "h1" => (UaFontSize::Em(2.0), Some(700), None, None, None, None, None, None, None, None),
+            "h2" => (UaFontSize::Em(1.5), Some(700), None, None, None, None, None, None, None, None),
+            "h3" => (UaFontSize::Em(1.17), Some(700), None, None, None, None, None, None, None, None),
+            "h4" => (UaFontSize::Em(1.0), Some(700), None, None, None, None, None, None, None, None),
+            "h5" => (UaFontSize::Em(0.83), Some(700), None, None, None, None, None, None, None, None),
+            "h6" => (UaFontSize::Em(0.67), Some(700), None, None, None, None, None, None, None, None),
+            "th" => (UaFontSize::Inherit, Some(700), None, Some(TextAlign::Center), None, None, None, None, None, None),
+            "caption" => (UaFontSize::Inherit, None, None, Some(TextAlign::Center), None, None, None, None, None, None),
+            "strong" | "b" => (UaFontSize::Inherit, Some(700), None, None, None, None, None, None, None, None),
+            "em" | "i" | "address" | "cite" | "dfn" | "var" => {
+                (UaFontSize::Inherit, None, Some(FontStyle::Italic), None, None, None, None, None, None, None)
+            }
+            "code" | "kbd" | "samp" | "pre" => {
+                (UaFontSize::Inherit, None, None, None, Some("monospace"), None, None, None, None, None)
+            }
+            "u" | "ins" => (UaFontSize::Inherit, None, None, None, None, Some(underline), None, None, None, None),
+            "s" | "del" => (UaFontSize::Inherit, None, None, None, None, Some(line_through), None, None, None, None),
+            "mark" => (
+                UaFontSize::Inherit,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                Some(Color::BLACK),
+                Some(Color::new(1.0, 1.0, 0.0, 1.0)),
+                None,
+            ),
+            "a" => (
+                UaFontSize::Inherit,
+                None,
+                None,
+                None,
+                None,
+                Some(underline),
+                None,
+                Some(Color::new(0.0, 0.0, 238.0 / 255.0, 1.0)),
+                None,
+                None,
+            ),
+            "small" => (UaFontSize::Em(0.833), None, None, None, None, None, None, None, None, None),
+            "sub" => (UaFontSize::Em(0.833), None, None, None, None, None, None, None, None, Some(-0.33)),
+            "sup" => (UaFontSize::Em(0.833), None, None, None, None, None, None, None, None, Some(0.33)),
+            _ => (UaFontSize::Inherit, None, None, None, None, None, None, None, None, None),
+        };
     UaTextDefaults {
         font_size,
         font_weight,
         font_style,
         text_align,
+        font_family,
+        text_decoration_line: line,
+        text_decoration_style: line_style,
+        color,
+        background_color,
+        baseline_shift_em,
     }
+}
+
+/// [`ua_text_defaults`] plus the attribute-conditional declarations:
+/// `<abbr title>` gets a dotted underline (HTML Phase 2).
+pub fn ua_text_defaults_for_node(tag: &str, abbr_has_title: bool) -> UaTextDefaults {
+    let mut ua = ua_text_defaults(tag);
+    if abbr_has_title && tag.eq_ignore_ascii_case("abbr") {
+        ua.text_decoration_line = Some(TextDecorationLine {
+            bits: TextDecorationLine::UNDERLINE,
+        });
+        ua.text_decoration_style = Some(TextDecorationStyle::Dotted);
+    }
+    ua
 }
 
 /// Resolves a tag's UA `font-size` against the parent size. `None` means the
@@ -4117,6 +4195,52 @@ mod tests {
 
         assert_eq!(default_font_size_for_tag("h1"), 32.0);
         assert_eq!(default_font_size_for_tag("p"), 16.0);
+    }
+
+    #[test]
+    fn ua_text_defaults_phase2_inline_semantics() {
+        // Code & monospace.
+        for tag in ["code", "kbd", "samp", "pre"] {
+            assert_eq!(ua_text_defaults(tag).font_family, Some("monospace"), "{tag}");
+        }
+        // Emphasis & weight.
+        assert_eq!(ua_text_defaults("b").font_weight, Some(700));
+        for tag in ["i", "cite", "dfn", "var"] {
+            assert_eq!(ua_text_defaults(tag).font_style, Some(FontStyle::Italic), "{tag}");
+        }
+        // Text decoration.
+        let underline = TextDecorationLine {
+            bits: TextDecorationLine::UNDERLINE,
+        };
+        let line_through = TextDecorationLine {
+            bits: TextDecorationLine::LINE_THROUGH,
+        };
+        for tag in ["u", "ins", "a"] {
+            assert_eq!(ua_text_defaults(tag).text_decoration_line, Some(underline), "{tag}");
+        }
+        for tag in ["s", "del"] {
+            assert_eq!(ua_text_defaults(tag).text_decoration_line, Some(line_through), "{tag}");
+        }
+        // Highlight & link colors.
+        let mark = ua_text_defaults("mark");
+        assert_eq!(mark.background_color, Some(Color::new(1.0, 1.0, 0.0, 1.0)));
+        assert_eq!(mark.color, Some(Color::BLACK));
+        let a = ua_text_defaults("a");
+        assert_eq!(a.color, Some(Color::new(0.0, 0.0, 238.0 / 255.0, 1.0)));
+        // Sizing & baseline.
+        assert_eq!(ua_font_size_for_tag("small", 24.0), Some(24.0 * 0.833));
+        assert_eq!(ua_text_defaults("sub").baseline_shift_em, Some(-0.33));
+        assert_eq!(ua_text_defaults("sup").baseline_shift_em, Some(0.33));
+        assert_eq!(ua_font_size_for_tag("sub", 24.0), Some(24.0 * 0.833));
+        assert_eq!(ua_font_size_for_tag("sup", 24.0), Some(24.0 * 0.833));
+        // `abbr[title]` gets the dotted underline only with a title.
+        let titled = ua_text_defaults_for_node("abbr", true);
+        assert_eq!(titled.text_decoration_line, Some(underline));
+        assert_eq!(titled.text_decoration_style, Some(TextDecorationStyle::Dotted));
+        let untitled = ua_text_defaults_for_node("abbr", false);
+        assert_eq!(untitled.text_decoration_line, None);
+        assert_eq!(untitled.text_decoration_style, None);
+        assert_eq!(ua_text_defaults("abbr").text_decoration_line, None);
     }
 
     #[test]

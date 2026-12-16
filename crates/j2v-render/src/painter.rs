@@ -1143,6 +1143,9 @@ pub fn paint_node_with_keyframes(
     let is_text_content = matches!(
         node.tag.as_str(),
         "p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "text" | "label"
+            | "a" | "abbr" | "b" | "bdi" | "bdo" | "br" | "cite" | "code" | "data" | "dfn" | "i"
+            | "kbd" | "mark" | "q" | "s" | "samp" | "small" | "sub" | "sup" | "time" | "u" | "var"
+            | "wbr" | "del" | "ins"
     ) || ((animated_content.is_some() || node.content.is_some())
         && !matches!(
             node.tag.as_str(),
@@ -1575,6 +1578,9 @@ pub fn paint_node_with_keyframes(
         t if matches!(
             t,
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
+                | "a" | "abbr" | "b" | "bdi" | "bdo" | "br" | "cite" | "code" | "data" | "dfn"
+                | "i" | "kbd" | "mark" | "q" | "s" | "samp" | "small" | "sub" | "sup" | "time"
+                | "u" | "var" | "wbr" | "del" | "ins"
         ) || ((animated_content.is_some() || node.content.is_some())
                 && !matches!(
                     t,
@@ -1595,6 +1601,30 @@ pub fn paint_node_with_keyframes(
                 .or(node.content.as_deref())
                 .or_else(|| node.attrs.get("text").and_then(|v| v.as_str()));
             if let Some(text) = text_opt {
+                // HTML Phase 2 standalone wrappers, mirroring the IFC run
+                // lowering in `layout_bridge::push_inline_items`.
+                let wrapped_text: Option<String> = if text.is_empty() {
+                    None
+                } else {
+                    match t {
+                        "q" => {
+                            let (open, close) =
+                                crate::layout_bridge::q_quotes_for_depth(0);
+                            Some(format!("{open}{text}{close}"))
+                        }
+                        "bdo" => {
+                            let open = if crate::layout_bridge::bdo_is_rtl(resolved, style) {
+                                "\u{202E}"
+                            } else {
+                                "\u{202D}"
+                            };
+                            Some(format!("{open}{text}\u{202C}"))
+                        }
+                        "bdi" => Some(format!("\u{2068}{text}\u{2069}")),
+                        _ => None,
+                    }
+                };
+                let text = wrapped_text.as_deref().unwrap_or(text);
                 let default_size = j2v_types::style::default_font_size_for_tag(t);
 
                 let font_size = style

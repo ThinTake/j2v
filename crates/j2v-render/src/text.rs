@@ -393,15 +393,18 @@ pub enum InlineRunItem {
         text_decoration: Option<j2v_types::style::TextDecoration>,
         letter_spacing: Option<f32>,
         word_spacing: Option<f32>,
-        /// Carried for parity with single-node spans. Skia ignores
-        /// `TextStyle` baseline shift, so this is not applied here.
-        /// shortcut: `<sub>`/`<sup>` inside an IFC run keeps the base
-        /// baseline; upgrade by slotting shifted runs through placeholders
-        /// like `<sub>`/`<sup>` in `build_rich_content`.
+        /// Baseline shift in px. Skia's paragraph engine ignores
+        /// `TextStyle` baseline shift, so shifted leaf spans are slotted
+        /// through baseline-aligned placeholders by `layout_bridge`
+        /// (same trick as `<sub>`/`<sup>` in `build_rich_content`);
+        /// wrapper/control spans keep the value for parity + hashing.
         baseline_shift: Option<f32>,
         /// HTML Phase 1 parity with standalone spans: the multi-flag
         /// `text-decoration-line` longhand wins over `text_decoration`.
         text_decoration_line: Option<j2v_types::style::TextDecorationLine>,
+        /// HTML Phase 2: `text-decoration-style` (e.g. dotted for
+        /// `abbr[title]`), applied like standalone spans.
+        text_decoration_style: Option<j2v_types::style::TextDecorationStyle>,
         /// `-webkit-text-fill-color` fill override (hollow text with stroke).
         webkit_text_fill_color: Option<Color4f>,
         /// `font-stretch` as a percentage (100 = normal).
@@ -502,6 +505,7 @@ pub fn create_inline_paragraph(
                 word_spacing,
                 baseline_shift: _,
                 text_decoration_line,
+                text_decoration_style,
                 webkit_text_fill_color,
                 font_stretch,
                 font_variation_settings,
@@ -567,6 +571,18 @@ pub fn create_inline_paragraph(
                         }
                         Some(j2v_types::style::TextDecoration::Overline) | None => {}
                     }
+                }
+                // `text-decoration-style` (Phase 2: dotted `abbr[title]`):
+                // same mapping as standalone spans in `apply_base_decoration`.
+                if let Some(ds) = text_decoration_style {
+                    let sk_ds = match ds {
+                        j2v_types::style::TextDecorationStyle::Solid => SkDecorationStyle::Solid,
+                        j2v_types::style::TextDecorationStyle::Double => SkDecorationStyle::Double,
+                        j2v_types::style::TextDecorationStyle::Dotted => SkDecorationStyle::Dotted,
+                        j2v_types::style::TextDecorationStyle::Dashed => SkDecorationStyle::Dashed,
+                        j2v_types::style::TextDecorationStyle::Wavy => SkDecorationStyle::Wavy,
+                    };
+                    span_style.set_decoration_style(sk_ds);
                 }
                 if let Some(spacing) = letter_spacing {
                     span_style.set_letter_spacing(*spacing);
@@ -666,6 +682,7 @@ fn hash_inline_run_key(
                 word_spacing,
                 baseline_shift,
                 text_decoration_line,
+                text_decoration_style,
                 webkit_text_fill_color,
                 font_stretch,
                 font_variation_settings,
@@ -702,6 +719,9 @@ fn hash_inline_run_key(
                 }
                 if let Some(line) = text_decoration_line {
                     line.bits.hash(&mut h);
+                }
+                if let Some(ds) = text_decoration_style {
+                    (*ds as u8).hash(&mut h);
                 }
                 if let Some(fill) = webkit_text_fill_color {
                     fill.r.to_bits().hash(&mut h);

@@ -43,7 +43,8 @@ pub use speech_tags::{
 };
 pub use style::{
     default_font_size_for_tag, default_font_weight_for_tag, normalize_style_patch_key,
-    parse_css_wide_keyword, ua_font_size_for_tag, ua_text_defaults, BackfaceVisibility,
+    parse_css_wide_keyword, ua_font_size_for_tag, ua_text_defaults, ua_text_defaults_for_node,
+    BackfaceVisibility,
     BackgroundRepeat, BorderStyle, CssWideKeyword, EmptyCells, ImageRendering, Perspective, RegisteredCustomProperty, Style, TransformStyle,
     UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
 };

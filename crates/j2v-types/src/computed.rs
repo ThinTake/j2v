@@ -7,7 +7,7 @@
 use crate::animation::PropertyAnimation;
 use crate::node::Node;
 use crate::style::{
-    ua_font_size_for_tag, ua_text_defaults, BorderCollapse, BorderStyle, CaptionSide,
+    ua_font_size_for_tag, ua_text_defaults_for_node, BorderCollapse, BorderStyle, CaptionSide,
     CssWideKeyword, Direction, FontStyle, FontVariantNumeric, FontWeight, OverflowWrap,
     Perspective, RegisteredCustomProperty, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
     DEFAULT_TEXT_FONT_SIZE,
@@ -1544,7 +1544,24 @@ fn compute_one_node(
     is_root: bool,
 ) {
     let tag = node.tag.to_ascii_lowercase();
-    let ua = ua_text_defaults(&tag);
+    // HTML Phase 2: `<abbr title>` only gets its dotted UA underline when
+    // the attribute is present.
+    let abbr_has_title = tag == "abbr" && node.attrs.contains_key("title");
+    let ua = ua_text_defaults_for_node(&tag, abbr_has_title);
+    // HTML Phase 2: `<bdo dir>` maps onto `direction` (lowest layer; the
+    // author style below still wins when set).
+    let bdo_dir = if tag == "bdo" {
+        node.attrs
+            .get("dir")
+            .and_then(|v| v.as_str())
+            .and_then(|d| match d.trim().to_ascii_lowercase().as_str() {
+                "rtl" => Some(Direction::Rtl),
+                "ltr" => Some(Direction::Ltr),
+                _ => None,
+            })
+    } else {
+        None
+    };
     let is_special_node = is_special_node_tag(&tag);
 
     // Custom properties: own vars overlay inherited; resolve each own value
@@ -2066,16 +2083,47 @@ fn compute_one_node(
             style.font_weight = Some(FontWeight::Numeric(font_weight));
         }
 
-        let color = style.color.unwrap_or(parent.color);
+        // HTML Phase 2 UA layer for `color` (`mark` black, `a` #0000ee):
+        // own value > UA declaration > inherited.
+        let color = if style.color.is_some() || kw_applied.contains("color") {
+            style.color.unwrap_or(parent.color)
+        } else {
+            ua.color.unwrap_or(parent.color)
+        };
         style.color = Some(color);
 
         if style.font_family.is_none() && !kw_applied.contains("fontfamily") {
-            // HTML Phase 1 UA sheet: <pre> defaults to monospace.
-            style.font_family = Some(if tag == "pre" {
-                "monospace".to_string()
-            } else {
-                parent.font_family.clone()
+            // UA sheet: <pre>/<code>/<kbd>/<samp> default to monospace.
+            style.font_family = Some(match ua.font_family {
+                Some(family) => family.to_string(),
+                None => parent.font_family.clone(),
             });
+        }
+
+        // HTML Phase 2 UA sheet (lowest layer — only when the author left
+        // the corresponding property unset): `mark` highlight/background,
+        // text-decoration line/style, and sub/sup baseline shift. None of
+        // these inherit.
+        if style.background_color.is_none() && !kw_applied.contains("backgroundcolor") {
+            if let Some(bg) = ua.background_color {
+                style.background_color = Some(bg);
+            }
+        }
+        if style.text_decoration_line.is_none() && !kw_applied.contains("textdecorationline") {
+            if let Some(line) = ua.text_decoration_line {
+                style.text_decoration_line = Some(line);
+            }
+        }
+        if style.text_decoration_style.is_none() && !kw_applied.contains("textdecorationstyle") {
+            if let Some(ds) = ua.text_decoration_style {
+                style.text_decoration_style = Some(ds);
+            }
+        }
+        if style.baseline_shift.is_none() && !kw_applied.contains("baselineshift") {
+            if let Some(shift_em) = ua.baseline_shift_em {
+                style.baseline_shift =
+                    Some(LengthPercentage::Points(shift_em * own_font_size));
+            }
         }
         // HTML Phase 1 UA sheet (lowest layer — only when the author left
         // the corresponding margin unset): <blockquote>/<figure> get 40px
@@ -2146,7 +2194,7 @@ fn compute_one_node(
             style.text_align = ua.text_align.or(parent.text_align);
         }
         if style.direction.is_none() && !kw_applied.contains("direction") {
-            style.direction = parent.direction;
+            style.direction = bdo_dir.or(parent.direction);
         }
         if style.text_transform.is_none() && !kw_applied.contains("texttransform") {
             style.text_transform = parent.text_transform;
@@ -5480,6 +5528,133 @@ mod tests {
 
         let addr_author = nodes[5].style.as_ref().unwrap();
         assert_eq!(addr_author.font_style, Some(FontStyle::Normal));
+    }
+
+    #[test]
+    fn html_phase2_ua_defaults_inline_semantics() {
+        use crate::style::{Direction, FontStyle, TextDecorationLine, TextDecorationStyle};
+        use crate::values::Color;
+
+        fn with_attrs(tag: &str, attrs: &[(&str, &str)]) -> Node {
+            let mut node = child(tag, None);
+            for (key, value) in attrs {
+                node.attrs
+                    .insert(key.to_string(), serde_json::Value::String(value.to_string()));
+            }
+            node
+        }
+
+        let mut parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                ..Default::default()
+            }),
+        );
+        for tag in [
+            "small", "sub", "sup", "code", "kbd", "samp", "mark", "a", "u", "ins", "s", "del",
+            "cite", "var", "dfn", "i", "b",
+        ] {
+            parent.children.push(child(tag, None));
+        }
+        parent.children.push(with_attrs("abbr", &[("title", "HyperText")]));
+        parent.children.push(child("abbr", None));
+        parent.children.push(with_attrs("bdo", &[("dir", "rtl")]));
+        parent.children.push(with_attrs("bdo", &[("dir", "ltr")]));
+
+        // Author styles override every UA default.
+        parent.children.push(child(
+            "mark",
+            Some(Style {
+                background_color: Some(Color::new(0.0, 1.0, 1.0, 1.0)),
+                color: Some(Color::WHITE),
+                ..Default::default()
+            }),
+        ));
+        parent.children.push(child(
+            "code",
+            Some(Style {
+                font_family: Some("Fira Code".to_string()),
+                ..Default::default()
+            }),
+        ));
+        parent.children.push(child(
+            "sub",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(10.0)),
+                baseline_shift: Some(LengthPercentage::Points(5.0)),
+                ..Default::default()
+            }),
+        ));
+        parent.children.push(child(
+            "a",
+            Some(Style {
+                color: Some(Color::new(1.0, 0.0, 0.0, 1.0)),
+                text_decoration_line: Some(TextDecorationLine::NoneAll),
+                ..Default::default()
+            }),
+        ));
+        parent.children.push(child(
+            "bdo",
+            Some(Style {
+                direction: Some(Direction::Ltr),
+                ..Default::default()
+            }),
+        ));
+        // The author-direction bdo above also carries dir=rtl below.
+        parent.children.last_mut().unwrap().attrs.insert(
+            "dir".to_string(),
+            serde_json::Value::String("rtl".to_string()),
+        );
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+        let kids = &nodes[0].children;
+        let style_of = |i: usize| kids[i].style.as_ref().unwrap();
+        let bits = |i: usize| style_of(i).text_decoration_line.map(|l| l.bits);
+
+        // small/sub/sup: 0.833em of the 40px parent, ±0.33em baseline.
+        assert!((points(style_of(0).font_size.clone()) - 33.32).abs() < 0.01);
+        assert!((points(style_of(1).font_size.clone()) - 33.32).abs() < 0.01);
+        assert!((points(style_of(1).baseline_shift.clone()) + 0.33 * 33.32).abs() < 0.01);
+        assert!((points(style_of(2).baseline_shift.clone()) - 0.33 * 33.32).abs() < 0.01);
+        // Monospace code family.
+        for i in [3, 4, 5] {
+            assert_eq!(style_of(i).font_family.as_deref(), Some("monospace"), "{i}");
+        }
+        // mark highlight.
+        assert_eq!(style_of(6).background_color, Some(Color::new(1.0, 1.0, 0.0, 1.0)));
+        assert_eq!(style_of(6).color, Some(Color::BLACK));
+        // a link color + underline.
+        assert_eq!(style_of(7).color, Some(Color::new(0.0, 0.0, 238.0 / 255.0, 1.0)));
+        assert_eq!(bits(7), Some(TextDecorationLine::UNDERLINE));
+        // u/ins underline, s/del line-through.
+        assert_eq!(bits(8), Some(TextDecorationLine::UNDERLINE));
+        assert_eq!(bits(9), Some(TextDecorationLine::UNDERLINE));
+        assert_eq!(bits(10), Some(TextDecorationLine::LINE_THROUGH));
+        assert_eq!(bits(11), Some(TextDecorationLine::LINE_THROUGH));
+        // cite/var/dfn/i italic, b bold.
+        for i in [12, 13, 14, 15] {
+            assert_eq!(style_of(i).font_style, Some(FontStyle::Italic), "{i}");
+        }
+        assert_eq!(style_of(16).font_weight, Some(crate::style::FontWeight::Numeric(700)));
+        // abbr[title] dotted underline; bare abbr plain.
+        assert_eq!(bits(17), Some(TextDecorationLine::UNDERLINE));
+        assert_eq!(style_of(17).text_decoration_style, Some(TextDecorationStyle::Dotted));
+        assert_eq!(bits(18), None);
+        assert_eq!(style_of(18).text_decoration_style, None);
+        // bdo dir maps to direction when unset.
+        assert_eq!(style_of(19).direction, Some(Direction::Rtl));
+        assert_eq!(style_of(20).direction, Some(Direction::Ltr));
+        // Author overrides win over every UA default above.
+        assert_eq!(style_of(21).background_color, Some(Color::new(0.0, 1.0, 1.0, 1.0)));
+        assert_eq!(style_of(21).color, Some(Color::WHITE));
+        assert_eq!(style_of(22).font_family.as_deref(), Some("Fira Code"));
+        assert!((points(style_of(23).font_size.clone()) - 10.0).abs() < 0.01);
+        assert!((points(style_of(23).baseline_shift.clone()) - 5.0).abs() < 0.01);
+        assert_eq!(style_of(24).color, Some(Color::new(1.0, 0.0, 0.0, 1.0)));
+        assert_eq!(bits(24), Some(0));
+        assert_eq!(style_of(25).direction, Some(Direction::Ltr));
     }
 
     #[test]

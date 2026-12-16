@@ -252,3 +252,241 @@ fn ifc_spans_carry_text_fill_stretch_variation_and_decoration_line() {
         other => panic!("expected text span, got {other:?}"),
     }
 }
+
+// ---------------------------------------------------------------------------
+// HTML Phase 2: inline semantics, IFC breaks & demarcating edits
+// ---------------------------------------------------------------------------
+
+fn run_items(p: &ResolvedNode) -> Vec<InlineRunItem> {
+    let font_reg = FontRegistry::new();
+    let style = p.node.style.clone().unwrap_or_default();
+    j2v_render::layout_bridge::build_inline_run_items(p, &style, &font_reg, 400.0)
+}
+
+fn texts_of(items: &[InlineRunItem]) -> Vec<String> {
+    items
+        .iter()
+        .map(|item| match item {
+            InlineRunItem::TextSpan { text, .. } => text.clone(),
+            InlineRunItem::InlineBlock { .. } => panic!("expected text spans only"),
+        })
+        .collect()
+}
+
+fn concat_of(items: &[InlineRunItem]) -> String {
+    texts_of(items).concat()
+}
+
+fn with_attr(mut node: ResolvedNode, key: &str, value: &str) -> ResolvedNode {
+    node.node
+        .attrs
+        .insert(key.to_string(), serde_json::Value::String(value.to_string()));
+    node
+}
+
+#[test]
+fn phase2_br_and_nested_inline_children_in_ifc() {
+    let mut link_style = Style::default();
+    link_style.color = Some(Color::new(0.0, 0.0, 1.0, 1.0));
+    link_style.text_decoration_line = Some(TextDecorationLine {
+        bits: TextDecorationLine::UNDERLINE,
+    });
+    let link = resolved(
+        "link",
+        "a",
+        link_style,
+        None,
+        vec![resolved("b1", "b", Style::default(), Some("bold link"), Vec::new())],
+    );
+    let p = paragraph(
+        vec![
+            span("s1", "See "),
+            link,
+            resolved("br1", "br", Style::default(), None, Vec::new()),
+            span("s2", "next"),
+        ],
+        400.0,
+    );
+    let items = run_items(&p);
+    assert_eq!(texts_of(&items), ["See ", "bold link", "\n", "next"]);
+    // Nested <b> inside <a> inherits the link color/underline and UA bold.
+    match &items[1] {
+        InlineRunItem::TextSpan {
+            font_weight,
+            color,
+            text_decoration_line,
+            ..
+        } => {
+            assert_eq!(*font_weight, 700);
+            assert!(color.b > 0.99 && color.r < 0.01, "link color inherited: {color:?}");
+            assert_eq!(
+                text_decoration_line.map(|l| l.bits),
+                Some(TextDecorationLine::UNDERLINE)
+            );
+        }
+        other => panic!("expected text span, got {other:?}"),
+    }
+}
+
+#[test]
+fn phase2_wbr_emits_zero_width_space() {
+    let p = paragraph(
+        vec![
+            span("s1", "super"),
+            resolved("w1", "wbr", Style::default(), None, Vec::new()),
+            span("s2", "long"),
+        ],
+        400.0,
+    );
+    let items = run_items(&p);
+    assert_eq!(texts_of(&items), ["super", "\u{200B}", "long"]);
+}
+
+#[test]
+fn phase2_q_quotes_nested_and_empty() {
+    let inner = resolved("q2", "q", Style::default(), Some("inner"), Vec::new());
+    let outer = resolved(
+        "q1",
+        "q",
+        Style::default(),
+        None,
+        vec![span("qs1", "outer "), inner, span("qs2", " end")],
+    );
+    let p = paragraph(vec![outer], 400.0);
+    let items = run_items(&p);
+    assert_eq!(concat_of(&items), "\u{201C}outer \u{2018}inner\u{2019} end\u{201D}");
+
+    // Empty <q> gets no quote marks.
+    let empty = resolved("q3", "q", Style::default(), None, Vec::new());
+    let p = paragraph(vec![empty], 400.0);
+    let items = run_items(&p);
+    assert_eq!(concat_of(&items), "");
+}
+
+#[test]
+fn phase2_bdo_and_bdi_bidi_controls() {
+    let rtl = with_attr(
+        resolved("bdo1", "bdo", Style::default(), Some("abc"), Vec::new()),
+        "dir",
+        "rtl",
+    );
+    let p = paragraph(vec![rtl], 400.0);
+    assert_eq!(concat_of(&run_items(&p)), "\u{202E}abc\u{202C}");
+
+    let ltr = with_attr(
+        resolved("bdo2", "bdo", Style::default(), Some("abc"), Vec::new()),
+        "dir",
+        "ltr",
+    );
+    let p = paragraph(vec![ltr], 400.0);
+    assert_eq!(concat_of(&run_items(&p)), "\u{202D}abc\u{202C}");
+
+    let bdi = resolved("bdi1", "bdi", Style::default(), Some("abc"), Vec::new());
+    let p = paragraph(vec![bdi], 400.0);
+    assert_eq!(concat_of(&run_items(&p)), "\u{2068}abc\u{2069}");
+}
+
+#[test]
+fn phase2_abbr_title_carries_dotted_decoration_in_ifc() {
+    let abbr = with_attr(
+        resolved("ab1", "abbr", Style::default(), Some("HTML"), Vec::new()),
+        "title",
+        "HyperText Markup Language",
+    );
+    let p = paragraph(vec![abbr], 400.0);
+    let items = run_items(&p);
+    match &items[0] {
+        InlineRunItem::TextSpan {
+            text_decoration_line,
+            text_decoration_style,
+            ..
+        } => {
+            assert_eq!(
+                text_decoration_line.map(|l| l.bits),
+                Some(TextDecorationLine::UNDERLINE)
+            );
+            assert_eq!(
+                *text_decoration_style,
+                Some(j2v_types::style::TextDecorationStyle::Dotted)
+            );
+        }
+        other => panic!("expected text span, got {other:?}"),
+    }
+}
+
+#[test]
+fn phase2_sub_sup_slot_through_baseline_placeholders() {
+    let font_reg = FontRegistry::new();
+    let mk = |tag: &str, id: &str| {
+        let p = paragraph(
+            vec![
+                span("s1", "H"),
+                resolved(id, tag, Style::default(), Some("2"), Vec::new()),
+                span("s2", "O"),
+            ],
+            400.0,
+        );
+        let layout = compute_scene_layout(&[&p], 800.0, 400.0, &font_reg);
+        let run = layout.inline_runs.get("p").expect("IFC run stored");
+        assert_eq!(run.len(), 3);
+        match &run[1] {
+            InlineRunItem::InlineBlock {
+                node_key,
+                width,
+                baseline_offset,
+                ..
+            } => {
+                assert_eq!(node_key, id);
+                assert!(*width > 0.0, "shifted run measured: {run:?}");
+                assert!(*baseline_offset > 0.0);
+            }
+            other => panic!("expected baseline placeholder for <{tag}>, got {other:?}"),
+        }
+        layout
+            .inline_block_bounds
+            .get(id)
+            .copied()
+            .unwrap_or_else(|| panic!("<{tag}> placeholder rect stored"))
+    };
+
+    let sub_rect = mk("sub", "sub1");
+    let sup_rect = mk("sup", "sup1");
+    assert!(
+        sup_rect.y0 < sub_rect.y0 - 0.5,
+        "sup must sit above sub: sup y0={} sub y0={}",
+        sup_rect.y0,
+        sub_rect.y0
+    );
+}
+
+#[test]
+fn phase2_standalone_br_occupies_one_empty_line() {
+    let font_reg = FontRegistry::new();
+    let mut br_style = Style::default();
+    br_style.font_size = Some(LengthPercentage::Points(20.0));
+    br_style.line_height = Some(LengthPercentage::Points(1.5));
+    let mut root_style = Style::default();
+    root_style.width = Some(LengthPercentageAuto::Points(400.0));
+    root_style.font_size = Some(LengthPercentage::Points(20.0));
+    let root = resolved(
+        "root",
+        "div",
+        root_style,
+        None,
+        vec![
+            resolved("d1", "div", Style::default(), Some("a"), Vec::new()),
+            resolved("br1", "br", br_style, None, Vec::new()),
+            resolved("d2", "div", Style::default(), Some("b"), Vec::new()),
+        ],
+    );
+    let layout = compute_scene_layout(&[&root], 800.0, 400.0, &font_reg);
+    let br = layout.abs_node_bounds.get("br1").expect("<br> laid out");
+    assert!(
+        (br.height() - 30.0).abs() < 0.6,
+        "standalone <br> height must be 1.5 * 20px = 30, got {}",
+        br.height()
+    );
+    let d1 = layout.abs_node_bounds.get("d1").expect("d1 laid out");
+    let d2 = layout.abs_node_bounds.get("d2").expect("d2 laid out");
+    assert!(d2.y0 > d1.y1, "content after <br> flows below it");
+}

@@ -70,6 +70,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "layout": ["div", "flex", "grid", "row", "ul", "ol", "li", "hr", "menu"],
             "sectioning": ["body", "header", "footer", "main", "section", "article", "aside", "nav", "hgroup", "search", "address"],
             "blockText": ["blockquote", "figure", "figcaption", "dl", "dt", "dd", "pre"],
+            "inlineText": ["a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "dfn", "i", "kbd", "mark", "q", "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr", "del", "ins"],
             "media": ["video", "img", "audio", "waveform", "chart", "kpi"],
             "code": ["rich-code", "terminal"],
             "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon", "diagram", "flow"],
@@ -157,6 +158,27 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             },
             "table": {
                 "structure": "Direct children must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>. Column spans use 'attrs.colspan' on <th> or <td> cells."
+            },
+            "a": {
+                "common": ["attrs.href (non-interactive in rendered video; UA link color/underline)"]
+            },
+            "abbr": {
+                "common": ["attrs.title (when present, UA dotted underline)"]
+            },
+            "bdo": {
+                "common": ["attrs.dir ('ltr' | 'rtl'; sets style.direction when unset, plus Unicode bidi override controls in IFC runs)"]
+            },
+            "time": {
+                "common": ["attrs.datetime"]
+            },
+            "data": {
+                "common": ["attrs.value"]
+            },
+            "del": {
+                "common": ["attrs.cite", "attrs.datetime"]
+            },
+            "ins": {
+                "common": ["attrs.cite", "attrs.datetime"]
             }
         }
     });

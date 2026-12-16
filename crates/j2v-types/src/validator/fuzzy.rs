@@ -389,6 +389,9 @@ pub const KNOWN_TAGS: &[&str] = &[
     "search", "address",
     // Block Text Content (HTML §1)
     "blockquote", "figure", "figcaption", "dl", "dt", "dd", "pre", "menu",
+    // Inline Text Semantics & Demarcating Edits (HTML §2/§6)
+    "a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "dfn", "i", "kbd", "mark", "q",
+    "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr", "del", "ins",
     // Media & Rich Content
     "video", "img", "audio", "waveform", "chart", "kpi",
     // Code & Syntax
