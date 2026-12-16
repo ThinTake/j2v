@@ -1,6 +1,6 @@
 # Video-Type Extensions Catalog
 
-In Step 1 of `j2v-video-author`, classify the video into one of these 9 archetypes and load its extension guide via `get_doc("agent/extensions/<name>")` (CLI: `j2v docs show agent/extensions/<name>`) or read `extensions/<name>.md` directly.
+In Step 1 of `j2v-video`, classify the video into one of these 9 archetypes and load its extension guide via `get_doc("agent/extensions/<name>")` (CLI: `j2v docs show agent/extensions/<name>`) or read `extensions/<name>.md` directly.
 
 > **Creative Defaults (Soft — remix freely):** Each extension provides a genre-authentic starting palette, typography pairing, and centerpiece pattern so videos do not collapse into the same dark-blue `#090d16` + `pattern:grid` look. Remix tokens freely for the story, while respecting the **Hard Editorial Rule** in `news-brief` (real verified photos only, 0 AI-generated images).
 

@@ -29,7 +29,7 @@ Download and extract the latest release archive (`j2v-v<version>-<os>-<arch>`) c
 
 ### AI Agent Setup
 ```bash
-# Install J2V agent skills (j2v-video-author, j2v-server-video-author, j2v-rhai-templates)
+# Install J2V agent skills (j2v-video, j2v-image, j2v-server-video-author, j2v-rhai-templates)
 j2v skill install --skill all --force
 
 # Or link all repo skills (including j2v-brag) into .agents/skills/
@@ -87,7 +87,7 @@ Full flag and MCP tool documentation lives in [`docs/reference/cli-and-mcp.md`](
 | `j2v docs` / `nodes` / `styles` | Query embedded documentation, node specs, and CSS properties offline |
 | `j2v icons` / `templates` | Search/preview vendored icons and inspect bundled component templates |
 | `j2v voices` / `config` / `assets` | Discover TTS voices, configure providers, fetch licensed photos, and preview audio |
-| `j2v skill` | Install/print embedded agent skills (`j2v-video-author`, `j2v-server-video-author`, `j2v-rhai-templates`) |
+| `j2v skill` | Install/print embedded agent skills (`j2v-video`, `j2v-image`, `j2v-server-video-author`, `j2v-rhai-templates`) |
 
 ---
 

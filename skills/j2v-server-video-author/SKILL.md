@@ -1,6 +1,6 @@
 ---
 name: j2v-server-video-author
-description: Author broadcast-quality videos using the remote J2V Render Server MCP tools. Use this skill whenever interacting with a J2V HTTP server / MCP service to create project workspaces, upload assets, write/edit templates and scenes, validate, inspect timelines, and render videos remotely — without local CLI commands.
+description: Author broadcast-quality videos and static graphics (thumbnails, OG cards, social graphics, carousels, badges, PNG/WebP packs) using the remote J2V Render Server MCP tools. Use this skill whenever interacting with a J2V HTTP server / MCP service to create project workspaces, upload assets, write/edit templates, scenes, or `images[]`, validate, inspect timelines, and render videos or images remotely — without local CLI commands.
 ---
 
 # J2V Server Video Author

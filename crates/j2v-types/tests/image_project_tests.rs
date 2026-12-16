@@ -867,3 +867,27 @@ fn node_type_is_unchanged_for_image_nodes() {
     let node: &Node = &spec.nodes[0];
     assert_eq!(node.tag, "div");
 }
+
+#[test]
+fn bundled_social_kit_images_example_validates_cleanly() {
+    let example_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/social-kit-images.json");
+    let report = j2v_types::validate_project_file(&example_path)
+        .expect("validate examples/social-kit-images.json");
+    assert!(
+        report.success,
+        "examples/social-kit-images.json errors: {:?}",
+        report.errors
+    );
+    let non_template_warnings: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|w| !w.message.contains("Unknown node tag 'bento-card'"))
+        .collect();
+    assert!(
+        non_template_warnings.is_empty(),
+        "examples/social-kit-images.json unexpected warnings: {:?}",
+        non_template_warnings
+    );
+    assert_eq!(report.summary.scenes, 3);
+}

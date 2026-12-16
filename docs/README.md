@@ -12,7 +12,7 @@ Every guide in `docs/` is embedded in the `j2v` binary and served via MCP (`list
 
 - [**`docs/llms.txt`**](llms.txt): Compact LLM-friendly index of all high-signal guides and references.
 - [**Agent Docs Catalog (`docs/agent/`)**](agent/README.md): Single-source authoring workflows, 9 genre extensions, 6 scene blueprints, and compact node cheatsheets.
-- [**Installable Agent Skills (`skills/`)**](../skills/README.md): `j2v-video-author`, `j2v-server-video-author`, `j2v-rhai-templates` (install via `j2v skill install --skill all --force`), and `j2v-brag`.
+- [**Installable Agent Skills (`skills/`)**](../skills/README.md): `j2v-video`, `j2v-image`, `j2v-server-video-author`, `j2v-rhai-templates` (install via `j2v skill install --skill all --force`), and `j2v-brag`.
 
 ---
 

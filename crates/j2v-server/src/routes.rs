@@ -809,7 +809,9 @@ fn extract_inline_project(payload: serde_json::Value) -> serde_json::Value {
                         | "scale"
                         | "width"
                         | "inspectOverlay"
+                        | "inspect_overlay"
                         | "includeImages"
+                        | "include_images"
                         | "options"
                 ) {
                     continue;
@@ -820,6 +822,14 @@ fn extract_inline_project(payload: serde_json::Value) -> serde_json::Value {
         }
     }
     payload
+}
+
+struct TempDirCleanup(std::path::PathBuf);
+
+impl Drop for TempDirCleanup {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 async fn project_images_handler(
@@ -960,7 +970,7 @@ async fn images_handler(
             .unwrap_or(false);
     let project = extract_inline_project(payload);
     let job_dir = format!(".j2v/images/{}", uuid::Uuid::new_v4().simple());
-    let job_dir_cleanup = job_dir.clone();
+    let _cleanup = TempDirCleanup(std::path::PathBuf::from(&job_dir));
     let render_params = j2v_cli::mcp::types::RenderImagesParams {
         project_path: None,
         project_json: Some(project),
@@ -1042,8 +1052,6 @@ async fn images_handler(
             .and_then(|v| v.as_str())
             .unwrap_or("png");
         let mime = image_mime_type(format_str);
-        let _ = tokio::fs::remove_file(path_str).await;
-        let _ = tokio::fs::remove_dir_all(&job_dir_cleanup).await;
         return (
             [(header::CONTENT_TYPE, mime.to_string())],
             bytes,
@@ -1084,9 +1092,15 @@ async fn images_handler(
             }
         }
     }
+    if let Some(obj) = payload.as_object_mut() {
+        obj.remove("outputDir");
+    }
     if let Some(images) = payload.get_mut("images").and_then(|v| v.as_array_mut()) {
         for (idx, mime, b64) in extras {
             if let Some(item) = images.get_mut(idx) {
+                if let Some(obj) = item.as_object_mut() {
+                    obj.remove("outputPath");
+                }
                 item["mimeType"] = json!(mime);
                 if let Some(b64) = b64 {
                     item["base64"] = json!(b64);
@@ -2110,7 +2124,14 @@ mod tests {
             .unwrap();
         assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']));
 
-        // Otherwise JSON metadata including base64.
+        // Otherwise JSON metadata including base64, with temp files cleaned up.
+        let project_with_snake_opts = serde_json::json!({
+            "version": "1.0",
+            "meta": { "width": 64, "height": 48, "background": "#0f172a", "format": "png" },
+            "include_images": true,
+            "inspect_overlay": false,
+            "images": [{ "id": "inline-hero", "nodes": [] }]
+        });
         let res = router
             .clone()
             .oneshot(
@@ -2119,7 +2140,7 @@ mod tests {
                     .uri("/api/images")
                     .header("content-type", "application/json")
                     .header("accept", "application/json")
-                    .body(Body::from(body.clone()))
+                    .body(Body::from(serde_json::to_vec(&project_with_snake_opts).unwrap()))
                     .unwrap(),
             )
             .await
@@ -2132,13 +2153,25 @@ mod tests {
         assert_eq!(json["success"], true, "{json}");
         assert_eq!(json["count"], 1);
         assert_eq!(json["images"][0]["mimeType"], "image/png");
+        assert!(json.get("outputDir").is_none(), "temp outputDir must be omitted");
+        assert!(
+            json["images"][0].get("outputPath").is_none(),
+            "temp outputPath must be omitted"
+        );
+        assert!(
+            json.get("warnings").is_none(),
+            "snake_case inline options must be stripped cleanly, got: {:?}",
+            json.get("warnings")
+        );
         let b64 = json["images"][0]["base64"].as_str().unwrap();
         assert!(!b64.is_empty());
-        let p = json["images"][0]["outputPath"].as_str().unwrap();
-        assert!(std::path::Path::new(p).is_file());
-        let _ = std::fs::remove_file(p);
-        if let Some(parent) = std::path::Path::new(p).parent() {
-            let _ = std::fs::remove_dir(parent);
+        if let Ok(entries) = std::fs::read_dir(".j2v/images") {
+            let leftover: Vec<_> = entries.filter_map(Result::ok).collect();
+            assert!(
+                leftover.is_empty(),
+                "inline /api/images must not leak temp dirs, found: {:?}",
+                leftover
+            );
         }
 
         // ?raw=true also returns raw bytes; multi-image raw is rejected.

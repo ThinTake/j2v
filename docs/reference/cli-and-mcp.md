@@ -534,7 +534,8 @@ on macOS/Linux.
 
 ```bash
 j2v skill install                      # installs all skills → .agents/skills/*/
-j2v skill install --skill j2v-video-author
+j2v skill install --skill j2v-video
+j2v skill install --skill j2v-image
 j2v skill install --skill j2v-rhai-templates
 j2v skill install --dir path/to/skills --force
 j2v skill show                         # print the video-author stub

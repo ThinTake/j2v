@@ -1,15 +1,15 @@
 ---
-name: j2v-video-author
-description: Author broadcast-quality videos with the J2V JSON-to-Video engine. Use this skill whenever the user mentions video, launch video, explainer, promo, social clip, vertical short, ad, narration, voiceover, timeline, J2V, project.json, scenes, animation, captions, charts, code walkthrough, or needs to validate, strip, frame, or render a video — even if they don't say J2V explicitly.
+name: j2v-video
+description: Author broadcast-quality videos with the J2V JSON-to-Video engine. Use this skill whenever the user mentions video, launch video, explainer, promo, social clip, vertical short, ad, narration, voiceover, timeline, J2V, project.json, scenes, animation, captions, charts, code walkthrough, or needs to validate, strip, frame, or render a video — even if they don't say J2V explicitly. (For static graphics, thumbnails, OG cards, carousels, or PNG/WebP badges, use j2v-image.)
 ---
 
-# J2V Video Author
+# J2V Video
 
 Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V renders broadcast MP4/WebM via native Rust + Google Skia. Narration drives the clock: anchor visuals to speech with relative time expressions, never hardcoded timestamps.
 
 > Single-source docs: every guide lives inside the `j2v` binary and is served by docs tools. **Prefer the tools over guessing.** Use MCP tools (`search_docs`, `get_doc`, `list_nodes`, `get_node`, `search_styles`) when available, or CLI equivalents (`j2v docs search`, `j2v docs show`, `j2v nodes`, `j2v styles`). Run `list_docs(audience: "agent")` / `j2v docs list --audience agent` for the full catalog.
 >
-> **Static graphics (`images[]`)**: for thumbnails, OG cards, carousels, posters, or transparent PNG/WebP badges, read `get_doc agent/image-projects` and render with `j2v images` (MCP: `render_images`) — no FFmpeg/audio needed.
+> **Static graphics (`images[]`)**: for thumbnails, OG cards, carousels, posters, or transparent PNG/WebP badges, use `j2v-image` (`get_doc agent/image-projects`) and render with `j2v images` (MCP: `render_images`) — no FFmpeg/audio needed.
 
 ## Tool Access (MCP first, CLI fallback)
 

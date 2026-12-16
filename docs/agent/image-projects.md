@@ -1,3 +1,8 @@
+---
+name: j2v-image
+description: Create static and motion-frozen graphics (PNG, JPEG, WebP) with the J2V JSON-to-Image engine. Use this skill whenever the user mentions thumbnails, OG cards, Open Graph banners, social graphics, Instagram carousels, slides, posters, badges, alpha PNG/WebP stickers, image packs, `images[]`, `j2v images`, or `render_images` — without video timelines, audio, or FFmpeg.
+---
+
 # Image Projects — Agent Authoring Guide
 
 Use a **J2V image project** (`"images": [...]`) when the deliverable is static graphics — social cards, thumbnails, OG covers, carousels, slides, posters, badges, or alpha PNG/WebP stickers — instead of a video. Image projects reuse the full J2V node/style/template/overlay engine with zero FFmpeg, audio, or TTS overhead. Full schema, HTTP, and CLI details: `get_doc reference/image-projects` (`j2v docs show reference/image-projects`).
@@ -112,7 +117,7 @@ Bundled templates in [`templates/`](../../templates) are shared with video proje
 - Devices: `<iphone>`, `<android>`, `<browser>`, `<laptop>`, `<desktop>`, `<tablet>`, `<computer>`
 - Layout: `<bento-grid>`, `<bento-card>`, `<bento-cards>`, `<stack>`, `<cluster>`
 
-Discover exact props and slots with `list_templates` / `get_template` (MCP) or `j2v templates list` / `j2v templates show <tag>` (CLI); catalog cheatsheet at `get_doc agent/templates`.
+Discover exact props and slots with `list_templates` / `get_template` (MCP) or `j2v templates list` / `j2v templates show <tag>` (CLI); catalog cheatsheet at `get_doc agent/templates` (single-source docs: prefer `get_doc` / `search_docs` over guessing).
 
 ```json
 {

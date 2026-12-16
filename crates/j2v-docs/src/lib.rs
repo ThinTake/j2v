@@ -60,8 +60,8 @@ fn tokens_est_for(chars: usize) -> usize {
     (chars / 4).max(1)
 }
 
-/// Name of the installed skill directory: `<skills-dir>/j2v-video-author/`.
-pub const SKILL_DIR_NAME: &str = "j2v-video-author";
+/// Name of the installed primary video skill directory: `<skills-dir>/j2v-video/`.
+pub const SKILL_DIR_NAME: &str = "j2v-video";
 /// Filename written by `skill install`.
 pub const SKILL_FILE_NAME: &str = "SKILL.md";
 
@@ -642,7 +642,7 @@ pub fn search_styles(query: &str, top_k: usize) -> Vec<SearchHit> {
 /// trigger description installed with it.
 #[derive(Debug, Clone, Copy)]
 pub struct SkillInfo {
-    /// Canonical skill name, e.g. `j2v-video-author`.
+    /// Canonical skill name, e.g. `j2v-video`.
     pub name: &'static str,
     /// Directory created under the skills root.
     pub dir: &'static str,
@@ -654,9 +654,14 @@ pub struct SkillInfo {
 /// `skill install --skill all` picks them up with zero CLI changes.
 pub const SKILLS: &[SkillInfo] = &[
     SkillInfo {
-        name: "j2v-video-author",
-        dir: "j2v-video-author",
+        name: "j2v-video",
+        dir: "j2v-video",
         template_id: "agent/SKILL",
+    },
+    SkillInfo {
+        name: "j2v-image",
+        dir: "j2v-image",
+        template_id: "agent/image-projects",
     },
     SkillInfo {
         name: "j2v-server-video-author",
@@ -671,17 +676,22 @@ pub const SKILLS: &[SkillInfo] = &[
 ];
 
 /// Look up a skill by name or directory (case-insensitive).
+/// Accepts legacy `j2v-video-author` as a backwards-compatible alias for `j2v-video`.
 pub fn skill_info(name_or_dir: &str) -> Option<&'static SkillInfo> {
     let q = name_or_dir.trim().to_lowercase();
+    let canonical = match q.as_str() {
+        "j2v-video-author" => "j2v-video",
+        other => other,
+    };
     SKILLS.iter().find(|s| {
-        s.name.eq_ignore_ascii_case(&q) || s.dir.eq_ignore_ascii_case(&q)
+        s.name.eq_ignore_ascii_case(canonical) || s.dir.eq_ignore_ascii_case(canonical)
     })
 }
 
-/// The install template for `skills/j2v-video-author/SKILL.md` (linked into
+/// The install template for `skills/j2v-video/SKILL.md` (linked into
 /// `.agents/skills/` for discovery in the J2V repo).
 pub fn skill_stub() -> Result<String, String> {
-    skill_stub_for("j2v-video-author")
+    skill_stub_for("j2v-video")
 }
 
 /// The install template for any registered skill (name or directory).
@@ -701,10 +711,10 @@ pub fn skill_stub_for(name_or_dir: &str) -> Result<String, String> {
     Ok(body)
 }
 
-/// Write the skill stub to `<skills-dir>/j2v-video-author/SKILL.md`.
+/// Write the skill stub to `<skills-dir>/j2v-video/SKILL.md`.
 /// Fails when the file exists unless `force` is set.
 pub fn install_skill(skills_dir: &Path, force: bool) -> Result<PathBuf, String> {
-    Ok(install_skill_named(skills_dir, "j2v-video-author", force)?
+    Ok(install_skill_named(skills_dir, "j2v-video", force)?
         .into_iter()
         .next()
         .expect("single-skill install returns one path"))
@@ -787,18 +797,26 @@ mod tests {
     #[test]
     fn skill_stub_resolves() {
         let stub = skill_stub().expect("agent/SKILL.md must be embedded");
-        assert!(stub.contains("j2v-video-author"));
+        assert!(stub.contains("j2v-video"));
         assert!(stub.contains("search_docs"));
+        assert_eq!(
+            skill_info("j2v-video-author").map(|s| s.name),
+            Some("j2v-video"),
+            "legacy j2v-video-author alias must resolve to j2v-video"
+        );
     }
 
     #[test]
     fn skill_registry_covers_all_skills() {
-        assert_eq!(SKILLS.len(), 3);
+        assert_eq!(SKILLS.len(), 4);
         for info in SKILLS {
             let stub = skill_stub_for(info.name)
                 .unwrap_or_else(|e| panic!("stub for {}: {}", info.name, e));
             assert!(stub.contains(info.name), "stub must name {}", info.name);
-            assert!(stub.contains("Single-source docs"), "stub must delegate to docs tools");
+            assert!(
+                stub.contains("Single-source docs") || stub.contains("single-source docs"),
+                "stub must delegate to docs tools"
+            );
         }
         assert!(skill_stub_for("nope").is_err());
     }
@@ -824,7 +842,7 @@ mod tests {
         // Force succeeds and stays identical.
         let again = install_skill_named(&root, "all", true).expect("force reinstall");
         assert_eq!(again.len(), SKILLS.len());
-        let ext_dir = root.join("j2v-video-author").join("extensions");
+        let ext_dir = root.join("j2v-video").join("extensions");
         assert!(ext_dir.join("promo-launch.md").exists());
         assert!(ext_dir.join("explainer.md").exists());
         assert!(ext_dir.join("coding-tutorial.md").exists());

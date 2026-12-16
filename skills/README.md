@@ -2,7 +2,8 @@
 
 Source of truth for the repository's agent skills:
 
-- `j2v-video-author` — author videos with the local `j2v` CLI / MCP server.
+- `j2v-video` — author videos with the local `j2v` CLI / MCP server.
+- `j2v-image` — create static and motion-frozen graphics (`images[]`, PNG/JPEG/WebP) with `j2v images` / `render_images`.
 - `j2v-server-video-author` — author videos on a remote J2V Render Server.
 - `j2v-rhai-templates` — reusable templates and reactive Rhai frame plugins.
 - `j2v-brag` — turn a project into a 15–25s launch video.
@@ -23,7 +24,8 @@ bash scripts/link-skills.sh
 ```
 
 `docs/agent/` is the canonical source for the three binary-embedded skills:
-`j2v-video-author` (`docs/agent/SKILL.md` + `docs/agent/extensions/*.md`),
+`j2v-video` (`docs/agent/SKILL.md` + `docs/agent/extensions/*.md`),
+`j2v-image` (`docs/agent/image-projects.md`),
 `j2v-server-video-author` (`docs/agent/server-video-author.md`), and
 `j2v-rhai-templates` (`docs/agent/rhai-templates.md`). After editing docs,
 refresh the installed copies with `j2v skill install --skill all --force`

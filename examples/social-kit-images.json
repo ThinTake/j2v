@@ -51,11 +51,18 @@
     ".kit-brand-badge { position: absolute; right: 40px; bottom: 36px; display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 10px 20px; border-radius: 999px; background-color: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255, 255, 255, 0.16); }",
     ".sticker-core { position: absolute; left: 70px; top: 70px; width: 460px; height: 460px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 48px; border-radius: 128px; background-color: ${theme.surface}; border: 10px solid ${theme.accent}; }"
   ],
+  "templates": {
+    "bento-card": {
+      "src": "../templates/bento-card.json"
+    }
+  },
   "overlays": [
     {
       "tag": "div",
       "id": "brand_watermark",
-      "attrs": { "class": "kit-brand-badge" },
+      "attrs": {
+        "class": "kit-brand-badge"
+      },
       "children": [
         {
           "tag": "div",
@@ -89,7 +96,9 @@
       "nodes": [
         {
           "tag": "div",
-          "attrs": { "class": "kit-shell" },
+          "attrs": {
+            "class": "kit-shell"
+          },
           "style": {
             "display": "flex",
             "flexDirection": "column",
@@ -100,24 +109,36 @@
           "children": [
             {
               "tag": "div",
-              "attrs": { "class": "kit-column" },
-              "style": { "gap": "18px" },
+              "attrs": {
+                "class": "kit-column"
+              },
+              "style": {
+                "gap": "18px"
+              },
               "children": [
                 {
                   "tag": "span",
-                  "attrs": { "class": "kit-eyebrow" },
+                  "attrs": {
+                    "class": "kit-eyebrow"
+                  },
                   "content": "Launch metrics · Q4"
                 },
                 {
                   "tag": "h1",
-                  "attrs": { "class": "kit-title" },
+                  "attrs": {
+                    "class": "kit-title"
+                  },
                   "content": "${headline}"
                 },
                 {
                   "tag": "p",
-                  "attrs": { "class": "kit-body" },
+                  "attrs": {
+                    "class": "kit-body"
+                  },
                   "content": "${subhead}",
-                  "style": { "width": "820px" }
+                  "style": {
+                    "width": "820px"
+                  }
                 }
               ]
             },
@@ -144,13 +165,21 @@
                   "children": [
                     {
                       "tag": "div",
-                      "attrs": { "class": "kit-column" },
-                      "style": { "gap": "18px" },
+                      "attrs": {
+                        "class": "kit-column"
+                      },
+                      "style": {
+                        "gap": "18px"
+                      },
                       "children": [
                         {
                           "tag": "div",
-                          "attrs": { "class": "kit-row" },
-                          "style": { "gap": "20px" },
+                          "attrs": {
+                            "class": "kit-row"
+                          },
+                          "style": {
+                            "gap": "20px"
+                          },
                           "children": [
                             {
                               "tag": "icon",
@@ -164,15 +193,21 @@
                             },
                             {
                               "tag": "text",
-                              "attrs": { "class": "kit-metric" },
+                              "attrs": {
+                                "class": "kit-metric"
+                              },
                               "content": "${metric}"
                             }
                           ]
                         },
                         {
                           "tag": "div",
-                          "attrs": { "class": "kit-row" },
-                          "style": { "gap": "12px" },
+                          "attrs": {
+                            "class": "kit-row"
+                          },
+                          "style": {
+                            "gap": "12px"
+                          },
                           "children": [
                             {
                               "tag": "icon",
@@ -213,13 +248,21 @@
                   "children": [
                     {
                       "tag": "div",
-                      "attrs": { "class": "kit-column" },
-                      "style": { "gap": "18px" },
+                      "attrs": {
+                        "class": "kit-column"
+                      },
+                      "style": {
+                        "gap": "18px"
+                      },
                       "children": [
                         {
                           "tag": "div",
-                          "attrs": { "class": "kit-row" },
-                          "style": { "gap": "16px" },
+                          "attrs": {
+                            "class": "kit-row"
+                          },
+                          "style": {
+                            "gap": "16px"
+                          },
                           "children": [
                             {
                               "tag": "icon",
@@ -251,8 +294,12 @@
                         },
                         {
                           "tag": "div",
-                          "attrs": { "class": "kit-row" },
-                          "style": { "gap": "12px" },
+                          "attrs": {
+                            "class": "kit-row"
+                          },
+                          "style": {
+                            "gap": "12px"
+                          },
                           "children": [
                             {
                               "tag": "icon",
@@ -283,26 +330,45 @@
             },
             {
               "tag": "div",
-              "attrs": { "class": "kit-row" },
-              "style": { "gap": "14px" },
+              "attrs": {
+                "class": "kit-row"
+              },
+              "style": {
+                "gap": "14px"
+              },
               "children": [
                 {
                   "tag": "span",
-                  "attrs": { "class": "kit-pill" },
+                  "attrs": {
+                    "class": "kit-pill"
+                  },
                   "content": "PNG 1080×1080",
-                  "style": { "backgroundColor": "#1E293B", "color": "#F8FAFC" }
+                  "style": {
+                    "backgroundColor": "#1E293B",
+                    "color": "#F8FAFC"
+                  }
                 },
                 {
                   "tag": "span",
-                  "attrs": { "class": "kit-pill" },
+                  "attrs": {
+                    "class": "kit-pill"
+                  },
                   "content": "Zero FFmpeg",
-                  "style": { "backgroundColor": "#0E7490", "color": "#ECFEFF" }
+                  "style": {
+                    "backgroundColor": "#0E7490",
+                    "color": "#ECFEFF"
+                  }
                 },
                 {
                   "tag": "span",
-                  "attrs": { "class": "kit-pill" },
+                  "attrs": {
+                    "class": "kit-pill"
+                  },
                   "content": "Settled by default",
-                  "style": { "backgroundColor": "#312E81", "color": "#E0E7FF" }
+                  "style": {
+                    "backgroundColor": "#312E81",
+                    "color": "#E0E7FF"
+                  }
                 }
               ]
             }
@@ -320,7 +386,9 @@
       "nodes": [
         {
           "tag": "div",
-          "attrs": { "class": "kit-shell" },
+          "attrs": {
+            "class": "kit-shell"
+          },
           "style": {
             "display": "grid",
             "gridTemplateColumns": "1.05fr 0.95fr",
@@ -331,12 +399,18 @@
           "children": [
             {
               "tag": "div",
-              "attrs": { "class": "kit-column" },
-              "style": { "gap": "22px" },
+              "attrs": {
+                "class": "kit-column"
+              },
+              "style": {
+                "gap": "22px"
+              },
               "children": [
                 {
                   "tag": "span",
-                  "attrs": { "class": "kit-eyebrow" },
+                  "attrs": {
+                    "class": "kit-eyebrow"
+                  },
                   "content": "Engineering note · Native rendering"
                 },
                 {
@@ -362,20 +436,34 @@
                 },
                 {
                   "tag": "div",
-                  "attrs": { "class": "kit-row" },
-                  "style": { "gap": "12px" },
+                  "attrs": {
+                    "class": "kit-row"
+                  },
+                  "style": {
+                    "gap": "12px"
+                  },
                   "children": [
                     {
                       "tag": "span",
-                      "attrs": { "class": "kit-pill" },
+                      "attrs": {
+                        "class": "kit-pill"
+                      },
                       "content": "1200×630",
-                      "style": { "backgroundColor": "#1E293B", "color": "#F8FAFC" }
+                      "style": {
+                        "backgroundColor": "#1E293B",
+                        "color": "#F8FAFC"
+                      }
                     },
                     {
                       "tag": "span",
-                      "attrs": { "class": "kit-pill" },
+                      "attrs": {
+                        "class": "kit-pill"
+                      },
                       "content": "WebP · Q90",
-                      "style": { "backgroundColor": "#0E7490", "color": "#ECFEFF" }
+                      "style": {
+                        "backgroundColor": "#0E7490",
+                        "color": "#ECFEFF"
+                      }
                     }
                   ]
                 }
@@ -439,8 +527,14 @@
                       }
                     ],
                     "edges": [
-                      { "from": "json", "to": "engine" },
-                      { "from": "engine", "to": "output" }
+                      {
+                        "from": "json",
+                        "to": "engine"
+                      },
+                      {
+                        "from": "engine",
+                        "to": "output"
+                      }
                     ]
                   },
                   "style": {
@@ -473,7 +567,9 @@
       "nodes": [
         {
           "tag": "div",
-          "attrs": { "class": "sticker-core" },
+          "attrs": {
+            "class": "sticker-core"
+          },
           "children": [
             {
               "tag": "icon",

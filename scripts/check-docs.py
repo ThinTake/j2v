@@ -19,7 +19,8 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {".git", "target", "node_modules", "vendor", ".j2v", "dist"}
 
 SKILL_PAIRS = [
-    ("docs/agent/SKILL.md", "skills/j2v-video-author/SKILL.md"),
+    ("docs/agent/SKILL.md", "skills/j2v-video/SKILL.md"),
+    ("docs/agent/image-projects.md", "skills/j2v-image/SKILL.md"),
     ("docs/agent/server-video-author.md", "skills/j2v-server-video-author/SKILL.md"),
     ("docs/agent/rhai-templates.md", "skills/j2v-rhai-templates/SKILL.md"),
 ]
@@ -89,7 +90,7 @@ def check_skill_parity(errors: list[str]) -> None:
             )
 
     ext_src_dir = os.path.join(REPO_ROOT, "docs/agent/extensions")
-    ext_dst_dir = os.path.join(REPO_ROOT, "skills/j2v-video-author/extensions")
+    ext_dst_dir = os.path.join(REPO_ROOT, "skills/j2v-video/extensions")
     ext_src = sorted(f for f in os.listdir(ext_src_dir) if f.endswith(".md"))
     ext_dst = sorted(f for f in os.listdir(ext_dst_dir) if f.endswith(".md"))
     if ext_src != ext_dst:
