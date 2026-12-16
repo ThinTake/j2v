@@ -42,7 +42,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
 - **camelCase JSON only**: `tag`, `id` (no whitespace), `start`/`triggerBy`, `duration`/`until:`/`end`; style objects require camelCase (`fontSize`, `boxSizing`).
 - **Time units required**: `"2.5s"`, `"500ms"`, `"90f"`, `"1m"`, or `"0"`. Bare numbers are parsed as node IDs.
 - **Box sizing**: set `"boxSizing": "border-box"` whenever combining `width: "100%"` / `height: "100%"` with `padding`.
-- **Visible text vs `attrs.text`**: put on-screen copy in `content` on `h1`/`p`/`span`/`text`/`label`; reserve `attrs.text` for `narrator`, `callout`, and `qrcode`.
+- **Visible text vs `attrs.text`**: put on-screen copy in `content` on `h1`–`h6`/`p`/`span`/`text`/`label` and semantic inline/block HTML tags (`a`, `code`, `mark`, `q`, `del`, `ins`, `pre`, `blockquote`, `output`, `button`, …; static UI mockup tags `input`/`textarea`/`select`/`meter`/`details`/`dialog` also render from `attrs` — see `get_node containers` & `get_node typography`); reserve `attrs.text` for `narrator`, `callout`, and `qrcode`.
 - **Pills & typography**: every bordered pill badge MUST set `"whiteSpace": "nowrap", "flexShrink": 0, "alignSelf": "flex-start"` (≤3 words, no fixed `width`). Keep hero `68–96px` (≤2 lines), section head `48–60px`, body `≥28px`, card/table `22–26px`, code/terminal `20–24px` (`tabular-nums`), max 3 font sizes per scene.
 - **Node lifecycle traps**:
   - Pin scripted `terminal` with `"duration": "until:voice@end"`.

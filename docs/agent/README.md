@@ -33,7 +33,7 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `j2v-stdlib.md` | Every J2V-registered Rhai function with signatures |
 | `spec.md` | Director SPEC: Canvas Density Contract, 70-25-5 surface budget, Anti-Slop numeric bans |
 | `design-and-typography.md` | Type scale, 2-line invariant, safe zones, 7 palettes, 4 background systems |
-| `css-styles.md` | Full-viewport shell, geometric spacing scale, never-wrap pills, border variable rule |
+| `css-styles.md` | Full-viewport shell, spacing scale, never-wrap pills, stylesheets/`var()`/`calc()`, `@keyframes`, motion path, variable fonts, `borderImage`, masks, counters & multi-column |
 | `story-and-pacing.md` | 3-storyline rule, genre WPM table, Progressive Stage law (no empty holes, no `0s` spoilers), 5-slot micro-beat schema |
 | `motion-recipes.md` | Progressive spatial choreography patterns (hero docking, incremental mounting, slot swaps, camera), 7 Invariant Motion Laws, beat checklist |
 | `project-schema.md` | Project/scene schema + relative/word time grammar cheatsheet |
