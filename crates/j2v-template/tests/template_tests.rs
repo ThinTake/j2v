@@ -834,8 +834,13 @@ fn all_shipped_examples_expand() {
         // Expanded tree must still parse with the stock typed schema.
         let s = serde_json::to_string(&expanded).unwrap();
         let base2 = std::path::PathBuf::from(".");
-        j2v_types::parse_project_json_with_base_dir(&s, &base2)
-            .unwrap_or_else(|e| panic!("typed parse failed for {}: {}", path.display(), e));
+        if j2v_types::is_image_project_value(&expanded) {
+            j2v_types::parse_image_project_json_with_base_dir(&s, &base2)
+                .unwrap_or_else(|e| panic!("typed image parse failed for {}: {}", path.display(), e));
+        } else {
+            j2v_types::parse_project_json_with_base_dir(&s, &base2)
+                .unwrap_or_else(|e| panic!("typed parse failed for {}: {}", path.display(), e));
+        }
         checked += 1;
     }
     assert!(checked > 20, "expected a real corpus, got {}", checked);
