@@ -1369,6 +1369,42 @@ pub fn paint_node_with_keyframes(
         None
     });
 
+    let padding = resolve_padding_px(style, local_rect.width(), local_rect.height());
+
+    // HTML Phase 3 `<fieldset>`/`<legend>`: clip the top border stroke behind
+    // the first-child legend via `ClipOp::Difference` so the scene and
+    // fieldset backgrounds remain intact.
+    // shortcut: without layout bounds a fixed-width fallback rect is used.
+    let top_border_cutout = if node.tag.eq_ignore_ascii_case("fieldset")
+        && borders.top.is_visible()
+        && resolved
+            .children
+            .first()
+            .is_some_and(|c| c.tag.eq_ignore_ascii_case("legend"))
+    {
+        let legend_rect = layout
+            .and_then(|l| {
+                let first = &resolved.children[0];
+                let key = crate::layout_bridge::get_node_key(first);
+                l.node_bounds.get(&key).map(|b| {
+                    Rect::from_xywh(b.x0 as f32, b.y0 as f32, b.width() as f32, b.height() as f32)
+                })
+            })
+            .unwrap_or_else(|| {
+                let left = (if borders.left.is_visible() { borders.left.width } else { 0.0 })
+                    + padding[3];
+                Rect::from_xywh(left, -6.0, 90.0, 18.0)
+            });
+        crate::borders::legend_top_border_cutout_rect(
+            local_rect,
+            legend_rect,
+            borders.top.width,
+            4.0,
+        )
+    } else {
+        None
+    };
+
     let box_style = BoxStyle {
         bg_color: if is_bg_clip_text { None } else { bg_color },
         bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
@@ -1398,8 +1434,9 @@ pub fn paint_node_with_keyframes(
         bg_clip: style
             .and_then(|s| s.background_clip.as_deref())
             .map(crate::background::first_background_clip),
-        padding: resolve_padding_px(style, local_rect.width(), local_rect.height()),
+        padding,
         image_rendering: style.and_then(|s| s.image_rendering),
+        top_border_cutout,
     };
 
     // `<table>` paints its own box in the "table" arm: the grid height depends
@@ -1436,38 +1473,6 @@ pub fn paint_node_with_keyframes(
             .and_then(|s| s.color)
             .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
         crate::borders::paint_hr_ua_rule(canvas, local_rect, hr_color);
-    }
-
-    // HTML Phase 3 `<fieldset>`/`<legend>`: gap the top border stroke
-    // behind the first-child legend (its box paints later, over the gap).
-    // shortcut: without layout bounds a fixed-width fallback rect is used.
-    if node.tag.eq_ignore_ascii_case("fieldset")
-        && borders.top.is_visible()
-        && resolved
-            .children
-            .first()
-            .is_some_and(|c| c.tag.eq_ignore_ascii_case("legend"))
-    {
-        let legend_rect = layout
-            .and_then(|l| {
-                let first = &resolved.children[0];
-                let key = crate::layout_bridge::get_node_key(first);
-                l.node_bounds.get(&key).map(|b| {
-                    Rect::from_xywh(b.x0 as f32, b.y0 as f32, b.width() as f32, b.height() as f32)
-                })
-            })
-            .unwrap_or_else(|| {
-                let left = (if borders.left.is_visible() { borders.left.width } else { 0.0 })
-                    + box_style.padding[3];
-                Rect::from_xywh(left, -6.0, 90.0, 18.0)
-            });
-        crate::borders::cutout_top_border_behind_legend(
-            canvas,
-            local_rect,
-            legend_rect,
-            borders.top.width,
-            4.0,
-        );
     }
 
     // Phase 8: multi-column rules paint inside the content box (border +
@@ -3126,11 +3131,15 @@ mod phase3_paint_tests {
         }
     }
 
-    /// Paints `resolved` into a 300x160 surface at (0,0) and returns pixels.
-    fn paint_pixels(resolved: &ResolvedNode, bounds: KurboRect) -> Vec<u8> {
+    /// Paints `resolved` into a 300x160 surface cleared to `bg` and returns pixels.
+    fn paint_pixels_on(
+        resolved: &ResolvedNode,
+        bounds: KurboRect,
+        bg: skia_safe::Color,
+    ) -> Vec<u8> {
         let mut ctx = RenderContext::new(300, 160).unwrap();
         let canvas = ctx.surface.canvas();
-        canvas.clear(skia_safe::Color::TRANSPARENT);
+        canvas.clear(bg);
         let active = ActiveNodeState {
             node: resolved,
             local_time: 1.0,
@@ -3158,6 +3167,11 @@ mod phase3_paint_tests {
         let mut buf = vec![0u8; 300 * 160 * 4];
         ctx.extract_pixels(&mut buf).unwrap();
         buf
+    }
+
+    /// Paints `resolved` into a 300x160 transparent surface at (0,0) and returns pixels.
+    fn paint_pixels(resolved: &ResolvedNode, bounds: KurboRect) -> Vec<u8> {
+        paint_pixels_on(resolved, bounds, skia_safe::Color::TRANSPARENT)
     }
 
     fn alpha_at(buf: &[u8], x: usize, y: usize) -> u8 {
@@ -3233,6 +3247,28 @@ mod phase3_paint_tests {
         assert_eq!(alpha_at(&px, 50, 1), 0, "top border behind legend must be cut");
         assert!(alpha_at(&px, 200, 1) > 128, "top border outside legend must survive");
         assert!(alpha_at(&px, 1, 60) > 128, "left border must survive");
+
+        // Regression: over an opaque blue scene background, the legend cutout
+        // must clip only the top border and preserve the blue scene background
+        // (never punch a transparent BlendMode::Clear hole).
+        let px_bg = paint_pixels_on(
+            &root,
+            KurboRect::new(0.0, 0.0, 260.0, 120.0),
+            skia_safe::Color::from_rgb(20, 40, 200),
+        );
+        let cut_i = (1 * 300 + 50) * 4;
+        assert_eq!(px_bg[cut_i + 3], 255, "cutout pixel must stay opaque");
+        assert!(
+            px_bg[cut_i + 2] > 180 && px_bg[cut_i] < 40,
+            "cutout pixel must preserve blue scene background, got {:?}",
+            &px_bg[cut_i..cut_i + 4]
+        );
+        let border_i = (1 * 300 + 200) * 4;
+        assert!(
+            px_bg[border_i] > 150 && px_bg[border_i + 1] > 150,
+            "top border outside legend must remain gray, got {:?}",
+            &px_bg[border_i..border_i + 4]
+        );
     }
 
     #[test]

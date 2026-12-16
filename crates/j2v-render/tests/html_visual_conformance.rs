@@ -84,10 +84,6 @@ fn is_red(p: (u8, u8, u8)) -> bool {
     p.0 > 180 && p.1 < 90 && p.2 < 90
 }
 
-fn is_blue(p: (u8, u8, u8)) -> bool {
-    p.2 > 180 && p.0 < 90 && p.1 < 90
-}
-
 fn is_green(p: (u8, u8, u8)) -> bool {
     p.1 > 180 && p.0 < 90 && p.2 < 90
 }

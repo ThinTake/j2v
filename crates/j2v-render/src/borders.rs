@@ -498,10 +498,35 @@ pub fn paint_hr_ua_rule(canvas: &Canvas, rect: Rect, color: Option<Color4f>) {
     );
 }
 
-/// HTML Phase 3 `<fieldset>`/`<legend>`: clears the top border stroke
-/// behind the legend's bounding rect (expanded by `pad_x` on each side),
-/// leaving the other sides and the rounded corners untouched. The legend
-/// node paints afterward over the gap.
+/// Computes the top-border cutout rectangle behind a `<fieldset>`'s `<legend>`
+/// (expanded horizontally by `pad_x` on each side and clamped to `fieldset_rect`).
+pub fn legend_top_border_cutout_rect(
+    fieldset_rect: Rect,
+    legend_rect: Rect,
+    top_border_width: f32,
+    pad_x: f32,
+) -> Option<Rect> {
+    if top_border_width <= 0.0 || fieldset_rect.width() <= 0.0 {
+        return None;
+    }
+    let left = (legend_rect.left() - pad_x).max(fieldset_rect.left());
+    let right = (legend_rect.right() + pad_x).min(fieldset_rect.right());
+    if right <= left {
+        return None;
+    }
+    Some(Rect::from_xywh(
+        left,
+        fieldset_rect.top() - 1.0,
+        right - left,
+        top_border_width + 1.0,
+    ))
+}
+
+/// HTML Phase 3 `<fieldset>`/`<legend>`: clips out the top border stroke
+/// behind the legend's bounding rect (expanded by `pad_x` on each side) using
+/// `ClipOp::Difference`, leaving underlying scene/box backgrounds, other
+/// border sides, and rounded corners untouched. Call inside a `canvas.save()`
+/// / `canvas.restore()` pair *before* painting the fieldset border.
 pub fn cutout_top_border_behind_legend(
     canvas: &Canvas,
     fieldset_rect: Rect,
@@ -509,24 +534,11 @@ pub fn cutout_top_border_behind_legend(
     top_border_width: f32,
     pad_x: f32,
 ) {
-    if top_border_width <= 0.0 || fieldset_rect.width() <= 0.0 {
-        return;
+    if let Some(cut) =
+        legend_top_border_cutout_rect(fieldset_rect, legend_rect, top_border_width, pad_x)
+    {
+        canvas.clip_rect(cut, ClipOp::Difference, false);
     }
-    let left = (legend_rect.left() - pad_x).max(fieldset_rect.left());
-    let right = (legend_rect.right() + pad_x).min(fieldset_rect.right());
-    if right <= left {
-        return;
-    }
-    let cut = Rect::from_xywh(
-        left,
-        fieldset_rect.top(),
-        right - left,
-        top_border_width,
-    );
-    let mut paint = Paint::default();
-    paint.set_anti_alias(true);
-    paint.set_blend_mode(skia_safe::BlendMode::Clear);
-    canvas.draw_rect(cut, &paint);
 }
 
 /// Paints vertical `column-rule` lines centered in each column gap of the
@@ -1659,17 +1671,49 @@ mod tests {
         let rect = Rect::from_xywh(20.0, 20.0, 260.0, 120.0);
         let borders = sides([2.0; 4], BorderStyle::Solid, Color4f::new(0.75, 0.75, 0.75, 1.0));
         let radii = [2.0; 4];
-        render_borders(canvas, rect, RRect::new_rect_xy(rect, 2.0, 2.0), &borders, radii);
         // Legend straddling the top edge around x=40..110.
         let legend = Rect::from_xywh(40.0, 12.0, 70.0, 18.0);
+        canvas.save();
         cutout_top_border_behind_legend(canvas, rect, legend, 2.0, 4.0);
+        render_borders(canvas, rect, RRect::new_rect_xy(rect, 2.0, 2.0), &borders, radii);
+        canvas.restore();
         let px = surface.peek_pixels().unwrap();
-        // Top border behind legend is cleared...
+        // Top border behind legend is clipped away...
         assert_eq!(px.get_alpha_f((75, 20)), 0.0, "top border behind legend must be cut");
         // ...while the same top border outside the legend survives.
         assert!(px.get_alpha_f((200, 20)) > 0.8, "top border outside legend must survive");
         // Left/bottom borders untouched.
         assert!(px.get_alpha_f((20, 80)) > 0.8, "left border must survive");
         assert!(px.get_alpha_f((150, 139)) > 0.8, "bottom border must survive");
+    }
+
+    #[test]
+    fn test_fieldset_legend_cutout_preserves_opaque_scene_background() {
+        use skia_safe::surfaces;
+        let mut surface = surfaces::raster_n32_premul((300, 160)).unwrap();
+        let canvas = surface.canvas();
+        canvas.clear(skia_safe::Color::from_rgb(20, 40, 200));
+        let rect = Rect::from_xywh(20.0, 20.0, 260.0, 120.0);
+        let borders = sides([2.0; 4], BorderStyle::Solid, Color4f::new(0.9, 0.1, 0.1, 1.0));
+        let radii = [2.0; 4];
+        let legend = Rect::from_xywh(40.0, 12.0, 70.0, 18.0);
+        canvas.save();
+        cutout_top_border_behind_legend(canvas, rect, legend, 2.0, 4.0);
+        render_borders(canvas, rect, RRect::new_rect_xy(rect, 2.0, 2.0), &borders, radii);
+        canvas.restore();
+        let px = surface.peek_pixels().unwrap();
+        let cut_color = px.get_color((75, 20));
+        assert_eq!(cut_color.a(), 255, "cutout must not punch a transparent hole");
+        assert!(
+            cut_color.b() > 180 && cut_color.r() < 40,
+            "cutout must preserve blue scene background, got {:?}",
+            cut_color
+        );
+        let border_color = px.get_color((200, 20));
+        assert!(
+            border_color.r() > 180 && border_color.b() < 60,
+            "top border outside legend must remain red, got {:?}",
+            border_color
+        );
     }
 }

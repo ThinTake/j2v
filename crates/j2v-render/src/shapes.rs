@@ -384,6 +384,10 @@ pub struct BoxStyle {
     pub bg_clip: Option<j2v_types::style::BackgroundClip>,
     pub padding: [f32; 4],
     pub image_rendering: Option<j2v_types::style::ImageRendering>,
+    /// Optional top-border cutout rectangle (e.g. `<fieldset>`/`<legend>`),
+    /// applied via `ClipOp::Difference` only around border painting so scene
+    /// and box backgrounds remain intact.
+    pub top_border_cutout: Option<Rect>,
 }
 
 impl Default for BoxStyle {
@@ -411,6 +415,7 @@ impl Default for BoxStyle {
             bg_clip: None,
             padding: [0.0; 4],
             image_rendering: None,
+            top_border_cutout: None,
         }
     }
 }
@@ -949,6 +954,13 @@ pub fn render_box_decoration(
 
     // 4. Border stroke (Phase 5: Uniform or Directional blueprint strokes).
     // Phase 7: a `border-image` replaces the styled border painting.
+    // HTML Phase 3: optional top-border cutout (e.g. `<fieldset>`/`<legend>`)
+    // clips only the border stroke via `ClipOp::Difference` so underlying
+    // scene and box backgrounds remain intact.
+    if let Some(cut) = style.top_border_cutout {
+        canvas.save();
+        canvas.clip_rect(cut, skia_safe::ClipOp::Difference, false);
+    }
     if let Some(ref border_image) = style.border_image {
         crate::borders::render_border_image(canvas, rect, &style.borders, style.border_width, border_image);
     } else if style.borders.has_border() {
@@ -961,6 +973,9 @@ pub fn render_box_decoration(
         let bc = style.border_color.unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
         border_paint.set_color4f(bc, None);
         canvas.draw_rrect(rrect, &border_paint);
+    }
+    if style.top_border_cutout.is_some() {
+        canvas.restore();
     }
 
     // 5. Outline (Phase 5: Framing lines outside border-box)
