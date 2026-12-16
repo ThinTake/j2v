@@ -71,6 +71,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "sectioning": ["body", "header", "footer", "main", "section", "article", "aside", "nav", "hgroup", "search", "address"],
             "blockText": ["blockquote", "figure", "figcaption", "dl", "dt", "dd", "pre"],
             "inlineText": ["a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "dfn", "i", "kbd", "mark", "q", "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr", "del", "ins"],
+            "formChrome": ["label", "button", "fieldset", "legend", "form", "meter", "details", "summary", "dialog"],
             "media": ["video", "img", "audio", "waveform", "chart", "kpi"],
             "code": ["rich-code", "terminal"],
             "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon", "diagram", "flow"],
@@ -179,6 +180,33 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             },
             "ins": {
                 "common": ["attrs.cite", "attrs.datetime"]
+            },
+            "button": {
+                "common": ["attrs.disabled (truthy dims to 0.5 opacity)", "attrs.type ('button' | 'submit' | 'reset'; visual only)", "content or child nodes as the label"]
+            },
+            "meter": {
+                "common": ["attrs.value (default 0; animatable via property animations on attrs.value)", "attrs.min (default 0)", "attrs.max (default 1)", "attrs.low", "attrs.high", "attrs.optimum (default (min+max)/2; band color: optimum #22c55e, one band away #f59e0b, two bands away #ef4444)"]
+            },
+            "details": {
+                "common": ["attrs.open (truthy shows all children; closed shows only <summary> with a collapsed triangle)"]
+            },
+            "summary": {
+                "common": ["child of <details>; triangle reflects the parent <details> open state"]
+            },
+            "dialog": {
+                "common": ["attrs.open (truthy renders the modal box; closed behaves like display:none)"]
+            },
+            "fieldset": {
+                "common": ["first <legend> child straddles the top border (border is cut behind it)"]
+            },
+            "legend": {
+                "common": ["first child of <fieldset>"]
+            },
+            "label": {
+                "common": ["attrs.for (visual association only in rendered video)"]
+            },
+            "form": {
+                "common": ["semantic block container for form chrome"]
             }
         }
     });

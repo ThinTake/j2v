@@ -267,6 +267,15 @@ pub fn is_inline_formatting_container(
     resolved: &ResolvedNode,
     style: Option<&j2v_types::style::Style>,
 ) -> bool {
+    // HTML Phase 3: closed <details>/<dialog> never form an IFC (hidden
+    // children must not leak into a shared paragraph).
+    let tag_lower = resolved.tag.to_ascii_lowercase();
+    if tag_lower == "dialog" && !crate::form_controls::is_open(&resolved.node.attrs) {
+        return false;
+    }
+    if tag_lower == "details" && !crate::form_controls::is_open(&resolved.node.attrs) {
+        return false;
+    }
     if resolved.children.is_empty() {
         return false;
     }
@@ -1586,6 +1595,7 @@ where
         None,
         parent_ctx,
         false,
+        None,
         fixed_nodes,
         font_collection,
         inline_records,
@@ -1600,6 +1610,7 @@ fn build_taffy_node_inner<F>(
     area_override: Option<AreaLineBounds>,
     parent_ctx: Option<ParentLayoutContext>,
     force_absolute: bool,
+    legend_straddle_offset: Option<f32>,
     fixed_nodes: &mut Vec<tf::NodeId>,
     font_collection: &skia_safe::textlayout::FontCollection,
     inline_records: &mut Vec<InlineContainerRecord>,
@@ -1663,12 +1674,44 @@ fn build_taffy_node_inner<F>(
         }
     }
 
+    // HTML Phase 3: closed `<details>` without a `<summary>` child
+    // synthesizes a default "Details" label (measured as own text below).
+    let effective_attrs: &HashMap<String, serde_json::Value> =
+        animated_attrs.as_ref().unwrap_or(&node.attrs);
+    let tag_is = |t: &str| node.tag.eq_ignore_ascii_case(t);
+    if tag_is("details")
+        && content.is_none()
+        && !crate::form_controls::is_open(effective_attrs)
+        && !resolved
+            .children
+            .iter()
+            .any(|c| c.tag.eq_ignore_ascii_case("summary"))
+    {
+        content = Some("\u{25B8} Details".to_string());
+    }
+
     let mut tf_style = convert_style_with_calc(&style, parent_ctx, tree.calc_arena_mut());
 
     // HTML Phase 1: `<hr>` UA layout defaults (100% × 1px, 8px block
     // margins) when the author left the box unstyled.
     if node.tag.eq_ignore_ascii_case("hr") {
         j2v_layout::apply_hr_ua_defaults(&mut tf_style, &style);
+    }
+
+    // HTML Phase 3: closed `<dialog>` behaves like `display: none`.
+    if tag_is("dialog") && !crate::form_controls::is_open(effective_attrs) {
+        tf_style.display = tf::Display::None;
+    }
+
+    // HTML Phase 3: first `<legend>` child straddles the fieldset's top
+    // border edge via a negative top margin (offset = padding-top +
+    // border-top, plus half the legend's line height).
+    if tag_is("legend") {
+        if let Some(offset) = legend_straddle_offset {
+            let font_size = points_font_size(Some(&style)).unwrap_or(16.0);
+            tf_style.margin.top =
+                tf::LengthPercentageAuto::length(-(offset + font_size * 0.6));
+        }
     }
 
     // 9A: judged on the evaluated (post-animation) style. `contents`
@@ -1785,7 +1828,7 @@ fn build_taffy_node_inner<F>(
                 | "progress" | "counter" | "ticker" | "math" | "typst"
                 | "3d" | "particles" | "terminal" | "icon"
                 | "callout" | "cursor" | "compare" | "waveform" | "captions"
-                | "diagram" | "flow"
+                | "diagram" | "flow" | "meter"
         ));
 
     // HTML Phase 2: a standalone `<br>` (not inside an IFC paragraph, where
@@ -1893,6 +1936,9 @@ fn build_taffy_node_inner<F>(
         Some(LayoutMeasureContext::dynamic(DynamicMeasure::Counter(
             Box::new(measured_node.clone()),
         )))
+    } else if tag_lower == "meter" {
+        // HTML Phase 3: default intrinsic 120x16 gauge size.
+        Some(LayoutMeasureContext::leaf(Some((120.0, 16.0)), None))
     } else if tag_lower == "progress" {
         Some(LayoutMeasureContext::dynamic(DynamicMeasure::Progress(
             Box::new(measured_node.clone()),
@@ -1985,6 +2031,12 @@ fn build_taffy_node_inner<F>(
             ordered_children.sort_by_key(|c| effective_child_order(c, animated_at));
         }
 
+        // HTML Phase 3: closed `<details>` lays out only its `<summary>`
+        // child (hidden children get no Taffy box, hence no bounds).
+        if tag_lower == "details" && !crate::form_controls::is_open(effective_attrs) {
+            ordered_children.retain(|c| c.tag.eq_ignore_ascii_case("summary"));
+        }
+
         let is_flex = matches!(
             style.display,
             Some(j2v_types::style::Display::Flex) | Some(j2v_types::style::Display::Block) | None
@@ -2014,10 +2066,35 @@ fn build_taffy_node_inner<F>(
         // layers, so they are taken out of flow here to match: their
         // intrinsic sizes must not add up inside the compare box.
         let children_overlay = tag_lower == "compare";
+        // HTML Phase 3: fieldset -> first-child legend straddle offset
+        // (padding-top + top border width; UA fallbacks 10px / 1px).
+        let legend_offset = if tag_lower == "fieldset" {
+            let pad_top = style
+                .padding_top
+                .as_ref()
+                .map(|lp| lp.to_px())
+                .or_else(|| style.padding.as_ref().map(|p| p.top.to_px()))
+                .unwrap_or(10.0);
+            let border_top = crate::borders::resolve_borders(Some(&style)).top.width;
+            Some(pad_top + if border_top > 0.0 { border_top } else { 1.0 })
+        } else {
+            None
+        };
         for c in ordered_children {
             let child_area = c.node.style.as_ref().and_then(|s| s.grid_area.as_deref())
                 .or_else(|| c.node.style.as_ref().and_then(|s| s.grid_column.as_deref()));
             let child_override = child_area.and_then(|name| area_map.as_ref().and_then(|m| m.get(name).copied()));
+            let is_first_child = resolved
+                .children
+                .first()
+                .is_some_and(|first| std::ptr::eq(first, c));
+            let child_straddle = if is_first_child
+                && c.tag.eq_ignore_ascii_case("legend")
+            {
+                legend_offset
+            } else {
+                None
+            };
             ids.extend(build_taffy_node_inner(
                 tree,
                 c,
@@ -2026,12 +2103,15 @@ fn build_taffy_node_inner<F>(
                 child_override,
                 child_parent_ctx,
                 children_overlay,
+                child_straddle,
                 fixed_nodes,
                 font_collection,
                 inline_records,
             ));
         }
-        child_ids = Some(ids);
+        // Empty after filtering (e.g. synthesized <details> label): fall
+        // back to the leaf measure context instead of a childless box.
+        child_ids = if ids.is_empty() { None } else { Some(ids) };
     }
 
     if is_contents {
@@ -2436,5 +2516,179 @@ mod tests {
         let layout = compute_scene_layout(&[&inter_node], 1920.0, 1080.0, &font_reg);
         let child_bounds = layout.abs_node_bounds.get("child").expect("child should be laid out");
         assert!(child_bounds.height() <= 1080.0, "Child height inflated: {}", child_bounds.height());
+    }
+
+    // --- HTML Phase 3 layout tests -------------------------------------
+
+    fn rn(
+        tag: &str,
+        id: &str,
+        attrs: &[(&str, serde_json::Value)],
+        content: Option<&str>,
+        style: Option<Style>,
+        children: Vec<ResolvedNode>,
+    ) -> ResolvedNode {
+        ResolvedNode {
+            id: Some(id.to_string()),
+            tag: tag.to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: tag.to_string(),
+                id: Some(id.to_string()),
+                attrs: attrs
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), v.clone()))
+                    .collect(),
+                content: content.map(str::to_string),
+                style,
+                ..Default::default()
+            },
+            children,
+            resolved_attr_times: Default::default(),
+        }
+    }
+
+    fn details_tree(open: Option<serde_json::Value>) -> ResolvedNode {
+        let mut attrs: Vec<(&str, serde_json::Value)> = Vec::new();
+        if let Some(v) = open {
+            attrs.push(("open", v));
+        }
+        rn(
+            "details",
+            "det",
+            &attrs,
+            None,
+            None,
+            vec![
+                rn("summary", "sum", &[], Some("More"), None, vec![]),
+                rn("p", "body", &[], Some("Hidden body text"), None, vec![]),
+            ],
+        )
+    }
+
+    #[test]
+    fn phase3_closed_details_hides_non_summary_open_shows() {
+        let font_reg = FontRegistry::new();
+        let closed = details_tree(None);
+        let layout = compute_scene_layout(&[&closed], 800.0, 600.0, &font_reg);
+        assert!(layout.abs_node_bounds.contains_key("sum"), "summary must lay out");
+        assert!(
+            !layout.abs_node_bounds.contains_key("body"),
+            "closed details must hide non-summary children"
+        );
+
+        let open = details_tree(Some(serde_json::json!(true)));
+        let layout = compute_scene_layout(&[&open], 800.0, 600.0, &font_reg);
+        assert!(layout.abs_node_bounds.contains_key("sum"));
+        assert!(
+            layout.abs_node_bounds.contains_key("body"),
+            "open details must lay out all children"
+        );
+
+        // "false" string is closed too.
+        let closed_str = details_tree(Some(serde_json::json!("false")));
+        let layout = compute_scene_layout(&[&closed_str], 800.0, 600.0, &font_reg);
+        assert!(!layout.abs_node_bounds.contains_key("body"));
+    }
+
+    #[test]
+    fn phase3_closed_details_synthesizes_default_label_height() {
+        let font_reg = FontRegistry::new();
+        let root = rn(
+            "details",
+            "det",
+            &[],
+            None,
+            None,
+            vec![rn("p", "body", &[], Some("Hidden body text"), None, vec![])],
+        );
+        let layout = compute_scene_layout(&[&root], 800.0, 600.0, &font_reg);
+        assert!(!layout.abs_node_bounds.contains_key("body"));
+        let b = layout
+            .abs_node_bounds
+            .get("det")
+            .expect("details itself must lay out with synthesized label");
+        assert!(b.height() > 10.0, "synthesized 'Details' label needs height, got {}", b.height());
+        assert!(b.width() > 40.0, "synthesized label needs width, got {}", b.width());
+    }
+
+    #[test]
+    fn phase3_dialog_closed_is_none_open_lays_out() {
+        let font_reg = FontRegistry::new();
+        let closed = rn("dialog", "dlg", &[], Some("Modal"), None, vec![]);
+        let layout = compute_scene_layout(&[&closed], 800.0, 600.0, &font_reg);
+        assert!(
+            !layout.abs_node_bounds.contains_key("dlg"),
+            "closed dialog must not lay out (display:none)"
+        );
+
+        let open = rn(
+            "dialog",
+            "dlg",
+            &[("open", serde_json::json!(true))],
+            Some("Modal"),
+            None,
+            vec![],
+        );
+        let layout = compute_scene_layout(&[&open], 800.0, 600.0, &font_reg);
+        assert!(layout.abs_node_bounds.contains_key("dlg"), "open dialog must lay out");
+    }
+
+    #[test]
+    fn phase3_meter_default_intrinsic_size() {
+        let font_reg = FontRegistry::new();
+        let meter = rn(
+            "meter",
+            "m",
+            &[("value", serde_json::json!(0.5))],
+            None,
+            None,
+            vec![],
+        );
+        let layout = compute_scene_layout(&[&meter], 800.0, 600.0, &font_reg);
+        let b = layout.abs_node_bounds.get("m").expect("meter laid out");
+        assert_eq!(b.width(), 120.0);
+        assert_eq!(b.height(), 16.0);
+    }
+
+    #[test]
+    fn phase3_fieldset_legend_straddles_top_border() {
+        let font_reg = FontRegistry::new();
+        let mut fs_style = Style::default();
+        fs_style.border = Some("1px solid #c0c0c0".to_string());
+        fs_style.padding_top = Some(j2v_types::values::LengthPercentage::Points(10.0));
+        fs_style.padding_left = Some(j2v_types::values::LengthPercentage::Points(12.0));
+        fs_style.padding_right = Some(j2v_types::values::LengthPercentage::Points(12.0));
+        fs_style.padding_bottom = Some(j2v_types::values::LengthPercentage::Points(12.0));
+        let legend_style = Style {
+            font_size: Some(j2v_types::values::LengthPercentage::Points(16.0)),
+            ..Default::default()
+        };
+        let root = rn(
+            "fieldset",
+            "fs",
+            &[],
+            None,
+            Some(fs_style),
+            vec![
+                rn("legend", "leg", &[], Some("Legend"), Some(legend_style), vec![]),
+                rn("p", "body", &[], Some("Body"), None, vec![]),
+            ],
+        );
+        let layout = compute_scene_layout(&[&root], 800.0, 600.0, &font_reg);
+        let leg = layout.abs_node_bounds.get("leg").expect("legend laid out");
+        let fs = layout.abs_node_bounds.get("fs").expect("fieldset laid out");
+        // Legend rect vertically overlaps the fieldset top border edge
+        // (fieldset top + 0..1px band).
+        assert!(
+            leg.y0 < fs.y0 + 1.0 && leg.y1 > fs.y0 + 1.0,
+            "legend must straddle top border: legend y {}..{}, fieldset y {}",
+            leg.y0,
+            leg.y1,
+            fs.y0
+        );
+        let body = layout.abs_node_bounds.get("body").expect("body laid out");
+        assert!(body.y0 > fs.y0 + 1.0, "body stays below the top border");
     }
 }

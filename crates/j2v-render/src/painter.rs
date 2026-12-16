@@ -28,6 +28,7 @@ use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
+use crate::form_controls::{button_opacity_factor, is_open, paint_disclosure_triangle, render_meter_node};
 use crate::progress_node::render_progress_node;
 use crate::qrcode_node::{render_qr_node, QrMatrixCache};
 use crate::shapes::{
@@ -1048,6 +1049,12 @@ pub fn paint_node_with_keyframes(
         }
     }
 
+    // HTML Phase 3: closed `<dialog>` behaves like `display: none`
+    // (layout already drops it; this guards direct paint calls).
+    if node.tag.eq_ignore_ascii_case("dialog") && !is_open(attrs) {
+        return;
+    }
+
     // `display: contents` (9A): no box of our own — skip decoration/clip/
     // layer and paint children only. Spliced children carry bounds relative
     // to the nearest boxed ancestor, which is exactly the current canvas
@@ -1108,7 +1115,7 @@ pub fn paint_node_with_keyframes(
 
     // 2. Evaluate animations (shared with the table renderer so cells/rows
     // animate exactly like any other node).
-    let (alpha, final_transform) = eval_node_anim_full(
+    let (mut alpha, final_transform) = eval_node_anim_full(
         node,
         style,
         active_state,
@@ -1118,6 +1125,11 @@ pub fn paint_node_with_keyframes(
         fps,
         Some(css_specs),
     );
+
+    // HTML Phase 3: disabled `<button>` dims to 0.5 opacity.
+    if node.tag.eq_ignore_ascii_case("button") {
+        alpha *= button_opacity_factor(attrs);
+    }
 
     // If completely transparent, skip rendering
     if alpha <= 0.001 {
@@ -1151,7 +1163,7 @@ pub fn paint_node_with_keyframes(
             node.tag.as_str(),
             "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
-                | "progress" | "counter" | "ticker"
+                | "progress" | "counter" | "ticker" | "meter"
                 | "callout" | "cursor" | "compare" | "presenter"
                 | "waveform" | "captions" | "table"
                 | "math" | "typst"
@@ -1408,6 +1420,38 @@ pub fn paint_node_with_keyframes(
         crate::borders::paint_hr_ua_rule(canvas, local_rect, hr_color);
     }
 
+    // HTML Phase 3 `<fieldset>`/`<legend>`: gap the top border stroke
+    // behind the first-child legend (its box paints later, over the gap).
+    // shortcut: without layout bounds a fixed-width fallback rect is used.
+    if node.tag.eq_ignore_ascii_case("fieldset")
+        && borders.top.is_visible()
+        && resolved
+            .children
+            .first()
+            .is_some_and(|c| c.tag.eq_ignore_ascii_case("legend"))
+    {
+        let legend_rect = layout
+            .and_then(|l| {
+                let first = &resolved.children[0];
+                let key = crate::layout_bridge::get_node_key(first);
+                l.node_bounds.get(&key).map(|b| {
+                    Rect::from_xywh(b.x0 as f32, b.y0 as f32, b.width() as f32, b.height() as f32)
+                })
+            })
+            .unwrap_or_else(|| {
+                let left = (if borders.left.is_visible() { borders.left.width } else { 0.0 })
+                    + box_style.padding[3];
+                Rect::from_xywh(left, -6.0, 90.0, 18.0)
+            });
+        crate::borders::cutout_top_border_behind_legend(
+            canvas,
+            local_rect,
+            legend_rect,
+            borders.top.width,
+            4.0,
+        );
+    }
+
     // Phase 8: multi-column rules paint inside the content box (border +
     // padding already accounted for by layout), centered in column gaps.
     if style.is_some_and(|s| s.column_count.is_some() || s.column_width.is_some()) {
@@ -1586,7 +1630,7 @@ pub fn paint_node_with_keyframes(
                     t,
                     "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
-                        | "progress" | "counter" | "ticker"
+                        | "progress" | "counter" | "ticker" | "meter"
                         | "callout" | "cursor" | "compare" | "presenter"
                         | "waveform" | "captions" | "table"
                         | "math" | "typst"
@@ -2310,6 +2354,77 @@ pub fn paint_node_with_keyframes(
             );
         }
 
+        "meter" => {
+            render_meter_node(canvas, local_rect, attrs, style);
+        }
+
+        "details" => {
+            // HTML Phase 3 disclosure: ▸ closed / ▾ open on the summary.
+            let open = is_open(attrs);
+            let triangle_color = style
+                .and_then(|s| s.color)
+                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
+            let summary_child = resolved
+                .children
+                .iter()
+                .find(|c| c.tag.eq_ignore_ascii_case("summary"));
+            if let Some(summary) = summary_child {
+                let (cx, cy) = layout
+                    .and_then(|l| {
+                        let key = crate::layout_bridge::get_node_key(summary);
+                        l.node_bounds.get(&key).map(|b| {
+                            (
+                                b.x0 as f32 + 9.0,
+                                ((b.y0 + b.y1) * 0.5) as f32,
+                            )
+                        })
+                    })
+                    .unwrap_or_else(|| {
+                        (
+                            box_style.padding[3] + 9.0,
+                            box_style.padding[0] + 9.0,
+                        )
+                    });
+                paint_disclosure_triangle(canvas, cx, cy, 11.0, open, triangle_color);
+            } else if !open || resolved.children.is_empty() {
+                // Synthesized default label (layout measures the same text).
+                let text = if open { "\u{25BE} Details" } else { "\u{25B8} Details" };
+                let font_size = style
+                    .and_then(|s| s.font_size.clone())
+                    .map(|lp| match lp {
+                        j2v_types::values::LengthPercentage::Points(p) => p,
+                        _ => 16.0,
+                    })
+                    .unwrap_or(16.0);
+                let params = TextRenderParams {
+                    text,
+                    font_family: style
+                        .and_then(|s| s.font_family.as_deref())
+                        .unwrap_or("Google Sans"),
+                    font_size,
+                    font_weight: style
+                        .and_then(|s| s.font_weight)
+                        .map(|w| w.to_u16())
+                        .unwrap_or(400),
+                    font_style: style.and_then(|s| s.font_style),
+                    color: triangle_color,
+                    ..Default::default()
+                };
+                let node_key = crate::layout_bridge::get_node_key(resolved);
+                let placement = own_text_placement(local_rect, style);
+                crate::text::render_cached_paragraph_in_box(
+                    canvas,
+                    &format!("{node_key}_details_label"),
+                    &params,
+                    font_registry,
+                    placement.rect.width().max(1.0),
+                    placement,
+                    paragraph_cache,
+                );
+            }
+        }
+
         "progress" => {
             render_progress_node(
                 canvas,
@@ -2831,6 +2946,13 @@ pub fn paint_node_with_keyframes(
     // 7. Paint child nodes hierarchically inside parent's coordinate space & compositing layer
     if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
         for child in get_sorted_children_at(&resolved.children, active_nodes) {
+            // HTML Phase 3: closed `<details>` paints only `<summary>`.
+            if node.tag.eq_ignore_ascii_case("details")
+                && !is_open(attrs)
+                && !child.tag.eq_ignore_ascii_case("summary")
+            {
+                continue;
+            }
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
                 // 9A: fixed children are viewport-anchored (bounds are
@@ -2889,4 +3011,183 @@ pub fn paint_node_with_keyframes(
     }
 
     canvas.restore();
+}
+
+#[cfg(test)]
+mod phase3_paint_tests {
+    use super::*;
+    use crate::context::RenderContext;
+    use j2v_types::style::Style;
+    use j2v_types::values::Color as JColor;
+    use std::collections::HashMap;
+
+    fn rn(
+        tag: &str,
+        id: &str,
+        attrs: &[(&str, serde_json::Value)],
+        content: Option<&str>,
+        style: Option<Style>,
+        children: Vec<ResolvedNode>,
+    ) -> ResolvedNode {
+        ResolvedNode {
+            id: Some(id.to_string()),
+            tag: tag.to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: tag.to_string(),
+                id: Some(id.to_string()),
+                attrs: attrs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect(),
+                content: content.map(str::to_string),
+                style,
+                ..Default::default()
+            },
+            children,
+            resolved_attr_times: Default::default(),
+        }
+    }
+
+    /// Paints `resolved` into a 300x160 surface at (0,0) and returns pixels.
+    fn paint_pixels(resolved: &ResolvedNode, bounds: KurboRect) -> Vec<u8> {
+        let mut ctx = RenderContext::new(300, 160).unwrap();
+        let canvas = ctx.surface.canvas();
+        canvas.clear(skia_safe::Color::TRANSPARENT);
+        let active = ActiveNodeState {
+            node: resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        paint_node(
+            canvas,
+            resolved,
+            &active,
+            bounds,
+            None,
+            None,
+            &FontRegistry::new(),
+            &ImageCache::new(),
+            &VideoCache::new(),
+            &LottieCache::new(),
+            &SvgCache::new(),
+            &QrMatrixCache::new(),
+            None,
+            &AudioCache::new(),
+            &crate::math_node::MathCache::new(),
+        );
+        let mut buf = vec![0u8; 300 * 160 * 4];
+        ctx.extract_pixels(&mut buf).unwrap();
+        buf
+    }
+
+    fn alpha_at(buf: &[u8], x: usize, y: usize) -> u8 {
+        buf[(y * 300 + x) * 4 + 3]
+    }
+
+    #[test]
+    fn phase3_button_disabled_dims_to_half_opacity() {
+        let style = Style {
+            background_color: Some(JColor::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        let enabled = rn("button", "b", &[], Some("Go"), Some(style.clone()), vec![]);
+        let px = paint_pixels(&enabled, KurboRect::new(0.0, 0.0, 150.0, 60.0));
+        assert_eq!(alpha_at(&px, 5, 5), 255, "enabled button bg must be opaque");
+
+        let disabled = rn(
+            "button",
+            "b",
+            &[("disabled", serde_json::json!(true))],
+            Some("Go"),
+            Some(style),
+            vec![],
+        );
+        let px = paint_pixels(&disabled, KurboRect::new(0.0, 0.0, 150.0, 60.0));
+        let a = alpha_at(&px, 5, 5);
+        assert!(a > 100 && a < 180, "disabled button bg must be ~0.5 alpha, got {a}");
+
+        let not_disabled = rn(
+            "button",
+            "b",
+            &[("disabled", serde_json::json!("false"))],
+            Some("Go"),
+            None,
+            vec![],
+        );
+        let _ = not_disabled; // truthiness covered in form_controls tests
+        let _ = HashMap::<String, serde_json::Value>::new();
+    }
+
+    #[test]
+    fn phase3_dialog_closed_paints_nothing_open_paints_box() {
+        let style = Style {
+            background_color: Some(JColor::WHITE),
+            ..Default::default()
+        };
+        let closed = rn("dialog", "d", &[], Some("Modal"), Some(style.clone()), vec![]);
+        let px = paint_pixels(&closed, KurboRect::new(0.0, 0.0, 200.0, 100.0));
+        assert!(px.iter().all(|&v| v == 0), "closed dialog must paint nothing");
+
+        let open = rn(
+            "dialog",
+            "d",
+            &[("open", serde_json::json!(true))],
+            Some("Modal"),
+            Some(style),
+            vec![],
+        );
+        let px = paint_pixels(&open, KurboRect::new(0.0, 0.0, 200.0, 100.0));
+        assert!(alpha_at(&px, 100, 50) > 200, "open dialog must paint its box");
+    }
+
+    #[test]
+    fn phase3_fieldset_top_border_cut_behind_legend() {
+        let mut fs = Style::default();
+        fs.border = Some("2px solid #c0c0c0".to_string());
+        fs.padding_left = Some(j2v_types::values::LengthPercentage::Points(12.0));
+        let legend = rn("legend", "leg", &[], Some("Legend"), None, vec![]);
+        let root = rn("fieldset", "fs", &[], None, Some(fs), vec![legend]);
+        let px = paint_pixels(&root, KurboRect::new(0.0, 0.0, 260.0, 120.0));
+        // Fallback legend rect starts at border+padding (x=14, w=90):
+        // top border inside it is cut, outside it survives.
+        assert_eq!(alpha_at(&px, 50, 1), 0, "top border behind legend must be cut");
+        assert!(alpha_at(&px, 200, 1) > 128, "top border outside legend must survive");
+        assert!(alpha_at(&px, 1, 60) > 128, "left border must survive");
+    }
+
+    #[test]
+    fn phase3_details_triangle_paints_on_summary() {
+        let style = Style {
+            color: Some(JColor::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        let summary = rn("summary", "sum", &[], Some("More"), None, vec![]);
+        let closed = rn("details", "det", &[], None, Some(style.clone()), vec![summary]);
+        let px = paint_pixels(&closed, KurboRect::new(0.0, 0.0, 200.0, 80.0));
+        // Closed triangle at fallback center (9, 9): point (7, 9) is inside.
+        let i = (9 * 300 + 7) * 4;
+        assert!(
+            px[i] > 150 && px[i + 3] > 150,
+            "closed triangle must paint red at (7,9), got {:?}",
+            &px[i..i + 4]
+        );
+
+        let open = rn(
+            "details",
+            "det",
+            &[("open", serde_json::json!(true))],
+            None,
+            Some(style),
+            vec![rn("summary", "sum", &[], Some("More"), None, vec![])],
+        );
+        let px = paint_pixels(&open, KurboRect::new(0.0, 0.0, 200.0, 80.0));
+        // Open triangle points down: (9, 11) inside, (7, 9) near edge may miss.
+        let i = (11 * 300 + 9) * 4;
+        assert!(
+            px[i] > 150 && px[i + 3] > 150,
+            "open triangle must paint red at (9,11), got {:?}",
+            &px[i..i + 4]
+        );
+    }
 }

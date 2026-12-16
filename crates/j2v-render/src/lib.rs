@@ -19,6 +19,7 @@ pub mod diagram_node;
 pub mod filmstrip;
 pub mod filters;
 pub mod fonts;
+pub mod form_controls;
 pub mod gradient;
 #[cfg(feature = "gpu-vulkan")]
 pub mod gpu_vk;
@@ -86,6 +87,7 @@ pub use cursor_node::{
 pub use diagram_node::{compute_diagram_layout, render_diagram_node, DiagramLayout};
 pub use filmstrip::{compose_contact_sheet, default_strip_columns, StripFrameItem, StripLabelStyle, StripOptions};
 pub use fonts::FontRegistry;
+pub use form_controls::{attr_truthy, meter_fill_ratio, render_meter_node, MeterSpec};
 pub use fonts::SharedFontRegistry;
 pub use inspect::{collect_frame_inspect_info, render_inspect_overlay, FrameInspectReport, NodeInspectInfo};
 pub use layout_bridge::SceneLayoutCache;

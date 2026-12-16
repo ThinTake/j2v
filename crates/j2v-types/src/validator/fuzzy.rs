@@ -392,6 +392,8 @@ pub const KNOWN_TAGS: &[&str] = &[
     // Inline Text Semantics & Demarcating Edits (HTML §2/§6)
     "a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "dfn", "i", "kbd", "mark", "q",
     "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr", "del", "ins",
+    // Static UI Chrome, Disclosure, Dialog & Gauges (HTML §8/§9, Phase 3)
+    "label", "button", "fieldset", "legend", "form", "meter", "details", "summary", "dialog",
     // Media & Rich Content
     "video", "img", "audio", "waveform", "chart", "kpi",
     // Code & Syntax

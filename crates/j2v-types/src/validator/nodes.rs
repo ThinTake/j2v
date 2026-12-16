@@ -2054,3 +2054,71 @@ mod diagram_validator_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod phase3_tag_tests {
+    use serde_json::json;
+
+    fn project_with_tags(tags: &[&str]) -> serde_json::Value {
+        json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": tags.iter().map(|t| json!({"tag": t})).collect::<Vec<_>>()
+            }]
+        })
+    }
+
+    fn unknown_tag_warnings(report: &crate::validator::ValidationReport) -> Vec<String> {
+        report
+            .warnings
+            .iter()
+            .filter(|w| w.message.contains("Unknown node tag"))
+            .map(|w| w.message.clone())
+            .collect()
+    }
+
+    #[test]
+    fn phase3_tags_are_known() {
+        let promoted = [
+            "label", "button", "fieldset", "legend", "form", "meter", "details", "summary",
+            "dialog",
+        ];
+        for tag in promoted {
+            assert!(
+                super::super::fuzzy::KNOWN_TAGS.contains(&tag),
+                "{tag} must be in KNOWN_TAGS"
+            );
+        }
+        let report = crate::validate_project_value(&project_with_tags(&promoted));
+        assert_eq!(
+            unknown_tag_warnings(&report),
+            Vec::<String>::new(),
+            "phase 3 tags must validate cleanly: {:?}",
+            report.warnings
+        );
+    }
+
+    #[test]
+    fn phase4_and_excluded_tags_stay_unknown() {
+        let not_yet = [
+            "input", "textarea", "select", "option", "optgroup", "output", "ruby", "rt", "rp",
+            "map", "area", "track", "iframe", "embed", "object", "picture", "source", "canvas",
+            "datalist", "selectedcontent",
+        ];
+        for tag in not_yet {
+            assert!(
+                !super::super::fuzzy::KNOWN_TAGS.contains(&tag),
+                "{tag} must NOT be in KNOWN_TAGS (Phase 4 / excluded)"
+            );
+        }
+        let report = crate::validate_project_value(&project_with_tags(&not_yet));
+        assert_eq!(
+            unknown_tag_warnings(&report).len(),
+            not_yet.len(),
+            "each Phase 4/excluded tag should warn as unknown: {:?}",
+            report.warnings
+        );
+    }
+}

@@ -498,6 +498,37 @@ pub fn paint_hr_ua_rule(canvas: &Canvas, rect: Rect, color: Option<Color4f>) {
     );
 }
 
+/// HTML Phase 3 `<fieldset>`/`<legend>`: clears the top border stroke
+/// behind the legend's bounding rect (expanded by `pad_x` on each side),
+/// leaving the other sides and the rounded corners untouched. The legend
+/// node paints afterward over the gap.
+pub fn cutout_top_border_behind_legend(
+    canvas: &Canvas,
+    fieldset_rect: Rect,
+    legend_rect: Rect,
+    top_border_width: f32,
+    pad_x: f32,
+) {
+    if top_border_width <= 0.0 || fieldset_rect.width() <= 0.0 {
+        return;
+    }
+    let left = (legend_rect.left() - pad_x).max(fieldset_rect.left());
+    let right = (legend_rect.right() + pad_x).min(fieldset_rect.right());
+    if right <= left {
+        return;
+    }
+    let cut = Rect::from_xywh(
+        left,
+        fieldset_rect.top(),
+        right - left,
+        top_border_width,
+    );
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_blend_mode(skia_safe::BlendMode::Clear);
+    canvas.draw_rect(cut, &paint);
+}
+
 /// Paints vertical `column-rule` lines centered in each column gap of the
 /// content rect. Styles follow border painting (dash/dot path effects,
 /// double as a pair of lines).
@@ -1618,5 +1649,27 @@ mod tests {
         let px = surface.peek_pixels().unwrap();
         assert!(px.get_alpha_f((100, 20)) > 0.9, "center line must paint");
         assert_eq!(px.get_alpha_f((100, 12)), 0.0, "off-line stays empty");
+    }
+
+    #[test]
+    fn test_fieldset_legend_cutout_clears_top_border_segment_only() {
+        use skia_safe::surfaces;
+        let mut surface = surfaces::raster_n32_premul((300, 160)).unwrap();
+        let canvas = surface.canvas();
+        let rect = Rect::from_xywh(20.0, 20.0, 260.0, 120.0);
+        let borders = sides([2.0; 4], BorderStyle::Solid, Color4f::new(0.75, 0.75, 0.75, 1.0));
+        let radii = [2.0; 4];
+        render_borders(canvas, rect, RRect::new_rect_xy(rect, 2.0, 2.0), &borders, radii);
+        // Legend straddling the top edge around x=40..110.
+        let legend = Rect::from_xywh(40.0, 12.0, 70.0, 18.0);
+        cutout_top_border_behind_legend(canvas, rect, legend, 2.0, 4.0);
+        let px = surface.peek_pixels().unwrap();
+        // Top border behind legend is cleared...
+        assert_eq!(px.get_alpha_f((75, 20)), 0.0, "top border behind legend must be cut");
+        // ...while the same top border outside the legend survives.
+        assert!(px.get_alpha_f((200, 20)) > 0.8, "top border outside legend must survive");
+        // Left/bottom borders untouched.
+        assert!(px.get_alpha_f((20, 80)) > 0.8, "left border must survive");
+        assert!(px.get_alpha_f((150, 139)) > 0.8, "bottom border must survive");
     }
 }

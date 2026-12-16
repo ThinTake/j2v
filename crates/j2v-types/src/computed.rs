@@ -1530,6 +1530,16 @@ fn resolve_css_wide_keywords(
     applied
 }
 
+/// HTML Phase 3 boolean-attribute truthiness: present and not `false`/`"false"`.
+pub fn attr_is_truthy(attrs: &std::collections::HashMap<String, serde_json::Value>, key: &str) -> bool {
+    match attrs.get(key) {
+        None | Some(serde_json::Value::Null) => false,
+        Some(serde_json::Value::Bool(b)) => *b,
+        Some(serde_json::Value::String(s)) => !s.trim().eq_ignore_ascii_case("false"),
+        Some(_) => true,
+    }
+}
+
 /// `inherit_text` is false inside `<table>` subtrees: cell-level inheritance is
 /// owned by `table_node` (which keeps the UA `th`/`caption` defaults), so we
 /// resolve units there but do not inject the outer cascade.
@@ -2085,12 +2095,22 @@ fn compute_one_node(
 
         // HTML Phase 2 UA layer for `color` (`mark` black, `a` #0000ee):
         // own value > UA declaration > inherited.
-        let color = if style.color.is_some() || kw_applied.contains("color") {
-            style.color.unwrap_or(parent.color)
+        // HTML Phase 3: `<button>`/open `<dialog>` UA color is black;
+        // `<meter>` keeps `color` unset when the author left it unset so
+        // the painter's band color (or an explicit author color) wins.
+        let author_color = style.color;
+        let dialog_open_for_color =
+            tag == "dialog" && attr_is_truthy(&node.attrs, "open");
+        let color = if author_color.is_some() || kw_applied.contains("color") {
+            author_color.unwrap_or(parent.color)
+        } else if tag == "button" || dialog_open_for_color {
+            Color::BLACK
         } else {
             ua.color.unwrap_or(parent.color)
         };
-        style.color = Some(color);
+        if !(tag == "meter" && author_color.is_none() && !kw_applied.contains("color")) {
+            style.color = Some(color);
+        }
 
         if style.font_family.is_none() && !kw_applied.contains("fontfamily") {
             // UA sheet: <pre>/<code>/<kbd>/<samp> default to monospace.
@@ -2156,6 +2176,122 @@ fn compute_one_node(
                     } else if can_left {
                         style.margin_left = Some(m40());
                     }
+                }
+                _ => {}
+            }
+        }
+        // HTML Phase 3 UA sheet (lowest layer — only when the author left
+        // the corresponding property unset): button chrome, fieldset box,
+        // open dialog box, summary disclosure indent, legend inline padding.
+        {
+            use crate::style::{AlignItems, Display, JustifyContent};
+            let no_kw = |name: &str| !kw_applied.contains(name);
+            let no_padding_kw = !kw_applied.iter().any(|k| k.starts_with("padding"));
+            let can_padding = style.padding.is_none() && no_padding_kw;
+            let pts = |v: f32| Some(LengthPercentage::Points(v));
+            let fill_padding = |style: &mut Style, top: f32, right: f32, bottom: f32, left: f32| {
+                if can_padding {
+                    if style.padding_top.is_none() {
+                        style.padding_top = pts(top);
+                    }
+                    if style.padding_right.is_none() {
+                        style.padding_right = pts(right);
+                    }
+                    if style.padding_bottom.is_none() {
+                        style.padding_bottom = pts(bottom);
+                    }
+                    if style.padding_left.is_none() {
+                        style.padding_left = pts(left);
+                    }
+                }
+            };
+            let dialog_open = tag == "dialog" && attr_is_truthy(&node.attrs, "open");
+            match tag.as_str() {
+                "button" => {
+                    if style.display.is_none() && no_kw("display") {
+                        style.display = Some(Display::InlineFlex);
+                    }
+                    if style.align_items.is_none() && no_kw("alignitems") {
+                        style.align_items = Some(AlignItems::Center);
+                    }
+                    if style.justify_content.is_none() && no_kw("justifycontent") {
+                        style.justify_content = Some(JustifyContent::Center);
+                    }
+                    if style.text_align.is_none() && no_kw("textalign") {
+                        style.text_align = Some(TextAlign::Center);
+                    }
+                    fill_padding(style, 6.0, 14.0, 6.0, 14.0);
+                    if style.border.is_none() && no_kw("border") {
+                        style.border = Some("1px solid #767676".to_string());
+                    }
+                    if style.border_radius.is_none() && no_kw("borderradius") {
+                        style.border_radius = pts(4.0);
+                    }
+                    if style.background_color.is_none() && no_kw("backgroundcolor") {
+                        style.background_color = Color::parse("#efefef");
+                    }
+                }
+                "fieldset" => {
+                    if style.display.is_none() && no_kw("display") {
+                        style.display = Some(Display::Block);
+                    }
+                    if style.border.is_none() && no_kw("border") {
+                        style.border = Some("1px solid #c0c0c0".to_string());
+                    }
+                    if style.border_radius.is_none() && no_kw("borderradius") {
+                        style.border_radius = pts(2.0);
+                    }
+                    fill_padding(style, 10.0, 12.0, 12.0, 12.0);
+                }
+                "legend" => {
+                    if style.display.is_none() && no_kw("display") {
+                        style.display = Some(Display::Block);
+                    }
+                    if can_padding {
+                        if style.padding_left.is_none() {
+                            style.padding_left = pts(2.0);
+                        }
+                        if style.padding_right.is_none() {
+                            style.padding_right = pts(2.0);
+                        }
+                    }
+                }
+                "summary" => {
+                    if style.display.is_none() && no_kw("display") {
+                        style.display = Some(Display::Block);
+                    }
+                    if can_padding && style.padding_left.is_none() {
+                        style.padding_left = pts(18.0);
+                    }
+                }
+                "form" | "details" => {
+                    if style.display.is_none() && no_kw("display") {
+                        style.display = Some(Display::Block);
+                    }
+                }
+                "meter" => {
+                    if style.border_radius.is_none() && no_kw("borderradius") {
+                        style.border_radius = pts(8.0);
+                    }
+                }
+                "dialog" if dialog_open => {
+                    if style.display.is_none() && no_kw("display") {
+                        style.display = Some(Display::Block);
+                    }
+                    if style.background_color.is_none() && no_kw("backgroundcolor") {
+                        style.background_color = Some(Color::WHITE);
+                    }
+                    if style.border.is_none() && no_kw("border") {
+                        style.border = Some("1px solid #000000".to_string());
+                    }
+                    if style.border_radius.is_none() && no_kw("borderradius") {
+                        style.border_radius = pts(6.0);
+                    }
+                    if style.box_shadow.is_none() && no_kw("boxshadow") {
+                        style.box_shadow =
+                            Some("0 4px 16px rgba(0, 0, 0, 0.25)".to_string());
+                    }
+                    fill_padding(style, 16.0, 16.0, 16.0, 16.0);
                 }
                 _ => {}
             }
@@ -5655,6 +5791,102 @@ mod tests {
         assert_eq!(style_of(24).color, Some(Color::new(1.0, 0.0, 0.0, 1.0)));
         assert_eq!(bits(24), Some(0));
         assert_eq!(style_of(25).direction, Some(Direction::Ltr));
+    }
+
+    #[test]
+    fn html_phase3_ua_defaults_button_fieldset_dialog_and_friends() {
+        use crate::style::{AlignItems, Display, JustifyContent};
+
+        let mut parent = child(
+            "div",
+            Some(Style {
+                color: Some(Color::new(1.0, 0.0, 0.0, 1.0)),
+                ..Default::default()
+            }),
+        );
+        // open dialog via attrs
+        let mut dialog_open = child("dialog", None);
+        dialog_open.attrs.insert("open".to_string(), serde_json::json!(true));
+        let dialog_closed = child("dialog", None);
+        let mut meter_author = child(
+            "meter",
+            Some(Style {
+                color: Some(Color::new(0.0, 0.0, 1.0, 1.0)),
+                ..Default::default()
+            }),
+        );
+        meter_author.attrs.insert("value".to_string(), serde_json::json!(0.5));
+
+        parent.children.push(child("button", None)); // 0
+        parent.children.push(child(
+            "button",
+            Some(Style {
+                display: Some(Display::Flex),
+                background_color: Some(Color::new(0.0, 1.0, 0.0, 1.0)),
+                padding_top: Some(LengthPercentage::Points(99.0)),
+                ..Default::default()
+            }),
+        )); // 1 author overrides
+        parent.children.push(child("fieldset", None)); // 2
+        parent.children.push(child("legend", None)); // 3
+        parent.children.push(child("summary", None)); // 4
+        parent.children.push(child("form", None)); // 5
+        parent.children.push(child("details", None)); // 6
+        parent.children.push(child("meter", None)); // 7
+        parent.children.push(meter_author); // 8
+        parent.children.push(dialog_open); // 9
+        parent.children.push(dialog_closed); // 10
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+        let kids = &nodes[0].children;
+        let s = |i: usize| kids[i].style.as_ref().unwrap();
+
+        // button UA chrome
+        assert_eq!(s(0).display, Some(Display::InlineFlex));
+        assert_eq!(s(0).align_items, Some(AlignItems::Center));
+        assert_eq!(s(0).justify_content, Some(JustifyContent::Center));
+        assert_eq!(points(s(0).padding_top.clone()), 6.0);
+        assert_eq!(points(s(0).padding_right.clone()), 14.0);
+        assert_eq!(points(s(0).padding_bottom.clone()), 6.0);
+        assert_eq!(points(s(0).padding_left.clone()), 14.0);
+        assert_eq!(s(0).border.as_deref(), Some("1px solid #767676"));
+        assert_eq!(points(s(0).border_radius.clone()), 4.0);
+        assert_eq!(s(0).background_color, Color::parse("#efefef"));
+        assert_eq!(s(0).color, Some(Color::BLACK));
+        // author overrides win, other UA slots still fill
+        assert_eq!(s(1).display, Some(Display::Flex));
+        assert_eq!(s(1).background_color, Some(Color::new(0.0, 1.0, 0.0, 1.0)));
+        assert_eq!(points(s(1).padding_top.clone()), 99.0);
+        assert_eq!(points(s(1).padding_left.clone()), 14.0);
+        // fieldset UA
+        assert_eq!(s(2).border.as_deref(), Some("1px solid #c0c0c0"));
+        assert_eq!(points(s(2).border_radius.clone()), 2.0);
+        assert_eq!(points(s(2).padding_top.clone()), 10.0);
+        assert_eq!(points(s(2).padding_right.clone()), 12.0);
+        assert_eq!(points(s(2).padding_bottom.clone()), 12.0);
+        assert_eq!(points(s(2).padding_left.clone()), 12.0);
+        // legend / summary indents
+        assert_eq!(points(s(3).padding_left.clone()), 2.0);
+        assert_eq!(points(s(3).padding_right.clone()), 2.0);
+        assert_eq!(points(s(4).padding_left.clone()), 18.0);
+        assert_eq!(s(4).display, Some(Display::Block));
+        // form/details are block containers
+        assert_eq!(s(5).display, Some(Display::Block));
+        assert_eq!(s(6).display, Some(Display::Block));
+        // meter: radius UA, color left unset (band logic), author color kept
+        assert_eq!(points(s(7).border_radius.clone()), 8.0);
+        assert_eq!(s(7).color, None);
+        assert_eq!(s(8).color, Some(Color::new(0.0, 0.0, 1.0, 1.0)));
+        // open dialog UA box
+        assert_eq!(s(9).background_color, Some(Color::WHITE));
+        assert_eq!(s(9).color, Some(Color::BLACK));
+        assert_eq!(s(9).border.as_deref(), Some("1px solid #000000"));
+        assert_eq!(points(s(9).border_radius.clone()), 6.0);
+        assert_eq!(points(s(9).padding_top.clone()), 16.0);
+        assert!(s(9).box_shadow.is_some());
+        // closed dialog gets no UA box
+        assert_eq!(s(10).background_color, None);
     }
 
     #[test]

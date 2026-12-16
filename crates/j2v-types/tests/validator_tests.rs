@@ -1684,11 +1684,17 @@ fn test_html_phase2_inline_tags_accepted() {
     for tag in promoted {
         assert!(KNOWN_TAGS.contains(&tag), "{tag} missing from KNOWN_TAGS");
     }
-    // Phase 3 tags and the 14 excluded tags must still stay out.
+    // HTML Phase 3 promoted these 9 tags; Phase 4 tags and the 14
+    // excluded tags must still stay out.
     for tag in [
-        "label", "button", "fieldset", "legend", "form", "meter", "details", "summary",
-        "dialog", "ruby", "rt", "rp", "map", "area", "track", "iframe", "embed", "object",
-        "picture", "source", "canvas", "datalist", "selectedcontent",
+        "label", "button", "fieldset", "legend", "form", "meter", "details", "summary", "dialog",
+    ] {
+        assert!(KNOWN_TAGS.contains(&tag), "{tag} missing from KNOWN_TAGS (Phase 3)");
+    }
+    for tag in [
+        "input", "textarea", "select", "option", "optgroup", "output", "ruby", "rt", "rp",
+        "map", "area", "track", "iframe", "embed", "object", "picture", "source", "canvas",
+        "datalist", "selectedcontent",
     ] {
         assert!(!KNOWN_TAGS.contains(&tag), "{tag} must remain excluded");
     }
