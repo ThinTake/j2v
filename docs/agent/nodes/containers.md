@@ -1,6 +1,12 @@
 # Containers & Layout
 
-Tags: `div`, `flex`, `row`, `grid`, `hr`, `ul`, `ol`, `li`.
+Tags: `div`, `flex`, `row`, `grid`, `hr`, `ul`, `ol`, `li`, `menu`.
+
+Semantic HTML containers (UA defaults only when unset; author styles win): sectioning landmarks `body`, `header`, `footer`, `main`, `section`, `article`, `aside`, `nav`, `hgroup`, `search` (block boxes, style like `div`); block text `blockquote`/`figure` (UA 40px inline margins), `figcaption`, `dl`/`dt`/`dd` (`dd` UA 40px start margin); `label` (inline), `form` (block).
+
+Lists synthesize markers (`ul`/`menu` disc, `ol` decimal): `ol` attrs `start`, `reversed` (child-count seed), `type` (`1|a|A|i|I`); `li` attr `value` sets its number. Bare `hr` paints the UA 1px rule in `style.color` (100% × 1px, 8px block margins).
+
+Static UI mockups (video demos, no interaction): `button` (UA chrome; `attrs.disabled` dims), `fieldset`+`legend` (legend straddles the top-border cutout), `meter` (`value`/`min`/`max`/`low`/`high`/`optimum` attrs → green/amber/red bands; `value` animatable), `details`/`summary` (`attrs.open` reveals children, closed shows summary + ▸), `dialog` (closed = hidden; `attrs.open` = white modal box), `input` (`attrs.type` text/password-masked/checkbox/radio/range/color/button/submit/reset/hidden; `value`/`placeholder`/`checked`), `textarea` (`content`/`value`/`placeholder`, `rows`/`cols`), `select` (shows `selected` option, searched inside `optgroup`, + chevron; `option`/`optgroup` are data-only children), `output` (inline; `content` else `attrs.value`).
 
 > **Full-viewport scene blueprints (Blueprints 1–6)** live in `get_doc agent/blueprints` (`j2v docs show agent/blueprints`). Before hand-building device frames or bento grids, check bundled templates (`list_templates` / `get_doc agent/templates`).
 

@@ -559,6 +559,11 @@ mod tests {
             "ref/border-image-test.html",
             "ref/list-style-type-test.html",
             "ref/column-count-test.html",
+            "ref/hr-test.html",
+            "ref/ol-reversed-test.html",
+            "ref/ifc-br-test.html",
+            "ref/inline-mark-u-s-test.html",
+            "ref/details-open-test.html",
         ] {
             let result = run(rel);
             assert_eq!(result.status, TestStatus::Pass, "{rel}: {}", result.detail);

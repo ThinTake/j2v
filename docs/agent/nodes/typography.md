@@ -2,6 +2,8 @@
 
 Tags: `h1–h6, p, span, text, strong/b, em/i`. Inline rich markup in `content`: `<b> <i> <u> <s> <mark> <span color="#D94E28"> <code> <kbd> <br/> <sub> <sup> <small>`.
 
+Semantic inline **node tags** (UA defaults applied, flow in one shared IFC paragraph inside `p`/`div` children): `a` (link color + underline), `abbr` (dotted underline with `attrs.title`), `bdi`, `bdo` (`attrs.dir`), `br` (hard break; standalone = one empty line), `cite`/`dfn`/`var` (italic), `code`/`kbd`/`samp` (monospace), `data` (`attrs.value`), `del` (strikethrough), `ins` (underline), `mark` (yellow highlight), `q` (auto quotes), `s` (strikethrough), `small` (`0.833em`), `sub`/`sup` (shifted placeholders), `time` (`attrs.datetime`), `u` (underline), `wbr` (soft-break opportunity). Block text twins: `address` (italic block), `pre` (monospace, whitespace preserved). Prefer these tags over hand-set `fontWeight`/`textDecoration` styles; author styles still win.
+
 ```json
 {
   "tag": "h1",

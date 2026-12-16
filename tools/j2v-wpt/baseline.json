@@ -1,7 +1,7 @@
 {
   "summary": {
-    "total": 11,
-    "pass": 11,
+    "total": 16,
+    "pass": 16,
     "fail": 0,
     "skip": 0,
     "passRate": 1.0
@@ -18,7 +18,7 @@
       "skip": 0
     },
     "ref": {
-      "pass": 7,
+      "pass": 12,
       "fail": 0,
       "skip": 0
     }
@@ -31,8 +31,13 @@
     "ref/border-image-test.html": "PASS",
     "ref/cascade-layer-test.html": "PASS",
     "ref/column-count-test.html": "PASS",
+    "ref/details-open-test.html": "PASS",
+    "ref/hr-test.html": "PASS",
+    "ref/ifc-br-test.html": "PASS",
     "ref/individual-transforms-test.html": "PASS",
+    "ref/inline-mark-u-s-test.html": "PASS",
     "ref/list-style-type-test.html": "PASS",
+    "ref/ol-reversed-test.html": "PASS",
     "ref/place-items-test.html": "PASS",
     "ref/selector-nth-test.html": "PASS"
   }

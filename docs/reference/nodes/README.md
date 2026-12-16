@@ -1,6 +1,6 @@
 # Node Catalog & Universal Properties Reference
 
-This document serves as the master catalog index for all **59 supported node tags** in the J2V engine, detailing universal timing properties, animation contracts, layout integration, and tag categories.
+This document serves as the master catalog index for all **118 supported node tags** in the J2V engine (90 HTML page-building tags + 28 J2V-only tags), detailing universal timing properties, animation contracts, layout integration, and tag categories.
 
 ---
 
@@ -12,7 +12,7 @@ Every node in J2V shares a common core schema derived from the Rust AST definiti
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `tag` | `string` | *(required)* | Identifies the node type. Must be one of the 59 supported tags (§2). |
+| `tag` | `string` | *(required)* | Identifies the node type. Must be one of the 118 supported tags (§2). |
 | `id` | `string` | `null` | Unique identifier for timeline dependencies, camera tracking, and relative triggers. |
 | `start` | `string` \| `number` | `"0s"` | Starting offset relative to the scene beginning (e.g. `"1.5s"`, `"45f"`, `"01:23.45"`). |
 | `duration` | `string` \| `number` | *auto* | Lifespan duration. Supports dynamic bounds (e.g. `"until:next_node@start\|1.5s"`). |
@@ -101,9 +101,9 @@ Enables arbitrary property tweening across the node's lifespan:
 
 ---
 
-## 2. Master Catalog Index (All 59 Tags)
+## 2. Master Catalog Index (All 118 Tags)
 
-The table below lists all 59 node tags recognized by the J2V engine, grouped by functional domain:
+The table below lists all 118 node tags recognized by the J2V engine, grouped by functional domain:
 
 | Tag | Category | Description | Reference Guide |
 | :--- | :--- | :--- | :--- |
@@ -153,7 +153,66 @@ The table below lists all 59 node tags recognized by the J2V engine, grouped by 
 | **`hr`** | Layout | Horizontal divider rule | [`containers.md`](containers.md) |
 | **`ul`** | Layout | Unordered bulleted list container | [`containers.md`](containers.md) |
 | **`ol`** | Layout | Ordered numbered list container | [`containers.md`](containers.md) |
-| **`li`** | Layout | Individual list item | [`containers.md`](containers.md) |
+| **`li`** | Layout | Individual list item (marker from the implicit list-item counter; `attrs.value` sets it) | [`containers.md`](containers.md#6-lists-ul-ol-li) |
+| **`body`** | Sectioning | Scene-root role; semantic block container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`header`** | Sectioning | Semantic block landmark container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`footer`** | Sectioning | Semantic block landmark container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`main`** | Sectioning | Semantic block landmark container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`section`** | Sectioning | Semantic block container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`article`** | Sectioning | Semantic block container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`aside`** | Sectioning | Semantic block container | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`nav`** | Sectioning | Semantic block navigation landmark | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`hgroup`** | Sectioning | Semantic block heading group | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`search`** | Sectioning | Semantic block search landmark | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`address`** | Typography | Semantic block container, UA italic | [`typography.md`](typography.md) |
+| **`blockquote`** | Block Text | Block quote, UA 40px inline margins when unset | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`figure`** | Block Text | Figure container, UA 40px inline margins when unset | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`figcaption`** | Block Text | Figure caption block | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`dl`** | Block Text | Description-list container for `dt`/`dd` | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`dt`** | Block Text | Description term block | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`dd`** | Block Text | Description details, UA 40px margin-inline-start when unset | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`pre`** | Typography | Preformatted text, UA monospace + preserved whitespace | [`typography.md`](typography.md) |
+| **`menu`** | Layout | List container like `ul` (disc markers) | [`containers.md`](containers.md#6-lists-ul-ol-li) |
+| **`a`** | Inline Text | Link text, UA link color + underline (`href` non-interactive in video) | [`typography.md`](typography.md) |
+| **`abbr`** | Inline Text | Abbreviation, dotted underline when `attrs.title` present | [`typography.md`](typography.md) |
+| **`b`** | Inline Text | Bold text (UA `fontWeight: 700`) | [`typography.md`](typography.md) |
+| **`bdi`** | Inline Text | Bidi isolate controls in IFC runs | [`typography.md`](typography.md) |
+| **`bdo`** | Inline Text | Bidi override (`attrs.dir` sets direction + override controls) | [`typography.md`](typography.md) |
+| **`br`** | Inline Text | Hard line break in IFC runs; standalone occupies one empty line | [`typography.md`](typography.md) |
+| **`cite`** | Inline Text | Citation, UA italic | [`typography.md`](typography.md) |
+| **`code`** | Inline Text | Monospace code text (UA) | [`typography.md`](typography.md) |
+| **`data`** | Inline Text | Machine-readable value text (`attrs.value`) | [`typography.md`](typography.md) |
+| **`dfn`** | Inline Text | Defining term, UA italic | [`typography.md`](typography.md) |
+| **`i`** | Inline Text | Italic text (UA) | [`typography.md`](typography.md) |
+| **`kbd`** | Inline Text | Keyboard input, UA monospace | [`typography.md`](typography.md) |
+| **`mark`** | Inline Text | Highlighted text, UA yellow background + black text | [`typography.md`](typography.md) |
+| **`q`** | Inline Text | Quotation, quote marks added in IFC runs | [`typography.md`](typography.md) |
+| **`s`** | Inline Text | Strikethrough text (UA) | [`typography.md`](typography.md) |
+| **`samp`** | Inline Text | Sample output, UA monospace | [`typography.md`](typography.md) |
+| **`small`** | Inline Text | Smaller text (UA `0.833em`) | [`typography.md`](typography.md) |
+| **`sub`** | Inline Text | Subscript (UA `0.833em`, `-0.33em` baseline shift) | [`typography.md`](typography.md) |
+| **`sup`** | Inline Text | Superscript (UA `0.833em`, `+0.33em` baseline shift) | [`typography.md`](typography.md) |
+| **`time`** | Inline Text | Time text (`attrs.datetime`) | [`typography.md`](typography.md) |
+| **`u`** | Inline Text | Underlined text (UA) | [`typography.md`](typography.md) |
+| **`var`** | Inline Text | Variable, UA italic | [`typography.md`](typography.md) |
+| **`wbr`** | Inline Text | Soft-break opportunity (U+200B) in IFC runs | [`typography.md`](typography.md) |
+| **`del`** | Inline Text | Deleted text, UA strikethrough | [`typography.md`](typography.md) |
+| **`ins`** | Inline Text | Inserted text, UA underline | [`typography.md`](typography.md) |
+| **`label`** | Forms | Inline label text (`attrs.for` visual only) | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`button`** | Forms | Button with UA chrome when unstyled; `attrs.disabled` dims to 0.5 | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`fieldset`** | Forms | Grouped box, UA border/padding when unstyled | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`legend`** | Forms | First `fieldset` child straddling the top border cutout | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`form`** | Forms | Semantic block container for form chrome | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`meter`** | Forms | Skia gauge, band colors from `value`/`low`/`high`/`optimum` attrs | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`details`** | Interactive | Disclosure: closed shows `<summary>` only, `attrs.open` reveals children | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`summary`** | Interactive | Disclosure heading, triangle reflects parent `<details>` state | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`dialog`** | Interactive | Closed paints nothing; `attrs.open` paints the UA white modal box | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`input`** | Forms | Static mockup by `attrs.type` (text/password/checkbox/radio/range/color/buttons/hidden) | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`textarea`** | Forms | Static multi-line text mockup (`content`/`value`/`placeholder`, `rows`/`cols`) | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`select`** | Forms | Dropdown mockup showing the `selected` option plus chevron | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`option`** | Forms | Data carrier consumed by `<select>`, never painted standalone | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`optgroup`** | Forms | Option-grouping data carrier for `<select>`, never painted standalone | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
+| **`output`** | Forms | Inline result text from `content` else `attrs.value` | [`containers.md`](containers.md#10-html-semantic-tags--static-form-controls) |
 | **`rich-code`** | Code | Syntax-highlighted code block with line morphing and diffs | *Code & Terminal Guide* |
 | **`terminal`** | Code | Terminal emulator rendering asciicast `.cast` or command scripts | *Code & Terminal Guide* |
 | **`table`** | Tables | Tabular data grid container | [`tables.md`](tables.md) |

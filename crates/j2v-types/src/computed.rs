@@ -2108,7 +2108,17 @@ fn compute_one_node(
         } else {
             ua.color.unwrap_or(parent.color)
         };
-        if !(tag == "meter" && author_color.is_none() && !kw_applied.contains("color")) {
+        // HTML Phase 5: static form controls (input/textarea/select) also
+        // keep `color` unset when unauthored — the painter's defaults
+        // (dark text #111111 on the white control fill, blue accent) must
+        // win over the inherited root color, which is usually white and
+        // would paint invisible white-on-white control text.
+        let form_control_no_inherit = matches!(tag.as_str(), "input" | "textarea" | "select")
+            && author_color.is_none()
+            && !kw_applied.contains("color");
+        if !form_control_no_inherit
+            && !(tag == "meter" && author_color.is_none() && !kw_applied.contains("color"))
+        {
             style.color = Some(color);
         }
 

@@ -21,6 +21,19 @@ J2V supports standard HTML-compatible typography tags. When a node tag matches o
 | `text` | Engine generic text node | Inherit (`1.0em`) | Inherit (`400`) | Inherit | Yes |
 | `strong`, `b` | Standalone bold container | Inherit (`1.0em`) | `700` (Bold) | Inherit | Yes |
 | `em`, `i` | Standalone italic container | Inherit (`1.0em`) | Inherit (`400`) | `italic` | Yes |
+| `address`, `cite`, `dfn`, `var` | Italic standalone containers (`address` is block-level) | Inherit (`1.0em`) | Inherit (`400`) | `italic` | Yes |
+| `code`, `kbd`, `samp`, `pre` | Monospace containers (`pre` also preserves whitespace: UA `whiteSpace: pre`) | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+| `u`, `ins` | Underlined containers | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+| `s`, `del` | Struck-through containers | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+| `mark` | Highlighted container | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+| `a` | Link container (`attrs.href` non-interactive in video) | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+| `abbr` | Abbreviation container (dotted underline when `attrs.title` set) | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+| `small` | Reduced-size container | `0.833em` | Inherit (`400`) | Normal | Yes |
+| `sub` | Subscript container | `0.833em` | Inherit (`400`) | Normal | Yes |
+| `sup` | Superscript container | `0.833em` | Inherit (`400`) | Normal | Yes |
+| `q`, `data`, `time`, `bdi`, `bdo`, `br`, `wbr` | Inline semantic containers (see §4 for IFC behavior) | Inherit (`1.0em`) | Inherit (`400`) | Normal | Yes |
+
+UA text decorations/colors for the rows above: `mark` paints a `#ffff00` background with black text; `a` paints `#0000ee` underlined text; `small`/`sub`/`sup` scale to `0.833em` (with `∓0.33em` baseline shifts for `sub`/`sup`); `abbr[title]` gets a dotted underline. All of these apply only when the author left the corresponding property unset.
 
 > [!NOTE]
 > Any node containing a non-empty `content` string (and whose tag is not an explicit canvas element such as `video`, `img`, `chart`, or `rich-code`) defaults to paragraph text rendering.
@@ -62,7 +75,10 @@ Typography styles set on parent containers (`div`, `flex`, `row`, `grid`) cascad
 
 ```typescript
 interface TypographyNode {
-  tag: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span" | "text" | "strong" | "em";
+  tag: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span" | "text" | "strong" | "em"
+     | "b" | "i" | "u" | "s" | "code" | "kbd" | "samp" | "mark" | "small" | "sub" | "sup" | "q"
+     | "a" | "abbr" | "bdi" | "bdo" | "br" | "wbr" | "cite" | "dfn" | "var" | "data" | "time"
+     | "del" | "ins" | "address" | "pre";
   id?: string;
   start?: string | number;
   duration?: string | number;
@@ -123,6 +139,28 @@ J2V supports rich text formatting via an inline HTML parser ([`text.rs`](../../.
 | `<kbd>` | — | Monospace `0.85×` bold font with bordered keystroke pill. | <kbd>Ctrl</kbd> + <kbd>C</kbd> |
 | `<pre>` | — | Monospace font preserving literal `\n` linebreaks without pill. | Formatted code |
 | `<br>`, `<br/>` | `<br/>` | Inserts a hard newline within the paragraph. | Line break |
+
+### Inline Tags as Node Tags (IFC)
+
+The same tags also work as **node tags** — children of a block container (`p`, `div`, `label`, …) flow inside one shared SkParagraph Inline Formatting Context instead of separate block boxes, with their UA defaults (§1) applied per run:
+
+- `<b>`/`<strong>`, `<i>`/`<em>`/`<cite>`/`<dfn>`/`<var>`, `<code>`/`<kbd>`/`<samp>`, `<u>`/`<s>`, `<small>`, `<mark>`, `<a>`, `<abbr>` behave as in the table above.
+- `<q>` adds quotation marks around its run (nested `<q>` alternates quote style); an empty `<q>` adds nothing.
+- `<bdo attrs.dir="rtl">` / `"ltr"` wraps its run in Unicode bidi override controls and sets direction when unset; `<bdi>` wraps its run in isolate controls.
+- `<br>` inserts a hard break inside the run; a standalone `<br>` node occupies one empty line (its `fontSize` × `lineHeight`).
+- `<wbr>` emits a zero-width space (soft-break opportunity) in the run.
+- `<sub>`/`<sup>` become measured baseline placeholders in the shared paragraph (see §6) — the surrounding text reflows around them like normal inline content.
+- `<del>`/`<ins>` carry UA strikethrough/underline into the run.
+- `<data attrs.value>` and `<time attrs.datetime>` are plain inline runs; `<abbr attrs.title>` gains the dotted underline.
+
+```json
+{ "tag": "p", "style": { "fontSize": "28px" }, "children": [
+  { "tag": "span", "content": "H" },
+  { "tag": "sub", "content": "2" },
+  { "tag": "span", "content": "O and E = mc" },
+  { "tag": "sup", "content": "2" }
+] }
+```
 
 ### Inline Tag Parsing Rules
 1. **Attributes**: Only the `color` attribute is extracted from `<span>` tags (e.g. `<span color="#38bdf8">` or `<span style="color: #38bdf8;">`). Other CSS properties inside inline `style` attributes (such as `font-weight`) are ignored. Use semantic tags like `<strong>`.

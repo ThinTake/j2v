@@ -16,6 +16,10 @@ Containers structure scene hierarchies, manage spatial layout, and provide coord
 | `ul` | Unordered list container | `flex` | `column` | List item `children` |
 | `ol` | Ordered list container | `flex` | `column` | List item `children` |
 | `li` | List item block | `flex` | `row` | Item content or children |
+| `body`, `header`, `footer`, `main`, `section`, `article`, `aside`, `nav`, `hgroup`, `search` | Semantic sectioning landmarks | `block` | N/A | Hierarchical `children` (styles cascade as for `div`) |
+| `blockquote`, `figure`, `figcaption`, `dl`, `dt`, `dd` | Block text containers | `block` | N/A | Hierarchical `children` (see §10 for UA margins) |
+| `menu` | List container (like `ul`) | `flex` | `column` | List item `children` with disc markers |
+| `form`, `fieldset`, `details`, `dialog` | Form / disclosure containers | `block` | N/A | Hierarchical `children` (see §10) |
 
 ---
 
@@ -125,18 +129,10 @@ Fixed-column `repeat(N, 1fr)` stays the recommended pattern: video is a fixed ca
 
 ## 5. Dividers (`hr`)
 
-The `hr` tag renders a thematic horizontal rule or divider line. In J2V, `hr` is a styled block container that supports border and background customizations:
+The `hr` tag renders a thematic horizontal rule or divider line. A bare `<hr>` (no explicit `height`, border, or background) gets UA defaults at the lowest cascade layer: width `100%` when unset, height `1px`, block margins `8px`, and a crisp 1px rule painted through the center of its box in `style.color` (fallback `#888888` at 50% alpha). Any explicit height/border/background wins 100% and disables the UA rule painting:
 
 ```json
-{
-  "tag": "hr",
-  "style": {
-    "width": "100%",
-    "border": "none",
-    "borderTop": "1px solid #334155",
-    "margin": "24px 0"
-  }
-}
+{ "tag": "hr", "style": { "color": "#334155" } }
 ```
 
 ### Styling Variations for `hr`
@@ -156,18 +152,17 @@ Lists act as structured vertical layout blocks in the native offline renderer:
   "style": {
     "display": "flex",
     "flexDirection": "column",
-    "gap": "14px",
-    "padding": "0px"
+    "gap": "14px"
   },
   "children": [
     {
       "tag": "li",
-      "content": "• Deterministic sub-millisecond Skia frame rendering",
+      "content": "Deterministic sub-millisecond Skia frame rendering",
       "style": { "fontSize": "20px", "color": "#e2e8f0" }
     },
     {
       "tag": "li",
-      "content": "• Zero browser DOM overhead or Chromium dependencies",
+      "content": "Zero browser DOM overhead or Chromium dependencies",
       "style": { "fontSize": "20px", "color": "#e2e8f0" }
     }
   ]
@@ -175,7 +170,7 @@ Lists act as structured vertical layout blocks in the native offline renderer:
 ```
 
 > [!NOTE]
-> **List Marker Behavior**: Because J2V does not execute a browser DOM, automatic list bullet symbols or sequential counter numbers (`1.`, `2.`) are **not** synthesized automatically. Author your desired bullet glyph (`• `, `- `) or numbers directly inside `content`, or embed dedicated custom icon child nodes.
+> **List Marker Behavior**: Markers **are** synthesized automatically from the implicit `list-item` counter. `<ul>`/`<menu>` use disc markers, `<ol>` decimal; `list-style-type` / `list-style-position` cascade as usual, and lists get a `24px` inline-start gutter padding when the author sets no padding. `<ol>` attributes seed the counter: `start="5"` begins at 5, `reversed` counts down (seeded from the `<li>` child count when `start` is absent), `type="A"` selects upper-alpha (`1|a|A|i|I` supported), and `<li value="10">` sets the counter directly for that item and its following siblings. Author `listStyle*` styles always win over these defaults.
 
 ---
 
@@ -381,3 +376,64 @@ At the handoff the cell is ~1059px while the scale reads 1.5114, so the painted 
 Entrance transforms propagate to children through the canvas, but a fast spring + linear fade can still read as "box animates, text appears late." Standard fix, also in the demo: stagger the content — the alerts body text rides `fadeInUp` (`0.45s`, `delay: 0.1s`, `distance: 16`) so it flows up as the card lands.
 
 Layout-affecting `={{ }}` patches set `affects_layout`, so Taffy recomputes per frame; mount timing itself never reflows siblings (layout is built once from the full tree), so choreograph the shrink explicitly as above.
+
+---
+
+## 10. HTML Semantic Tags & Static Form Controls
+
+All UA defaults in this section apply at the **lowest cascade layer** — only when the author left the corresponding property unset (author `style` and stylesheet rules always win), exactly like the `h1`–`h6`/`strong`/`em` text defaults.
+
+### Sectioning & block text
+
+`body`, `header`, `footer`, `main`, `section`, `article`, `aside`, `nav`, `hgroup`, `search`, `figure`, `figcaption`, `dl`, `dt`, `form` are semantic block containers (styles cascade as for `div`). UA margins: `blockquote`/`figure` get `40px` inline margins and `dd` a `40px` margin-inline-start when unset. `address` is UA-italic. `pre` is UA monospace with `whiteSpace: pre` (whitespace preserved; see [`typography.md`](typography.md)).
+
+```json
+{ "tag": "blockquote", "content": "Quoted copy", "style": { "fontSize": "20px" } }
+{ "tag": "pre", "content": "line one\n  indented line two" }
+```
+
+### UI chrome: `button`, `fieldset`/`legend`, `label`
+
+- **`button`** — UA chrome when unstyled: `#efefef` fill, `1px solid #767676` border, `4px` radius, `6px 14px` padding, centered inline-flex label. `attrs.disabled` (truthy) dims the whole box to `0.5` opacity; `attrs.type` (`button`/`submit`/`reset`) is visual only.
+- **`fieldset`** — UA block box (`1px solid #c0c0c0`, radius `2px`, padding `10px 12px 12px`) when unstyled. Its first **`legend`** child straddles the top border: the border stroke is cut behind the legend's rect (expanded by `4px`) and the legend paints over the gap.
+- **`label`** — inline-level text (flows in IFC runs); `attrs.for` is a visual association only.
+
+### Gauges & disclosure: `meter`, `details`/`summary`, `dialog`
+
+- **`meter`** — Skia gauge driven by attrs: `value` (default `0`, animatable via property animations), `min` (`0`), `max` (`1`), `low`, `high`, `optimum` (default mid-range). Fill color follows the HTML band rule via an author `attrs.color` / `style.color` override when set: optimum band `#22c55e`, one band away `#f59e0b`, two bands away `#ef4444`.
+- **`details`** — closed (no truthy `attrs.open`) lays out and paints only its `summary` child; open reveals all children. A missing `summary` synthesizes a `▸ Details` / `▾ Details` label.
+- **`summary`** — block with UA `18px` padding-left; the disclosure triangle (`▸` closed / `▾` open) paints in the padding gutter and reflects the parent `details` state.
+- **`dialog`** — closed paints nothing (display:none semantics, children hidden from layout). Open paints the UA modal box: white fill, `1px solid #000` border, radius `6px`, padding `16px`, soft shadow — each only when unauthored.
+
+```json
+{ "tag": "meter", "attrs": { "value": 0.65, "low": 0.2, "high": 0.8, "optimum": 0.9 }, "style": { "width": "200px", "height": "16px" } }
+{ "tag": "details", "attrs": { "open": true }, "children": [
+  { "tag": "summary", "content": "Release notes" },
+  { "tag": "p", "content": "Shown only while open." }
+] }
+{ "tag": "dialog", "attrs": { "open": true }, "content": "Modal copy", "style": { "width": "320px" } }
+```
+
+### Static form-control mockups: `input`, `textarea`, `select`/`option`/`optgroup`, `output`
+
+These render **static visual mockups** from `attrs` for SaaS/tutorial videos — no interaction, focus, or submission. Author `style` (background, border, padding, font) overrides the light defaults (`#ffffff` fill, `1px #767676` border unless authored, dark `#111111` text, accent `#2563eb`); `attrs.disabled` dims any control to `0.5` opacity.
+
+- **`input`** by `attrs.type` (case-insensitive, default `text`): text-like types paint `attrs.value`, else muted `attrs.placeholder`; `password` masks the value as `•` bullets (placeholders stay unmasked). `checkbox`/`radio` paint filled + tick/dot when `attrs.checked` is truthy. `range` paints a track + thumb at `(value-min)/(max-min)` (defaults `0`/`100`). `color` paints the parsed `attrs.value` swatch (fallback black). `button`/`submit`/`reset` paint a button labeled by `value` (defaults `Submit`/`Reset`). `hidden` is `0×0` and paints nothing.
+- **`textarea`** — white multi-line box showing `content`, else `attrs.value`, else muted `attrs.placeholder`. Intrinsic size from `attrs.cols`/`attrs.rows` (defaults `20×2` → `220×80`) when width/height are unset.
+- **`select`** — dropdown box showing the first `<option>` with truthy `attrs.selected` (searched recursively inside `<optgroup>` children), else the option matching `attrs.value`, else the first option; a chevron paints at the right edge. **`option`** (`value`/`selected`/`label` attrs, text from `content`/`label`/`value`) and **`optgroup`** (`label` attr) are data carriers consumed by `select` and never paint as standalone boxes.
+- **`output`** — inline-level result text: `content` when non-empty, else `attrs.value`; flows inside IFC paragraphs like other inline tags.
+
+```json
+{ "tag": "input", "attrs": { "type": "password", "placeholder": "Password" }, "style": { "width": "220px" } }
+{ "tag": "input", "attrs": { "type": "checkbox", "checked": true } }
+{ "tag": "textarea", "attrs": { "rows": 3, "placeholder": "Notes…" }, "style": { "width": "280px" } }
+{ "tag": "select", "style": { "width": "200px" }, "children": [
+  { "tag": "option", "content": "Apple" },
+  { "tag": "optgroup", "attrs": { "label": "Citrus" }, "children": [
+    { "tag": "option", "attrs": { "selected": true }, "content": "Banana" }
+  ] }
+] }
+```
+
+> [!NOTE]
+> Control text colors: when `color` is unauthored the painter uses its dark defaults (`#111111` text, `#2563eb` accent) instead of the inherited root color, so controls stay readable on dark canvases. Set `style.color` on the control itself to recolor its text/accent.
