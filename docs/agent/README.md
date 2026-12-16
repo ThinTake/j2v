@@ -37,6 +37,7 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `story-and-pacing.md` | 3-storyline rule, genre WPM table, Progressive Stage law (no empty holes, no `0s` spoilers), 5-slot micro-beat schema |
 | `motion-recipes.md` | Progressive spatial choreography patterns (hero docking, incremental mounting, slot swaps, camera), 7 Invariant Motion Laws, beat checklist |
 | `project-schema.md` | Project/scene schema + relative/word time grammar cheatsheet |
+| `image-projects.md` | Static / motion-frozen image packs (`images[]`): bundled templates, `at` snapshots, HiDPI/alpha output, `render_images` QA |
 | `sound-and-voice.md` | Narrator schema, `@word:` rules, mix levels, contained `'waveform'` & `'captions'` recipes |
 | `animation-and-transitions.md` | Preset & easing catalog cheatsheet |
 | `assets.md` | Licensed photo fetch, voice previews, bundled music beds |

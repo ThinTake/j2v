@@ -2,6 +2,8 @@
 
 This document provides the authoritative technical reference for the J2V command-line interface (`j2v`) and the built-in Model Context Protocol (MCP) server. It covers command syntax, parameter specifications, error handling, machine-readable JSON schemas, and agent pairing configurations.
 
+> Static multi-image packs (`"images": [...]`) use the same CLI, MCP, and HTTP surfaces. For the full image-project schema, settled vs `at` sampling, `$ref`, HiDPI/alpha/quality controls, and `/api/images` endpoints, see the [Image Projects Reference](image-projects.md).
+
 ---
 
 ## 1. CLI Architecture & Execution Pipeline
@@ -332,6 +334,30 @@ When rendering with `--alpha`:
 
 ---
 
+### 3.5b `j2v images`
+
+Renders a static / motion-frozen multi-image project (top-level `"images"` array) directly to PNG, JPEG, or WebP without FFmpeg, audio, or TTS. Full schema and semantics: [Image Projects Reference](image-projects.md).
+
+```bash
+j2v images [project] [OPTIONS]
+```
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to the image project JSON file. |
+| `-o`, `--output` | Path | `.j2v/images` | Output file for a single selected image with an image extension, otherwise output directory. |
+| `--only` | String | All | Comma-separated image IDs, 0-based indices, or ranges (e.g. `"hero,1..2"`). |
+| `--format` | String | Project | Override output format: `png`, `jpeg` (`jpg`), or `webp`. |
+| `--quality` | Integer | Project | Override compression quality `1`–`100` for JPEG/WebP. |
+| `--scale` | Float | Project | Override HiDPI render scale `0.1`–`4.0`. |
+| `--width` | Integer | Project | Target output width in pixels (preserves aspect ratio). |
+| `--inspect-overlay` | Flag | `false` | Draw safe zones, bounding boxes, dimension chips, and HUD; includes `inspect` metadata. |
+| `--json` | Flag | `false` | Outputs render metadata (`success`, `count`, `outputDir`, `images[]`, `warnings`, `totalRenderTimeMs`). |
+
+`j2v validate` and `j2v render` auto-detect projects with a top-level `"images"` array (`render` dispatches to the image pipeline; `bundle`/`split` preserve image entries and `$ref`s). `j2v schema --section image` prints the image-project schema.
+
+---
+
 ### 3.6 `j2v duration`
 
 Calculates the exact duration of the project, including transitions, outro overlaps, and narration speech tracks, without rendering pixels.
@@ -582,6 +608,7 @@ Project-oriented MCP tools accept either an inline project JSON object/string vi
 | `capture_frame` | Extracts a single frame without video encoding. Returns direct image block by default. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `returnImage` |
 | `preview_svg` | Rasterizes inline SVG markup or an SVG file directly to PNG (evaluating SMIL at `time`, default `0.0s`). Returns an Image block by default. | `svg`, `svgPath`, `outputPath`, `width`, `height`, `time`, `background`, `returnImage`, `projectId` (server) |
 | `capture_strip` | Generates a contact sheet thumbnail grid (including batched paginated multi-scene QA sheets). | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
+| `render_images` | Batch-renders an image project (`images[]`) to PNG/JPEG/WebP without FFmpeg. Returns JSON metadata plus optional inline image blocks. | `projectPath`, `projectJson`, `output`, `only`, `format`, `quality`, `scale`, `width`, `inspectOverlay`, `includeImages` |
 | `run_rhai` | Executes a workspace-jailed Rhai automation script (`fs_*`, JSON, regex, `xml_escape`, `gcd`, `j2v_word_anchors`, stdlib) with no shell/network access. | `script`, `args`, `workspace`, `timeoutMs`, `projectId` (server) |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
 | `list_voices` | Lists TTS voices from the config catalog (optional service/model/language/gender/query filters). | `service`, `model`, `language`, `projectPath`, `gender`, `query`, `includeDisabled` |

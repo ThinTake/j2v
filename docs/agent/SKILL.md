@@ -8,6 +8,8 @@ description: Author broadcast-quality videos with the J2V JSON-to-Video engine. 
 Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V renders broadcast MP4/WebM via native Rust + Google Skia. Narration drives the clock: anchor visuals to speech with relative time expressions, never hardcoded timestamps.
 
 > Single-source docs: every guide lives inside the `j2v` binary and is served by docs tools. **Prefer the tools over guessing.** Use MCP tools (`search_docs`, `get_doc`, `list_nodes`, `get_node`, `search_styles`) when available, or CLI equivalents (`j2v docs search`, `j2v docs show`, `j2v nodes`, `j2v styles`). Run `list_docs(audience: "agent")` / `j2v docs list --audience agent` for the full catalog.
+>
+> **Static graphics (`images[]`)**: for thumbnails, OG cards, carousels, posters, or transparent PNG/WebP badges, read `get_doc agent/image-projects` and render with `j2v images` (MCP: `render_images`) — no FFmpeg/audio needed.
 
 ## Tool Access (MCP first, CLI fallback)
 
@@ -82,6 +84,7 @@ j2v validate project.json --json                                         # MCP: 
 j2v inspect project.json --timings --json                                # MCP: inspect_timeline / inspect_narrator_tokens
 j2v strip project.json -n 8 -c 4 -o .j2v/strip.png                       # MCP: capture_strip
 j2v frame project.json -t "scene_id@75%" -o .j2v/spot.png                # MCP: capture_frame
+j2v images images.json -o .j2v/images --json                             # MCP: render_images (static packs)
 j2v svg-to-png .j2v/diagram.svg -o .j2v/diagram.png                      # MCP: preview_svg
 j2v render project.json -o .j2v/final.mp4                                # --alpha needs .webm + transparent bg
 ```

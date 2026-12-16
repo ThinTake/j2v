@@ -9,6 +9,7 @@ All documentation below is also embedded inside the `j2v` binary and served lazi
 - [Agent Docs Catalog](agent/README.md): Index of all agent-oriented workflow guides, genre extensions, and node cheatsheets.
 - [J2V Video Author Skill](agent/SKILL.md): Primary 7-step authoring loop, hard engine invariants vs creative defaults, and tool dispatch.
 - [J2V Server Video Author Skill](agent/server-video-author.md): Remote J2V Render Server MCP workflow and complete tool mapping matrix.
+- [Image Projects Authoring Guide](agent/image-projects.md): Static multi-image packs (`images[]`), bundled templates, `at` motion snapshots, HiDPI, transparent PNG/WebP badges, and visual QA via `render_images`.
 - [J2V Rhai Templates Skill](agent/rhai-templates.md): Reusable component templates, slots, fragments, and `={{ }}` / `onFrame` frame dynamics.
 - [Video-Type Extensions Catalog](agent/extensions/README.md): 9 genre starting points (`news-brief`, `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`, `saas-reel`).
 - [Full-Viewport Scene Blueprints](agent/blueprints.md): 6 reusable 16:9 scene layout structures including Progressive Spatial Stage and Comparative Cards.
@@ -19,6 +20,7 @@ All documentation below is also embedded inside the `j2v` binary and served lazi
 ## Core Technical Reference
 
 - [Project Schema Specification](reference/project-schema.md): Exhaustive JSON schema for `Project`, `Scene`, `Node`, `Theme`, and metadata.
+- [Image Projects Reference](reference/image-projects.md): Static multi-image `images[]` schema, settled vs `at` sampling, `$ref`, `j2v images`, `render_images`, and HTTP image endpoints.
 - [Timeline Grammar Reference](reference/timeline-grammar.md): Absolute, relative, `@word:`, `until:`, and `triggerBy` syntax.
 - [CLI & Native MCP Reference](reference/cli-and-mcp.md): Complete CLI subcommands and MCP tool specifications.
 - [CSS Styles Reference](reference/css-styles.md): Supported CSS layout, typography, and visual properties.

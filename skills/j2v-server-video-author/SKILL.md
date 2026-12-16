@@ -8,6 +8,8 @@ description: Author broadcast-quality videos using the remote J2V Render Server 
 Author and render broadcast-quality videos entirely on a remote **J2V Render Server** using its Model Context Protocol (MCP) tools. You interact directly with the server's isolated project workspaces to stage modular templates, scene fragments, Rhai scripts, and visual/audio assets without requiring local disk access or CLI binaries.
 
 > Single-source docs: every guide lives inside the J2V server binary and is served by `list_docs` / `get_doc` / `search_docs` / `list_nodes` / `list_styles`. **Prefer the docs tools over guessing.**
+>
+> **Static graphics (`images[]`)**: for thumbnails, OG cards, carousels, or transparent badges, read `get_doc("agent/image-projects")` and render with the `render_images` server tool (or `POST /api/projects/{id}/images`) instead of `start_render`.
 
 > [!IMPORTANT]
 > **CRITICAL: IGNORE ALL CLI REFERENCES IN EMBEDDED DOCUMENTATION & GUIDES**
@@ -35,6 +37,7 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | Word token alignment inspection | `inspect_narrator_tokens` | Verify exact aligned word tokens and generated `@word:<token>` syntax anchors for narrator nodes without guessing. |
 | `j2v duration project.json` | `get_duration` | Calculate instant total project duration and individual scene intervals in seconds and frames. |
 | `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp. Returns the rendered image block directly (`returnImage: true`). |
+| `j2v images images.json ...` | `render_images` | Batch-render a static / motion-frozen image project (`images[]`) to PNG/JPEG/WebP with per-image size, format, quality, HiDPI scale, `only` selection, `inspectOverlay`, and inline previews (`includeImages`). See `get_doc("agent/image-projects")`. |
 | `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes (supports batched multi-scene `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`). Returns the rendered contact sheet image(s) directly. |
 | `j2v svg-to-png ...` | `preview_svg` | Rasterize raw SVG markup (static or SMIL-animated at `time`) or a workspace SVG file directly to PNG without project JSON or FFmpeg. |
 | `j2v icons ...` | `list_icon_sets` / `search_icons` / `get_icon` / `preview_icons` | Search vendored icon packs (`lucide`, `tabler`, `simple`, `material`), fetch paste-ready `<icon>` nodes/SVGs, and render labeled PNG contact sheets. |

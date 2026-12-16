@@ -82,6 +82,7 @@ quadrantChart
 *Exhaustive, structured technical descriptions, syntax specifications, and API dictionaries.*
 
 - [**Project Schema Specification**](reference/project-schema.md): Complete JSON schema data model for `Project`, `Scene`, `Node`, and metadata.
+- [**Image Projects Reference (`images[]`)**](reference/image-projects.md): Static / motion-frozen multi-image packs — settled vs `at` sampling, `$ref`, HiDPI `scale`, transparent PNG/WebP, quality encoding, `j2v images`, `render_images`, and HTTP image endpoints.
 - [**Timeline Grammar Reference**](reference/timeline-grammar.md): Syntax rules for time expressions, dynamic bounds (`until:`), and trigger arrays.
 - [**CSS Styles & Layout Reference**](reference/css-styles.md): Complete list of supported CSS properties, box models, Flexbox, Grid, and units.
 - [**Visual Nodes Dictionary**](reference/nodes/README.md): Master catalog of all built-in visual and structural nodes:
