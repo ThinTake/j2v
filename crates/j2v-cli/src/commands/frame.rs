@@ -2,13 +2,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use image::{imageops::FilterType, ImageBuffer, ImageFormat, Rgba};
 use j2v_audio::AudioCache;
 use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
     RenderContext, SvgCache, VideoCache,
 };
-use j2v_types::validate_project_value;
+use j2v_types::{validate_project_value, ImageOutputFormat};
 
 use crate::time_selector::parse_time_selector;
 
@@ -136,10 +135,15 @@ pub fn run_frame_command(args: FrameArgs) {
     let target_time = resolved_time.seconds;
 
     // Determine output file path
-    let ext = match args.format.to_lowercase().as_str() {
-        "jpg" | "jpeg" => "jpeg",
-        "webp" => "webp",
-        _ => "png",
+    let image_format = match args.format.to_lowercase().as_str() {
+        "jpg" | "jpeg" => ImageOutputFormat::Jpeg,
+        "webp" => ImageOutputFormat::Webp,
+        _ => ImageOutputFormat::Png,
+    };
+    let ext = match image_format {
+        ImageOutputFormat::Jpeg => "jpeg",
+        ImageOutputFormat::Webp => "webp",
+        ImageOutputFormat::Png => "png",
     };
 
     let default_output = PathBuf::from(format!(
@@ -149,8 +153,14 @@ pub fn run_frame_command(args: FrameArgs) {
 
     let final_output = args.output_path.unwrap_or(&default_output);
 
-    // Initialize render context
-    let mut ctx = match RenderContext::new(resolved.width as i32, resolved.height as i32) {
+    // Initialize render context (HiDPI width override scales the raster).
+    let logical_w = resolved.width.max(1) as i32;
+    let logical_h = resolved.height.max(1) as i32;
+    let render_scale = match args.width {
+        Some(w) if w > 0 => w as f32 / logical_w as f32,
+        _ => 1.0,
+    };
+    let mut ctx = match RenderContext::new_scaled(logical_w, logical_h, render_scale) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Failed to initialize render context: {}", e);
@@ -184,13 +194,20 @@ pub fn run_frame_command(args: FrameArgs) {
     );
 
     let inspect_report = if args.inspect_overlay {
+        let (sx, sy) = ctx.canvas_scale();
+        let canvas = ctx.surface.canvas();
+        canvas.save();
+        if (sx - 1.0).abs() > 1e-4 || (sy - 1.0).abs() > 1e-4 {
+            canvas.scale((sx, sy));
+        }
         j2v_render::render_inspect_overlay(
-            ctx.surface.canvas(),
+            canvas,
             &resolved,
             target_time,
             &ctx.layout_cache,
             &font_reg,
         );
+        canvas.restore();
         Some(j2v_render::collect_frame_inspect_info(
             &resolved,
             target_time,
@@ -201,63 +218,30 @@ pub fn run_frame_command(args: FrameArgs) {
         None
     };
 
-    let buffer_size = (resolved.width * resolved.height * 4) as usize;
-    let mut rgba_buffer = vec![0u8; buffer_size];
-    if let Err(e) = ctx.extract_pixels(&mut rgba_buffer) {
-        eprintln!("Failed to extract surface pixels: {}", e);
-        std::process::exit(1);
-    }
-
-    let mut img_buf: ImageBuffer<Rgba<u8>, Vec<u8>> = match ImageBuffer::from_raw(
-        resolved.width,
-        resolved.height,
-        rgba_buffer,
-    ) {
-        Some(b) => b,
-        None => {
-            eprintln!("Failed to construct ImageBuffer from pixel bytes");
+    let final_w = ctx.width.max(0) as u32;
+    let final_h = ctx.height.max(0) as u32;
+    let quality = args.quality.unwrap_or(92);
+    let encoded = match ctx.encode_surface_image(image_format, quality) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            eprintln!("Failed to encode output frame: {}", e);
             std::process::exit(1);
         }
     };
 
-    // Scale if custom width is requested
-    let (final_w, final_h) = if let Some(target_w) = args.width {
-        if target_w != resolved.width && target_w > 0 {
-            let target_h = (target_w as f64 * (resolved.height as f64) / (resolved.width as f64)).round() as u32;
-            img_buf = image::imageops::resize(&img_buf, target_w, target_h, FilterType::Lanczos3);
-            (target_w, target_h)
-        } else {
-            (resolved.width, resolved.height)
-        }
-    } else {
-        (resolved.width, resolved.height)
-    };
-
     // Ensure parent dir exists
     if let Some(parent) = final_output.parent() {
-        let _ = fs::create_dir_all(parent);
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
     }
 
-    // Save image with format
-    let save_res = match ext {
-        "jpeg" => {
-            let rgb = image::DynamicImage::ImageRgba8(img_buf).to_rgb8();
-            rgb.save_with_format(final_output, ImageFormat::Jpeg)
-        }
-        "webp" => {
-            img_buf.save_with_format(final_output, ImageFormat::WebP)
-        }
-        _ => {
-            img_buf.save_with_format(final_output, ImageFormat::Png)
-        }
-    };
-
-    if let Err(e) = save_res {
+    if let Err(e) = fs::write(final_output, &encoded) {
         eprintln!("Failed to save output frame {:?}: {}", final_output, e);
         std::process::exit(1);
     }
 
-    let file_bytes = fs::metadata(final_output).map(|m| m.len()).unwrap_or(0);
+    let file_bytes = encoded.len() as u64;
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
 
     let warnings: Vec<j2v_types::ValidationError> = pre_report

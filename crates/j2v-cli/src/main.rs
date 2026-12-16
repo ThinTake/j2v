@@ -69,6 +69,10 @@ pub enum Commands {
         /// Filter validation to specific scene IDs, 0-based indices, or ranges (e.g. "0..4", "intro,outro").
         #[arg(long = "scenes", value_delimiter = ',')]
         scenes: Option<Vec<String>>,
+
+        /// Filter image projects to specific image IDs, 0-based indices, or ranges (e.g. "0..2", "hero,og").
+        #[arg(long, value_delimiter = ',')]
+        only: Option<Vec<String>>,
     },
 
     /// Apply RFC 6902 JSON patch operations to project.json
@@ -135,6 +139,44 @@ pub enum Commands {
         /// Render safe zones, bounding boxes, dimensions chips, and 3D gizmos over the frame
         #[arg(long)]
         inspect_overlay: bool,
+    },
+
+    /// Render a static / motion-frozen image project (PNG/JPEG/WebP, zero FFmpeg) to files
+    Images {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        /// Output file (single image + image extension) or directory (default: .j2v/images)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// Select images by ID, 0-based index, or range (comma-separated, e.g. "hero,1..2")
+        #[arg(long)]
+        only: Option<String>,
+
+        /// Override output format: png, jpeg (jpg), or webp
+        #[arg(long)]
+        format: Option<String>,
+
+        /// Compression quality (1-100) for JPEG and WebP
+        #[arg(long)]
+        quality: Option<u8>,
+
+        /// HiDPI render scale (0.1-4.0)
+        #[arg(long)]
+        scale: Option<f32>,
+
+        /// Target output width in pixels (preserves aspect ratio)
+        #[arg(long)]
+        width: Option<u32>,
+
+        /// Draw safe zones, bounding boxes, dimension chips, and inspector HUD over each image
+        #[arg(long)]
+        inspect_overlay: bool,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
     },
 
     /// Open native live preview window for real-time scrubbing and playback
@@ -415,13 +457,14 @@ pub enum Commands {
         output: PathBuf,
     },
 
-    /// Split a monolithic project.json into modular scene files referenced via $ref
+    /// Split a monolithic project.json into modular scene files (or images/<id>.json) referenced via $ref
     Split {
         #[arg(default_value = "project.json")]
         project: PathBuf,
 
-        #[arg(short, long, default_value = "scenes")]
-        dir: PathBuf,
+        /// Directory to write split items into (default: "scenes" for video, "images" for image projects)
+        #[arg(short, long)]
+        dir: Option<PathBuf>,
 
         #[arg(short, long)]
         output: Option<PathBuf>,
@@ -541,7 +584,7 @@ pub enum Commands {
 
     /// Print complete project specification, node types, animations, easings, and syntax
     Schema {
-        /// Optional section filter: all (default), project, nodes, animations, timeline, or styles
+        /// Optional section filter: all (default), project, image, nodes, animations, timeline, or styles
         #[arg(short, long)]
         section: Option<String>,
     },
@@ -1066,12 +1109,20 @@ fn main() {
             json,
             align_mode,
             scenes,
+            only,
         } => {
+            let filters: Option<Vec<String>> = match (scenes, only) {
+                (Some(mut a), Some(b)) => {
+                    a.extend(b);
+                    Some(a)
+                }
+                (a, b) => a.or(b),
+            };
             commands::validate::run_validate_command(
                 &project,
                 json,
                 align_mode.as_deref(),
-                scenes.as_deref(),
+                filters.as_deref(),
                 cli.config.as_deref(),
             );
         }
@@ -1116,6 +1167,31 @@ fn main() {
                 align_mode,
                 config: cli.config.as_ref(),
                 inspect_overlay,
+            });
+            j2v_render::clear_three_d_cache();
+        }
+        Commands::Images {
+            project,
+            output,
+            only,
+            format,
+            quality,
+            scale,
+            width,
+            inspect_overlay,
+            json,
+        } => {
+            commands::images::run_images_command(commands::images::ImagesArgs {
+                project_path: &project,
+                output: output.as_deref(),
+                only: only.as_deref(),
+                format: format.as_deref(),
+                quality,
+                scale,
+                width,
+                inspect_overlay,
+                json,
+                config: cli.config.as_deref(),
             });
             j2v_render::clear_three_d_cache();
         }
@@ -1230,6 +1306,28 @@ fn main() {
             no_metadata,
             gpu,
         } => {
+            // Image projects auto-dispatch to the zero-FFmpeg static image renderer.
+            if let Ok(probe_raw) = fs::read_to_string(&project) {
+                if let Ok(probe_val) = serde_json::from_str::<serde_json::Value>(&probe_raw) {
+                    if j2v_types::is_image_project_value(&probe_val) {
+                        commands::images::run_images_command(commands::images::ImagesArgs {
+                            project_path: &project,
+                            output: Some(output.as_path()),
+                            only: None,
+                            format: None,
+                            quality: None,
+                            scale: None,
+                            width: None,
+                            inspect_overlay: false,
+                            json,
+                            config: cli.config.as_deref(),
+                        });
+                        j2v_render::clear_three_d_cache();
+                        return;
+                    }
+                }
+            }
+
             let start = Instant::now();
             if alpha {
                 let is_webm = output
@@ -1855,16 +1953,27 @@ fn main() {
                 eprintln!("\x1b[1;31m✕ Failed to write bundled project to '{:?}': {}\x1b[0m", output, e);
                 std::process::exit(1);
             }
-            let scene_count = bundled_val
-                .get("scenes")
+            let (item_label, item_count) = if let Some(images) = bundled_val
+                .get("images")
                 .and_then(|s| s.as_array())
-                .map(|a| a.len())
-                .unwrap_or(0);
+            {
+                ("images", images.len())
+            } else {
+                (
+                    "scenes",
+                    bundled_val
+                        .get("scenes")
+                        .and_then(|s| s.as_array())
+                        .map(|a| a.len())
+                        .unwrap_or(0),
+                )
+            };
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             println!(
-                "Successfully bundled {:?} ({} scenes{}) -> {:?} in {:.2}ms",
+                "Successfully bundled {:?} ({} {}{}) -> {:?} in {:.2}ms",
                 project,
-                scene_count,
+                item_count,
+                item_label,
                 if expanded_templates > 0 {
                     format!(", {} templates expanded", expanded_templates)
                 } else {
@@ -1880,6 +1989,136 @@ fn main() {
             output,
         } => {
             let start = Instant::now();
+            let raw_text = match fs::read_to_string(&project) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Failed to read project '{:?}': {}\x1b[0m", project, e);
+                    std::process::exit(1);
+                }
+            };
+            let raw_val: serde_json::Value = match serde_json::from_str(&raw_text) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Invalid JSON in '{:?}': {}\x1b[0m", project, e);
+                    std::process::exit(1);
+                }
+            };
+            let is_images = j2v_types::is_image_project_value(&raw_val);
+
+            let target_output = output.unwrap_or_else(|| project.clone());
+            let output_dir = target_output
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let item_dir_name = dir.unwrap_or_else(|| {
+                std::path::PathBuf::from(if is_images { "images" } else { "scenes" })
+            });
+            let target_items_dir = output_dir.join(&item_dir_name);
+            let rel_dir = match target_items_dir.strip_prefix(output_dir) {
+                Ok(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+                Ok(_) => std::path::PathBuf::from("."),
+                Err(_) => {
+                    eprintln!(
+                        "\x1b[1;31m✕ Split directory '{:?}' must be inside output directory '{:?}' so $refs remain valid\x1b[0m",
+                        target_items_dir, output_dir
+                    );
+                    std::process::exit(1);
+                }
+            };
+            if let Err(e) = fs::create_dir_all(&target_items_dir) {
+                eprintln!("\x1b[1;31m✕ Failed to create output directory '{:?}': {}\x1b[0m", target_items_dir, e);
+                std::process::exit(1);
+            }
+
+            if is_images {
+                let raw_image_project: j2v_types::RawImageProject =
+                    match serde_json::from_value(raw_val) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            eprintln!("\x1b[1;31m✕ Failed to parse image project '{:?}': {}\x1b[0m", project, e);
+                            std::process::exit(1);
+                        }
+                    };
+                let mut new_images = Vec::with_capacity(raw_image_project.images.len());
+                let mut split_count = 0usize;
+                let mut used_names: std::collections::HashSet<String> = std::collections::HashSet::new();
+                for (idx, item) in raw_image_project.images.into_iter().enumerate() {
+                    match item {
+                        j2v_types::ImageItem::Inline(spec) => {
+                            let safe = commands::images::sanitize_image_id(&spec.id, idx);
+                            let mut filename = format!("{}.json", safe);
+                            if !used_names.insert(filename.clone()) {
+                                filename = format!("{}-{}.json", safe, idx + 1);
+                                used_names.insert(filename.clone());
+                            }
+                            let item_path = target_items_dir.join(&filename);
+                            let item_json = match serde_json::to_string_pretty(&spec) {
+                                Ok(s) => s,
+                                Err(e) => {
+                                    eprintln!("\x1b[1;31m✕ Failed to serialize image '{:?}': {}\x1b[0m", item_path, e);
+                                    std::process::exit(1);
+                                }
+                            };
+                            if let Err(e) = fs::write(&item_path, item_json) {
+                                eprintln!("\x1b[1;31m✕ Failed to write image file '{:?}': {}\x1b[0m", item_path, e);
+                                std::process::exit(1);
+                            }
+                            let rel_path = format!(
+                                "{}/{}",
+                                rel_dir.to_string_lossy().replace('\\', "/").trim_end_matches('/'),
+                                filename
+                            );
+                            new_images.push(j2v_types::ImageItem::Reference(j2v_types::ImageReference {
+                                ref_path: rel_path,
+                                id: None,
+                                width: None,
+                                height: None,
+                                background: None,
+                                format: None,
+                                quality: None,
+                                scale: None,
+                                output: None,
+                                include_overlays: None,
+                                at: None,
+                                duration: None,
+                                fps: None,
+                            }));
+                            split_count += 1;
+                        }
+                        j2v_types::ImageItem::Reference(r) => {
+                            new_images.push(j2v_types::ImageItem::Reference(r));
+                        }
+                    }
+                }
+                let updated_project = j2v_types::RawImageProject {
+                    version: raw_image_project.version,
+                    meta: raw_image_project.meta,
+                    variables: raw_image_project.variables,
+                    fonts: raw_image_project.fonts,
+                    theme: raw_image_project.theme,
+                    overlays: raw_image_project.overlays,
+                    templates: raw_image_project.templates,
+                    styles: raw_image_project.styles,
+                    keyframes: raw_image_project.keyframes,
+                    images: new_images,
+                };
+                let updated_json = match serde_json::to_string_pretty(&updated_project) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        eprintln!("\x1b[1;31m✕ Failed to serialize updated project: {}\x1b[0m", e);
+                        std::process::exit(1);
+                    }
+                };
+                if let Err(e) = fs::write(&target_output, updated_json) {
+                    eprintln!("\x1b[1;31m✕ Failed to write updated project to '{:?}': {}\x1b[0m", target_output, e);
+                    std::process::exit(1);
+                }
+                let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+                println!(
+                    "Successfully split {} inline image(s) into '{:?}', updated project {:?} in {:.2}ms",
+                    split_count, target_items_dir, target_output, elapsed
+                );
+            } else {
             let raw_project = match load_raw_project_file(&project) {
                 Ok(p) => p,
                 Err(e) => {
@@ -1887,29 +2126,7 @@ fn main() {
                     std::process::exit(1);
                 }
             };
-
-            let target_output = output.unwrap_or_else(|| project.clone());
-            let output_dir = target_output
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or_else(|| std::path::Path::new("."));
-            let target_scenes_dir = output_dir.join(&dir);
-            let rel_dir = match target_scenes_dir.strip_prefix(output_dir) {
-                Ok(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
-                Ok(_) => std::path::PathBuf::from("."),
-                Err(_) => {
-                    eprintln!(
-                        "\x1b[1;31m✕ Scenes directory '{:?}' must be inside output directory '{:?}' so scene $refs remain valid\x1b[0m",
-                        target_scenes_dir, output_dir
-                    );
-                    std::process::exit(1);
-                }
-            };
-            if let Err(e) = fs::create_dir_all(&target_scenes_dir) {
-                eprintln!("\x1b[1;31m✕ Failed to create scenes directory '{:?}': {}\x1b[0m", target_scenes_dir, e);
-                std::process::exit(1);
-            }
-
+            let target_scenes_dir = target_items_dir;
             let mut new_scenes = Vec::with_capacity(raw_project.scenes.len());
             let mut split_count = 0;
 
@@ -1972,6 +2189,7 @@ fn main() {
                 "Successfully split {} inline scene(s) into '{:?}', updated project {:?} in {:.2}ms",
                 split_count, target_scenes_dir, target_output, elapsed
             );
+            }
         }
         Commands::Voices {
             language,
@@ -2084,6 +2302,89 @@ fn main() {
         Commands::Schema { section } => {
             let spec = j2v_types::get_project_spec(section.as_deref());
             println!("{}", serde_json::to_string_pretty(&spec).unwrap());
+        }
+    }
+}
+
+#[cfg(test)]
+mod cli_parse_tests {
+    use super::*;
+
+    #[test]
+    fn parses_images_command_args() {
+        let cli = Cli::try_parse_from([
+            "j2v",
+            "images",
+            "pack.json",
+            "-o",
+            "out",
+            "--only",
+            "hero,1..2",
+            "--format",
+            "webp",
+            "--quality",
+            "90",
+            "--scale",
+            "2.0",
+            "--width",
+            "800",
+            "--inspect-overlay",
+            "--json",
+        ])
+        .expect("images args should parse");
+        match cli.command {
+            Some(Commands::Images {
+                project,
+                output,
+                only,
+                format,
+                quality,
+                scale,
+                width,
+                inspect_overlay,
+                json,
+            }) => {
+                assert_eq!(project, PathBuf::from("pack.json"));
+                assert_eq!(output, Some(PathBuf::from("out")));
+                assert_eq!(only.as_deref(), Some("hero,1..2"));
+                assert_eq!(format.as_deref(), Some("webp"));
+                assert_eq!(quality, Some(90));
+                assert!((scale.unwrap_or(0.0) - 2.0).abs() < 1e-6);
+                assert_eq!(width, Some(800));
+                assert!(inspect_overlay);
+                assert!(json);
+            }
+            other => panic!("expected Images command, got {:?}", other.is_some()),
+        }
+    }
+
+    #[test]
+    fn parses_images_command_defaults() {
+        let cli = Cli::try_parse_from(["j2v", "images"])
+            .expect("images defaults should parse");
+        match cli.command {
+            Some(Commands::Images {
+                project,
+                output,
+                only,
+                format,
+                quality,
+                scale,
+                width,
+                inspect_overlay,
+                json,
+            }) => {
+                assert_eq!(project, PathBuf::from("project.json"));
+                assert!(output.is_none());
+                assert!(only.is_none());
+                assert!(format.is_none());
+                assert!(quality.is_none());
+                assert!(scale.is_none());
+                assert!(width.is_none());
+                assert!(!inspect_overlay);
+                assert!(!json);
+            }
+            _ => panic!("expected Images command"),
         }
     }
 }

@@ -25,6 +25,7 @@ pub mod gradient;
 pub mod gpu_vk;
 pub mod icon_node;
 pub mod icon_sheet;
+pub mod image_export;
 pub mod image_node;
 pub mod inspect;
 pub mod layout_audit;
@@ -70,7 +71,13 @@ pub use chart_node::{render_chart_node, render_kpi_node};
 pub use clip_path::parse_clip_path;
 pub use code_node::render_code_node;
 pub use compare_node::{compare_gutter, compare_position, compare_vertical, render_compare_chrome};
-pub use context::{RenderContext, RenderSurfaceMode};
+pub use context::{
+    RenderContext, RenderSurfaceMode, MAX_IMAGE_EXPORT_DIMENSION, MAX_IMAGE_EXPORT_PIXELS,
+};
+pub use image_export::{
+    render_image_jobs, resolve_image_at_selector, FrameInspectInfo, ImageRenderOptions,
+    RenderedImageOutput,
+};
 pub use captions_node::{
     active_cues, bound_words_to_caption_words, extract_vtt_words, inline_cues_to_runtime,
     load_file_cues, parse_captions, parse_srt, parse_timestamp, parse_vtt, render_captions_node,

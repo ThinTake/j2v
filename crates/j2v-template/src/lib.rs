@@ -23,7 +23,7 @@ pub mod validate;
 pub use engine::{create_engine, create_engine_with_op_budget, create_frame_engine};
 pub use error::{TemplateError, TemplateResult};
 pub use expander::{escape_template_braces, ExpandStats, TemplateWarning};
-pub use frame_baker::{bake_resolved_project, is_paint_only_anim_attr, BakeStats};
+pub use frame_baker::{bake_resolved_project, bake_resolved_project_up_to, is_paint_only_anim_attr, BakeStats};
 pub use loader::{expand_project_value_full, load_project_with_templates, parse_project_with_templates, TemplateLoadStats};
 pub use registry::{
     category_counts, category_description, normalize_category, standard_template_search_dirs,

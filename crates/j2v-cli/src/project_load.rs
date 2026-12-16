@@ -202,11 +202,18 @@ pub fn prepare_validation_tree_from_value_with_options(
 ) -> Result<ValidationTree, String> {
     let filter_tokens = scene_filters.map(expand_scene_specs).filter(|t| !t.is_empty());
     let mut scene_index_map: Option<Vec<usize>> = None;
+    let container_key = if val.get("images").and_then(|v| v.as_array()).is_some()
+        && val.get("scenes").and_then(|v| v.as_array()).is_none()
+    {
+        "images"
+    } else {
+        "scenes"
+    };
 
     let mut prefiltered_val;
     let bundle_input = if let Some(ref tokens) = filter_tokens {
         if specs_are_positional_only(tokens) {
-            if let Some(arr) = val.get("scenes").and_then(|v| v.as_array()) {
+            if let Some(arr) = val.get(container_key).and_then(|v| v.as_array()) {
                 let raw_ids: Vec<Option<&str>> = arr
                     .iter()
                     .map(|s| s.get("id").and_then(|v| v.as_str()))
@@ -215,7 +222,7 @@ pub fn prepare_validation_tree_from_value_with_options(
                 prefiltered_val = val.clone();
                 let subset: Vec<serde_json::Value> =
                     indices.iter().filter_map(|&i| arr.get(i).cloned()).collect();
-                prefiltered_val["scenes"] = serde_json::Value::Array(subset);
+                prefiltered_val[container_key] = serde_json::Value::Array(subset);
                 scene_index_map = Some(indices);
                 &prefiltered_val
             } else {
@@ -231,23 +238,31 @@ pub fn prepare_validation_tree_from_value_with_options(
     let mut bundled = j2v_types::bundle_project_value_with_provenance(bundle_input, base_dir);
     if let Some(ref tokens) = filter_tokens {
         if scene_index_map.is_none() {
-            if let Some(arr) = bundled.value.get("scenes").and_then(|v| v.as_array()).cloned() {
+            if let Some(arr) = bundled
+                .value
+                .get(container_key)
+                .and_then(|v| v.as_array())
+                .cloned()
+            {
                 let ids: Vec<Option<&str>> = arr
                     .iter()
                     .map(|s| s.get("id").and_then(|v| v.as_str()))
                     .collect();
                 let indices = resolve_scene_selection(&ids, tokens)?;
-                let subset_scenes: Vec<serde_json::Value> =
+                let subset_items: Vec<serde_json::Value> =
                     indices.iter().filter_map(|&i| arr.get(i).cloned()).collect();
                 let subset_sources: Vec<Option<String>> = indices
                     .iter()
                     .map(|&i| bundled.scene_sources.get(i).cloned().flatten())
                     .collect();
-                bundled.value["scenes"] = serde_json::Value::Array(subset_scenes);
+                bundled.value[container_key] = serde_json::Value::Array(subset_items);
                 bundled.scene_sources = subset_sources;
                 scene_index_map = Some(indices);
             } else {
-                return Err("Project contains no scenes array to filter".to_string());
+                return Err(format!(
+                    "Project contains no {} array to filter",
+                    container_key
+                ));
             }
         }
     }
@@ -411,17 +426,20 @@ pub fn remap_report_scene_indices(report: &mut j2v_types::ValidationReport, tree
                 issue.scene_index = Some(orig_idx);
             }
         }
-        if let Some(rest) = issue.path.strip_prefix("/scenes/") {
-            let mut parts = rest.splitn(2, '/');
-            if let Some(idx_str) = parts.next() {
-                if let Ok(filtered_idx) = idx_str.parse::<usize>() {
-                    if let Some(&orig_idx) = map.get(filtered_idx) {
-                        issue.path = match parts.next() {
-                            Some(tail) => format!("/scenes/{}/{}", orig_idx, tail),
-                            None => format!("/scenes/{}", orig_idx),
-                        };
+        for prefix in ["/scenes/", "/images/"] {
+            if let Some(rest) = issue.path.strip_prefix(prefix) {
+                let mut parts = rest.splitn(2, '/');
+                if let Some(idx_str) = parts.next() {
+                    if let Ok(filtered_idx) = idx_str.parse::<usize>() {
+                        if let Some(&orig_idx) = map.get(filtered_idx) {
+                            issue.path = match parts.next() {
+                                Some(tail) => format!("{}{}/{}", prefix, orig_idx, tail),
+                                None => format!("{}{}", prefix, orig_idx),
+                            };
+                        }
                     }
                 }
+                break;
             }
         }
     };
@@ -491,19 +509,27 @@ fn remap_sources(
         .collect()
 }
 
-/// Leading `/scenes/N` index of a JSON-pointer path, if present.
+/// Leading `/scenes/N` or `/images/N` index of a JSON-pointer path, if present.
 fn scene_index_from_path(path: &str) -> Option<usize> {
-    let rest = path.strip_prefix("/scenes/")?;
+    let rest = path
+        .strip_prefix("/scenes/")
+        .or_else(|| path.strip_prefix("/images/"))?;
     rest.split('/').next()?.parse::<usize>().ok()
 }
 
-/// Index of the scene with this `id` in `target["scenes"]`.
+/// Index of the scene/image with this `id` in `target`.
 fn scene_index_by_id(target: &serde_json::Value, id: &str) -> Option<usize> {
-    target
-        .get("scenes")?
-        .as_array()?
-        .iter()
-        .position(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
+    for key in ["scenes", "images"] {
+        if let Some(arr) = target.get(key).and_then(|v| v.as_array()) {
+            if let Some(idx) = arr
+                .iter()
+                .position(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
+            {
+                return Some(idx);
+            }
+        }
+    }
+    None
 }
 
 /// Stamps `file` (and missing `scene_index`) on issues that lack them:
@@ -579,8 +605,10 @@ pub fn merge_validation_report(
     }
     append_stylesheet_issues(&mut report, &tree.target, tree.expanded.is_some());
 
-    // Timeline resolution & DAG check: catch overlapping narrators, timeline cycles, and invalid relative references
-    if report.success {
+    // Timeline resolution & DAG check: catch overlapping narrators, timeline cycles, and invalid relative references.
+    // Image projects are static (or selectively motion-frozen); their timeline refs are
+    // already checked per image by the static validator.
+    if report.success && !j2v_types::is_image_project_value(&tree.target) {
         if let Ok(mut project) = serde_json::from_value::<j2v_types::Project>(tree.target.clone()) {
             // Same word-timing pipeline as `inspect`/`render` so validation
             // sees the cached `.words.json` sidecars: warm TTS durations,
@@ -953,6 +981,19 @@ fn append_stylesheet_issues(
                 if let Some(nodes) = scene_obj.get("nodes").and_then(|v| v.as_array()) {
                     let mut warnings = Vec::new();
                     walk_nodes(nodes, &scene_ptr, scene_id, Some(s_idx), &mut warnings);
+                    report.warnings.extend(warnings);
+                }
+            }
+        }
+        if let Some(images) = target.get("images").and_then(|v| v.as_array()) {
+            for (i, image_val) in images.iter().enumerate() {
+                let mut image_ptr = j2v_types::JsonPointer::root();
+                image_ptr.push("images");
+                image_ptr.push_index(i);
+                let image_id = image_val.get("id").and_then(|v| v.as_str());
+                if let Some(nodes) = image_val.get("nodes").and_then(|v| v.as_array()) {
+                    let mut warnings = Vec::new();
+                    walk_nodes(nodes, &image_ptr, image_id, Some(i), &mut warnings);
                     report.warnings.extend(warnings);
                 }
             }

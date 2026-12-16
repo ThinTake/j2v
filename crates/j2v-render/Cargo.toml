@@ -16,6 +16,7 @@ j2v-layout.workspace = true
 j2v-animation.workspace = true
 j2v-audio.workspace = true
 j2v-icons.workspace = true
+j2v-template.workspace = true
 image.workspace = true
 reqwest.workspace = true
 thiserror.workspace = true
@@ -41,5 +42,4 @@ skia-safe = { workspace = true, features = ["egl", "wayland", "x11", "pdf"] }
 skia-safe = { workspace = true }
 
 [dev-dependencies]
-j2v-template.workspace = true
 tempfile = "3"

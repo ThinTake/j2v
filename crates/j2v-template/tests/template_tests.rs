@@ -440,6 +440,49 @@ fn bakes_only_active_frames_with_state() {
 }
 
 #[test]
+fn bake_up_to_stops_at_max_frame_inclusive() {
+    let mut resolved = resolved_project_with_dynamic(json!({
+        "tag": "div",
+        "id": "ticker",
+        "start": "0s",
+        "duration": "2s",
+        "onFrame": "
+            if !state.contains(\"n\") { state.n = 0; }
+            state.n += 1;
+            #{ style: #{ transform: `translateX(${state.n}px)` } }
+        "
+    }));
+    let audio = j2v_audio::AudioCache::new();
+    let stats = bake_resolved_project_up_to(&mut resolved, &audio, 15).unwrap();
+    assert_eq!(stats.nodes_baked, 1);
+    assert_eq!(stats.frames_baked, 16, "only frames 0..=15 are evaluated");
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    // Full active window length is preserved for progress-indexed lookup.
+    assert_eq!(baked.frames.len(), 60);
+    assert_eq!(baked.frames[0].style_patches["transform"], json!("translateX(1px)"));
+    assert_eq!(baked.frames[15].style_patches["transform"], json!("translateX(16px)"));
+    // Frames after the bake horizon reuse the last deterministic override.
+    assert_eq!(baked.frames[16], baked.frames[15]);
+    assert_eq!(baked.frames[59], baked.frames[15]);
+}
+
+#[test]
+fn bake_up_to_skips_nodes_starting_after_horizon() {
+    let mut resolved = resolved_project_with_dynamic(json!({
+        "tag": "div",
+        "id": "late",
+        "start": "2s",
+        "duration": "1s",
+        "onFrame": "#{ style: #{ opacity: progress } }"
+    }));
+    let audio = j2v_audio::AudioCache::new();
+    let stats = bake_resolved_project_up_to(&mut resolved, &audio, 15).unwrap();
+    assert_eq!(stats.nodes_baked, 0);
+    assert_eq!(stats.frames_baked, 0);
+    assert!(resolved.scenes[0].nodes[0].node.baked_frames.is_none());
+}
+
+#[test]
 fn bakes_reactive_expressions_and_content() {
     let mut resolved = resolved_project_with_dynamic(json!({
         "tag": "span",

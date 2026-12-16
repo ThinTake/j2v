@@ -67,6 +67,21 @@ pub fn bake_resolved_project(
     project: &mut ResolvedProject,
     audio: &AudioCache,
 ) -> TemplateResult<BakeStats> {
+    bake_resolved_project_up_to(project, audio, u64::MAX)
+}
+
+/// Pre-bakes reactive expressions / `onFrame` hooks only for frames at or
+/// before `max_frame_inclusive` (global frame index). Stateful `onFrame`
+/// hooks still step sequentially from frame 0 up to the requested frame.
+///
+/// Frames after `max_frame_inclusive` stay placeholders (a clone of the last
+/// baked override) so `BakedNodeFrames::for_progress` keeps indexing the full
+/// active lifespan correctly when sampling the target frame.
+pub fn bake_resolved_project_up_to(
+    project: &mut ResolvedProject,
+    audio: &AudioCache,
+    max_frame_inclusive: u64,
+) -> TemplateResult<BakeStats> {
     let engine = crate::engine::create_frame_engine();
     let mut stats = BakeStats::default();
     // id -> audio src for `audioId` references.
@@ -99,6 +114,7 @@ pub fn bake_resolved_project(
             &audio_sources,
             &word_sources,
             &mut clips,
+            max_frame_inclusive,
             &mut stats,
         )?;
     }
@@ -111,6 +127,7 @@ pub fn bake_resolved_project(
         &audio_sources,
         &word_sources,
         &mut clips,
+        max_frame_inclusive,
         &mut stats,
     )?;
     Ok(stats)
@@ -258,10 +275,22 @@ fn bake_node_list(
     audio_sources: &HashMap<String, String>,
     word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
     clips: &mut HashMap<String, j2v_audio::AudioClip>,
+    max_frame_inclusive: u64,
     stats: &mut BakeStats,
 ) -> TemplateResult<()> {
     for node in nodes.iter_mut() {
-        bake_one_node(node, scene_start, fps, engine, audio, audio_sources, word_sources, clips, stats)?;
+        bake_one_node(
+            node,
+            scene_start,
+            fps,
+            engine,
+            audio,
+            audio_sources,
+            word_sources,
+            clips,
+            max_frame_inclusive,
+            stats,
+        )?;
         bake_node_list(
             &mut node.children,
             scene_start,
@@ -271,6 +300,7 @@ fn bake_node_list(
             audio_sources,
             word_sources,
             clips,
+            max_frame_inclusive,
             stats,
         )?;
     }
@@ -287,6 +317,7 @@ fn bake_one_node(
     audio_sources: &HashMap<String, String>,
     word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
     clips: &mut HashMap<String, j2v_audio::AudioClip>,
+    max_frame_inclusive: u64,
     stats: &mut BakeStats,
 ) -> TemplateResult<()> {
     // Collect reactive sites from the hoisted `frameExprs` map
@@ -365,8 +396,10 @@ fn bake_one_node(
 
     // ---- active frame window (ONLY frames this node is visible in) ----
     let lifespan = (node.resolved_end - node.resolved_start).max(0.0);
-    let start_frame = (node.resolved_start * fps as f64).floor().max(0.0) as u64;
-    let end_frame = (node.resolved_end * fps as f64).ceil().max(0.0) as u64;
+    let fps_f = fps as f64;
+    let scene_start_frame = (scene_start * fps_f).round().max(0.0) as u64;
+    let start_frame = (node.resolved_start * fps_f).floor().max(0.0) as u64;
+    let end_frame = (node.resolved_end * fps_f).ceil().max(0.0) as u64;
     let count_u64 = end_frame.saturating_sub(start_frame);
     if count_u64 == 0 {
         return Ok(());
@@ -380,7 +413,17 @@ fn bake_one_node(
             ),
         });
     }
-    if stats.frames_baked.saturating_add(count_u64) > MAX_BAKED_FRAMES_PROJECT {
+    let node_first_global_frame = scene_start_frame.saturating_add(start_frame);
+    if max_frame_inclusive < node_first_global_frame {
+        // Node is not active at or before the requested bake horizon.
+        return Ok(());
+    }
+    let bake_count_u64 =
+        count_u64.min((max_frame_inclusive - node_first_global_frame).saturating_add(1));
+    if bake_count_u64 == 0 {
+        return Ok(());
+    }
+    if stats.frames_baked.saturating_add(bake_count_u64) > MAX_BAKED_FRAMES_PROJECT {
         return Err(TemplateError::ScriptLimitExceeded {
             at: format!("node '{}'", node_label(node)),
             reason: format!(
@@ -390,6 +433,7 @@ fn bake_one_node(
         });
     }
     let count = count_u64 as usize;
+    let bake_count = bake_count_u64 as usize;
 
     // ---- audio envelope (opt-in only) ----
     let audio_src: Option<String> = node
@@ -438,9 +482,8 @@ fn bake_one_node(
     let mut state = Map::new();
     let mut frames = Vec::with_capacity(count);
     let mut affects_layout = false;
-    let fps_f = fps as f64;
 
-    for i in 0..count {
+    for i in 0..bake_count {
         // `scene_time` and node starts are scene-relative; only `global_time`
         // (used for audio envelopes) adds the scene offset.
         let scene_time = (start_frame + i as u64) as f64 / fps_f;
@@ -458,7 +501,6 @@ fn bake_one_node(
         scope.push("dt", dt);
         scope.push("progress", progress);
         scope.push("duration", lifespan);
-        let scene_start_frame = (scene_start * fps_f).round() as u64;
         scope.push("frame", i as i64);
         scope.push("global_time", global_time);
         scope.push("global_frame", (scene_start_frame + start_frame + i as u64) as i64);
@@ -601,6 +643,12 @@ fn bake_one_node(
             attr_patches,
         });
     }
+    // Keep full active-window length for progress-indexed lookups; frames
+    // past the bake horizon reuse the last deterministic override.
+    if bake_count < count {
+        let tail = frames.last().cloned().unwrap_or_default();
+        frames.resize(count, tail);
+    }
 
     node.node.baked_frames = Some(j2v_types::BakedNodeFrames {
         start_frame,
@@ -608,7 +656,7 @@ fn bake_one_node(
         affects_layout,
     });
     stats.nodes_baked += 1;
-    stats.frames_baked += count as u64;
+    stats.frames_baked += bake_count as u64;
     Ok(())
 }
 

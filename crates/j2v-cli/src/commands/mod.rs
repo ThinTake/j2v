@@ -3,6 +3,7 @@ pub mod config;
 pub mod docs;
 pub mod frame;
 pub mod icons;
+pub mod images;
 pub mod patch;
 pub mod preview;
 pub mod sfx;

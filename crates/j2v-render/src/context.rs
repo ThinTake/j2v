@@ -1,4 +1,10 @@
-use skia_safe::{surfaces, ImageInfo, Surface};
+use j2v_types::ImageOutputFormat;
+use skia_safe::{surfaces, Color, EncodedImageFormat, ImageInfo, Surface};
+
+/// Maximum output width or height of an encoded image.
+pub const MAX_IMAGE_EXPORT_DIMENSION: u32 = 16_384;
+/// Maximum output pixel count (64 megapixels, ~256 MiB RGBA).
+pub const MAX_IMAGE_EXPORT_PIXELS: u64 = 64_000_000;
 
 pub enum RenderSurfaceMode {
     CpuRaster,
@@ -97,14 +103,42 @@ impl RenderContext {
     /// `round(logical * scale)` while keeping logical project dimensions for
     /// coordinate scaling during `render_project_frame`.
     pub fn new_scaled(logical_width: i32, logical_height: i32, scale: f32) -> Result<Self, String> {
-        let clamped_scale = scale.clamp(0.1, 2.0);
-        let (phys_w, phys_h, render_scale) = if (clamped_scale - 1.0).abs() < 1e-4 {
-            (logical_width.max(2), logical_height.max(2), 1.0)
+        let clamped_scale = if scale.is_finite() {
+            scale.clamp(0.1, 4.0)
         } else {
-            let pw = ((logical_width as f32 * clamped_scale).round() as i32).max(2);
-            let ph = ((logical_height as f32 * clamped_scale).round() as i32).max(2);
-            (pw, ph, clamped_scale)
+            1.0
         };
+        let logical_w = logical_width.max(2);
+        let logical_h = logical_height.max(2);
+        let (phys_w, phys_h, render_scale) = if (clamped_scale - 1.0).abs() < 1e-4 {
+            (logical_w, logical_h, 1.0)
+        } else {
+            let pw = ((logical_w as f64 * clamped_scale as f64).round())
+                .clamp(2.0, f64::from(i32::MAX) + 1.0);
+            let ph = ((logical_h as f64 * clamped_scale as f64).round())
+                .clamp(2.0, f64::from(i32::MAX) + 1.0);
+            (pw as i32, ph as i32, clamped_scale)
+        };
+        if phys_w < 0
+            || phys_h < 0
+            || phys_w as u32 > MAX_IMAGE_EXPORT_DIMENSION
+            || phys_h as u32 > MAX_IMAGE_EXPORT_DIMENSION
+        {
+            return Err(format!(
+                "Image output dimensions {}x{} exceed the limit (max {}px per side, {} pixels)",
+                phys_w.max(0),
+                phys_h.max(0),
+                MAX_IMAGE_EXPORT_DIMENSION,
+                MAX_IMAGE_EXPORT_PIXELS
+            ));
+        }
+        let pixels = u64::from(phys_w as u32).saturating_mul(u64::from(phys_h as u32));
+        if pixels > MAX_IMAGE_EXPORT_PIXELS {
+            return Err(format!(
+                "Image output dimensions {}x{} ({} pixels) exceed the limit (max {}px per side, {} pixels)",
+                phys_w, phys_h, pixels, MAX_IMAGE_EXPORT_DIMENSION, MAX_IMAGE_EXPORT_PIXELS
+            ));
+        }
         let surface = surfaces::raster_n32_premul((phys_w, phys_h))
             .ok_or_else(|| "Failed to allocate Skia CPU raster surface".to_string())?;
 
@@ -112,8 +146,8 @@ impl RenderContext {
             surface,
             width: phys_w,
             height: phys_h,
-            logical_width: logical_width.max(2),
-            logical_height: logical_height.max(2),
+            logical_width: logical_w,
+            logical_height: logical_h,
             render_scale,
             scratch_a: None,
             scratch_b: None,
@@ -124,6 +158,37 @@ impl RenderContext {
             paragraph_cache: crate::text::ParagraphCache::new(),
             background_cache: crate::background::BackgroundCache::new(),
         })
+    }
+
+    /// Encodes the current surface as PNG, JPEG, or WebP.
+    ///
+    /// `quality` is clamped to `1..=100`. JPEG cannot carry alpha, so the
+    /// surface is flattened onto opaque `#000000` before encoding.
+    pub fn encode_surface_image(
+        &mut self,
+        format: ImageOutputFormat,
+        quality: u8,
+    ) -> Result<Vec<u8>, String> {
+        let quality = quality.clamp(1, 100) as u32;
+        let sk_format = match format {
+            ImageOutputFormat::Png => EncodedImageFormat::PNG,
+            ImageOutputFormat::Jpeg => EncodedImageFormat::JPEG,
+            ImageOutputFormat::Webp => EncodedImageFormat::WEBP,
+        };
+        let image = if matches!(format, ImageOutputFormat::Jpeg) {
+            let mut flat = surfaces::raster_n32_premul((self.width, self.height))
+                .ok_or_else(|| "Failed to allocate JPEG flatten surface".to_string())?;
+            flat.canvas().clear(Color::BLACK);
+            flat.canvas()
+                .draw_image(&self.surface.image_snapshot(), (0.0, 0.0), None);
+            flat.image_snapshot()
+        } else {
+            self.surface.image_snapshot()
+        };
+        let data = image
+            .encode(None, sk_format, quality)
+            .ok_or_else(|| format!("Failed to encode surface image as {:?}", format))?;
+        Ok(data.as_bytes().to_vec())
     }
 
     /// Returns the `(sx, sy)` canvas scale factors mapping logical project
@@ -488,6 +553,62 @@ mod tests {
         let r = buf[0];
         let b = buf[2];
         assert!(r > 100 && b > 100, "expected blended R/B, got R={r} B={b}");
+    }
+
+    #[test]
+    fn test_new_scaled_clamps_scale_and_rejects_oversized_outputs() {
+        let ctx_max = RenderContext::new_scaled(100, 50, 9.0).unwrap();
+        assert_eq!((ctx_max.width, ctx_max.height), (400, 200));
+        assert!((ctx_max.render_scale - 4.0).abs() < 1e-6);
+
+        let ctx_min = RenderContext::new_scaled(1000, 500, 0.001).unwrap();
+        assert_eq!((ctx_min.width, ctx_min.height), (100, 50));
+        assert!((ctx_min.render_scale - 0.1).abs() < 1e-6);
+
+        // 5000 * 4 = 20000 > MAX_IMAGE_EXPORT_DIMENSION (16384)
+        let too_wide = RenderContext::new_scaled(5000, 100, 4.0);
+        assert!(too_wide.is_err(), "dimension cap must reject oversized output");
+
+        // 10000 x 10000 = 100M pixels > MAX_IMAGE_EXPORT_PIXELS (64M)
+        let too_many_pixels = RenderContext::new_scaled(10_000, 10_000, 1.0);
+        assert!(too_many_pixels.is_err(), "pixel cap must reject oversized output");
+    }
+
+    #[test]
+    fn test_encode_surface_image_formats_and_jpeg_flatten() {
+        let mut ctx = RenderContext::new(8, 8).unwrap();
+        ctx.surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        let mut paint = skia_safe::Paint::default();
+        paint.set_color(skia_safe::Color::RED);
+        ctx.surface
+            .canvas()
+            .draw_rect(skia_safe::Rect::from_xywh(2.0, 2.0, 4.0, 4.0), &paint);
+
+        let png = ctx.encode_surface_image(ImageOutputFormat::Png, 100).unwrap();
+        assert!(png.starts_with(&[0x89, b'P', b'N', b'G']), "PNG magic");
+        let decoded = image::load_from_memory_with_format(&png, image::ImageFormat::Png)
+            .unwrap()
+            .to_rgba8();
+        assert_eq!(decoded.get_pixel(0, 0).0[3], 0, "PNG keeps alpha");
+        assert_eq!(decoded.get_pixel(4, 4).0[3], 255, "PNG keeps opaque pixels");
+
+        let webp = ctx.encode_surface_image(ImageOutputFormat::Webp, 80).unwrap();
+        assert_eq!(&webp[..4], b"RIFF");
+        assert_eq!(&webp[8..12], b"WEBP");
+
+        let jpeg = ctx.encode_surface_image(ImageOutputFormat::Jpeg, 92).unwrap();
+        assert_eq!(&jpeg[..3], &[0xFF, 0xD8, 0xFF], "JPEG magic");
+        let decoded_jpeg = image::load_from_memory_with_format(&jpeg, image::ImageFormat::Jpeg)
+            .unwrap()
+            .to_rgb8();
+        let corner = decoded_jpeg.get_pixel(0, 0).0;
+        assert!(
+            corner[0] < 16 && corner[1] < 16 && corner[2] < 16,
+            "transparent pixels must flatten to black on JPEG, got {:?}",
+            corner
+        );
+        let center = decoded_jpeg.get_pixel(4, 4).0;
+        assert!(center[0] > 200, "opaque red pixels survive JPEG encode, got {:?}", center);
     }
 
     #[test]
