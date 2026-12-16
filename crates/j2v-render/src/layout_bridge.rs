@@ -232,11 +232,11 @@ pub fn get_node_key(node: &ResolvedNode) -> String {
 
 /// HTML tags that are inline-level by default (UA stylesheet).
 /// HTML Phase 2: unified 29-tag list (25 promoted inline tags + the
-/// pre-existing `span`/`strong`/`em`/`label`).
+/// pre-existing `span`/`strong`/`em`/`label`); Phase 4 adds `output`.
 pub const INLINE_TAGS: &[&str] = &[
     "span", "strong", "b", "em", "i", "u", "s", "code", "kbd", "samp", "mark", "small", "sub",
     "sup", "a", "abbr", "cite", "dfn", "var", "q", "time", "data", "bdi", "bdo", "del", "ins",
-    "br", "wbr", "label",
+    "br", "wbr", "label", "output",
 ];
 
 fn is_inline_level_child(child: &ResolvedNode) -> bool {
@@ -356,6 +356,14 @@ fn inline_node_text(node: &ResolvedNode) -> Option<String> {
                 .get("text")
                 .and_then(|v| v.as_str())
                 .map(str::to_string)
+                .or_else(|| {
+                    // HTML Phase 4: `<output>` shows `attrs.value` in IFC runs.
+                    if tag == "output" {
+                        crate::form_controls::attr_string_value(&node.node.attrs, "value")
+                    } else {
+                        None
+                    }
+                })
         } else {
             None
         }
@@ -1632,7 +1640,15 @@ fn build_taffy_node_inner<F>(
             .attrs
             .get("text")
             .and_then(|v| v.as_str())
-            .map(str::to_string);
+            .map(str::to_string)
+            .or_else(|| {
+                // HTML Phase 4: `<output>` measures `attrs.value` as its text.
+                if node.tag.eq_ignore_ascii_case("output") {
+                    crate::form_controls::attr_string_value(&node.attrs, "value")
+                } else {
+                    None
+                }
+            });
     }
     let mut animated_attrs: Option<HashMap<String, serde_json::Value>> = None;
 
@@ -1700,6 +1716,11 @@ fn build_taffy_node_inner<F>(
 
     // HTML Phase 3: closed `<dialog>` behaves like `display: none`.
     if tag_is("dialog") && !crate::form_controls::is_open(effective_attrs) {
+        tf_style.display = tf::Display::None;
+    }
+
+    // HTML Phase 4: `<input type="hidden">` behaves like `display: none`.
+    if tag_is("input") && crate::form_controls::input_type(effective_attrs) == "hidden" {
         tf_style.display = tf::Display::None;
     }
 
@@ -1816,6 +1837,12 @@ fn build_taffy_node_inner<F>(
         tf_style.display = tf::Display::None;
     }
 
+    // HTML Phase 4: `<option>`/`<optgroup>` are data carriers consumed by
+    // `<select>`; standalone they get no visible box.
+    if matches!(tag_lower.as_str(), "option" | "optgroup") {
+        tf_style.display = tf::Display::None;
+    }
+
     let is_text_tag = matches!(
         tag_lower.as_str(),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
@@ -1829,6 +1856,7 @@ fn build_taffy_node_inner<F>(
                 | "3d" | "particles" | "terminal" | "icon"
                 | "callout" | "cursor" | "compare" | "waveform" | "captions"
                 | "diagram" | "flow" | "meter"
+                | "input" | "textarea" | "select" | "option" | "optgroup"
         ));
 
     // HTML Phase 2: a standalone `<br>` (not inside an IFC paragraph, where
@@ -1939,6 +1967,23 @@ fn build_taffy_node_inner<F>(
     } else if tag_lower == "meter" {
         // HTML Phase 3: default intrinsic 120x16 gauge size.
         Some(LayoutMeasureContext::leaf(Some((120.0, 16.0)), None))
+    } else if tag_lower == "input" {
+        // HTML Phase 4: intrinsic size dispatches on `attrs.type`.
+        Some(LayoutMeasureContext::leaf(
+            Some(crate::form_controls::input_intrinsic_size(effective_attrs)),
+            None,
+        ))
+    } else if tag_lower == "textarea" {
+        // HTML Phase 4: `rows`/`cols` adjust the default 220x80 size; an
+        // author `width`/`height` in style wins through the Taffy style.
+        let (w, h) = crate::form_controls::textarea_intrinsic_size(effective_attrs);
+        Some(LayoutMeasureContext::leaf(Some((w, h)), None))
+    } else if tag_lower == "select" {
+        // HTML Phase 4: default dropdown intrinsic size.
+        Some(LayoutMeasureContext::leaf(Some((180.0, 32.0)), None))
+    } else if matches!(tag_lower.as_str(), "option" | "optgroup") {
+        // HTML Phase 4: data carriers only — zero-size standalone.
+        Some(LayoutMeasureContext::leaf(Some((0.0, 0.0)), None))
     } else if tag_lower == "progress" {
         Some(LayoutMeasureContext::dynamic(DynamicMeasure::Progress(
             Box::new(measured_node.clone()),
@@ -2035,6 +2080,12 @@ fn build_taffy_node_inner<F>(
         // child (hidden children get no Taffy box, hence no bounds).
         if tag_lower == "details" && !crate::form_controls::is_open(effective_attrs) {
             ordered_children.retain(|c| c.tag.eq_ignore_ascii_case("summary"));
+        }
+
+        // HTML Phase 4: `<option>`/`<optgroup>` children of `<select>` are
+        // data carriers consumed by the painter — no Taffy boxes for them.
+        if tag_lower == "select" {
+            ordered_children.clear();
         }
 
         let is_flex = matches!(
@@ -2690,5 +2741,101 @@ mod tests {
         );
         let body = layout.abs_node_bounds.get("body").expect("body laid out");
         assert!(body.y0 > fs.y0 + 1.0, "body stays below the top border");
+    }
+
+    // --- HTML Phase 4 layout tests -------------------------------------
+
+    #[test]
+    fn phase4_input_intrinsic_sizes_by_type() {
+        let font_reg = FontRegistry::new();
+        let bounds_of =
+            |pairs: &[(&str, serde_json::Value)]| -> (f64, f64) {
+                let node = rn("input", "in", pairs, None, None, vec![]);
+                let layout = compute_scene_layout(&[&node], 800.0, 600.0, &font_reg);
+                layout
+                    .abs_node_bounds
+                    .get("in")
+                    .map(|b| (b.width(), b.height()))
+                    .unwrap_or((0.0, 0.0))
+            };
+        assert_eq!(bounds_of(&[]), (180.0, 32.0), "default text");
+        assert_eq!(bounds_of(&[("type", serde_json::json!("password"))]), (180.0, 32.0));
+        assert_eq!(bounds_of(&[("type", serde_json::json!("CHECKBOX"))]), (16.0, 16.0));
+        assert_eq!(bounds_of(&[("type", serde_json::json!("radio"))]), (16.0, 16.0));
+        assert_eq!(bounds_of(&[("type", serde_json::json!("range"))]), (140.0, 20.0));
+        assert_eq!(bounds_of(&[("type", serde_json::json!("color"))]), (44.0, 24.0));
+        assert_eq!(bounds_of(&[("type", serde_json::json!("hidden"))]), (0.0, 0.0), "hidden is zero-size");
+        let submit = bounds_of(&[("type", serde_json::json!("submit"))]);
+        assert!(submit.0 >= 80.0 && submit.1 == 32.0, "submit button size: {submit:?}");
+    }
+
+    #[test]
+    fn phase4_textarea_rows_cols_and_author_size() {
+        let font_reg = FontRegistry::new();
+        let ta = rn("textarea", "ta", &[], None, None, vec![]);
+        let layout = compute_scene_layout(&[&ta], 800.0, 600.0, &font_reg);
+        let b = layout.abs_node_bounds.get("ta").expect("textarea laid out");
+        assert_eq!((b.width(), b.height()), (220.0, 80.0), "defaults");
+
+        let sized = rn(
+            "textarea",
+            "ta2",
+            &[("cols", serde_json::json!(40.0)), ("rows", serde_json::json!(5.0))],
+            None,
+            None,
+            vec![],
+        );
+        let layout = compute_scene_layout(&[&sized], 800.0, 600.0, &font_reg);
+        let b = layout.abs_node_bounds.get("ta2").expect("textarea laid out");
+        assert_eq!((b.width(), b.height()), (440.0, 200.0), "cols/rows adjust the default");
+
+        // Author style width/height wins over the cols/rows intrinsic size.
+        let mut style = Style::default();
+        style.width = Some(LengthPercentageAuto::Points(300.0));
+        style.height = Some(LengthPercentageAuto::Points(100.0));
+        let styled = rn(
+            "textarea",
+            "ta3",
+            &[("cols", serde_json::json!(40.0)), ("rows", serde_json::json!(5.0))],
+            None,
+            Some(style),
+            vec![],
+        );
+        let layout = compute_scene_layout(&[&styled], 800.0, 600.0, &font_reg);
+        let b = layout.abs_node_bounds.get("ta3").expect("textarea laid out");
+        assert_eq!((b.width(), b.height()), (300.0, 100.0), "author size wins");
+    }
+
+    #[test]
+    fn phase4_select_children_get_no_boxes_and_output_is_inline() {
+        let font_reg = FontRegistry::new();
+        let select = rn(
+            "select",
+            "sel",
+            &[],
+            None,
+            None,
+            vec![
+                rn("option", "opt1", &[], Some("Apple"), None, vec![]),
+                rn(
+                    "optgroup",
+                    "grp",
+                    &[("label", serde_json::json!("Fruit"))],
+                    None,
+                    None,
+                    vec![rn("option", "opt2", &[("selected", serde_json::json!(true))], Some("Pear"), None, vec![])],
+                ),
+            ],
+        );
+        let layout = compute_scene_layout(&[&select], 800.0, 600.0, &font_reg);
+        let b = layout.abs_node_bounds.get("sel").expect("select laid out");
+        assert_eq!((b.width(), b.height()), (180.0, 32.0));
+        for id in ["opt1", "grp", "opt2"] {
+            assert!(
+                !layout.abs_node_bounds.contains_key(id),
+                "{id} must not lay out as a visible box inside <select>"
+            );
+        }
+        assert!(INLINE_TAGS.contains(&"output"), "output is inline-level");
     }
 }

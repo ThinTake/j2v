@@ -394,6 +394,8 @@ pub const KNOWN_TAGS: &[&str] = &[
     "s", "samp", "small", "sub", "sup", "time", "u", "var", "wbr", "del", "ins",
     // Static UI Chrome, Disclosure, Dialog & Gauges (HTML §8/§9, Phase 3)
     "label", "button", "fieldset", "legend", "form", "meter", "details", "summary", "dialog",
+    // Static Form-Control Visual Mockups (HTML §8, Phase 4)
+    "input", "textarea", "select", "option", "optgroup", "output",
     // Media & Rich Content
     "video", "img", "audio", "waveform", "chart", "kpi",
     // Code & Syntax

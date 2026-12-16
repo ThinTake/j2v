@@ -63,7 +63,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         "styles": "array of global CSS stylesheet strings compiled at load time"
     });
 
-    let nodes = json!({
+    let mut nodes = json!({
         "totalCount": KNOWN_TAGS.len(),
         "categories": {
             "typography": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "text", "strong", "em"],
@@ -210,6 +210,54 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             }
         }
     });
+
+    // HTML Phase 4 form controls are inserted after the macro above: the
+    // `nodes` object is large enough that more inline entries exceed the
+    // `json!` recursion limit.
+    if let Some(categories) = nodes.get_mut("categories").and_then(|v| v.as_object_mut()) {
+        categories.insert(
+            "formControls".to_string(),
+            json!(["input", "textarea", "select", "option", "optgroup", "output"]),
+        );
+    }
+    if let Some(attrs) = nodes.get_mut("keyAttributes").and_then(|v| v.as_object_mut()) {
+        attrs.insert(
+            "input".to_string(),
+            json!({
+                "common": ["attrs.type (case-insensitive, default 'text': 'text'|'email'|'url'|'search'|'number'|'tel'|'date'|'password'|'checkbox'|'radio'|'range'|'color'|'button'|'submit'|'reset'|'hidden'; each type has its own intrinsic size, 'hidden' is 0x0 and renders nothing)", "attrs.value (animatable via property animations; masked as • bullets for type=password)", "attrs.placeholder (muted text shown when value is empty)", "attrs.checked (truthy: filled checkbox / dotted radio)", "attrs.min / attrs.max (range slider bounds, defaults 0 / 100)", "attrs.disabled (truthy dims the control to 0.5 opacity)"]
+            }),
+        );
+        attrs.insert(
+            "textarea".to_string(),
+            json!({
+                "common": ["node content or attrs.value (or muted attrs.placeholder when both empty)", "attrs.rows / attrs.cols (adjust the default 220x80 intrinsic size when style width/height are unset)", "attrs.disabled (truthy dims to 0.5 opacity)"]
+            }),
+        );
+        attrs.insert(
+            "select".to_string(),
+            json!({
+                "common": ["dropdown box displaying the first <option> with truthy attrs.selected, else the <option> matching attrs.value, else the first <option> (searching inside <optgroup> children too)", "attrs.value", "attrs.disabled (truthy dims to 0.5 opacity)", "child <option>/<optgroup> nodes are data carriers consumed by <select>, never painted as separate boxes"]
+            }),
+        );
+        attrs.insert(
+            "option".to_string(),
+            json!({
+                "common": ["attrs.value (option value matched against select attrs.value)", "attrs.selected (truthy marks this option as the displayed one)", "content, attrs.label, or attrs.value as the display text"]
+            }),
+        );
+        attrs.insert(
+            "optgroup".to_string(),
+            json!({
+                "common": ["attrs.label (group label)", "child <option> nodes are searched recursively by the parent <select>"]
+            }),
+        );
+        attrs.insert(
+            "output".to_string(),
+            json!({
+                "common": ["node content or attrs.value as inline result text (inline-level, flows in IFC runs)"]
+            }),
+        );
+    }
 
     let animations = json!({
         "presets": KNOWN_ANIMATION_PRESETS,

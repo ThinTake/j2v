@@ -2101,23 +2101,41 @@ mod phase3_tag_tests {
     }
 
     #[test]
-    fn phase4_and_excluded_tags_stay_unknown() {
+    fn phase4_tags_are_known() {
+        assert_eq!(super::super::fuzzy::KNOWN_TAGS.len(), 118);
+        let promoted = ["input", "textarea", "select", "option", "optgroup", "output"];
+        for tag in promoted {
+            assert!(
+                super::super::fuzzy::KNOWN_TAGS.contains(&tag),
+                "{tag} must be in KNOWN_TAGS (Phase 4)"
+            );
+        }
+        let report = crate::validate_project_value(&project_with_tags(&promoted));
+        assert_eq!(
+            unknown_tag_warnings(&report),
+            Vec::<String>::new(),
+            "phase 4 tags must validate cleanly: {:?}",
+            report.warnings
+        );
+    }
+
+    #[test]
+    fn excluded_tags_stay_unknown() {
         let not_yet = [
-            "input", "textarea", "select", "option", "optgroup", "output", "ruby", "rt", "rp",
-            "map", "area", "track", "iframe", "embed", "object", "picture", "source", "canvas",
-            "datalist", "selectedcontent",
+            "ruby", "rt", "rp", "map", "area", "track", "iframe", "embed", "object", "picture",
+            "source", "canvas", "datalist", "selectedcontent",
         ];
         for tag in not_yet {
             assert!(
                 !super::super::fuzzy::KNOWN_TAGS.contains(&tag),
-                "{tag} must NOT be in KNOWN_TAGS (Phase 4 / excluded)"
+                "{tag} must NOT be in KNOWN_TAGS (excluded)"
             );
         }
         let report = crate::validate_project_value(&project_with_tags(&not_yet));
         assert_eq!(
             unknown_tag_warnings(&report).len(),
             not_yet.len(),
-            "each Phase 4/excluded tag should warn as unknown: {:?}",
+            "each excluded tag should warn as unknown: {:?}",
             report.warnings
         );
     }

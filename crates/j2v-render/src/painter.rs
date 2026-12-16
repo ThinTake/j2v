@@ -28,7 +28,10 @@ use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
-use crate::form_controls::{button_opacity_factor, is_open, paint_disclosure_triangle, render_meter_node};
+use crate::form_controls::{
+    attr_string_value, button_opacity_factor, input_type, is_open, paint_disclosure_triangle,
+    render_input_node, render_meter_node, render_select_node, render_textarea_node,
+};
 use crate::progress_node::render_progress_node;
 use crate::qrcode_node::{render_qr_node, QrMatrixCache};
 use crate::shapes::{
@@ -1055,6 +1058,16 @@ pub fn paint_node_with_keyframes(
         return;
     }
 
+    // HTML Phase 4: standalone `<option>`/`<optgroup>` are data carriers
+    // for `<select>` and never paint; `<input type="hidden">` renders
+    // nothing. (Layout already drops all three.)
+    if node.tag.eq_ignore_ascii_case("option") || node.tag.eq_ignore_ascii_case("optgroup") {
+        return;
+    }
+    if node.tag.eq_ignore_ascii_case("input") && input_type(attrs) == "hidden" {
+        return;
+    }
+
     // `display: contents` (9A): no box of our own — skip decoration/clip/
     // layer and paint children only. Spliced children carry bounds relative
     // to the nearest boxed ancestor, which is exactly the current canvas
@@ -1126,8 +1139,12 @@ pub fn paint_node_with_keyframes(
         Some(css_specs),
     );
 
-    // HTML Phase 3: disabled `<button>` dims to 0.5 opacity.
-    if node.tag.eq_ignore_ascii_case("button") {
+    // HTML Phase 3/4: disabled `<button>`/form controls dim to 0.5 opacity.
+    if node.tag.eq_ignore_ascii_case("button")
+        || node.tag.eq_ignore_ascii_case("input")
+        || node.tag.eq_ignore_ascii_case("textarea")
+        || node.tag.eq_ignore_ascii_case("select")
+    {
         alpha *= button_opacity_factor(attrs);
     }
 
@@ -1157,7 +1174,7 @@ pub fn paint_node_with_keyframes(
         "p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "text" | "label"
             | "a" | "abbr" | "b" | "bdi" | "bdo" | "br" | "cite" | "code" | "data" | "dfn" | "i"
             | "kbd" | "mark" | "q" | "s" | "samp" | "small" | "sub" | "sup" | "time" | "u" | "var"
-            | "wbr" | "del" | "ins"
+            | "wbr" | "del" | "ins" | "output"
     ) || ((animated_content.is_some() || node.content.is_some())
         && !matches!(
             node.tag.as_str(),
@@ -1169,6 +1186,7 @@ pub fn paint_node_with_keyframes(
                 | "math" | "typst"
                 | "3d"
                 | "particles" | "terminal" | "icon" | "shader" | "diagram" | "flow"
+                | "input" | "textarea" | "select" | "option" | "optgroup"
         ));
 
     if !is_text_content {
@@ -1624,7 +1642,7 @@ pub fn paint_node_with_keyframes(
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
                 | "a" | "abbr" | "b" | "bdi" | "bdo" | "br" | "cite" | "code" | "data" | "dfn"
                 | "i" | "kbd" | "mark" | "q" | "s" | "samp" | "small" | "sub" | "sup" | "time"
-                | "u" | "var" | "wbr" | "del" | "ins"
+                | "u" | "var" | "wbr" | "del" | "ins" | "output"
         ) || ((animated_content.is_some() || node.content.is_some())
                 && !matches!(
                     t,
@@ -1636,13 +1654,21 @@ pub fn paint_node_with_keyframes(
                         | "math" | "typst"
                         | "3d"
                         | "particles" | "terminal" | "shader" | "diagram" | "flow"
+                        | "input" | "textarea" | "select" | "option" | "optgroup"
                 )) =>
         {
             // `content` is canonical; `attrs.text` is accepted as a fallback for
             // authoring parity with the docs and server examples (h1/p/span/label/text).
+            // HTML Phase 4: standalone `<output>` falls back to `attrs.value`.
+            let output_value = if t == "output" {
+                attr_string_value(attrs, "value")
+            } else {
+                None
+            };
             let text_opt = animated_content
                 .as_deref()
                 .or(node.content.as_deref())
+                .or(output_value.as_deref())
                 .or_else(|| node.attrs.get("text").and_then(|v| v.as_str()));
             if let Some(text) = text_opt {
                 // HTML Phase 2 standalone wrappers, mirroring the IFC run
@@ -2358,6 +2384,51 @@ pub fn paint_node_with_keyframes(
             render_meter_node(canvas, local_rect, attrs, style);
         }
 
+        "input" => {
+            let node_key = crate::layout_bridge::get_node_key(resolved);
+            render_input_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                font_registry,
+                paragraph_cache,
+                &format!("{node_key}_input"),
+            );
+        }
+
+        "textarea" => {
+            let node_key = crate::layout_bridge::get_node_key(resolved);
+            render_textarea_node(
+                canvas,
+                local_rect,
+                attrs,
+                animated_content.as_deref().or(node.content.as_deref()),
+                style,
+                font_registry,
+                paragraph_cache,
+                &format!("{node_key}_textarea"),
+            );
+        }
+
+        "select" => {
+            let node_key = crate::layout_bridge::get_node_key(resolved);
+            render_select_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                &resolved.children,
+                font_registry,
+                paragraph_cache,
+                &format!("{node_key}_select"),
+            );
+        }
+
+        // HTML Phase 4: standalone `<option>`/`<optgroup>` never paint
+        // (also guarded at paint_node entry); `<select>` consumes them.
+        "option" | "optgroup" => {}
+
         "details" => {
             // HTML Phase 3 disclosure: ▸ closed / ▾ open on the summary.
             let open = is_open(attrs);
@@ -2953,6 +3024,14 @@ pub fn paint_node_with_keyframes(
             {
                 continue;
             }
+            // HTML Phase 4: `<select>` consumes its `<option>`/`<optgroup>`
+            // children as data — never paint them as boxes on top.
+            if node.tag.eq_ignore_ascii_case("select") {
+                continue;
+            }
+            if child.tag.eq_ignore_ascii_case("option") || child.tag.eq_ignore_ascii_case("optgroup") {
+                continue;
+            }
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
                 // 9A: fixed children are viewport-anchored (bounds are
@@ -3189,5 +3268,149 @@ mod phase3_paint_tests {
             "open triangle must paint red at (9,11), got {:?}",
             &px[i..i + 4]
         );
+    }
+
+    #[test]
+    fn phase4_input_box_hidden_and_disabled() {
+        let text_input = rn(
+            "input",
+            "i",
+            &[("type", serde_json::json!("text")), ("value", serde_json::json!("hi"))],
+            None,
+            None,
+            vec![],
+        );
+        let px = paint_pixels(&text_input, KurboRect::new(0.0, 0.0, 180.0, 32.0));
+        assert_eq!(alpha_at(&px, 90, 16), 255, "text input box must paint opaque");
+        let i = (16 * 300 + 90) * 4;
+        assert!(px[i] > 200, "default input bg is white, got {:?}", &px[i..i + 4]);
+
+        // Disabled dims the whole control to ~0.5 opacity.
+        let disabled = rn(
+            "input",
+            "i",
+            &[
+                ("type", serde_json::json!("text")),
+                ("value", serde_json::json!("hi")),
+                ("disabled", serde_json::json!(true)),
+            ],
+            None,
+            None,
+            vec![],
+        );
+        let px = paint_pixels(&disabled, KurboRect::new(0.0, 0.0, 180.0, 32.0));
+        let a = alpha_at(&px, 90, 16);
+        assert!(a > 100 && a < 180, "disabled input must dim to ~0.5, got alpha {a}");
+
+        // Hidden paints nothing even with an authored background.
+        let style = Style {
+            background_color: Some(JColor::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        let hidden = rn(
+            "input",
+            "i",
+            &[("type", serde_json::json!("hidden"))],
+            None,
+            Some(style),
+            vec![],
+        );
+        let px = paint_pixels(&hidden, KurboRect::new(0.0, 0.0, 180.0, 32.0));
+        assert!(px.iter().all(|&v| v == 0), "hidden input must paint nothing");
+
+        // Author border wins over the default: the painter's red border ring
+        // survives under the control fill (edge pixel red, center white).
+        let mut bordered_style = Style::default();
+        bordered_style.border = Some("3px solid #ff0000".to_string());
+        let bordered = rn(
+            "input",
+            "i",
+            &[("type", serde_json::json!("text")), ("value", serde_json::json!("hi"))],
+            None,
+            Some(bordered_style),
+            vec![],
+        );
+        let px = paint_pixels(&bordered, KurboRect::new(0.0, 0.0, 180.0, 32.0));
+        let i = (16 * 300 + 1) * 4;
+        assert!(
+            px[i] > 180 && px[i + 1] < 100,
+            "author red border at (1,16), got {:?}",
+            &px[i..i + 4]
+        );
+        let i = (16 * 300 + 90) * 4;
+        assert!(px[i] > 200, "bordered input interior stays white, got {:?}", &px[i..i + 4]);
+    }
+
+    #[test]
+    fn phase4_checkbox_textarea_select_and_output_paint() {
+        // Checked checkbox fills accent.
+        let checkbox = rn(
+            "input",
+            "c",
+            &[("type", serde_json::json!("checkbox")), ("checked", serde_json::json!(true))],
+            None,
+            None,
+            vec![],
+        );
+        let px = paint_pixels(&checkbox, KurboRect::new(0.0, 0.0, 40.0, 40.0));
+        let i = (5 * 300 + 5) * 4;
+        assert!(
+            px[i + 2] > 180 && px[i] < 120,
+            "checked checkbox accent at (5,5), got {:?}",
+            &px[i..i + 4]
+        );
+
+        // Textarea paints its default white box.
+        let textarea = rn(
+            "textarea",
+            "t",
+            &[("placeholder", serde_json::json!("Write"))],
+            None,
+            None,
+            vec![],
+        );
+        let px = paint_pixels(&textarea, KurboRect::new(0.0, 0.0, 220.0, 80.0));
+        assert_eq!(alpha_at(&px, 110, 40), 255, "textarea box must paint opaque");
+
+        // Select paints a box + chevron in the author color.
+        let style = Style {
+            color: Some(JColor::new(1.0, 0.0, 0.0, 1.0)),
+            ..Default::default()
+        };
+        let option = rn("option", "o", &[("selected", serde_json::json!(true))], Some("Pear"), None, vec![]);
+        let select = rn("select", "s", &[], None, Some(style), vec![option]);
+        let px = paint_pixels(&select, KurboRect::new(0.0, 0.0, 180.0, 32.0));
+        assert_eq!(alpha_at(&px, 90, 4), 255, "select box must paint opaque");
+        let i = (16 * 300 + 166) * 4;
+        assert!(
+            px[i] > 150 && px[i + 3] > 150,
+            "red chevron at (166,16), got {:?}",
+            &px[i..i + 4]
+        );
+
+        // Standalone <output> paints its content (and attrs.value fallback) as text.
+        let out_style = Style {
+            color: Some(JColor::new(1.0, 0.0, 0.0, 1.0)),
+            font_size: Some(j2v_types::values::LengthPercentage::Points(32.0)),
+            ..Default::default()
+        };
+        let count_red = |px: &[u8]| {
+            px.chunks_exact(4)
+                .filter(|p| p[0] > 150 && p[1] < 100 && p[2] < 100 && p[3] > 150)
+                .count()
+        };
+        let output = rn("output", "out", &[], Some("42"), Some(out_style.clone()), vec![]);
+        let px = paint_pixels(&output, KurboRect::new(0.0, 0.0, 200.0, 60.0));
+        assert!(count_red(&px) > 10, "output content must paint red text");
+        let output_value = rn(
+            "output",
+            "out",
+            &[("value", serde_json::json!("99"))],
+            None,
+            Some(out_style),
+            vec![],
+        );
+        let px = paint_pixels(&output_value, KurboRect::new(0.0, 0.0, 200.0, 60.0));
+        assert!(count_red(&px) > 10, "output attrs.value must paint red text");
     }
 }
