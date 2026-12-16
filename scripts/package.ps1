@@ -49,15 +49,17 @@ $ErrorActionPreference = "Stop"
 
 # Ensure short paths on Windows to avoid MAX_PATH (260-char) limitations
 if ($env:OS -like "*Windows*" -or $IsWindows) {
-    if (-not $env:CARGO_TARGET_DIR) {
-        if (Test-Path "C:\rust\target") {
+    try {
+        if (-not $env:CARGO_TARGET_DIR) {
+            New-Item -ItemType Directory -Force -Path "C:\rust\target" -ErrorAction Stop | Out-Null
             $env:CARGO_TARGET_DIR = "C:\rust\target"
         }
-    }
-    if (-not $env:CARGO_HOME) {
-        if (Test-Path "C:\rust\cargo_home") {
+        if (-not $env:CARGO_HOME) {
+            New-Item -ItemType Directory -Force -Path "C:\rust\cargo_home" -ErrorAction Stop | Out-Null
             $env:CARGO_HOME = "C:\rust\cargo_home"
         }
+    } catch {
+        Write-Warning "Could not prepare short C:\rust paths; falling back to default Cargo paths. ($($_.Exception.Message))"
     }
 }
 
