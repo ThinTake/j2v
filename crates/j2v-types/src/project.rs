@@ -106,7 +106,7 @@ fn default_version() -> String {
     "1.0".to_string()
 }
 
-fn deserialize_styles<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+pub(crate) fn deserialize_styles<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -172,7 +172,7 @@ pub struct ProjectMeta {
     pub description: Option<String>,
 }
 
-fn deserialize_root_font_size_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
+pub(crate) fn deserialize_root_font_size_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

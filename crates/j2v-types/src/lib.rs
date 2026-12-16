@@ -6,6 +6,7 @@ pub mod css_math;
 pub mod theme;
 pub mod data_uri;
 pub mod easing;
+pub mod image_project;
 pub mod math;
 pub mod node;
 pub mod sfx;
@@ -34,6 +35,7 @@ pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
 pub use project::{AlignConfig, AlignMode, AudioTracks, AutoSfxConfig, AutoSfxStyle, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
+pub use image_project::*;
 pub use theme::{ForbiddenPair, Guardrails, Theme, ThemeReference, ThemeSource};
 pub use scene::{Scene, SceneBeat, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use schema_spec::get_project_spec;
@@ -86,6 +88,17 @@ pub fn load_project_file(path: impl AsRef<std::path::Path>) -> Result<Project, P
 pub fn load_raw_project_file(path: impl AsRef<std::path::Path>) -> Result<RawProject, ProjectParseError> {
     let raw = std::fs::read_to_string(path)?;
     parse_raw_project_json(&raw)
+}
+
+/// Loads and resolves an image project from a file path, resolving external
+/// image references (`$ref` / `src`) relative to the project file's directory.
+pub fn load_image_project_file(
+    path: impl AsRef<std::path::Path>,
+) -> Result<ImageProject, ProjectParseError> {
+    let p = path.as_ref();
+    let base_dir = p.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let raw = std::fs::read_to_string(p)?;
+    parse_image_project_json_with_base_dir(&raw, base_dir)
 }
 
 /// Joins `rel` onto `base`, rejecting absolute paths, Windows drive/root
@@ -164,8 +177,71 @@ pub fn is_contained_path(base: &std::path::Path, target: &std::path::Path) -> bo
     true
 }
 
-/// Bundles a project value by inlining all external scene references ($ref / src)
-/// into self-contained scene objects directly at the raw JSON level.
+fn bundle_ref_container_fail_fast(
+    obj: &mut serde_json::Map<String, serde_json::Value>,
+    container_key: &str,
+    item_noun: &str,
+    base_dir: &std::path::Path,
+) -> Result<(), ProjectParseError> {
+    let container_val = match obj.get_mut(container_key) {
+        Some(v) => v,
+        None => return Ok(()),
+    };
+    let arr = container_val.as_array_mut().ok_or_else(|| {
+        ProjectParseError::Validation(format!("'{}' must be an array", container_key))
+    })?;
+
+    for item in arr.iter_mut() {
+        if let Some(item_obj) = item.as_object() {
+            let ref_path = item_obj
+                .get("$ref")
+                .or_else(|| item_obj.get("src"))
+                .and_then(|v| v.as_str());
+
+            if let Some(ref_path) = ref_path {
+                let full_ref_path = join_contained(base_dir, ref_path).ok_or_else(|| {
+                    ProjectParseError::Reference(format!(
+                        "Referenced {} path '{}' escapes the project directory",
+                        item_noun, ref_path
+                    ))
+                })?;
+                let loaded_raw = std::fs::read_to_string(&full_ref_path).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Failed to read referenced {} file {:?}: {}",
+                        item_noun, full_ref_path, e
+                    ))
+                })?;
+                let mut loaded_item: serde_json::Value =
+                    serde_json::from_str(&loaded_raw).map_err(|e| {
+                        ProjectParseError::Reference(format!(
+                            "Invalid JSON in referenced {} {:?}: {}",
+                            item_noun, full_ref_path, e
+                        ))
+                    })?;
+
+                let loaded_obj = loaded_item.as_object_mut().ok_or_else(|| {
+                    ProjectParseError::Reference(format!(
+                        "Referenced {} {:?} must be a JSON object",
+                        item_noun, full_ref_path
+                    ))
+                })?;
+
+                // Apply optional property overrides from the reference object
+                for (k, v) in item_obj {
+                    if k != "$ref" && k != "src" {
+                        loaded_obj.insert(k.clone(), v.clone());
+                    }
+                }
+
+                *item = loaded_item;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Bundles a project value by inlining all external scene/image references ($ref / src)
+/// into self-contained objects directly at the raw JSON level.
 /// This preserves exact node attributes, styles, and custom fields without converting
 /// through lossy or schema-expanding typed structs.
 pub fn bundle_project_value(
@@ -176,60 +252,8 @@ pub fn bundle_project_value(
     let obj = bundled.as_object_mut().ok_or_else(|| {
         ProjectParseError::Validation("Project root must be a JSON object".to_string())
     })?;
-
-    if let Some(scenes_val) = obj.get_mut("scenes") {
-        let scenes_arr = scenes_val.as_array_mut().ok_or_else(|| {
-            ProjectParseError::Validation("'scenes' must be an array".to_string())
-        })?;
-
-        for item in scenes_arr.iter_mut() {
-            if let Some(scene_obj) = item.as_object() {
-                let ref_path = scene_obj
-                    .get("$ref")
-                    .or_else(|| scene_obj.get("src"))
-                    .and_then(|v| v.as_str());
-
-                if let Some(ref_path) = ref_path {
-                    let full_ref_path = join_contained(base_dir, ref_path).ok_or_else(|| {
-                        ProjectParseError::Reference(format!(
-                            "Referenced scene path '{}' escapes the project directory",
-                            ref_path
-                        ))
-                    })?;
-                    let scene_raw = std::fs::read_to_string(&full_ref_path).map_err(|e| {
-                        ProjectParseError::Reference(format!(
-                            "Failed to read referenced scene file {:?}: {}",
-                            full_ref_path, e
-                        ))
-                    })?;
-                    let mut loaded_scene: serde_json::Value =
-                        serde_json::from_str(&scene_raw).map_err(|e| {
-                            ProjectParseError::Reference(format!(
-                                "Invalid JSON in referenced scene {:?}: {}",
-                                full_ref_path, e
-                            ))
-                        })?;
-
-                    let loaded_obj = loaded_scene.as_object_mut().ok_or_else(|| {
-                        ProjectParseError::Reference(format!(
-                            "Referenced scene {:?} must be a JSON object",
-                            full_ref_path
-                        ))
-                    })?;
-
-                    // Apply optional property overrides from the scene reference
-                    for (k, v) in scene_obj {
-                        if k != "$ref" && k != "src" {
-                            loaded_obj.insert(k.clone(), v.clone());
-                        }
-                    }
-
-                    *item = loaded_scene;
-                }
-            }
-        }
-    }
-
+    bundle_ref_container_fail_fast(obj, "scenes", "scene", base_dir)?;
+    bundle_ref_container_fail_fast(obj, "images", "image", base_dir)?;
     Ok(bundled)
 }
 
@@ -248,23 +272,19 @@ pub struct BundledProject {
     pub issues: Vec<ValidationError>,
 }
 
-/// Best-effort per-scene bundling: inline every resolvable external scene,
-/// keep unresolvable `$ref` stubs in place, and return one
-/// [`ValidationError`] per failure (path `/scenes/N`, `scene_index: N`)
-/// instead of aborting with `Err`.
-pub fn bundle_project_value_with_provenance(
-    raw_val: &serde_json::Value,
+fn bundle_ref_container_with_provenance(
+    bundled: &mut serde_json::Value,
+    container_key: &str,
+    item_noun: &str,
     base_dir: &std::path::Path,
-) -> BundledProject {
-    let mut bundled = raw_val.clone();
-    let mut scene_sources: Vec<Option<String>> = Vec::new();
-    let mut issues: Vec<ValidationError> = Vec::new();
-
-    if let Some(scenes_arr) = bundled
-        .get_mut("scenes")
+    scene_sources: &mut Vec<Option<String>>,
+    issues: &mut Vec<ValidationError>,
+) {
+    if let Some(items_arr) = bundled
+        .get_mut(container_key)
         .and_then(|v| v.as_array_mut())
     {
-        for (idx, item) in scenes_arr.iter_mut().enumerate() {
+        for (idx, item) in items_arr.iter_mut().enumerate() {
             let ref_path_opt = item
                 .as_object()
                 .and_then(|o| o.get("$ref").or_else(|| o.get("src")))
@@ -277,21 +297,21 @@ pub fn bundle_project_value_with_provenance(
                     let loaded: Result<serde_json::Value, String> =
                         match join_contained(base_dir, &ref_path) {
                             None => Err(format!(
-                                "Referenced scene path '{}' escapes the project directory",
-                                display
+                                "Referenced {} path '{}' escapes the project directory",
+                                item_noun, display
                             )),
                             Some(full_ref_path) => std::fs::read_to_string(&full_ref_path)
                                 .map_err(|e| {
                                     format!(
-                                        "Failed to read referenced scene file '{}': {}",
-                                        display, e
+                                        "Failed to read referenced {} file '{}': {}",
+                                        item_noun, display, e
                                     )
                                 })
                                 .and_then(|raw| {
                                     serde_json::from_str(&raw).map_err(|e| {
                                         format!(
-                                            "Invalid JSON in referenced scene file '{}': {}",
-                                            display, e
+                                            "Invalid JSON in referenced {} file '{}': {}",
+                                            item_noun, display, e
                                         )
                                     })
                                 }),
@@ -299,12 +319,15 @@ pub fn bundle_project_value_with_provenance(
                     match loaded {
                         Err(msg) => {
                             issues.push(ValidationError {
-                                path: format!("/scenes/{}", idx),
-                                message: format!("Modular scene reference error: {}", msg),
+                                path: format!("/{}/{}", container_key, idx),
+                                message: format!(
+                                    "Modular {} reference error: {}",
+                                    item_noun, msg
+                                ),
                                 severity: crate::validator::ValidationSeverity::Error,
                                 suggestion: Some(format!(
-                                    "Ensure '{}' exists relative to the project file and contains a valid scene JSON object with \"id\" and \"nodes\".",
-                                    display
+                                    "Ensure '{}' exists relative to the project file and contains a valid {} JSON object with \"id\" and \"nodes\".",
+                                    display, item_noun
                                 )),
                                 scene: item
                                     .get("id")
@@ -319,19 +342,20 @@ pub fn bundle_project_value_with_provenance(
                             // checks the reference wrapper itself.
                             scene_sources.push(None);
                         }
-                        Ok(mut loaded_scene) => {
-                            let is_obj = loaded_scene.as_object().is_some();
+                        Ok(mut loaded_item) => {
+                            let is_obj = loaded_item.as_object().is_some();
                             if !is_obj {
                                 issues.push(ValidationError {
-                                    path: format!("/scenes/{}", idx),
+                                    path: format!("/{}/{}", container_key, idx),
                                     message: format!(
-                                        "Modular scene reference error: referenced scene file '{}' must be a JSON object",
-                                        display
+                                        "Modular {} reference error: referenced {} file '{}' must be a JSON object",
+                                        item_noun, item_noun, display
                                     ),
                                     severity: crate::validator::ValidationSeverity::Error,
-                                    suggestion: Some(
-                                        "Scene files must be objects like {\"id\": \"...\", \"nodes\": [...]}.".to_string(),
-                                    ),
+                                    suggestion: Some(format!(
+                                        "{} files must be objects like {{\"id\": \"...\", \"nodes\": [...]}}.",
+                                        if item_noun == "scene" { "Scene" } else { "Image" }
+                                    )),
                                     scene: None,
                                     scene_index: Some(idx),
                                     node_id: None,
@@ -342,7 +366,7 @@ pub fn bundle_project_value_with_provenance(
                                 continue;
                             }
                             if let (Some(dst), Some(src)) =
-                                (loaded_scene.as_object_mut(), item.as_object())
+                                (loaded_item.as_object_mut(), item.as_object())
                             {
                                 for (k, v) in src {
                                     if k != "$ref" && k != "src" {
@@ -350,16 +374,54 @@ pub fn bundle_project_value_with_provenance(
                                     }
                                 }
                             }
-                            *item = loaded_scene;
+                            *item = loaded_item;
                             scene_sources.push(Some(display));
                         }
                     }
                 }
             }
         }
-    } else {
-        // No scenes array — nothing to bundle; the structural validator
-        // reports the missing array itself.
+    }
+}
+
+/// Best-effort per-scene/per-image bundling: inline every resolvable external
+/// reference, keep unresolvable `$ref` stubs in place, and return one
+/// [`ValidationError`] per failure (path `/scenes/N` or `/images/N`) instead
+/// of aborting with `Err`.
+pub fn bundle_project_value_with_provenance(
+    raw_val: &serde_json::Value,
+    base_dir: &std::path::Path,
+) -> BundledProject {
+    let mut bundled = raw_val.clone();
+    let mut scene_sources: Vec<Option<String>> = Vec::new();
+    let mut issues: Vec<ValidationError> = Vec::new();
+
+    if bundled
+        .get("scenes")
+        .and_then(|v| v.as_array())
+        .is_some()
+    {
+        bundle_ref_container_with_provenance(
+            &mut bundled,
+            "scenes",
+            "scene",
+            base_dir,
+            &mut scene_sources,
+            &mut issues,
+        );
+    } else if bundled
+        .get("images")
+        .and_then(|v| v.as_array())
+        .is_some()
+    {
+        bundle_ref_container_with_provenance(
+            &mut bundled,
+            "images",
+            "image",
+            base_dir,
+            &mut scene_sources,
+            &mut issues,
+        );
     }
 
     BundledProject {
@@ -514,6 +576,52 @@ fn find_unsupported_unit(value: &serde_json::Value, path: &str, in_style: bool) 
     }
 }
 
+fn extract_project_variables(
+    val: &serde_json::Value,
+    vars_map: &mut std::collections::HashMap<String, String>,
+) {
+    if let Some(vars_obj) = val.get("variables").and_then(|v| v.as_object()) {
+        for (k, v) in vars_obj {
+            if let Some(s) = v.as_str() {
+                vars_map.insert(k.clone(), s.to_string());
+            } else if let Some(inner) = v.as_object() {
+                if let Some(s) = inner.get("value").and_then(|val| val.as_str()) {
+                    vars_map.insert(k.clone(), s.to_string());
+                } else if let Some(n) = inner.get("value").and_then(|val| val.as_f64()) {
+                    vars_map.insert(k.clone(), n.to_string());
+                }
+            } else if let Some(n) = v.as_f64() {
+                vars_map.insert(k.clone(), n.to_string());
+            }
+        }
+    }
+}
+
+fn resolve_theme_into_vars(
+    val: &mut serde_json::Value,
+    base_dir: &std::path::Path,
+    vars_map: &mut std::collections::HashMap<String, String>,
+) -> Result<(), ProjectParseError> {
+    // Resolve `theme` (preset / `$ref` / inline): loads external brand.json,
+    // expands `${colors.*}`, publishes `theme.*` variables, and normalizes to
+    // inline so typed parsing sees guardrails without further IO.
+    if val.get("theme").is_some() {
+        match crate::theme::resolve_theme_value(val, base_dir) {
+            Ok(Some(theme)) => {
+                for (k, v) in theme.color_variables() {
+                    vars_map.entry(k).or_insert(v);
+                }
+                for (k, v) in &theme.colors {
+                    vars_map.entry(k.clone()).or_insert_with(|| v.clone());
+                }
+            }
+            Ok(None) => {}
+            Err(e) => return Err(ProjectParseError::Validation(e)),
+        }
+    }
+    Ok(())
+}
+
 /// Parses a raw project JSON string without resolving external scene references.
 pub fn parse_raw_project_json(raw_json: &str) -> Result<RawProject, ProjectParseError> {
     let val: serde_json::Value = serde_json::from_str(raw_json)?;
@@ -538,40 +646,12 @@ pub fn parse_project_json_with_base_dir(
 
     // Extract variables if present
     let mut vars_map = std::collections::HashMap::new();
-    if let Some(vars_obj) = val.get("variables").and_then(|v| v.as_object()) {
-        for (k, v) in vars_obj {
-            if let Some(s) = v.as_str() {
-                vars_map.insert(k.clone(), s.to_string());
-            } else if let Some(inner) = v.as_object() {
-                if let Some(s) = inner.get("value").and_then(|val| val.as_str()) {
-                    vars_map.insert(k.clone(), s.to_string());
-                } else if let Some(n) = inner.get("value").and_then(|val| val.as_f64()) {
-                    vars_map.insert(k.clone(), n.to_string());
-                }
-            } else if let Some(n) = v.as_f64() {
-                vars_map.insert(k.clone(), n.to_string());
-            }
-        }
+    extract_project_variables(&val, &mut vars_map);
+    if !vars_map.is_empty() {
         substitute_variables(&mut val, &vars_map);
     }
 
-    // Resolve `theme` (preset / `$ref` / inline): loads external brand.json,
-    // expands `${colors.*}`, publishes `theme.*` variables, and normalizes to
-    // inline so typed parsing sees guardrails without further IO.
-    if val.get("theme").is_some() {
-        match crate::theme::resolve_theme_value(&mut val, base_dir) {
-            Ok(Some(theme)) => {
-                for (k, v) in theme.color_variables() {
-                    vars_map.entry(k).or_insert(v);
-                }
-                for (k, v) in &theme.colors {
-                    vars_map.entry(k.clone()).or_insert_with(|| v.clone());
-                }
-            }
-            Ok(None) => {}
-            Err(e) => return Err(ProjectParseError::Validation(e)),
-        }
-    }
+    resolve_theme_into_vars(&mut val, base_dir, &mut vars_map)?;
 
     let raw_project: RawProject = serde_json::from_value(val)?;
     let mut resolved_scenes = Vec::with_capacity(raw_project.scenes.len());
@@ -642,6 +722,118 @@ pub fn parse_project_json_with_base_dir(
         styles: raw_project.styles,
         keyframes: raw_project.keyframes,
     })
+}
+
+/// Parses and deserializes an image project JSON string with an explicit base
+/// directory for resolving external image references ($ref or src).
+///
+/// Applies `${variables}` substitution and theme resolution identically to
+/// [`parse_project_json_with_base_dir`].
+pub fn parse_image_project_json_with_base_dir(
+    raw_json: &str,
+    base_dir: &std::path::Path,
+) -> Result<ImageProject, ProjectParseError> {
+    let mut val: serde_json::Value = serde_json::from_str(raw_json)?;
+
+    if let Some(msg) = find_unsupported_unit(&val, "project", false) {
+        return Err(ProjectParseError::Validation(msg));
+    }
+
+    let mut vars_map = std::collections::HashMap::new();
+    extract_project_variables(&val, &mut vars_map);
+    if !vars_map.is_empty() {
+        substitute_variables(&mut val, &vars_map);
+    }
+
+    resolve_theme_into_vars(&mut val, base_dir, &mut vars_map)?;
+
+    let raw_project: RawImageProject = serde_json::from_value(val)?;
+    let mut resolved_images = Vec::with_capacity(raw_project.images.len());
+
+    for image_item in raw_project.images {
+        match image_item {
+            ImageItem::Inline(spec) => resolved_images.push(spec),
+            ImageItem::Reference(image_ref) => {
+                let full_ref_path = join_contained(base_dir, &image_ref.ref_path)
+                    .ok_or_else(|| {
+                        ProjectParseError::Reference(format!(
+                            "Referenced image path '{}' escapes the project directory",
+                            image_ref.ref_path
+                        ))
+                    })?;
+                let image_raw = std::fs::read_to_string(&full_ref_path).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Failed to read referenced image file {:?}: {}",
+                        full_ref_path, e
+                    ))
+                })?;
+                let mut image_val: serde_json::Value =
+                    serde_json::from_str(&image_raw).map_err(|e| {
+                        ProjectParseError::Reference(format!(
+                            "Failed to parse referenced image JSON {:?}: {}",
+                            full_ref_path, e
+                        ))
+                    })?;
+
+                if !vars_map.is_empty() {
+                    substitute_variables(&mut image_val, &vars_map);
+                }
+
+                if !image_val.is_object() {
+                    return Err(ProjectParseError::Reference(format!(
+                        "Referenced image {:?} must be a JSON object",
+                        full_ref_path
+                    )));
+                }
+
+                // Apply inline override fields from the reference before typed
+                // deserialization (so a ref may supply `id` for a file).
+                let overrides = serde_json::to_value(&image_ref).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Invalid image reference for {:?}: {}",
+                        full_ref_path, e
+                    ))
+                })?;
+                if let (Some(dst), Some(src)) =
+                    (image_val.as_object_mut(), overrides.as_object())
+                {
+                    for (k, v) in src {
+                        if k != "$ref" {
+                            dst.insert(k.clone(), v.clone());
+                        }
+                    }
+                }
+
+                let spec: ImageSpec = serde_json::from_value(image_val).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Invalid image schema in {:?}: {}",
+                        full_ref_path, e
+                    ))
+                })?;
+                resolved_images.push(spec);
+            }
+        }
+    }
+
+    Ok(ImageProject {
+        version: raw_project.version,
+        meta: raw_project.meta,
+        variables: raw_project.variables,
+        fonts: raw_project.fonts,
+        theme: raw_project.theme,
+        overlays: raw_project.overlays,
+        templates: raw_project.templates,
+        styles: raw_project.styles,
+        keyframes: raw_project.keyframes,
+        images: resolved_images,
+    })
+}
+
+/// Parses and deserializes an image project JSON string, applying theme and
+/// variable substitutions. Relative image references resolve against the
+/// current working directory.
+pub fn parse_image_project_json(raw_json: &str) -> Result<ImageProject, ProjectParseError> {
+    parse_image_project_json_with_base_dir(raw_json, std::path::Path::new("."))
 }
 
 /// Parses and deserializes a project JSON string, applying theme and variable substitutions.

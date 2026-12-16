@@ -25,6 +25,33 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "keyframes",
 ];
 
+const IMAGE_ROOT_KNOWN_FIELDS: &[&str] = &[
+    "version",
+    "meta",
+    "images",
+    "overlays",
+    "variables",
+    "fonts",
+    "theme",
+    "templates",
+    "styles",
+    "keyframes",
+];
+
+const IMAGE_VIDEO_ONLY_ROOT_FIELDS: &[&str] = &["audio", "tts", "outro", "autoSfx"];
+
+const IMAGE_VIDEO_ONLY_TAGS: &[&str] = &["narrator", "audio", "captions", "presenter"];
+
+const IMAGE_SETTLED_STRIPPED_PROPS: &[&str] = &[
+    "start",
+    "end",
+    "duration",
+    "triggerBy",
+    "animationIn",
+    "animationOut",
+    "animations",
+];
+
 pub fn validate_project_structure(root: &Value) -> ValidationReport {
     let mut issues = Vec::new();
 
@@ -55,6 +82,12 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
             );
         }
     };
+
+    let has_scenes = root_obj.contains_key("scenes");
+    let has_images = root_obj.contains_key("images");
+    if has_images {
+        return validate_image_project_structure(root_obj, has_scenes);
+    }
 
     // 1. Check for unrecognized root fields
     for (key, _) in root_obj {
@@ -471,6 +504,795 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
 
     super::style::validate_theme_guardrails(root, &mut issues);
 
+    ValidationReport::new(summary, issues)
+}
+
+fn push_image_issue(
+    issues: &mut Vec<ValidationError>,
+    path: String,
+    message: String,
+    severity: ValidationSeverity,
+    suggestion: Option<String>,
+    image_id: Option<&str>,
+    image_index: Option<usize>,
+) {
+    issues.push(ValidationError {
+        path,
+        message,
+        severity,
+        suggestion,
+        scene: image_id.map(|s| s.to_string()),
+        scene_index: image_index,
+        node_id: None,
+        node_tag: None,
+        file: None,
+    });
+}
+
+fn is_valid_image_background(value: &str) -> bool {
+    let t = value.trim();
+    if t.is_empty() {
+        return false;
+    }
+    if crate::values::Color::parse(t).is_some() {
+        return true;
+    }
+    let lower = t.to_ascii_lowercase();
+    (lower.contains("linear-gradient(")
+        || lower.contains("radial-gradient(")
+        || lower.contains("conic-gradient("))
+        && crate::style_string::is_valid_background_shorthand_value(t)
+}
+
+fn is_valid_image_at_selector(selector: &str) -> bool {
+    let t = selector.trim();
+    if t.is_empty() || t.contains('@') || t.starts_with("until:") {
+        return false;
+    }
+    fn nonneg(s: &str) -> Option<f64> {
+        let n = s.trim().parse::<f64>().ok()?;
+        if n.is_finite() && n >= 0.0 {
+            Some(n)
+        } else {
+            None
+        }
+    }
+    if nonneg(t).is_some() {
+        return true;
+    }
+    if let Some(ms) = t.strip_suffix("ms") {
+        return nonneg(ms).is_some();
+    }
+    if let Some(sec) = t.strip_suffix('s') {
+        return nonneg(sec).is_some();
+    }
+    if let Some(min) = t.strip_suffix('m') {
+        return nonneg(min).is_some();
+    }
+    if let Some(f) = t.strip_suffix('f') {
+        return nonneg(f).is_some();
+    }
+    if let Some(f) = t.strip_prefix('f') {
+        return nonneg(f).is_some();
+    }
+    if let Some(pct) = t.strip_suffix('%') {
+        return nonneg(pct).is_some_and(|n| n <= 100.0);
+    }
+    if t.contains(':') {
+        let parts: Vec<&str> = t.split(':').collect();
+        if (2..=3).contains(&parts.len()) {
+            return parts
+                .iter()
+                .all(|p| !p.trim().is_empty() && nonneg(p).is_some());
+        }
+    }
+    false
+}
+
+fn is_safe_image_output_path(rel: &str) -> bool {
+    if rel.is_empty() || rel.trim().is_empty() || rel.contains('\0') || rel.contains(':') {
+        return false;
+    }
+    let bytes = rel.as_bytes();
+    if bytes[0] == b'/' || bytes[0] == b'\\' {
+        return false;
+    }
+    let normalized = rel.replace('\\', "/");
+    if normalized.ends_with('/') {
+        return false;
+    }
+    let mut has_file = false;
+    for seg in normalized.split('/') {
+        if seg == ".." {
+            return false;
+        }
+        if !seg.is_empty() && seg != "." {
+            has_file = true;
+        }
+    }
+    if !has_file {
+        return false;
+    }
+    crate::join_contained(std::path::Path::new("."), rel).is_some()
+}
+
+fn is_valid_image_format(format: &str) -> bool {
+    matches!(
+        format.trim().to_ascii_lowercase().as_str(),
+        "png" | "jpeg" | "jpg" | "webp"
+    )
+}
+
+fn validate_image_item_fields(
+    image_obj: &serde_json::Map<String, Value>,
+    image_ptr: &JsonPointer,
+    image_id: Option<&str>,
+    image_index: usize,
+    issues: &mut Vec<ValidationError>,
+) {
+    for dim_key in ["width", "height"] {
+        if let Some(v) = image_obj.get(dim_key) {
+            let ok = v
+                .as_u64()
+                .is_some_and(|n| n > 0 && n <= u32::MAX as u64);
+            if !ok {
+                push_image_issue(
+                    issues,
+                    image_ptr.join(dim_key),
+                    format!(
+                        "Invalid '{}' on image[{}]: expected a positive integer",
+                        dim_key, image_index
+                    ),
+                    ValidationSeverity::Error,
+                    Some(format!("Set '{}' to a positive pixel dimension, e.g. 1080.", dim_key)),
+                    image_id,
+                    Some(image_index),
+                );
+            }
+        }
+    }
+
+    if let Some(v) = image_obj.get("background") {
+        let ok = v.as_str().is_some_and(is_valid_image_background);
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("background"),
+                format!(
+                    "Invalid 'background' on image[{}]: expected a CSS color, gradient, or 'transparent'",
+                    image_index
+                ),
+                ValidationSeverity::Error,
+                Some("Use a color like '#0f172a', 'transparent', or a linear-gradient(...) value.".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("format") {
+        let ok = v.as_str().is_some_and(is_valid_image_format);
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("format"),
+                format!(
+                    "Invalid 'format' on image[{}]: expected 'png', 'jpeg' (or 'jpg'), or 'webp'",
+                    image_index
+                ),
+                ValidationSeverity::Error,
+                Some("Set 'format' to 'png', 'jpeg', or 'webp'.".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("quality") {
+        let ok = v.as_u64().is_some_and(|n| (1..=100).contains(&n));
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("quality"),
+                format!(
+                    "Invalid 'quality' on image[{}]: expected an integer in 1..=100",
+                    image_index
+                ),
+                ValidationSeverity::Error,
+                Some("Set 'quality' to an integer between 1 and 100 (JPEG/WebP only).".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("scale") {
+        let ok = v
+            .as_f64()
+            .is_some_and(|n| n.is_finite() && (0.1..=4.0).contains(&n));
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("scale"),
+                format!(
+                    "Invalid 'scale' on image[{}]: expected a number in 0.1..=4.0",
+                    image_index
+                ),
+                ValidationSeverity::Error,
+                Some("Set 'scale' between 0.1 and 4.0 (HiDPI output multiplier).".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("output") {
+        let ok = v.as_str().is_some_and(is_safe_image_output_path);
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("output"),
+                format!(
+                    "Invalid 'output' on image[{}]: expected a safe relative path inside the output directory (no '..', absolute, or Windows drive prefix)",
+                    image_index
+                ),
+                ValidationSeverity::Error,
+                Some("Use a relative filename such as 'og-banner@2x.webp' or 'cards/card-1.png'.".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("includeOverlays") {
+        if !v.is_boolean() {
+            push_image_issue(
+                issues,
+                image_ptr.join("includeOverlays"),
+                format!("Invalid 'includeOverlays' on image[{}]: expected a boolean", image_index),
+                ValidationSeverity::Error,
+                Some("Set 'includeOverlays' to true or false.".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("at") {
+        let ok = v.as_str().is_some_and(is_valid_image_at_selector);
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("at"),
+                format!(
+                    "Invalid 'at' selector on image[{}]: expected a time/frame/percent value such as '1.5s', '500ms', '45f', '50%', or '00:02.5'",
+                    image_index
+                ),
+                ValidationSeverity::Error,
+                Some("Use an absolute time selector, or omit 'at' to render the settled static frame.".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("duration") {
+        let ok = v.as_str().is_some_and(|s| !s.trim().is_empty());
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("duration"),
+                format!("Invalid 'duration' on image[{}]: expected a non-empty time string", image_index),
+                ValidationSeverity::Error,
+                Some("Use a duration such as '5s' or '500ms' (used only with 'at').".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+
+    if let Some(v) = image_obj.get("fps") {
+        let ok = v
+            .as_u64()
+            .is_some_and(|n| n >= 1 && n <= u32::MAX as u64);
+        if !ok {
+            push_image_issue(
+                issues,
+                image_ptr.join("fps"),
+                format!("Invalid 'fps' on image[{}]: expected a positive integer", image_index),
+                ValidationSeverity::Error,
+                Some("Use a positive integer fps such as 30 (used only with 'at').".to_string()),
+                image_id,
+                Some(image_index),
+            );
+        }
+    }
+}
+
+fn walk_settled_image_node_warnings(
+    node_val: &Value,
+    ptr: &JsonPointer,
+    image_id: Option<&str>,
+    image_index: usize,
+    issues: &mut Vec<ValidationError>,
+) {
+    let Some(obj) = node_val.as_object() else {
+        return;
+    };
+    let tag = obj.get("tag").and_then(|v| v.as_str()).unwrap_or("");
+    let node_id = obj
+        .get("id")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    if IMAGE_VIDEO_ONLY_TAGS.contains(&tag) {
+        issues.push(ValidationError {
+            path: ptr.join("tag"),
+            message: format!(
+                "Video-only tag '{}' is not supported in a settled image (no 'at' selector) — static images do not synthesize narration, audio, or captions",
+                tag
+            ),
+            severity: ValidationSeverity::Warning,
+            suggestion: Some(format!(
+                "Remove the '{}' node, or set \"at\" on this image to sample a specific animated moment.",
+                tag
+            )),
+            scene: image_id.map(|s| s.to_string()),
+            scene_index: Some(image_index),
+            node_id: node_id.clone(),
+            node_tag: Some(tag.to_string()),
+            file: None,
+        });
+    }
+    for prop in IMAGE_SETTLED_STRIPPED_PROPS {
+        if obj.contains_key(*prop) {
+            issues.push(ValidationError {
+                path: ptr.join(prop),
+                message: format!(
+                    "'{}' is ignored on settled image '{}' because it has no \"at\" selector",
+                    prop,
+                    image_id.unwrap_or("untitled")
+                ),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some(format!(
+                    "Remove '{}', or set \"at\" on this image to preserve and sample its timing/animations.",
+                    prop
+                )),
+                scene: image_id.map(|s| s.to_string()),
+                scene_index: Some(image_index),
+                node_id: node_id.clone(),
+                node_tag: if tag.is_empty() {
+                    None
+                } else {
+                    Some(tag.to_string())
+                },
+                file: None,
+            });
+        }
+    }
+    if let Some(children) = obj.get("children").and_then(|v| v.as_array()) {
+        let mut child_ptr = ptr.clone();
+        child_ptr.push("children");
+        for (i, child) in children.iter().enumerate() {
+            child_ptr.push_index(i);
+            walk_settled_image_node_warnings(child, &child_ptr, image_id, image_index, issues);
+            child_ptr.pop();
+        }
+    }
+}
+
+fn validate_image_project_structure(
+    root_obj: &serde_json::Map<String, Value>,
+    mutual_conflict: bool,
+) -> ValidationReport {
+    let mut issues = Vec::new();
+
+    if mutual_conflict {
+        issues.push(ValidationError {
+            path: "/".to_string(),
+            message: "Project cannot define both 'scenes' and 'images'; they are mutually exclusive".to_string(),
+            severity: ValidationSeverity::Error,
+            suggestion: Some("Use 'scenes' for a video project or 'images' for a static image project, not both.".to_string()),
+            scene: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+            file: None,
+        });
+    }
+
+    // 1. Root fields
+    for (key, _) in root_obj {
+        if IMAGE_VIDEO_ONLY_ROOT_FIELDS.contains(&key.as_str()) {
+            push_image_issue(
+                &mut issues,
+                format!("/{}", key),
+                format!(
+                    "'{}' is a video-only root property and is ignored in image projects",
+                    key
+                ),
+                ValidationSeverity::Warning,
+                Some(format!(
+                    "Remove '{}' or move this content to a video project using 'scenes'.",
+                    key
+                )),
+                None,
+                None,
+            );
+            continue;
+        }
+        if mutual_conflict && key == "scenes" {
+            continue;
+        }
+        if !IMAGE_ROOT_KNOWN_FIELDS.contains(&key.as_str()) {
+            push_image_issue(
+                &mut issues,
+                format!("/{}", key),
+                format!("Unrecognized image project root property '{}'", key),
+                ValidationSeverity::Warning,
+                Some("Standard image project root properties are: 'version', 'meta', 'images', 'overlays', 'variables', 'fonts', 'theme', 'templates', 'styles', 'keyframes'.".to_string()),
+                None,
+                None,
+            );
+        }
+    }
+
+    // 2. meta
+    let mut title = "j2v_image".to_string();
+    let mut width = 1080u32;
+    let mut height = 1080u32;
+    if let Some(meta_val) = root_obj.get("meta") {
+        if let Some(meta_obj) = meta_val.as_object() {
+            if let Some(t) = meta_obj.get("title") {
+                match t.as_str() {
+                    Some(s) => title = s.to_string(),
+                    None => push_image_issue(
+                        &mut issues,
+                        "/meta/title".to_string(),
+                        "'meta.title' must be a string".to_string(),
+                        ValidationSeverity::Error,
+                        Some("Set 'meta.title' to a string, e.g. 'Launch Visual Pack'.".to_string()),
+                        None,
+                        None,
+                    ),
+                }
+            }
+            for (dim_key, target) in [("width", &mut width), ("height", &mut height)] {
+                if let Some(v) = meta_obj.get(dim_key) {
+                    match v.as_u64() {
+                        Some(n) if n > 0 && n <= u32::MAX as u64 => *target = n as u32,
+                        _ => push_image_issue(
+                            &mut issues,
+                            format!("/meta/{}", dim_key),
+                            format!("Invalid 'meta.{}': expected a positive integer", dim_key),
+                            ValidationSeverity::Error,
+                            Some(format!(
+                                "Set 'meta.{}' to a positive pixel dimension, e.g. 1080.",
+                                dim_key
+                            )),
+                            None,
+                            None,
+                        ),
+                    }
+                }
+            }
+            if let Some(v) = meta_obj.get("format") {
+                let ok = v.as_str().is_some_and(is_valid_image_format);
+                if !ok {
+                    push_image_issue(
+                        &mut issues,
+                        "/meta/format".to_string(),
+                        "Invalid 'meta.format': expected 'png', 'jpeg' (or 'jpg'), or 'webp'".to_string(),
+                        ValidationSeverity::Error,
+                        Some("Set 'meta.format' to 'png', 'jpeg', or 'webp'.".to_string()),
+                        None,
+                        None,
+                    );
+                }
+            }
+            if let Some(v) = meta_obj.get("quality") {
+                let ok = v.as_u64().is_some_and(|n| (1..=100).contains(&n));
+                if !ok {
+                    push_image_issue(
+                        &mut issues,
+                        "/meta/quality".to_string(),
+                        "Invalid 'meta.quality': expected an integer in 1..=100".to_string(),
+                        ValidationSeverity::Error,
+                        Some("Set 'meta.quality' to an integer between 1 and 100.".to_string()),
+                        None,
+                        None,
+                    );
+                }
+            }
+            if let Some(v) = meta_obj.get("scale") {
+                let ok = v
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && (0.1..=4.0).contains(&n));
+                if !ok {
+                    push_image_issue(
+                        &mut issues,
+                        "/meta/scale".to_string(),
+                        "Invalid 'meta.scale': expected a number in 0.1..=4.0".to_string(),
+                        ValidationSeverity::Error,
+                        Some("Set 'meta.scale' between 0.1 and 4.0 (HiDPI output multiplier).".to_string()),
+                        None,
+                        None,
+                    );
+                }
+            }
+            if let Some(v) = meta_obj.get("background") {
+                let ok = v.as_str().is_some_and(is_valid_image_background);
+                if !ok {
+                    push_image_issue(
+                        &mut issues,
+                        "/meta/background".to_string(),
+                        "Invalid 'meta.background': expected a CSS color, gradient, or 'transparent'".to_string(),
+                        ValidationSeverity::Error,
+                        Some("Use a color like '#0f172a', 'transparent', or a linear-gradient(...) value.".to_string()),
+                        None,
+                        None,
+                    );
+                }
+            }
+        } else {
+            push_image_issue(
+                &mut issues,
+                "/meta".to_string(),
+                "Expected 'meta' to be a JSON object".to_string(),
+                ValidationSeverity::Error,
+                Some("Define meta as \"meta\": {\"width\": 1080, \"height\": 1080, \"format\": \"png\"}.".to_string()),
+                None,
+                None,
+            );
+        }
+    }
+
+    // 3. Validate project.styles (same contract as video projects).
+    if let Some(styles_val) = root_obj.get("styles") {
+        match styles_val {
+            Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    if item.as_str().is_none() {
+                        push_image_issue(
+                            &mut issues,
+                            format!("/styles/{i}"),
+                            "Each entry in 'styles' must be a CSS stylesheet string".to_string(),
+                            ValidationSeverity::Error,
+                            Some("Use [\".card { color: red; }\"]".to_string()),
+                            None,
+                            None,
+                        );
+                    }
+                }
+            }
+            Value::String(_) => {}
+            _ => push_image_issue(
+                &mut issues,
+                "/styles".to_string(),
+                "'styles' must be a string or array of CSS stylesheet strings".to_string(),
+                ValidationSeverity::Error,
+                Some("Use [\".card { color: red; }\"]".to_string()),
+                None,
+                None,
+            ),
+        }
+    }
+
+    // 4. Validate overlays array if present.
+    if let Some(overlays_val) = root_obj.get("overlays") {
+        match overlays_val.as_array() {
+            Some(overlays_arr) => {
+                let mut overlays_ptr = JsonPointer::root();
+                overlays_ptr.push("overlays");
+                for (o_idx, node_val) in overlays_arr.iter().enumerate() {
+                    overlays_ptr.push_index(o_idx);
+                    if let Some(tag) = node_val.get("tag").and_then(|v| v.as_str()) {
+                        if tag == "narrator" {
+                            issues.push(ValidationError {
+                                path: overlays_ptr.join("tag"),
+                                message: "Narrator nodes are not supported in 'overlays'".to_string(),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some("Move narrator nodes into individual scenes to synchronize with speech.".to_string()),
+                                scene: None,
+                                scene_index: None,
+                                node_id: node_val.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                                node_tag: Some("narrator".to_string()),
+                                file: None,
+                            });
+                        }
+                    }
+                    validate_node(node_val, &overlays_ptr, None, None, &mut issues);
+                    overlays_ptr.pop();
+                }
+            }
+            None => push_image_issue(
+                &mut issues,
+                "/overlays".to_string(),
+                "Expected 'overlays' to be an array of nodes".to_string(),
+                ValidationSeverity::Error,
+                Some("Define overlays as: \"overlays\": [{\"tag\": \"img\", ...}]".to_string()),
+                None,
+                None,
+            ),
+        }
+    }
+
+    // 5. Validate images array
+    let images_arr = match root_obj.get("images").and_then(|v| v.as_array()) {
+        Some(arr) => arr,
+        None => {
+            push_image_issue(
+                &mut issues,
+                "/images".to_string(),
+                "Missing or invalid 'images' array".to_string(),
+                ValidationSeverity::Error,
+                Some("Provide at least one image in \"images\": [{\"id\": \"card\", \"nodes\": [...]}].".to_string()),
+                None,
+                None,
+            );
+            return ValidationReport::new(
+                ValidationSummary {
+                    title,
+                    scenes: 0,
+                    resolution: format!("{}x{}", width, height),
+                    fps: 1,
+                    audio_tracks: 0,
+                },
+                issues,
+            );
+        }
+    };
+
+    if images_arr.is_empty() {
+        push_image_issue(
+            &mut issues,
+            "/images".to_string(),
+            "'images' array must not be empty".to_string(),
+            ValidationSeverity::Error,
+            Some("Add at least one image object to the project.".to_string()),
+            None,
+            None,
+        );
+    }
+
+    let mut image_ids: HashSet<String> = HashSet::new();
+
+    for (i_idx, image_val) in images_arr.iter().enumerate() {
+        let mut image_ptr = JsonPointer::root();
+        image_ptr.push("images");
+        image_ptr.push_index(i_idx);
+
+        let Some(image_obj) = image_val.as_object() else {
+            push_image_issue(
+                &mut issues,
+                image_ptr.to_rfc6902(),
+                format!("Expected image[{}] to be a JSON object", i_idx),
+                ValidationSeverity::Error,
+                Some("Define an image as {\"id\": \"card\", \"nodes\": [...]}".to_string()),
+                None,
+                Some(i_idx),
+            );
+            continue;
+        };
+
+        let is_ref = image_obj.contains_key("$ref") || image_obj.contains_key("src");
+        let image_id = image_obj.get("id").and_then(|v| v.as_str());
+        if let Some(id) = image_id {
+            if id.trim().is_empty() {
+                push_image_issue(
+                    &mut issues,
+                    image_ptr.join("id"),
+                    format!("Image ID must not be empty on image[{}]", i_idx),
+                    ValidationSeverity::Error,
+                    Some(format!("Set a unique non-empty \"id\": \"image_{}\"", i_idx + 1)),
+                    None,
+                    Some(i_idx),
+                );
+            } else if image_ids.contains(id) {
+                push_image_issue(
+                    &mut issues,
+                    image_ptr.join("id"),
+                    format!("Duplicate image ID '{}'", id),
+                    ValidationSeverity::Error,
+                    Some(format!(
+                        "Image IDs must be unique across the project. Rename '{}'.",
+                        id
+                    )),
+                    Some(id),
+                    Some(i_idx),
+                );
+            } else {
+                image_ids.insert(id.to_string());
+            }
+        } else if !is_ref {
+            push_image_issue(
+                &mut issues,
+                image_ptr.join("id"),
+                format!("Missing required property 'id' on image[{}]", i_idx),
+                ValidationSeverity::Error,
+                Some(format!("Add a unique \"id\": \"image_{}\"", i_idx + 1)),
+                None,
+                Some(i_idx),
+            );
+        }
+
+        if is_ref {
+            let ref_key = if image_obj.contains_key("$ref") {
+                "$ref"
+            } else {
+                "src"
+            };
+            let ok = image_obj
+                .get(ref_key)
+                .and_then(|v| v.as_str())
+                .is_some_and(|s| !s.trim().is_empty());
+            if !ok {
+                push_image_issue(
+                    &mut issues,
+                    image_ptr.join(ref_key),
+                    format!("Invalid image reference '{}' on image[{}]: expected a non-empty relative path string", ref_key, i_idx),
+                    ValidationSeverity::Error,
+                    Some("Provide a project-relative path such as \"images/slide-04.json\".".to_string()),
+                    image_id,
+                    Some(i_idx),
+                );
+            }
+        }
+
+        validate_image_item_fields(image_obj, &image_ptr, image_id, i_idx, &mut issues);
+
+        if !is_ref {
+            if let Some(nodes_val) = image_obj.get("nodes") {
+                match nodes_val.as_array() {
+                    Some(nodes_arr) => {
+                        let mut nodes_ptr = image_ptr.clone();
+                        nodes_ptr.push("nodes");
+                        for (n_idx, node_val) in nodes_arr.iter().enumerate() {
+                            nodes_ptr.push_index(n_idx);
+                            validate_node(node_val, &nodes_ptr, image_id, Some(i_idx), &mut issues);
+                            nodes_ptr.pop();
+                        }
+                    }
+                    None => push_image_issue(
+                        &mut issues,
+                        image_ptr.join("nodes"),
+                        format!("Expected 'nodes' to be an array of node objects on image[{}]", i_idx),
+                        ValidationSeverity::Error,
+                        Some("Define image nodes as \"nodes\": [{\"tag\": \"div\", ...}].".to_string()),
+                        image_id,
+                        Some(i_idx),
+                    ),
+                }
+            }
+
+            let at_present = image_obj.contains_key("at");
+            if at_present {
+                // Motion-freeze (`at`) mode keeps timeline semantics.
+                validate_scene_timeline_and_refs(image_val, &image_ptr, i_idx, &mut issues);
+            } else if let Some(nodes_arr) = image_obj.get("nodes").and_then(|v| v.as_array()) {
+                let mut nodes_ptr = image_ptr.clone();
+                nodes_ptr.push("nodes");
+                for (n_idx, node_val) in nodes_arr.iter().enumerate() {
+                    nodes_ptr.push_index(n_idx);
+                    walk_settled_image_node_warnings(
+                        node_val,
+                        &nodes_ptr,
+                        image_id,
+                        i_idx,
+                        &mut issues,
+                    );
+                    nodes_ptr.pop();
+                }
+            }
+        }
+    }
+
+    let summary = ValidationSummary {
+        title,
+        scenes: images_arr.len(),
+        resolution: format!("{}x{}", width, height),
+        fps: 1,
+        audio_tracks: 0,
+    };
     ValidationReport::new(summary, issues)
 }
 

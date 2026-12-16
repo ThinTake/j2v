@@ -63,6 +63,57 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         "styles": "array of global CSS stylesheet strings compiled at load time"
     });
 
+    let image_project = json!({
+        "description": "Static multi-image project. Auto-detected by top-level 'images' (mutually exclusive with 'scenes'); each image lowers to its own single-frame Project and is rasterized natively without FFmpeg.",
+        "meta": {
+            "title": "string (default: 'j2v_image')",
+            "width": "u32 (default canvas width in pixels, default: 1080)",
+            "height": "u32 (default canvas height in pixels, default: 1080)",
+            "background": "string (color, gradient, or 'transparent', default: '#000000')",
+            "format": "png | jpeg (alias: jpg) | webp (default: png)",
+            "quality": "u8 (1..=100, default: 92; used by JPEG/WebP encoders)",
+            "scale": "f32 (0.1..=4.0, default: 1.0; HiDPI output multiplier)",
+            "rootFontSize": "number | string (base font size for rem units, e.g. 16 or '16px', default: 16)",
+            "rootColor": "string (root text color inherited by text nodes, default: '#ffffff')",
+            "author": "string (optional author/creator metadata)",
+            "description": "string (optional description metadata)"
+        },
+        "images": [
+            {
+                "id": "string (required, non-empty, unique; used for default output filename <id>.<ext>)",
+                "width": "u32 (optional override of meta.width)",
+                "height": "u32 (optional override of meta.height)",
+                "background": "string (optional override of meta.background; color, gradient, or 'transparent')",
+                "format": "png | jpeg | webp (optional override of meta.format)",
+                "quality": "u8 (1..=100, optional override of meta.quality)",
+                "scale": "f32 (0.1..=4.0, optional override of meta.scale)",
+                "output": "string (optional safe relative filename override inside the output directory; validated with join_contained; no '..', absolute, or Windows drive prefixes)",
+                "includeOverlays": "boolean (default: true; set false to omit project-level overlays for this image)",
+                "at": "string (optional time/frame/percent selector: '1.5s', '500ms', '45f', '50%', '00:02.5'; omit for settled static mode)",
+                "duration": "string (optional motion clock duration used only with 'at', default: '5s')",
+                "fps": "u32 (optional motion clock fps used only with 'at', default: 30)",
+                "nodes": "array of Node objects rendered in this image"
+            }
+        ],
+        "imageReference": {
+            "$ref": "string (relative path to an external image JSON file; alias: 'src'; resolved relative to the project file via join_contained)",
+            "overrides": ["id", "width", "height", "background", "format", "quality", "scale", "output", "includeOverlays", "at", "duration", "fps"]
+        },
+        "overlays": "array of persistent Node objects rendered on top of each image unless that image sets includeOverlays: false",
+        "variables": "object mapping key-value strings for ${key} expansion at load time",
+        "fonts": "array of font family strings or custom font definitions",
+        "theme": "theme preset name, {\"$ref\": \"brand.json\"}, or inline theme object",
+        "templates": "object containing reusable template definitions or fragments",
+        "styles": "string or array of global CSS stylesheet strings compiled at load time",
+        "keyframes": "optional top-level @keyframes definitions used by 'at' motion-freeze mode",
+        "settledVsAt": {
+            "settled": "When 'at' is omitted: start/end/duration/triggerBy/animationIn/animationOut/animations are stripped recursively, each image lowers to one scene with duration '60s' at fps 1, and every stateful node renders at its 100% settled state without frame baking.",
+            "at": "When 'at' is set: timing, animations, @keyframes, onFrame, and ={{ }} expressions are preserved; the motion clock uses image duration (default '5s') and fps (default 30), baking only up to the selected moment.",
+            "videoOnlyRootFields": ["audio", "tts", "outro", "autoSfx"],
+            "videoOnlyTags": ["narrator", "audio", "captions", "presenter"]
+        }
+    });
+
     let mut nodes = json!({
         "totalCount": KNOWN_TAGS.len(),
         "categories": {
@@ -318,6 +369,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
 
     match sec.as_str() {
         "project" | "projectstructure" => json!({ "projectStructure": project_structure }),
+        "image" | "imageproject" => json!({ "imageProject": image_project }),
         "nodes" => json!({ "nodes": nodes }),
         "animations" => json!({ "animations": animations }),
         "timeline" | "timelinesyntax" => json!({ "timelineSyntax": timeline_syntax }),
@@ -326,6 +378,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         _ => json!({
             "version": env!("CARGO_PKG_VERSION"),
             "projectStructure": project_structure,
+            "imageProject": image_project,
             "nodes": nodes,
             "animations": animations,
             "timelineSyntax": timeline_syntax,

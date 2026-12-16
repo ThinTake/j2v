@@ -113,18 +113,36 @@ pub fn expand_project_value(
         stats: ExpandStats::default(),
         literal_warned: HashSet::new(),
     };
-    let scenes = root
-        .get_mut("scenes")
+    let container_key = if root
+        .get("scenes")
+        .and_then(|s| s.as_array())
+        .is_some()
+    {
+        "scenes"
+    } else if root
+        .get("images")
+        .and_then(|i| i.as_array())
+        .is_some()
+    {
+        "images"
+    } else {
+        return Err(TemplateError::InvalidDefinition {
+            path: "<project>".to_string(),
+            reason: "project has no 'scenes' or 'images' array".to_string(),
+        });
+    };
+    let items = root
+        .get_mut(container_key)
         .and_then(|s| s.as_array_mut())
         .ok_or_else(|| TemplateError::InvalidDefinition {
             path: "<project>".to_string(),
-            reason: "project has no 'scenes' array".to_string(),
+            reason: format!("project '{}' is not an array", container_key),
         })?;
-    for (i, scene) in scenes.iter_mut().enumerate() {
-        let at = format!("/scenes/{}", i);
+    for (i, scene) in items.iter_mut().enumerate() {
+        let at = format!("/{}/{}", container_key, i);
         if let Some(nodes) = scene.get_mut("nodes").and_then(|n| n.as_array_mut()) {
             let mut list = std::mem::take(nodes);
-            // Scene-authored `onFrame` file refs resolve vs the project dir.
+            // Scene/image-authored `onFrame` file refs resolve vs the project dir.
             // Template subtrees are skipped (own expansion, own directory).
             for (n, node) in list.iter_mut().enumerate() {
                 resolve_onframe_files(node, project_dir, Some(registry), &format!("{}/nodes/{}", at, n))?;

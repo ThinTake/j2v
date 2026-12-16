@@ -2015,3 +2015,115 @@ fn test_builtin_scene_templates_metadata_slots_and_expansion() {
         });
     }
 }
+
+#[test]
+fn test_images_project_expands_bundled_templates() {
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "Images Templates", "width": 1080, "height": 1080 },
+        "overlays": [{
+            "tag": "bento-grid",
+            "id": "ov-grid",
+            "attrs": { "columns": 1 },
+            "children": []
+        }],
+        "images": [
+            {
+                "id": "phone-card",
+                "nodes": [{
+                    "tag": "iphone",
+                    "id": "phone_demo",
+                    "attrs": { "time": "9:41", "theme": "dark" },
+                    "children": [
+                        { "tag": "div", "slot": "screen", "id": "app_view", "content": "Hello iPhone" }
+                    ]
+                }]
+            },
+            {
+                "id": "bento-card",
+                "nodes": [{
+                    "tag": "bento-grid",
+                    "id": "dashboard",
+                    "attrs": { "columns": 2, "gap": "16px" },
+                    "children": [{
+                        "tag": "bento-card",
+                        "id": "hero",
+                        "attrs": { "title": "Revenue" },
+                        "children": [
+                            { "tag": "text", "content": "42ms" }
+                        ]
+                    }]
+                }]
+            },
+            {
+                "id": "comparison-card",
+                "nodes": [{
+                    "tag": "scene-comparison-cards",
+                    "id": "cmp",
+                    "attrs": {
+                        "title": "Two Options",
+                        "cards": [
+                            { "badge": "A", "title": "Alpha", "points": ["Fast"] },
+                            { "badge": "B", "title": "Beta", "highlight": true, "points": ["Faster", "Clean"] }
+                        ]
+                    }
+                }]
+            }
+        ]
+    });
+
+    let e = engine();
+    let registry = TemplateRegistry::load(&e, &HashMap::new(), Path::new(".")).unwrap();
+    assert!(registry.get("iphone").is_some());
+    assert!(registry.get("bento-grid").is_some());
+    assert!(registry.get("scene-comparison-cards").is_some());
+
+    let mut expanded = raw;
+    let stats = j2v_template::expander::expand_project_value(
+        &mut expanded,
+        &registry,
+        &e,
+        &HashMap::new(),
+        Path::new("."),
+    )
+    .unwrap();
+    assert_eq!(stats.templates_expanded, 5, "iphone + bento-grid + bento-card + comparison + overlay");
+
+    // <iphone> expands in images[0] with its screen slot content.
+    let phone = &expanded["images"][0]["nodes"][0];
+    assert_eq!(phone["tag"], "div");
+    assert_eq!(phone["id"], "phone_demo");
+    assert!(serde_json::to_string(phone).unwrap().contains("Hello iPhone"));
+
+    // <bento-grid>/<bento-card> expand in images[1].
+    let grid = &expanded["images"][1]["nodes"][0];
+    assert_eq!(grid["tag"], "div");
+    assert_eq!(grid["id"], "dashboard");
+    assert_eq!(grid["style"]["display"], "grid");
+    assert_eq!(grid["style"]["gridTemplateColumns"], "repeat(2, 1fr)");
+    assert_eq!(grid["children"].as_array().unwrap().len(), 1);
+    assert_eq!(grid["children"][0]["tag"], "div");
+
+    // <scene-comparison-cards> expands in images[2] with 2-column cards.
+    let cmp_root = &expanded["images"][2]["nodes"][0];
+    assert_eq!(cmp_root["tag"], "div");
+    assert_eq!(cmp_root["id"], "cmp");
+    assert_eq!(cmp_root["style"]["boxSizing"], "border-box");
+    let cmp_grid = &cmp_root["children"][1];
+    assert_eq!(cmp_grid["style"]["gridTemplateColumns"], "repeat(2, 1fr)");
+    assert_eq!(cmp_grid["children"].as_array().unwrap().len(), 2);
+
+    // Overlay expansion is unchanged.
+    let ov = &expanded["overlays"][0];
+    assert_eq!(ov["tag"], "div");
+    assert_eq!(ov["id"], "ov-grid");
+    assert_eq!(ov["style"]["display"], "grid");
+
+    // The expanded image project parses cleanly into the typed schema.
+    let parsed = j2v_types::parse_image_project_json(
+        &serde_json::to_string(&expanded).unwrap(),
+    )
+    .expect("expanded image project parses");
+    assert_eq!(parsed.images.len(), 3);
+    assert_eq!(parsed.images[0].nodes[0].tag, "div");
+}
