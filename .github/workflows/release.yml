@@ -33,6 +33,7 @@ jobs:
             libgles-dev \
             libx11-dev \
             libwayland-dev \
+            libxkbcommon-dev \
             libssl-dev \
             libasound2-dev \
             cmake \
