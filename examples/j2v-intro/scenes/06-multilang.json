@@ -13,12 +13,11 @@
       "id": "vo-lang-en",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-lang-en.wav",
         "text": "JSON in. Video out.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 2.266032
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.14,
+        "volume": 1.0
       }
     },
     {
@@ -26,12 +25,11 @@
       "id": "vo-lang-hi",
       "triggerBy": "vo-lang-en@end + 0.3s",
       "attrs": {
-        "src": "assets/voice/vo-lang-hi.wav",
         "text": "जेसन से वीडियो, बिना ब्राउज़र के।",
         "lang": "hi",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 2.662857
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.05,
+        "volume": 1.0
       }
     },
     {
@@ -39,19 +37,18 @@
       "id": "vo-lang-es",
       "triggerBy": "vo-lang-hi@end + 0.3s",
       "attrs": {
-        "src": "assets/voice/vo-lang-es.wav",
         "text": "De JSON a video, sin navegador.",
         "lang": "es",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 2.899546
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.14,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-lang-en@start",
       "attrs": {
-        "src": "assets/sfx/interface/drop_001.wav",
+        "sfx": "soft_pop",
         "volume": 0.45
       }
     },
@@ -59,7 +56,7 @@
       "tag": "audio",
       "start": "vo-lang-hi@start",
       "attrs": {
-        "src": "assets/sfx/casino/card-slide-1.wav",
+        "sfx": "pop",
         "volume": 0.5
       }
     },
@@ -67,7 +64,7 @@
       "tag": "audio",
       "start": "vo-lang-es@start",
       "attrs": {
-        "src": "assets/sfx/interface/click_003.wav",
+        "sfx": "click",
         "volume": 0.55
       }
     },
@@ -552,7 +549,7 @@
               "triggerBy": "vo-lang-en@start",
               "duration": "until:vo-lang-en@end",
               "attrs": {
-                "src": "assets/voice/vo-lang-en.wav",
+                "audioId": "vo-lang-en",
                 "mode": "bars",
                 "bars": 38,
                 "gap": 4,
@@ -1070,7 +1067,7 @@
               "triggerBy": "vo-lang-hi@start",
               "duration": "until:vo-lang-hi@end",
               "attrs": {
-                "src": "assets/voice/vo-lang-hi.wav",
+                "audioId": "vo-lang-hi",
                 "mode": "bars",
                 "bars": 38,
                 "gap": 4,
@@ -1659,7 +1656,7 @@
               "triggerBy": "vo-lang-es@start",
               "duration": "until:vo-lang-es@end",
               "attrs": {
-                "src": "assets/voice/vo-lang-es.wav",
+                "audioId": "vo-lang-es",
                 "mode": "bars",
                 "bars": 38,
                 "gap": 4,

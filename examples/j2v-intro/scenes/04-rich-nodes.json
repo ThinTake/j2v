@@ -15,16 +15,16 @@
       "attrs": {
         "text": "Charts, syntax-highlighted code, LaTeX math, tables, QR codes, and two hundred ninety-two CSS properties — all built in.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 5.8
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.16,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-nodes@word:charts",
       "attrs": {
-        "src": "assets/sfx/casino/card-slide-1.wav",
+        "sfx": "pop",
         "volume": 0.48
       }
     },
@@ -32,7 +32,7 @@
       "tag": "audio",
       "start": "vo-nodes@word:math",
       "attrs": {
-        "src": "assets/sfx/interface/drop_001.wav",
+        "sfx": "soft_pop",
         "volume": 0.5
       }
     },
@@ -40,7 +40,7 @@
       "tag": "audio",
       "start": "vo-nodes@word:tables",
       "attrs": {
-        "src": "assets/sfx/interface/click_003.wav",
+        "sfx": "click",
         "volume": 0.52
       }
     },
@@ -48,7 +48,7 @@
       "tag": "audio",
       "start": "vo-nodes@word:css",
       "attrs": {
-        "src": "assets/sfx/impact/impactGlass_light_001.wav",
+        "sfx": "ding",
         "volume": 0.52
       }
     },

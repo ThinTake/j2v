@@ -9,38 +9,37 @@
       "id": "vo-agents",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-agents.wav",
         "text": "CLI, MCP, docs, seventeen Rust crates.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 4.606213
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.16,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-agents@word:cli",
-      "attrs": { "src": "assets/sfx/casino/card-slide-1.wav", "volume": 0.5 }
+      "attrs": { "sfx": "pop", "volume": 0.5 }
     },
     {
       "tag": "audio",
       "start": "vo-agents@word:mcp",
-      "attrs": { "src": "assets/sfx/interface/drop_001.wav", "volume": 0.5 }
+      "attrs": { "sfx": "soft_pop", "volume": 0.5 }
     },
     {
       "tag": "audio",
       "start": "vo-agents@word:docs",
-      "attrs": { "src": "assets/sfx/interface/click_003.wav", "volume": 0.55 }
+      "attrs": { "sfx": "click", "volume": 0.55 }
     },
     {
       "tag": "audio",
       "start": "vo-agents@word:seventeen",
-      "attrs": { "src": "assets/sfx/impact/impactSoft_medium_001.wav", "volume": 0.58 }
+      "attrs": { "sfx": "whoosh", "volume": 0.58 }
     },
     {
       "tag": "audio",
       "start": "vo-agents@word:crates",
-      "attrs": { "src": "assets/sfx/casino/card-place-1.wav", "volume": 0.42 }
+      "attrs": { "sfx": "soft_pop", "volume": 0.42 }
     },
     {
       "tag": "img",

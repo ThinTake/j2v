@@ -29,7 +29,14 @@
   },
   "tts": {
     "defaultModel": "heygen:heygen/heygen-voice-1-turbo:free",
-    "defaultVoice": "sabrina"
+    "defaultVoice": "sabrina",
+    "services": {
+      "heygen": {
+        "models": [
+          { "name": "heygen/heygen-voice-1-turbo:free", "defaultVoice": "sabrina" }
+        ]
+      }
+    }
   },
   "audio": {
     "src": "assets/music/vol10.mp3",

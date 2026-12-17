@@ -9,33 +9,32 @@
       "id": "vo-reveal",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-reveal.wav",
         "text": "J2V renders natively in Rust and Skia.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 3.294286
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.14,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-reveal@word:J2V",
-      "attrs": { "src": "assets/sfx/impact/impactSoft_medium_001.wav", "volume": 0.66 }
+      "attrs": { "sfx": "whoosh", "volume": 0.66 }
     },
     {
       "tag": "audio",
       "start": "vo-reveal@word:natively",
-      "attrs": { "src": "assets/sfx/casino/card-slide-1.wav", "volume": 0.5 }
+      "attrs": { "sfx": "pop", "volume": 0.5 }
     },
     {
       "tag": "audio",
       "start": "vo-reveal@word:Rust",
-      "attrs": { "src": "assets/sfx/interface/drop_001.wav", "volume": 0.58 }
+      "attrs": { "sfx": "soft_pop", "volume": 0.58 }
     },
     {
       "tag": "audio",
       "start": "vo-reveal@word:Skia",
-      "attrs": { "src": "assets/sfx/interface/click_003.wav", "volume": 0.62 }
+      "attrs": { "sfx": "click", "volume": 0.62 }
     },
     {
       "tag": "shader",

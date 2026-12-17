@@ -15,16 +15,16 @@
       "attrs": {
         "text": "Not just video. Batch-render thumbnails, social cards, and transparent stickers straight from JSON, with zero FFmpeg.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 5.8
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.16,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-images@word:thumbnails",
       "attrs": {
-        "src": "assets/sfx/casino/card-slide-1.wav",
+        "sfx": "pop",
         "volume": 0.52
       }
     },
@@ -32,7 +32,7 @@
       "tag": "audio",
       "start": "vo-images@word:social",
       "attrs": {
-        "src": "assets/sfx/interface/drop_001.wav",
+        "sfx": "soft_pop",
         "volume": 0.5
       }
     },
@@ -40,7 +40,7 @@
       "tag": "audio",
       "start": "vo-images@word:stickers",
       "attrs": {
-        "src": "assets/sfx/interface/click_003.wav",
+        "sfx": "click",
         "volume": 0.56
       }
     },
@@ -48,7 +48,7 @@
       "tag": "audio",
       "start": "vo-images@word:ffmpeg",
       "attrs": {
-        "src": "assets/sfx/impact/impactGlass_light_001.wav",
+        "sfx": "ding",
         "volume": 0.52
       }
     },

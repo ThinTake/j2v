@@ -9,28 +9,27 @@
       "id": "vo-3d",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-3d.wav",
         "text": "Three.js to glTF. Rendered live by the 3D plugin.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 4.478503
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.16,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-3d@word:three.js",
-      "attrs": { "src": "assets/sfx/impact/impactSoft_medium_001.wav", "volume": 0.55 }
+      "attrs": { "sfx": "whoosh", "volume": 0.55 }
     },
     {
       "tag": "audio",
       "start": "vo-3d@word:gltf",
-      "attrs": { "src": "assets/sfx/interface/drop_001.wav", "volume": 0.5 }
+      "attrs": { "sfx": "soft_pop", "volume": 0.5 }
     },
     {
       "tag": "audio",
       "start": "vo-3d@word:3d",
-      "attrs": { "src": "assets/sfx/impact/impactGlass_light_001.wav", "volume": 0.5 }
+      "attrs": { "sfx": "ding", "volume": 0.5 }
     },
     {
       "tag": "shader",

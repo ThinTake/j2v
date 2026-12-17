@@ -9,28 +9,27 @@
       "id": "vo-speed",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-speed.wav",
         "text": "Under two milliseconds to validate. One-fifty for a frame.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 4.141814
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.2,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-speed@word:milliseconds",
-      "attrs": { "src": "assets/sfx/interface/click_003.wav", "volume": 0.58 }
+      "attrs": { "sfx": "click", "volume": 0.58 }
     },
     {
       "tag": "audio",
       "start": "vo-speed@word:one-fifty",
-      "attrs": { "src": "assets/sfx/ui/click2.wav", "volume": 0.68 }
+      "attrs": { "sfx": "click", "volume": 0.68 }
     },
     {
       "tag": "audio",
       "start": "vo-speed@word:frame",
-      "attrs": { "src": "assets/sfx/impact/impactGlass_light_001.wav", "volume": 0.58 }
+      "attrs": { "sfx": "ding", "volume": 0.58 }
     },
     {
       "tag": "shader",

@@ -8,33 +8,32 @@
       "id": "vo-hook",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-hook.wav",
         "text": "No browser. Just JSON to video.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 2.864717
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.14,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "0s",
-      "attrs": { "src": "assets/sfx/impact/impactSoft_heavy_003.wav", "volume": 0.72 }
+      "attrs": { "sfx": "thud", "volume": 0.72 }
     },
     {
       "tag": "audio",
       "start": "vo-hook@word:no",
-      "attrs": { "src": "assets/sfx/interface/glitch_002.wav", "volume": 0.42 }
+      "attrs": { "sfx": "tick", "volume": 0.42 }
     },
     {
       "tag": "audio",
       "start": "vo-hook@word:just",
-      "attrs": { "src": "assets/sfx/interface/click_003.wav", "volume": 0.65 }
+      "attrs": { "sfx": "click", "volume": 0.65 }
     },
     {
       "tag": "audio",
       "start": "vo-hook@word:video",
-      "attrs": { "src": "assets/sfx/impact/impactSoft_medium_001.wav", "volume": 0.62 }
+      "attrs": { "sfx": "whoosh", "volume": 0.62 }
     },
     {
       "tag": "camera",

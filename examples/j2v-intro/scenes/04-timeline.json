@@ -9,28 +9,27 @@
       "id": "vo-timeline",
       "start": "0.15s",
       "attrs": {
-        "src": "assets/voice/vo-timeline.wav",
         "text": "Narration drives the timeline. Visuals lock to words.",
         "lang": "en",
-        "pace": 1.0,
-        "volume": 1.0,
-        "speechDuration": 3.886395
+        "model": "heygen:heygen/heygen-voice-1-turbo:free",
+        "pace": 1.2,
+        "volume": 1.0
       }
     },
     {
       "tag": "audio",
       "start": "vo-timeline@word:narration",
-      "attrs": { "src": "assets/sfx/interface/drop_001.wav", "volume": 0.45 }
+      "attrs": { "sfx": "soft_pop", "volume": 0.45 }
     },
     {
       "tag": "audio",
       "start": "vo-timeline@word:visuals",
-      "attrs": { "src": "assets/sfx/casino/card-slide-1.wav", "volume": 0.5 }
+      "attrs": { "sfx": "pop", "volume": 0.5 }
     },
     {
       "tag": "audio",
       "start": "vo-timeline@word:words",
-      "attrs": { "src": "assets/sfx/interface/click_003.wav", "volume": 0.55 }
+      "attrs": { "sfx": "click", "volume": 0.55 }
     },
     {
       "tag": "shader",
@@ -153,7 +152,7 @@
           "id": "timeline-wave",
           "triggerBy": "vo-timeline@start",
           "duration": "until:vo-timeline@end",
-          "attrs": { "src": "assets/voice/vo-timeline.wav", "mode": "bars", "bars": 56, "gap": 5, "radius": 4, "mirror": true, "minHeight": 8, "gradient": ["#60A5FA", "#F97316"] },
+          "attrs": { "audioId": "vo-timeline", "mode": "bars", "bars": 56, "gap": 5, "radius": 4, "mirror": true, "minHeight": 8, "gradient": ["#60A5FA", "#F97316"] },
           "style": { "width": "100%", "height": "158px" }
         },
         {
