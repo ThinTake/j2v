@@ -1,9 +1,9 @@
 {
   "version": "1.0",
   "meta": {
-    "title": "J2V — JSON In. Video Out.",
+    "title": "J2V — JSON In. Video & Graphics Out.",
     "author": "ThinTake.in",
-    "description": "J2V is a high-performance native JSON-to-Video engine in Rust and Google Skia by ThinTake, with zero browser or Chromium dependencies.",
+    "description": "J2V is a high-performance native JSON-to-Video and JSON-to-Image engine in Rust and Google Skia by ThinTake, with zero browser or Chromium dependencies.",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -84,6 +84,8 @@
   "scenes": [
     { "$ref": "scenes/01-braces.json" },
     { "$ref": "scenes/02-reveal.json" },
+    { "$ref": "scenes/03-images.json" },
+    { "$ref": "scenes/04-rich-nodes.json" },
     { "$ref": "scenes/03-speed.json" },
     { "$ref": "scenes/04-timeline.json" },
     { "$ref": "scenes/05-agents.json" },

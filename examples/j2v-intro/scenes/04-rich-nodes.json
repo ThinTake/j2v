@@ -1,0 +1,723 @@
+{
+  "id": "scene-rich-nodes",
+  "background": "#070B14",
+  "duration": "until:vo-nodes@end + 0.6s",
+  "transition": {
+    "preset": "slideUp",
+    "duration": "0.5s",
+    "easing": "easeInOutCubic"
+  },
+  "nodes": [
+    {
+      "tag": "narrator",
+      "id": "vo-nodes",
+      "start": "0.15s",
+      "attrs": {
+        "text": "Charts, syntax-highlighted code, LaTeX math, tables, QR codes, and two hundred ninety-two CSS properties — all built in.",
+        "lang": "en",
+        "pace": 1.0,
+        "volume": 1.0,
+        "speechDuration": 5.8
+      }
+    },
+    {
+      "tag": "audio",
+      "start": "vo-nodes@word:charts",
+      "attrs": {
+        "src": "assets/sfx/casino/card-slide-1.wav",
+        "volume": 0.48
+      }
+    },
+    {
+      "tag": "audio",
+      "start": "vo-nodes@word:math",
+      "attrs": {
+        "src": "assets/sfx/interface/drop_001.wav",
+        "volume": 0.5
+      }
+    },
+    {
+      "tag": "audio",
+      "start": "vo-nodes@word:tables",
+      "attrs": {
+        "src": "assets/sfx/interface/click_003.wav",
+        "volume": 0.52
+      }
+    },
+    {
+      "tag": "audio",
+      "start": "vo-nodes@word:css",
+      "attrs": {
+        "src": "assets/sfx/impact/impactGlass_light_001.wav",
+        "volume": 0.52
+      }
+    },
+    {
+      "tag": "shader",
+      "id": "nodes-shader",
+      "start": "0s",
+      "duration": "until:vo-nodes@end + 0.6s",
+      "style": {
+        "position": "absolute",
+        "left": "0px",
+        "top": "0px",
+        "width": "1920px",
+        "height": "1080px"
+      },
+      "attrs": {
+        "src": "assets/shaders/blueprint.glsl",
+        "uniforms": {
+          "speed": 0.55,
+          "intensity": 0.78,
+          "colorA": "#2563EB",
+          "colorB": "#F97316"
+        }
+      }
+    },
+    {
+      "tag": "div",
+      "id": "nodes-veil",
+      "style": {
+        "position": "absolute",
+        "left": "0px",
+        "top": "0px",
+        "width": "1920px",
+        "height": "1080px",
+        "background": "linear-gradient(180deg, rgba(7,11,20,0.82) 0%, rgba(7,11,20,0.48) 38%, rgba(7,11,20,0.72) 76%, rgba(7,11,20,0.94) 100%)"
+      }
+    },
+    {
+      "tag": "div",
+      "id": "nodes-top-hud",
+      "style": {
+        "position": "absolute",
+        "left": "88px",
+        "top": "42px",
+        "width": "1744px",
+        "display": "flex",
+        "flexDirection": "row",
+        "justifyContent": "space-between",
+        "alignItems": "center"
+      },
+      "children": [
+        {
+          "tag": "span",
+          "content": "04 / 11 · BUILT-IN NODES & CSS",
+          "style": {
+            "fontFamily": "JetBrains Mono",
+            "fontSize": "18px",
+            "fontWeight": 600,
+            "color": "#94A3B8",
+            "letterSpacing": "2px"
+          }
+        },
+        {
+          "tag": "span",
+          "content": "118 TAGS · 292 WPT CSS PROPS",
+          "style": {
+            "fontFamily": "JetBrains Mono",
+            "fontSize": "18px",
+            "fontWeight": 700,
+            "color": "#FDBA74",
+            "letterSpacing": "2px"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "nodes-kicker",
+      "triggerBy": "vo-nodes@start",
+      "duration": "until:vo-nodes@end + 0.6s",
+      "animationIn": {
+        "preset": "fadeInLeft",
+        "duration": "0.4s",
+        "easing": "easeOutCubic",
+        "distance": 24
+      },
+      "content": "CSS GRID · OKLAB · NATIVE VISUAL NODES",
+      "style": {
+        "position": "absolute",
+        "left": "92px",
+        "top": "88px",
+        "fontFamily": "JetBrains Mono",
+        "fontSize": "18px",
+        "fontWeight": 700,
+        "color": "#FDBA74",
+        "letterSpacing": "2.6px"
+      }
+    },
+    {
+      "tag": "h1",
+      "id": "nodes-h1",
+      "triggerBy": "vo-nodes@start",
+      "duration": "until:vo-nodes@end + 0.6s",
+      "animationIn": {
+        "preset": "fadeInUp",
+        "duration": "0.45s",
+        "easing": "easeOutCubic",
+        "distance": 28
+      },
+      "content": "ALL BUILT IN.",
+      "style": {
+        "position": "absolute",
+        "left": "88px",
+        "top": "114px",
+        "fontFamily": "Outfit",
+        "fontSize": "74px",
+        "fontWeight": 900,
+        "lineHeight": "1.0",
+        "letterSpacing": "-2px",
+        "color": "#F8FAFC",
+        "margin": "0px"
+      }
+    },
+    {
+      "tag": "div",
+      "id": "nodes-header-pills",
+      "triggerBy": "vo-nodes@start",
+      "duration": "until:vo-nodes@end + 0.6s",
+      "animationIn": {
+        "preset": "fadeIn",
+        "duration": "0.45s",
+        "delay": "0.1s",
+        "easing": "easeOutCubic"
+      },
+      "style": {
+        "position": "absolute",
+        "left": "1060px",
+        "top": "132px",
+        "width": "772px",
+        "display": "flex",
+        "flexDirection": "row",
+        "justifyContent": "flex-end",
+        "alignItems": "center",
+        "gap": "12px"
+      },
+      "children": [
+        {
+          "tag": "span",
+          "content": "FLEXBOX + CSS GRID",
+          "style": {
+            "fontFamily": "JetBrains Mono",
+            "fontSize": "15px",
+            "fontWeight": 700,
+            "color": "#BFDBFE",
+            "letterSpacing": "1.2px",
+            "padding": "9px 14px",
+            "borderRadius": "10px",
+            "backgroundColor": "rgba(37,99,235,0.22)",
+            "borderWidth": "1px",
+            "borderStyle": "solid",
+            "borderColor": "rgba(96,165,250,0.48)"
+          }
+        },
+        {
+          "tag": "span",
+          "content": "RATEX MATH PLUGIN",
+          "style": {
+            "fontFamily": "JetBrains Mono",
+            "fontSize": "15px",
+            "fontWeight": 700,
+            "color": "#FDBA74",
+            "letterSpacing": "1.2px",
+            "padding": "9px 14px",
+            "borderRadius": "10px",
+            "backgroundColor": "rgba(249,115,22,0.16)",
+            "borderWidth": "1px",
+            "borderStyle": "solid",
+            "borderColor": "rgba(249,115,22,0.48)"
+          }
+        },
+        {
+          "tag": "span",
+          "content": "4 OFFLINE ICON PACKS",
+          "style": {
+            "fontFamily": "JetBrains Mono",
+            "fontSize": "15px",
+            "fontWeight": 700,
+            "color": "#6EE7B7",
+            "letterSpacing": "1.2px",
+            "padding": "9px 14px",
+            "borderRadius": "10px",
+            "backgroundColor": "rgba(52,211,153,0.14)",
+            "borderWidth": "1px",
+            "borderStyle": "solid",
+            "borderColor": "rgba(52,211,153,0.48)"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "bento-grid",
+      "id": "nodes-bento",
+      "start": "0s",
+      "duration": "until:vo-nodes@end + 0.6s",
+      "attrs": {
+        "columns": 3,
+        "gap": "20px",
+        "width": "1744px",
+        "autoRows": "378px"
+      },
+      "style": {
+        "position": "absolute",
+        "left": "88px",
+        "top": "214px",
+        "width": "1744px",
+        "height": "776px"
+      },
+      "children": [
+        {
+          "tag": "bento-card",
+          "id": "bento-chart-card",
+          "slot": "default",
+          "triggerBy": "vo-nodes@word:charts",
+          "duration": "until:vo-nodes@end + 0.6s",
+          "animationIn": {
+            "preset": "popIn",
+            "duration": "0.45s",
+            "easing": "easeOutBack"
+          },
+          "attrs": {
+            "span": 2,
+            "title": "ANIMATED CHARTS · <chart>",
+            "accent": "#60A5FA",
+            "background": "rgba(11,17,32,0.92)",
+            "borderColor": "rgba(96,165,250,0.42)",
+            "padding": "22px",
+            "radius": "22px"
+          },
+          "children": [
+            {
+              "tag": "chart",
+              "id": "nodes-live-chart",
+              "slot": "default",
+              "triggerBy": "vo-nodes@word:charts",
+              "duration": "until:vo-nodes@end + 0.6s",
+              "style": {
+                "width": "100%",
+                "height": "268px",
+                "fontSize": "19px"
+              },
+              "attrs": {
+                "type": "bar",
+                "drawDuration": "1.1s",
+                "showValues": true,
+                "showLabels": true,
+                "showGrid": true,
+                "textColor": "#CBD5E1",
+                "valueColor": "#F8FAFC",
+                "gridColor": "rgba(148,163,184,0.16)",
+                "radius": 8,
+                "gap": 42,
+                "data": [
+                  { "label": "J2V (Rust + Skia)", "value": 159, "color": "#F97316" },
+                  { "label": "GPU Worker Pool", "value": 84, "color": "#2563EB" },
+                  { "label": "Headless Chromium", "value": 28, "color": "#475569" },
+                  { "label": "Legacy VM Stack", "value": 14, "color": "#334155" }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "tag": "bento-card",
+          "id": "bento-math-card",
+          "slot": "default",
+          "triggerBy": "vo-nodes@word:math",
+          "duration": "until:vo-nodes@end + 0.6s",
+          "animationIn": {
+            "preset": "popIn",
+            "duration": "0.45s",
+            "easing": "easeOutBack"
+          },
+          "attrs": {
+            "span": 1,
+            "title": "LATEX MATH · <math>",
+            "accent": "#F97316",
+            "background": "rgba(11,17,32,0.92)",
+            "borderColor": "rgba(249,115,22,0.45)",
+            "padding": "22px",
+            "radius": "22px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "slot": "default",
+              "style": {
+                "width": "100%",
+                "height": "268px",
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "space-between",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "math",
+                  "id": "nodes-live-math",
+                  "triggerBy": "vo-nodes@word:math",
+                  "duration": "until:vo-nodes@end + 0.6s",
+                  "attrs": {
+                    "mathStates": [
+                      "F = -kx - c\\dot{x}",
+                      "B(t) = \\sum_{i=0}^{n} \\binom{n}{i}(1-t)^{n-i}t^i P_i"
+                    ],
+                    "mathState": 0,
+                    "mathTransition": "morph"
+                  },
+                  "animations": [
+                    {
+                      "triggerBy": "vo-nodes@word:math + 0.9s",
+                      "duration": "0.85s",
+                      "easing": "easeInOutCubic",
+                      "properties": {
+                        "mathState": { "from": 0, "to": 1 }
+                      }
+                    }
+                  ],
+                  "style": {
+                    "color": "#FDBA74",
+                    "fontSize": 34,
+                    "width": "516px",
+                    "height": "176px",
+                    "objectFit": "contain"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "100%",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "justifyContent": "space-between",
+                    "alignItems": "center",
+                    "padding": "10px 14px",
+                    "boxSizing": "border-box",
+                    "borderRadius": "12px",
+                    "backgroundColor": "rgba(249,115,22,0.12)",
+                    "borderWidth": "1px",
+                    "borderStyle": "solid",
+                    "borderColor": "rgba(249,115,22,0.38)"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "8px" },
+                      "children": [
+                        { "tag": "icon", "attrs": { "set": "lucide", "name": "sigma", "size": 20, "color": "#FDBA74" } },
+                        { "tag": "span", "content": "j2v_math · RaTeX", "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 700, "color": "#FDBA74" } }
+                      ]
+                    },
+                    { "tag": "span", "content": "MORPHING", "style": { "fontFamily": "JetBrains Mono", "fontSize": "13px", "fontWeight": 700, "color": "#FED7AA", "letterSpacing": "1.2px" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "bento-card",
+          "id": "bento-code-card",
+          "slot": "default",
+          "triggerBy": "vo-nodes@word:code",
+          "duration": "until:vo-nodes@end + 0.6s",
+          "animationIn": {
+            "preset": "fadeIn",
+            "duration": "0.35s",
+            "easing": "easeOutCubic"
+          },
+          "attrs": {
+            "span": 1,
+            "title": "SYNTAX CODE · <rich-code>",
+            "accent": "#34D399",
+            "background": "rgba(11,17,32,0.92)",
+            "borderColor": "rgba(52,211,153,0.42)",
+            "padding": "22px",
+            "radius": "22px"
+          },
+          "children": [
+            {
+              "tag": "rich-code",
+              "id": "nodes-live-code",
+              "slot": "default",
+              "triggerBy": "vo-nodes@word:code",
+              "duration": "until:vo-nodes@end + 0.6s",
+              "style": {
+                "width": "100%",
+                "height": "268px",
+                "fontSize": "20px",
+                "borderRadius": "14px"
+              },
+              "attrs": {
+                "language": "rust",
+                "theme": "dracula",
+                "showFrame": true,
+                "title": "render.rs",
+                "showLineNumbers": true,
+                "typing": true,
+                "typingSpeed": 95,
+                "caret": true
+              },
+              "content": "pub fn render(doc: &Project) -> Frame {\n    let dag = Timeline::solve(doc)?;\n    let mut skia = Surface::new(1920, 1080);\n    dag.rasterize(&mut skia);\n    skia.into_frame()\n}"
+            }
+          ]
+        },
+        {
+          "tag": "bento-card",
+          "id": "bento-table-card",
+          "slot": "default",
+          "triggerBy": "vo-nodes@word:tables",
+          "duration": "until:vo-nodes@end + 0.6s",
+          "animationIn": {
+            "preset": "popIn",
+            "duration": "0.45s",
+            "easing": "easeOutBack"
+          },
+          "attrs": {
+            "span": 1,
+            "title": "DATA TABLES · <table>",
+            "accent": "#A78BFA",
+            "background": "rgba(11,17,32,0.92)",
+            "borderColor": "rgba(167,139,250,0.44)",
+            "padding": "22px",
+            "radius": "22px"
+          },
+          "children": [
+            {
+              "tag": "table",
+              "id": "nodes-live-table",
+              "slot": "default",
+              "triggerBy": "vo-nodes@word:tables",
+              "duration": "until:vo-nodes@end + 0.6s",
+              "style": {
+                "width": "100%",
+                "tableLayout": "fixed",
+                "borderCollapse": "collapse",
+                "backgroundColor": "rgba(15,23,42,0.88)",
+                "borderRadius": "14px",
+                "overflow": "hidden",
+                "fontSize": "20px"
+              },
+              "children": [
+                {
+                  "tag": "thead",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "rgba(30,41,59,0.95)" },
+                      "children": [
+                        { "tag": "th", "style": { "padding": "14px 16px", "color": "#94A3B8", "fontSize": "14px", "letterSpacing": "1.4px", "textAlign": "left" }, "content": "SUBSYSTEM" },
+                        { "tag": "th", "style": { "padding": "14px 16px", "color": "#94A3B8", "fontSize": "14px", "letterSpacing": "1.4px", "textAlign": "right" }, "content": "SPEC" }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tbody",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "id": "table-row-css",
+                      "style": { "backgroundColor": "rgba(15,23,42,0.85)" },
+                      "animations": [
+                        {
+                          "triggerBy": "vo-nodes@word:css",
+                          "duration": "0.35s",
+                          "easing": "easeOutCubic",
+                          "properties": {
+                            "backgroundColor": { "from": "rgba(15,23,42,0.85)", "to": "rgba(37,99,235,0.42)" }
+                          }
+                        }
+                      ],
+                      "children": [
+                        { "tag": "td", "style": { "padding": "16px 16px", "fontWeight": 700, "color": "#F8FAFC" }, "content": "CSS Properties" },
+                        { "tag": "td", "style": { "padding": "16px 16px", "fontWeight": 800, "color": "#93C5FD", "textAlign": "right", "fontVariantNumeric": "tabular-nums" }, "content": "292 WPT" }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "rgba(15,23,42,0.55)" },
+                      "children": [
+                        { "tag": "td", "style": { "padding": "16px 16px", "fontWeight": 600, "color": "#E2E8F0" }, "content": "HTML / J2V Tags" },
+                        { "tag": "td", "style": { "padding": "16px 16px", "fontWeight": 800, "color": "#FDBA74", "textAlign": "right", "fontVariantNumeric": "tabular-nums" }, "content": "118" }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "rgba(15,23,42,0.85)" },
+                      "children": [
+                        { "tag": "td", "style": { "padding": "16px 16px", "fontWeight": 600, "color": "#E2E8F0" }, "content": "Browser Deps" },
+                        { "tag": "td", "style": { "padding": "16px 16px", "fontWeight": 800, "color": "#6EE7B7", "textAlign": "right", "fontVariantNumeric": "tabular-nums" }, "content": "0" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "bento-card",
+          "id": "bento-qr-icons-card",
+          "slot": "default",
+          "triggerBy": "vo-nodes@word:qr",
+          "duration": "until:vo-nodes@end + 0.6s",
+          "animationIn": {
+            "preset": "popIn",
+            "duration": "0.45s",
+            "easing": "easeOutBack"
+          },
+          "attrs": {
+            "span": 1,
+            "title": "QR CODE + VENDORED ICONS",
+            "accent": "#FDBA74",
+            "background": "rgba(11,17,32,0.92)",
+            "borderColor": "rgba(253,186,116,0.44)",
+            "padding": "22px",
+            "radius": "22px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "slot": "default",
+              "style": {
+                "width": "100%",
+                "height": "268px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "space-between",
+                "gap": "18px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "flexShrink": 0
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px",
+                        "borderRadius": "16px",
+                        "backgroundColor": "#F8FAFC",
+                        "boxShadow": "0 12px 30px rgba(0,0,0,0.4)"
+                      },
+                      "children": [
+                        {
+                          "tag": "qrcode",
+                          "id": "nodes-live-qr",
+                          "attrs": {
+                            "text": "github.com/ThinTake/j2v",
+                            "dotsType": "rounded",
+                            "dotsColor": "#0F172A",
+                            "backgroundColor": "#F8FAFC"
+                          },
+                          "style": {
+                            "width": "186px",
+                            "height": "186px"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "content": "SCAN REPO · <qrcode>",
+                      "style": {
+                        "fontFamily": "JetBrains Mono",
+                        "fontSize": "12px",
+                        "fontWeight": 700,
+                        "color": "#94A3B8",
+                        "letterSpacing": "1px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "space-between",
+                    "height": "238px",
+                    "flex": "1 1 0%",
+                    "minWidth": "0px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "OFFLINE ICON PACKS",
+                      "style": {
+                        "fontFamily": "JetBrains Mono",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#FDBA74",
+                        "letterSpacing": "1.2px"
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "grid",
+                        "gridTemplateColumns": "1fr 1fr 1fr",
+                        "gap": "10px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": { "height": "58px", "borderRadius": "12px", "backgroundColor": "rgba(37,99,235,0.2)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(96,165,250,0.4)", "display": "flex", "alignItems": "center", "justifyContent": "center" },
+                          "children": [ { "tag": "icon", "attrs": { "set": "lucide", "name": "chart-bar", "size": 26, "color": "#93C5FD" } } ]
+                        },
+                        {
+                          "tag": "div",
+                          "style": { "height": "58px", "borderRadius": "12px", "backgroundColor": "rgba(249,115,22,0.18)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(249,115,22,0.42)", "display": "flex", "alignItems": "center", "justifyContent": "center" },
+                          "children": [ { "tag": "icon", "attrs": { "set": "lucide", "name": "sigma", "size": 26, "color": "#FDBA74" } } ]
+                        },
+                        {
+                          "tag": "div",
+                          "style": { "height": "58px", "borderRadius": "12px", "backgroundColor": "rgba(52,211,153,0.16)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(52,211,153,0.42)", "display": "flex", "alignItems": "center", "justifyContent": "center" },
+                          "children": [ { "tag": "icon", "attrs": { "set": "lucide", "name": "code", "size": 26, "color": "#6EE7B7" } } ]
+                        },
+                        {
+                          "tag": "div",
+                          "style": { "height": "58px", "borderRadius": "12px", "backgroundColor": "rgba(167,139,250,0.18)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(167,139,250,0.42)", "display": "flex", "alignItems": "center", "justifyContent": "center" },
+                          "children": [ { "tag": "icon", "attrs": { "set": "tabler", "name": "palette", "size": 26, "color": "#DDD6FE" } } ]
+                        },
+                        {
+                          "tag": "div",
+                          "style": { "height": "58px", "borderRadius": "12px", "backgroundColor": "#F8FAFC", "display": "flex", "alignItems": "center", "justifyContent": "center" },
+                          "children": [ { "tag": "icon", "attrs": { "set": "simple", "name": "github", "color": "brand", "size": 26 } } ]
+                        },
+                        {
+                          "tag": "div",
+                          "style": { "height": "58px", "borderRadius": "12px", "backgroundColor": "#F8FAFC", "display": "flex", "alignItems": "center", "justifyContent": "center" },
+                          "children": [ { "tag": "icon", "attrs": { "set": "simple", "name": "rust", "color": "brand", "size": 26 } } ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "content": "lucide · tabler · simple · material",
+                      "style": {
+                        "fontFamily": "JetBrains Mono",
+                        "fontSize": "12px",
+                        "fontWeight": 600,
+                        "color": "#94A3B8"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # J2V Intro Video
 
-Self-contained J2V project for the 41-second J2V launch intro (9 scenes, 1920×1080 @ 30fps).
+Self-contained J2V project for the 53-second J2V launch intro (11 scenes, 1920×1080 @ 30fps) covering both JSON-to-Video and JSON-to-Image (`images[]`).
 
 The rendered `brag.mp4` / `brag.jpg` are build outputs and are not committed.
 
@@ -15,12 +15,14 @@ cd examples\j2v-intro
 j2v validate "$PWD\project.json" --json
 j2v frame "$PWD\project.json" -t "scene-3d@85%" -o preview.png
 j2v render "$PWD\project.json" -o ..\..\brag-output\j2v-intro.mp4 --fps 30 --crf 18
+j2v images "$PWD\poster-images.json" -o ..\..\brag-output
 ```
 
 ## Structure
 
-- `project.json` — palette variables, fonts, TTS defaults, music bed + ducking, styles, global progress overlay, template registration, 9 scene `$ref`s
-- `scenes/01`–`09` — Braces Open, Meet J2V, Native Speed, Word-Synced Timeline, Agent-Native, Multilingual (EN / हिन्दी / ES), Templates + Rhai, Real 3D, Outro
+- `project.json` — palette variables, fonts, TTS defaults, music bed + ducking, styles, global progress overlay, template registration, 11 scene `$ref`s
+- `poster-images.json` — companion `images[]` pack that batch-renders the README video thumbnail (`brag.jpg`, 1280×720 JPEG) and social Open Graph card (`og-card.png`, 1200×630 PNG) with zero FFmpeg
+- `scenes/` — Hook, Meet J2V, JSON-to-Image (`03-images.json`), Built-in Nodes & CSS Bento (`04-rich-nodes.json`), Native Speed, Word-Synced Timeline, Agent-Native, Multilingual (EN / हिन्दी / ES), Templates + Rhai, Real 3D, Outro
 - `templates/pulse-card.json` + `pulse-card.rhai` + `hooks/bar_pulse.rhai` — typed props, slots, `fragment()` loop, load-time `{{ }}`, stateful Rhai `onFrame` spring hook
 - `assets/agy/` — generated key art (`hero_portal.png`, `engine_city.png`, `play_core.png`)
 - `assets/models/` — `j2v_core.glb` and self-contained `j2v_core.gltf`, a custom emblem built with Three.js + `GLTFExporter` (26,124 tris, 19,785 verts, 0 textures, 0 extensions)
@@ -31,8 +33,8 @@ j2v render "$PWD\project.json" -o ..\..\brag-output\j2v-intro.mp4 --fps 30 --crf
 
 ## Feature coverage
 
-- Nodes: `shader`, `img`, `svg` (SMIL), `particles`, `waveform`, `terminal`, `cursor`, `counter`, `ticker`, `diagram`, `3d`, plus `$ref` modular scenes and 3 custom template instances
-- Narrative: 11 narrators with measured word alignment (`@word:` anchors, including Devanagari via 1-based indices)
+- Nodes: `shader`, `img`, `svg` (SMIL), `particles`, `waveform`, `terminal`, `rich-code`, `chart`, `math` (RaTeX), `table`, `qrcode`, `icon` (`lucide`/`tabler`/`simple`), `cursor`, `counter`, `ticker`, `diagram`, `3d`, bundled `browser`/`iphone`/`bento-grid`/`bento-card` templates, plus `$ref` modular scenes and 3 custom `pulse-card` template instances
+- Narrative: 13 narrators with word alignment (`@word:` anchors, including Devanagari via 1-based indices)
 - Motion: `camera`, `morph` / `blockReveal` / `zoomIn` / wipes, CSS keyframes, audio-reactive halo via `audioSrc` + `{{ }}`
 - Audio: ducked music bed, timed SFX, 48kHz voice clips
 

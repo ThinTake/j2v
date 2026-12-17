@@ -168,7 +168,7 @@
               "tag": "div",
               "id": "hook-top-right",
               "style": { "position": "absolute", "left": "1180px", "top": "62px", "width": "620px", "textAlign": "right", "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "2px", "whiteSpace": "nowrap" },
-              "content": "01 / 09 · INTRO"
+              "content": "01 / 11 · INTRO"
             },
             {
               "tag": "div",
@@ -257,12 +257,12 @@
               "triggerBy": "vo-hook@word:json",
               "duration": "until:vo-hook@end + 0.5s",
               "animationIn": { "preset": "fadeInUp", "duration": "0.5s", "easing": "easeOutCubic", "distance": 34 },
-              "content": "Native Rust + Google Skia. Zero headless browser or Chromium dependencies.",
+              "content": "Native Rust + Google Skia. Render MP4 videos and batch PNG/WebP graphics — zero Chromium.",
               "style": {
                 "position": "absolute",
                 "left": "100px",
                 "top": "698px",
-                "width": "760px",
+                "width": "780px",
                 "fontFamily": "Inter",
                 "fontSize": "30px",
                 "fontWeight": 500,
@@ -286,8 +286,8 @@
               },
               "children": [
                 { "tag": "span", "content": "RUST + GOOGLE SKIA", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 700, "color": "#BFDBFE", "letterSpacing": "1.4px", "padding": "10px 16px", "backgroundColor": "rgba(37,99,235,0.2)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(96,165,250,0.45)", "borderRadius": "10px" } },
-                { "tag": "span", "content": "ZERO CHROMIUM", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 700, "color": "#FDBA74", "letterSpacing": "1.4px", "padding": "10px 16px", "backgroundColor": "rgba(249,115,22,0.14)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(249,115,22,0.45)", "borderRadius": "10px" } },
-                { "tag": "span", "content": "1920 × 1080 · 30 FPS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "1.4px", "padding": "10px 16px", "backgroundColor": "rgba(7,11,20,0.55)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(148,163,184,0.28)", "borderRadius": "10px" } }
+                { "tag": "span", "content": "MP4 · PNG · WEBP", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 700, "color": "#6EE7B7", "letterSpacing": "1.4px", "padding": "10px 16px", "backgroundColor": "rgba(52,211,153,0.14)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(52,211,153,0.45)", "borderRadius": "10px" } },
+                { "tag": "span", "content": "ZERO CHROMIUM", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 700, "color": "#FDBA74", "letterSpacing": "1.4px", "padding": "10px 16px", "backgroundColor": "rgba(249,115,22,0.14)", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "rgba(249,115,22,0.45)", "borderRadius": "10px" } }
               ]
             },
             {

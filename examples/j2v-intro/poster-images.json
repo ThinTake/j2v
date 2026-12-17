@@ -1,0 +1,501 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "J2V Intro — README Thumbnail & Social OG Pack",
+    "author": "ThinTake.in",
+    "description": "Batch-rendered README video thumbnail (brag.jpg) and social OG card (og-card.png) generated natively via J2V images[] with zero FFmpeg.",
+    "width": 1280,
+    "height": 720,
+    "background": "#070B14",
+    "format": "png",
+    "quality": 92,
+    "scale": 1.0,
+    "rootFontSize": 16,
+    "rootColor": "#F8FAFC"
+  },
+  "fonts": ["Outfit", "Inter", "JetBrains Mono"],
+  "variables": {
+    "ink": "#070B14",
+    "surface": "#0F172A",
+    "blue": "#2563EB",
+    "blueBright": "#60A5FA",
+    "saffron": "#F97316",
+    "amber": "#FDBA74",
+    "green": "#34D399",
+    "text": "#F8FAFC",
+    "muted": "#94A3B8"
+  },
+  "styles": [
+    ".pill-blue { font-family: 'JetBrains Mono'; font-size: 14px; font-weight: 700; letter-spacing: 1.4px; color: #BFDBFE; padding: 8px 14px; border-radius: 10px; background-color: rgba(37,99,235,0.22); border: 1px solid rgba(96,165,250,0.48); white-space: nowrap; }",
+    ".pill-orange { font-family: 'JetBrains Mono'; font-size: 14px; font-weight: 700; letter-spacing: 1.4px; color: #FDBA74; padding: 8px 14px; border-radius: 10px; background-color: rgba(249,115,22,0.16); border: 1px solid rgba(249,115,22,0.48); white-space: nowrap; }",
+    ".pill-green { font-family: 'JetBrains Mono'; font-size: 14px; font-weight: 700; letter-spacing: 1.4px; color: #6EE7B7; padding: 8px 14px; border-radius: 10px; background-color: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.48); white-space: nowrap; }"
+  ],
+  "images": [
+    {
+      "id": "brag",
+      "output": "brag.jpg",
+      "width": 1280,
+      "height": 720,
+      "format": "jpeg",
+      "quality": 92,
+      "background": "#070B14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "position": "relative",
+            "width": "1280px",
+            "height": "720px",
+            "backgroundColor": "#070B14",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "img",
+              "attrs": { "src": "assets/agy/hero_portal.png" },
+              "style": {
+                "position": "absolute",
+                "left": "0px",
+                "top": "0px",
+                "width": "1280px",
+                "height": "720px",
+                "objectFit": "cover"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "0px",
+                "top": "0px",
+                "width": "1280px",
+                "height": "720px",
+                "background": "linear-gradient(95deg, rgba(7,11,20,0.96) 0%, rgba(7,11,20,0.88) 46%, rgba(7,11,20,0.48) 76%, rgba(7,11,20,0.72) 100%)"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "0px",
+                "top": "0px",
+                "width": "1280px",
+                "height": "6px",
+                "background": "linear-gradient(90deg, #2563EB 0%, #60A5FA 42%, #F97316 100%)"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "42px",
+                "width": "1168px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "space-between",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "gap": "14px"
+                  },
+                  "children": [
+                    {
+                      "tag": "img",
+                      "attrs": { "src": "assets/brand/j2v-icon.svg" },
+                      "style": { "width": "48px", "height": "48px", "objectFit": "contain" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "J2V",
+                      "style": { "fontFamily": "Outfit", "fontSize": "34px", "fontWeight": 900, "color": "#F8FAFC", "letterSpacing": "1px" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "// NATIVE RUST + SKIA",
+                      "style": { "fontFamily": "JetBrains Mono", "fontSize": "16px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "1.8px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "padding": "10px 18px",
+                    "borderRadius": "999px",
+                    "backgroundColor": "rgba(249,115,22,0.92)",
+                    "boxShadow": "0 12px 32px rgba(249,115,22,0.45)"
+                  },
+                  "children": [
+                    {
+                      "tag": "icon",
+                      "attrs": { "set": "lucide", "name": "play", "size": 18, "color": "#FFFFFF" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "WATCH 53s DEMO",
+                      "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 700, "color": "#FFFFFF", "letterSpacing": "1.6px" }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "154px",
+                "width": "740px",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "10px"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "ZERO CHROMIUM · ZERO NODE.JS",
+                  "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 700, "color": "#FDBA74", "letterSpacing": "2.6px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "JSON IN.",
+                  "style": { "fontFamily": "Outfit", "fontSize": "94px", "fontWeight": 900, "lineHeight": "0.94", "letterSpacing": "-3px", "color": "#F8FAFC", "margin": "0px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "VIDEO & GRAPHICS OUT.",
+                  "style": { "fontFamily": "Outfit", "fontSize": "72px", "fontWeight": 900, "lineHeight": "0.98", "letterSpacing": "-2px", "color": "#FDBA74", "margin": "0px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "Declarative JSON to MP4/WebM videos and batch PNG/JPEG/WebP graphics in one native binary.",
+                  "style": { "fontFamily": "Inter", "fontSize": "24px", "fontWeight": 500, "lineHeight": "1.38", "color": "#CBD5E1", "marginTop": "10px", "width": "660px" }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "868px",
+                "top": "180px",
+                "width": "324px",
+                "height": "324px",
+                "borderRadius": "68px",
+                "overflow": "hidden",
+                "borderWidth": "3px",
+                "borderStyle": "solid",
+                "borderColor": "rgba(96,165,250,0.72)",
+                "boxShadow": "0 28px 72px rgba(0,0,0,0.62), 0 0 80px rgba(37,99,235,0.42)"
+              },
+              "children": [
+                {
+                  "tag": "img",
+                  "attrs": { "src": "assets/agy/play_core.png" },
+                  "style": { "width": "324px", "height": "324px", "objectFit": "cover" }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "622px",
+                "width": "1168px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "space-between",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "gap": "12px", "alignItems": "center" },
+                  "children": [
+                    { "tag": "span", "attrs": { "class": "pill-blue" }, "content": "<2ms VALIDATE" },
+                    { "tag": "span", "attrs": { "class": "pill-green" }, "content": "MP4 · PNG · WEBP" },
+                    { "tag": "span", "attrs": { "class": "pill-orange" }, "content": "292 CSS PROPS · MCP" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+                  "children": [
+                    { "tag": "span", "content": "BY", "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 700, "color": "#94A3B8", "letterSpacing": "2px" } },
+                    { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "148px", "height": "32px", "objectFit": "contain" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "og-card",
+      "output": "og-card.png",
+      "width": 1200,
+      "height": 630,
+      "format": "png",
+      "background": "#070B14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "position": "relative",
+            "width": "1200px",
+            "height": "630px",
+            "background": "linear-gradient(135deg, #070B14 0%, #0F172A 54%, #1E1B4B 100%)",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "0px",
+                "top": "0px",
+                "width": "1200px",
+                "height": "8px",
+                "background": "linear-gradient(90deg, #2563EB 0%, #60A5FA 45%, #F97316 100%)"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "720px",
+                "top": "-100px",
+                "width": "620px",
+                "height": "620px",
+                "borderRadius": "50%",
+                "background": "radial-gradient(circle, rgba(37,99,235,0.34) 0%, rgba(249,115,22,0.16) 45%, rgba(7,11,20,0) 72%)"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "46px",
+                "width": "1088px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "space-between",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "14px" },
+                  "children": [
+                    {
+                      "tag": "img",
+                      "attrs": { "src": "assets/brand/j2v-icon.svg" },
+                      "style": { "width": "48px", "height": "48px", "objectFit": "contain" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "J2V",
+                      "style": { "fontFamily": "Outfit", "fontSize": "34px", "fontWeight": 900, "color": "#F8FAFC" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "github.com/ThinTake/j2v",
+                      "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 600, "color": "#93C5FD" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "attrs": { "class": "pill-orange" },
+                  "content": "RUST + GOOGLE SKIA"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "142px",
+                "width": "770px",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "12px"
+              },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "JSON In.\nVideo & Graphics Out.",
+                  "style": {
+                    "fontFamily": "Outfit",
+                    "fontSize": "68px",
+                    "fontWeight": 900,
+                    "lineHeight": "1.02",
+                    "letterSpacing": "-2px",
+                    "color": "#F8FAFC",
+                    "margin": "0px"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Broadcast-quality MP4/WebM videos and batch PNG/JPEG/WebP image packs from plain JSON — built for AI agents and developers, with zero browser dependencies.",
+                  "style": {
+                    "fontFamily": "Inter",
+                    "fontSize": "22px",
+                    "fontWeight": 500,
+                    "lineHeight": "1.42",
+                    "color": "#CBD5E1",
+                    "marginTop": "6px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "876px",
+                "top": "142px",
+                "width": "268px",
+                "padding": "22px",
+                "boxSizing": "border-box",
+                "borderRadius": "24px",
+                "backgroundColor": "rgba(15,23,42,0.88)",
+                "borderWidth": "1.5px",
+                "borderStyle": "solid",
+                "borderColor": "rgba(96,165,250,0.42)",
+                "boxShadow": "0 24px 60px rgba(0,0,0,0.46)",
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "gap": "14px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "padding": "12px",
+                    "borderRadius": "16px",
+                    "backgroundColor": "#F8FAFC"
+                  },
+                  "children": [
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "github.com/ThinTake/j2v",
+                        "dotsType": "rounded",
+                        "dotsColor": "#0F172A",
+                        "backgroundColor": "#F8FAFC"
+                      },
+                      "style": { "width": "184px", "height": "184px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "SCAN FOR REPO",
+                  "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 700, "color": "#FDBA74", "letterSpacing": "1.6px" }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "466px",
+                "width": "1088px",
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "18px",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "padding": "16px 20px",
+                    "boxSizing": "border-box",
+                    "borderRadius": "16px",
+                    "backgroundColor": "rgba(7,11,20,0.88)",
+                    "borderWidth": "1px",
+                    "borderStyle": "solid",
+                    "borderColor": "rgba(96,165,250,0.42)",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "justifyContent": "space-between",
+                    "alignItems": "center"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "$ j2v render showcase.json -o out.mp4", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 600, "color": "#F8FAFC" } },
+                    { "tag": "span", "attrs": { "class": "pill-blue" }, "content": "VIDEO" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "padding": "16px 20px",
+                    "boxSizing": "border-box",
+                    "borderRadius": "16px",
+                    "backgroundColor": "rgba(7,11,20,0.88)",
+                    "borderWidth": "1px",
+                    "borderStyle": "solid",
+                    "borderColor": "rgba(52,211,153,0.42)",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "justifyContent": "space-between",
+                    "alignItems": "center"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "$ j2v images poster-images.json -o out/", "style": { "fontFamily": "JetBrains Mono", "fontSize": "17px", "fontWeight": 600, "color": "#F8FAFC" } },
+                    { "tag": "span", "attrs": { "class": "pill-green" }, "content": "IMAGES" }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "560px",
+                "width": "1088px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "space-between",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "118 TAGS · 292 WPT CSS PROPS · NATIVE STDIO & HTTP MCP · ZERO CHROMIUM",
+                  "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "1.2px" }
+                },
+                {
+                  "tag": "img",
+                  "attrs": { "src": "assets/brand/thintake-logo-dark.svg" },
+                  "style": { "width": "132px", "height": "28px", "objectFit": "contain" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

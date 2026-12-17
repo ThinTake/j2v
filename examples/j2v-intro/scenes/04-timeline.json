@@ -77,7 +77,7 @@
         "alignItems": "center"
       },
       "children": [
-        { "tag": "span", "content": "04 / 09 · NARRATION-FIRST TIMELINE", "style": { "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "2px" } },
+        { "tag": "span", "content": "06 / 11 · NARRATION-FIRST TIMELINE", "style": { "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "2px" } },
         { "tag": "span", "content": "WORD-SYNCED DAG", "style": { "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 700, "color": "#FDBA74", "letterSpacing": "2px" } }
       ]
     },
@@ -222,55 +222,29 @@
       ]
     },
     {
-      "tag": "div",
+      "tag": "rich-code",
       "id": "sync-code-panel",
       "triggerBy": "vo-timeline@word:visuals",
       "duration": "until:vo-timeline@end + 0.5s",
-      "animationIn": { "preset": "fadeInUp", "duration": "0.45s", "easing": "easeOutCubic", "distance": 26 },
+      "animationIn": { "preset": "fadeIn", "duration": "0.35s", "easing": "easeOutCubic" },
       "style": {
         "position": "absolute",
         "left": "88px",
         "top": "648px",
         "width": "792px",
         "height": "184px",
-        "padding": "20px 28px",
-        "boxSizing": "border-box",
-        "borderRadius": "22px",
-        "backgroundColor": "rgba(10,16,30,0.84)",
-        "borderWidth": "1px",
-        "borderStyle": "solid",
-        "borderColor": "rgba(148,163,184,0.28)",
-        "boxShadow": "0 24px 54px rgba(0,0,0,0.4)",
-        "display": "flex",
-        "flexDirection": "column",
-        "gap": "10px"
+        "fontSize": "20px",
+        "borderRadius": "20px",
+        "boxShadow": "0 24px 54px rgba(0,0,0,0.42)"
       },
-      "children": [
-        {
-          "tag": "div",
-          "style": { "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "center" },
-          "children": [
-            { "tag": "span", "content": "DECLARATIVE SYNC", "style": { "fontFamily": "JetBrains Mono", "fontSize": "16px", "fontWeight": 700, "color": "#FDBA74", "letterSpacing": "1.8px" } },
-            { "tag": "span", "content": "scene.json", "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 600, "color": "#64748B", "letterSpacing": "1px" } }
-          ]
-        },
-        {
-          "tag": "div",
-          "style": { "display": "flex", "flexDirection": "row", "gap": "10px", "alignItems": "baseline" },
-          "children": [
-            { "tag": "span", "content": "\"triggerBy\":", "style": { "fontFamily": "JetBrains Mono", "fontSize": "21px", "fontWeight": 600, "color": "#93C5FD" } },
-            { "tag": "span", "content": "\"vo-timeline@word:visuals\",", "style": { "fontFamily": "JetBrains Mono", "fontSize": "21px", "fontWeight": 600, "color": "#F8FAFC" } }
-          ]
-        },
-        {
-          "tag": "div",
-          "style": { "display": "flex", "flexDirection": "row", "gap": "10px", "alignItems": "baseline" },
-          "children": [
-            { "tag": "span", "content": "\"duration\":", "style": { "fontFamily": "JetBrains Mono", "fontSize": "21px", "fontWeight": 600, "color": "#93C5FD" } },
-            { "tag": "span", "content": "\"until:vo-timeline@end + 0.5s\"", "style": { "fontFamily": "JetBrains Mono", "fontSize": "21px", "fontWeight": 600, "color": "#FDBA74" } }
-          ]
-        }
-      ]
+      "attrs": {
+        "language": "json",
+        "theme": "dracula",
+        "showFrame": true,
+        "title": "scene.json — declarative word-sync",
+        "showLineNumbers": true
+      },
+      "content": "{\n  \"triggerBy\": \"vo-timeline@word:visuals\",\n  \"duration\": \"until:vo-timeline@end + 0.5s\"\n}"
     },
     {
       "tag": "div",

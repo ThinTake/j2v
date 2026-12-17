@@ -74,7 +74,7 @@
         "alignItems": "center"
       },
       "children": [
-        { "tag": "span", "content": "02 / 09 · THE ENGINE", "style": { "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "2px" } },
+        { "tag": "span", "content": "02 / 11 · THE ENGINE", "style": { "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "2px" } },
         { "tag": "span", "content": "NATIVE RENDER STACK", "style": { "fontFamily": "JetBrains Mono", "fontSize": "18px", "fontWeight": 600, "color": "#60A5FA", "letterSpacing": "2px" } }
       ]
     },
@@ -149,7 +149,7 @@
       "triggerBy": "vo-reveal@word:J2V",
       "duration": "until:vo-reveal@end + 0.5s",
       "animationIn": { "preset": "fadeInUp", "duration": "0.5s", "delay": "0.12s", "easing": "easeOutCubic", "distance": 28 },
-      "content": "NATIVE JSON-TO-VIDEO ENGINE",
+      "content": "VIDEO & GRAPHICS ENGINE",
       "style": { "position": "absolute", "left": "868px", "top": "466px", "width": "900px", "fontFamily": "Outfit", "fontSize": "46px", "fontWeight": 800, "letterSpacing": "0.5px", "color": "#FDBA74" }
     },
     {
@@ -158,7 +158,7 @@
       "triggerBy": "vo-reveal@word:natively",
       "duration": "until:vo-reveal@end + 0.5s",
       "animationIn": { "preset": "fadeInUp", "duration": "0.5s", "easing": "easeOutCubic", "distance": 30 },
-      "content": "Rendered natively in Rust and Google Skia. Zero headless browser or Chromium dependencies.",
+      "content": "Rendered natively in Rust and Google Skia. One declarative JSON format for MP4 videos and static graphics.",
       "style": { "position": "absolute", "left": "868px", "top": "548px", "width": "870px", "fontFamily": "Inter", "fontSize": "30px", "fontWeight": 500, "lineHeight": "1.45", "color": "#CBD5E1" }
     },
     {
