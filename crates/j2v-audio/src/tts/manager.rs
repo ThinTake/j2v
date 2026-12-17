@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::Once;
@@ -5,7 +6,7 @@ use std::sync::Once;
 use j2v_timeline::estimate_narrator_duration;
 use j2v_types::{Node, Project};
 
-use super::cache::{resolve_tts_cache_dir, TtsCache};
+use super::cache::{resolve_tts_cache_dir, PruneStats, TtsCache};
 use super::dotenv::{load_dotenv_cwd, load_dotenv_dir};
 use super::registry::TtsRegistry;
 use super::types::{TtsError, TtsRequest};
@@ -233,12 +234,22 @@ impl TtsManager {
                         self.registry.get_service(&resolved.service_id),
                     );
 
-                    let audio_path: PathBuf = if !self.no_cache && self.cache.exists(&cache_key) {
-                        self.cache.get_path(&cache_key)
+                    let node_id = node.id.as_deref();
+                    let audio_path: PathBuf = if !self.no_cache {
+                        if let Some(existing) =
+                            self.cache.resolve_existing_path(node_id, &cache_key)
+                        {
+                            self.cache
+                                .ensure_node_path(&existing, node_id, &cache_key)?
+                        } else {
+                            let audio_bytes = self.registry.synthesize(&req)?;
+                            let (cache_bytes, _decoded_dur) = normalize_tts_bytes(audio_bytes);
+                            self.cache.write_for_node(node_id, &cache_key, &cache_bytes)?
+                        }
                     } else {
                         let audio_bytes = self.registry.synthesize(&req)?;
                         let (cache_bytes, _decoded_dur) = normalize_tts_bytes(audio_bytes);
-                        self.cache.write(&cache_key, &cache_bytes)?
+                        self.cache.write_for_node(node_id, &cache_key, &cache_bytes)?
                     };
 
                     // Compute duration from synthesized audio. The cache is
@@ -354,8 +365,9 @@ impl TtsManager {
     fn inject_cached_node(&self, node: &mut Node) {
         if node.tag == "narrator" && !node.attrs.contains_key("_tts_duration") {
             if let Some(key) = self.narrator_cache_key(node) {
-                if self.cache.exists(&key) {
-                    let audio_path = self.cache.get_path(&key);
+                if let Some(audio_path) =
+                    self.cache.resolve_existing_path(node.id.as_deref(), &key)
+                {
                     if let Some(dur) = measured_audio_file_duration(&audio_path) {
                         node.attrs
                             .insert("_tts_duration".to_string(), serde_json::json!(dur));
@@ -401,6 +413,53 @@ impl TtsManager {
             }
         }
         Ok(count)
+    }
+
+    /// Removes unused J2V-managed TTS audio (and optional unused alignment
+    /// sidecars) from project-local `assets/tts/` after a successful full
+    /// render. Safely no-ops if the resolved cache dir is outside `base_dir`.
+    pub fn prune_unused_for_project(
+        &self,
+        project: &Project,
+        keep_sidecars: Option<&HashSet<PathBuf>>,
+    ) -> Result<PruneStats, TtsError> {
+        let mut keep_files: HashSet<PathBuf> = HashSet::new();
+        if let Some(audio) = &project.audio {
+            for track in audio.iter() {
+                let s = track.src.trim();
+                if !s.is_empty() && !s.starts_with("http://") && !s.starts_with("https://") {
+                    keep_files.insert(self.resolve_audio_path(s));
+                }
+            }
+        }
+
+        fn collect_node(manager: &TtsManager, node: &Node, keep: &mut HashSet<PathBuf>) {
+            if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
+                let s = src.trim();
+                if !s.is_empty() && !s.starts_with("http://") && !s.starts_with("https://") {
+                    keep.insert(manager.resolve_audio_path(s));
+                }
+            }
+            if node.tag == "narrator" {
+                if let Some(key) = manager.narrator_cache_key(node) {
+                    keep.insert(manager.cache.get_path_for_node(node.id.as_deref(), &key));
+                }
+            }
+            for child in &node.children {
+                collect_node(manager, child, keep);
+            }
+        }
+
+        for scene in &project.scenes {
+            for node in &scene.nodes {
+                collect_node(self, node, &mut keep_files);
+            }
+        }
+        for node in &project.overlays {
+            collect_node(self, node, &mut keep_files);
+        }
+
+        Ok(self.cache.prune_unused(&self.base_dir, &keep_files, keep_sidecars)?)
     }
 }
 

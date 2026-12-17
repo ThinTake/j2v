@@ -645,10 +645,15 @@ pub fn merge_validation_report(
             }
             report.success = report.errors.is_empty();
 
+            let offline_align = matches!(
+                align.mode.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+                Some("estimate" | "off" | "none")
+            );
             if report.success {
                 tts.inject_cached_durations(&mut project);
-                if j2v_timeline::project_uses_word_refs(&project)
-                    || align.mode.as_deref() == Some("forced")
+                if !offline_align
+                    && (j2v_timeline::project_uses_word_refs(&project)
+                        || align.mode.as_deref() == Some("forced"))
                 {
                     let _ = tts.synthesize_project(&mut project);
                 }
@@ -1313,8 +1318,13 @@ pub fn load_and_resolve_with_align(
     let base_dir = j2v_types::project_base_dir(path);
     let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
     tts.inject_cached_durations(&mut project);
-    if j2v_timeline::project_uses_word_refs(&project)
-        || align.mode.as_deref() == Some("forced")
+    let offline_align = matches!(
+        align.mode.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+        Some("estimate" | "off" | "none")
+    );
+    if !offline_align
+        && (j2v_timeline::project_uses_word_refs(&project)
+            || align.mode.as_deref() == Some("forced"))
     {
         let _ = tts.synthesize_project(&mut project);
     }

@@ -347,8 +347,8 @@ Elements synchronize dynamically using topological DAG references:
 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `text` | `string` | `""` | The speech script text to synthesize. Can also be supplied via node `content`. |
-| `src` | `string` | `null` | Optional pre-recorded audio file. When provided, TTS network synthesis is bypassed. |
+| `text` | `string` | `""` | The speech script text to synthesize. Can also be supplied via node `content`. (Leave `src` omitted for TTS narration; `text` alongside pre-recorded `src` is used only as a transcript for forced word alignment.) |
+| `src` | `string` | `null` | **Pre-recorded external audio file ONLY.** When provided, TTS synthesis is completely bypassed — NEVER set `src` on a TTS narrator node or point it to a `preview_voice` / `assets/tts/` cache file. |
 | `lang` | `string` | `"en"` | BCP-47 language tag or ISO code (e.g. `en`, `hi-IN`, `bn-IN`, `ko`, `ja`, `fr`). Forwarded to the provider; used for voice validation. |
 | `model` | `string` | *(tts.defaultModel)* | Strict `"service:model"` (e.g. `sarvam:bulbul:v4-flash`). Omit to use `tts.defaultModel`. |
 | `voice` | `string` | *(auto)* | Voice identifier within the model (e.g. `M1`, `M2`, `F1`, `aparna_hi_customer`, `shubh`). Omit to use the model/global default voice. |

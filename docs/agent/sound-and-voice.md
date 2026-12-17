@@ -20,7 +20,7 @@
 
 - **Placement**: Must sit inside `scene.nodes[]` (never at project root).
 - **One Narrator Per Idea**: Keep 1–3 full sentences in a single `'narrator'` node so TTS prosody and emotion flow naturally. Use punctuation (commas, em-dashes, periods) for dramatic pauses — never split a sentence across multiple narrator nodes.
-- **Attrs**: `text|content` or `src` (pre-recorded WAV/MP3), `model` (strict `"service:model"`, e.g. `"sarvam:bulbul:v4-flash"`; omit to use `tts.defaultModel`), `lang` (`en`, `hi-IN`, …), `voice` (omit to use model/global `defaultVoice`; discover via `j2v voices`), `pace` (`0.9–1.25` by genre), `pitch` (`-0.5–0.5`, sarvam only), `volume` (`1.0`).
+- **Attrs**: `text|content` for TTS synthesis (**NEVER set `src` on TTS narrators** — `attrs.src` is strictly for pre-recorded external WAV/MP3 files and **disables TTS synthesis** even when `text` is also set). Also `model` (strict `"service:model"`, e.g. `"sarvam:bulbul:v4-flash"`; omit to use `tts.defaultModel`), `lang` (`en`, `hi-IN`, …), `voice` (omit to use model/global `defaultVoice`; discover via `j2v voices`), `pace` (`0.9–1.25` by genre), `pitch` (`-0.5–0.5`, sarvam only), `volume` (`1.0`).
 - **TTS config**:
   ```json
   "tts": {
@@ -31,9 +31,9 @@
     }
   }
   ```
-  Omit `cacheDir` normally: synthesized WAVs default to the shared OS cache dir (`j2v/tts` under `%LOCALAPPDATA%` / `~/Library/Caches` / `$XDG_CACHE_HOME`), so speech is reused across projects and working directories. Set `tts.cacheDir` (relative paths resolve against the project dir) or the `J2V_TTS_CACHE_DIR` env var (wins over `cacheDir`) only to pin a location.
+  Omit `cacheDir` normally: synthesized WAVs (and `align/*.words.json` sidecars) persist inside `<project_dir>/assets/tts/<nodeId>-hash_<hash16>.wav` so projects are portable across machines and resilient if the TTS provider goes offline. Renaming `node.id` with unchanged text/settings reuses the existing hash file without re-synthesizing, and unused J2V-managed TTS files are pruned automatically after a successful full `render`. Set `tts.cacheDir` (relative paths resolve against the project dir) or `J2V_TTS_CACHE_DIR` only to override this directory.
 - **Ask for the voice**: if the user has not named a voice — or the video needs several (one per language, or per character/role) — stop and ask before writing narrator nodes. Offer 3–5 real candidates from `j2v voices` / `list_voices` (`id`, `service:model`, gender, one line of character), recommend the tone-matched one, and wait. Pick for the user only when they delegate ("you pick", "any voice") or the run is headless — then report which voice you used.
-- **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --model supertonic-local:supertonic-3 --voice M1` (MCP: `preview_voice`) synthesizes a ≤200-char sample through the exact render routing and warms the shared TTS cache. Copy the returned `narratorAttrs` verbatim into the scene narrator.
+- **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --model supertonic-local:supertonic-3 --voice M1` (MCP: `preview_voice`) exists **only to audition/preview a model's voice and language selection** — **NOT** for generating TTS audio files for the video. Never pass its returned WAV path into `narrator.attrs.src`; copy only `narratorAttrs` (without `src`) into the scene narrator node so J2V synthesizes full scene audio directly.
 - **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.
 - **Speech Audio Tags (`[laugh]`, `[whisper]`, …)**: Inline English tags in square brackets inside `attrs.text` change vocal delivery or add vocal sounds *only* on models that declare `audioTags` in config.
   - **Discover first**: call `list_audio_tags` (`j2v voices --audio-tags [--json]`) or inspect `models[].supportsAudioTags` / `audioTags` in `list_voices` before adding `[tag]` markers.

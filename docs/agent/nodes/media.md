@@ -30,5 +30,6 @@ Tags: `img`, `video`, `audio`, `waveform`, `captions`, `narrator`.
   - Optional: `maxLines`, `wordHighlight`, `highlightColor`. Keep `16px–24px` clear of chyrons/tickers.
 - **`narrator`**:
   - Must sit directly inside a scene (`nodes[]`). One node per idea (1–3 natural sentences; never split a sentence across narrator nodes).
+  - **Omit `src` for TTS narration**: set `attrs.text` + `model`/`voice` and **NEVER set `attrs.src`** — setting `src` is only for pre-recorded external audio and disables TTS synthesis even when `text` is present. `preview_voice` is solely for auditioning a model's voice and language selection (never to generate TTS for the video or populate `attrs.src`). Generated TTS audio persists automatically in `assets/tts/`.
   - **Pin the voice**: discover via `list_languages` / `list_voices` / `preview_voice` and set `model: "<service:model>"` + `voice` (or `tts.defaultModel` + `tts.defaultVoice` in `project.json`). Never hardcode unverified voice IDs.
   - Full TTS, ducking, and `@word:` alignment rules: `get_doc agent/sound-and-voice`.

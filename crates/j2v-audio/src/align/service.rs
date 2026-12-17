@@ -149,6 +149,10 @@ pub struct AlignReport {
     pub narrators_aligned: usize,
     pub cache_hits: usize,
     pub warnings: Vec<String>,
+    /// True when full alignment (not `estimate`/`none`) inspected all narrators.
+    pub sidecars_verified: bool,
+    /// Sidecar files read or written during this run (for render-time pruning).
+    pub active_sidecars: Vec<PathBuf>,
 }
 
 /// Full pipeline for word alignment (network allowed when cache is missing).
@@ -179,6 +183,9 @@ fn run_pipeline(
     let mut report = AlignReport::default();
 
     if !project_uses_word_refs(project) && eff.mode != AlignMode::Forced {
+        if allow_network && eff.mode != AlignMode::Estimate && eff.mode != AlignMode::None {
+            report.sidecars_verified = true;
+        }
         return Ok(report);
     }
     report.used_word_refs = true;
@@ -261,6 +268,9 @@ fn run_pipeline(
             allow_network,
             &mut report,
         )?;
+    }
+    if allow_network && eff.mode != AlignMode::Estimate && eff.mode != AlignMode::None {
+        report.sidecars_verified = true;
     }
     Ok(report)
 }
@@ -565,6 +575,7 @@ fn align_one_narrator(
             node.words = apply_narrator_transform(&sc.words, offset, rate, duration, &text);
             report.cache_hits += 1;
             report.narrators_aligned += 1;
+            report.active_sidecars.push(path);
             return Ok(());
         }
     }
@@ -629,6 +640,8 @@ fn align_one_narrator(
                     path.display(),
                     e
                 ));
+            } else {
+                report.active_sidecars.push(path);
             }
             node.words = apply_narrator_transform(&merged, offset, rate, duration, &text);
             report.narrators_aligned += 1;

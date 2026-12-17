@@ -1539,13 +1539,14 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     }
 
     // Word-level alignment (no-op scan when no `@word:` refs exist).
-    if let Err(e) = j2v_audio::ensure_word_timings(
+    let align_report = match j2v_audio::ensure_word_timings(
         &mut resolved_input.project,
         &resolved_input.base_dir,
         &j2v_audio::AlignOverrides::from_env(),
     ) {
-        return tool_error(format!("Word-timing alignment error: {}", e));
-    }
+        Ok(r) => r,
+        Err(e) => return tool_error(format!("Word-timing alignment error: {}", e)),
+    };
 
     let mut resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
@@ -1891,6 +1892,20 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         let _ = std::fs::remove_file(&wav);
     }
 
+    let prune_stats = if status.success() {
+        let sidecar_keep: Option<std::collections::HashSet<PathBuf>> =
+            if align_report.sidecars_verified {
+                Some(align_report.active_sidecars.iter().cloned().collect())
+            } else {
+                None
+            };
+        tts_manager
+            .prune_unused_for_project(&resolved_input.project, sidecar_keep.as_ref())
+            .ok()
+    } else {
+        None
+    };
+
     let decode_stats = video_cache.decode_stats();
     let payload = serde_json::json!({
         "success": status.success(),
@@ -1900,6 +1915,8 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         "elapsedSeconds": total_elapsed,
         "renderFps": render_fps,
         "hasAudio": had_audio,
+        "ttsPrunedWavs": prune_stats.map(|s| s.removed_wavs).unwrap_or(0),
+        "ttsPrunedSidecars": prune_stats.map(|s| s.removed_sidecars).unwrap_or(0),
         "threads": render_options.threads,
         "encoderRequested": encoder_plan.requested.as_str(),
         "encoderUsed": encoder_plan.ffmpeg_name,

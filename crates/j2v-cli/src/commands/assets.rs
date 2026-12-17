@@ -595,11 +595,19 @@ pub fn preview_voice_to_dir(
     let (_, stripped_audio_tags) =
         registry.prepare_tts_text(&resolved.service_id, &resolved.model, &text);
 
-    // Same resolution as render: env > merged config > OS cache dir.
-    let cache_dir: PathBuf = j2v_audio::resolve_tts_cache_dir(
-        tts_cfg.and_then(|c| c.cache_dir.as_deref()),
-        &base_dir,
-    );
+    // Project-scoped preview warms <project_dir>/assets/tts/preview-hash_<key>.wav;
+    // project-less preview falls back to OS global cache so arbitrary CWDs stay clean.
+    let cache_dir: PathBuf = if project.is_some() {
+        j2v_audio::resolve_tts_cache_dir(
+            tts_cfg.and_then(|c| c.cache_dir.as_deref()),
+            &base_dir,
+        )
+    } else {
+        j2v_audio::resolve_tts_cache_dir_unscoped(
+            tts_cfg.and_then(|c| c.cache_dir.as_deref()),
+            &base_dir,
+        )
+    };
     let cache = j2v_audio::TtsCache::new(&cache_dir);
     let key = j2v_audio::TtsCache::compute_key_for_service(
         &resolved.service_id,
@@ -612,7 +620,10 @@ pub fn preview_voice_to_dir(
         registry.get_service(&resolved.service_id),
     );
 
-    let (bytes, cache_hit) = match cache.read(&key) {
+    let (bytes, cache_hit) = match cache
+        .resolve_existing_path(Some("preview"), &key)
+        .and_then(|p| std::fs::read(p).ok())
+    {
         Some(b) => (b, true),
         None => {
             let b = registry
@@ -620,7 +631,7 @@ pub fn preview_voice_to_dir(
                 .map_err(|e| format!("TTS synthesis failed: {}", e))?;
             let (b, _) = j2v_audio::normalize_tts_bytes(b);
             cache
-                .write(&key, &b)
+                .write_for_node(Some("preview"), &key, &b)
                 .map_err(|e| format!("cannot write TTS cache: {}", e))?;
             (b, false)
         }
@@ -635,14 +646,6 @@ pub fn preview_voice_to_dir(
     let duration = j2v_audio::read_wav_file_duration(&dest);
     let rel = dest.to_string_lossy().replace('\\', "/");
     let mut payload = serde_json::json!({
-        "path": rel,
-        "bytes": bytes.len(),
-        "durationSecs": duration,
-        "cacheHit": cache_hit,
-        "service": resolved.service_id,
-        "model": resolved.model,
-        "supportsAudioTags": registry.supports_audio_tags(&resolved.service_id, &resolved.model),
-        "effectiveText": resolved.text,
         "narratorAttrs": {
             "text": text,
             "lang": lang,
@@ -651,7 +654,17 @@ pub fn preview_voice_to_dir(
             "pace": pace,
             "pitch": pitch,
         },
-        "hint": "reuse these narratorAttrs verbatim in the scene narrator node; the render warms from the same cache key",
+        "durationSecs": duration,
+        "cacheHit": cache_hit,
+        "service": resolved.service_id,
+        "model": resolved.model,
+        "supportsAudioTags": registry.supports_audio_tags(&resolved.service_id, &resolved.model),
+        "effectiveText": resolved.text,
+        "previewPath": rel,
+        "path": rel,
+        "bytes": bytes.len(),
+        "intent": "Audition/preview model voice and language selection only — NOT for generating video TTS files.",
+        "hint": "Copy narratorAttrs into a 'narrator' node and OMIT 'src' (do NOT set attrs.src to previewPath/path — J2V synthesizes and persists video TTS in assets/tts/ automatically).",
     });
     if !stripped_audio_tags.is_empty() {
         payload["strippedAudioTags"] = serde_json::json!(stripped_audio_tags);

@@ -15,9 +15,10 @@ pub use align::{
 pub use j2v_types::AlignMode;
 pub use sfx::{collect_auto_sfx_events, SfxEvent};
 pub use tts::{
-    load_dotenv_cwd, load_dotenv_dir, measured_audio_file_duration, normalize_tts_bytes,
-    read_wav_duration, read_wav_file_duration, ResolvedService, TtsAudioTagFilter, TtsAudioTagInfo,
-    default_tts_cache_dir, resolve_tts_cache_dir, resolve_tts_cache_dir_for_project, TtsCache,
-    TtsError, TtsLanguage, TtsLanguageFilter, TtsManager, TtsModelTagSummary, TtsRegistry,
-    TtsRequest, TtsVoice, TtsVoiceFilter,
+    default_project_tts_dir, default_tts_cache_dir, load_dotenv_cwd, load_dotenv_dir,
+    measured_audio_file_duration, normalize_tts_bytes, read_wav_duration,
+    read_wav_file_duration, resolve_tts_cache_dir, resolve_tts_cache_dir_for_project,
+    resolve_tts_cache_dir_unscoped, PruneStats, ResolvedService, TtsAudioTagFilter,
+    TtsAudioTagInfo, TtsCache, TtsError, TtsLanguage, TtsLanguageFilter, TtsManager,
+    TtsModelTagSummary, TtsRegistry, TtsRequest, TtsVoice, TtsVoiceFilter,
 };

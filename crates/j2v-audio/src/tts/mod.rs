@@ -6,7 +6,9 @@ pub mod registry;
 pub mod types;
 
 pub use cache::{
-    default_tts_cache_dir, resolve_tts_cache_dir, resolve_tts_cache_dir_for_project, TtsCache,
+    default_project_tts_dir, default_tts_cache_dir, parse_managed_wav_hash,
+    resolve_tts_cache_dir, resolve_tts_cache_dir_for_project, resolve_tts_cache_dir_unscoped,
+    sanitize_node_id, short_cache_hash, tts_entry_filename, PruneStats, TtsCache,
 };
 pub use dotenv::{load_dotenv_cwd, load_dotenv_dir};
 pub use manager::{

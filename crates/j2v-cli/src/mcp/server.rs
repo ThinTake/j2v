@@ -272,7 +272,7 @@ impl J2vMcpServer {
 
     #[tool(
         name = "preview_voice",
-        description = "Synthesize a short voice sample (max 200 chars) through the exact render TTS routing (strict service:model or tts.defaultModel). Warms the shared TTS cache so the next render reuses it. Returns the WAV path, duration, and narrator attrs to reuse verbatim."
+        description = "Audition a short voice sample (max 200 chars) to preview a model's voice and language selection — NOT for generating video TTS files. Copy only 'narratorAttrs' into narrator nodes and OMIT 'src' (do NOT set attrs.src to the returned preview WAV path)."
     )]
     pub async fn preview_voice(
         &self,

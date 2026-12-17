@@ -1,18 +1,31 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
-/// Default disk-cache directory for synthesized TTS WAVs when neither
-/// `J2V_TTS_CACHE_DIR` nor `tts.cacheDir` is set: the OS cache dir
-/// (`dirs::cache_dir()`) + `j2v/tts` — `%LOCALAPPDATA%\j2v\tts` on Windows,
-/// `~/Library/Caches/j2v/tts` on macOS, `$XDG_CACHE_HOME/j2v/tts` on Linux.
-/// Falls back to `<temp>/j2v/tts` when no OS cache dir can be determined.
-/// Deliberately independent of the project directory / cwd so the cache is
-/// shared (and hit) across projects and working directories.
+/// Number of leading hex characters of the TTS cache key used in `<nodeId>-hash_<h>.wav`.
+pub const TTS_SHORT_HASH_LEN: usize = 16;
+
+/// Summary of files deleted when pruning unreferenced files from a project's `assets/tts/`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PruneStats {
+    pub removed_wavs: usize,
+    pub removed_sidecars: usize,
+}
+
+/// Default OS-global disk-cache directory for standalone TTS operations when
+/// no project context exists (`preview-voice` without `--project`):
+/// `%LOCALAPPDATA%\j2v\tts` on Windows, `~/Library/Caches/j2v/tts` on macOS,
+/// `$XDG_CACHE_HOME/j2v/tts` on Linux.
 pub fn default_tts_cache_dir() -> PathBuf {
     dirs::cache_dir()
         .map(|d| d.join("j2v").join("tts"))
         .unwrap_or_else(|| std::env::temp_dir().join("j2v").join("tts"))
+}
+
+/// Default project-local TTS storage directory (`<base_dir>/assets/tts`).
+pub fn default_project_tts_dir(base_dir: &Path) -> PathBuf {
+    anchor_to_base(Path::new("assets").join("tts").as_path(), base_dir)
 }
 
 /// Anchors a configured cache path to the project `base_dir`: absolute paths
@@ -32,23 +45,36 @@ fn resolve_tts_cache_dir_from(
     env_value: Option<&str>,
     config_value: Option<&str>,
     base_dir: &Path,
-    os_default: &Path,
+    default_dir: &Path,
 ) -> PathBuf {
     for candidate in [env_value, config_value] {
         if let Some(v) = candidate.map(str::trim).filter(|s| !s.is_empty()) {
             return anchor_to_base(Path::new(v), base_dir);
         }
     }
-    os_default.to_path_buf()
+    default_dir.to_path_buf()
 }
 
-/// Resolves the active TTS cache directory. Precedence:
+/// Resolves the active project TTS directory. Precedence:
 /// 1. `J2V_TTS_CACHE_DIR` environment variable
 /// 2. `tts.cacheDir` from the merged config (global/local/explicit/project)
-/// 3. [`default_tts_cache_dir`] (OS cache dir)
+/// 3. [`default_project_tts_dir`] (`<base_dir>/assets/tts`)
 ///
 /// Relative values are anchored to `base_dir`, not the process cwd.
 pub fn resolve_tts_cache_dir(config_cache_dir: Option<&str>, base_dir: &Path) -> PathBuf {
+    let env_value = std::env::var("J2V_TTS_CACHE_DIR").ok();
+    resolve_tts_cache_dir_from(
+        env_value.as_deref(),
+        config_cache_dir,
+        base_dir,
+        &default_project_tts_dir(base_dir),
+    )
+}
+
+/// Variant of [`resolve_tts_cache_dir`] for unscoped / project-less commands
+/// (e.g. `preview-voice` without `--project`), defaulting to OS cache dir so
+/// running outside a project does not create `./assets/tts`.
+pub fn resolve_tts_cache_dir_unscoped(config_cache_dir: Option<&str>, base_dir: &Path) -> PathBuf {
     let env_value = std::env::var("J2V_TTS_CACHE_DIR").ok();
     resolve_tts_cache_dir_from(
         env_value.as_deref(),
@@ -77,6 +103,64 @@ pub fn resolve_tts_cache_dir_for_project(
             .and_then(|c| c.cache_dir.as_deref()),
         base_dir,
     )
+}
+
+/// Sanitizes a narrator `node.id` into a filesystem-safe prefix.
+/// Falls back to `"narrator"` when omitted or empty after sanitization.
+pub fn sanitize_node_id(node_id: Option<&str>) -> String {
+    let raw = node_id.unwrap_or("").trim();
+    if raw.is_empty() {
+        return "narrator".to_string();
+    }
+    let mut out = String::with_capacity(raw.len().min(48));
+    let mut last_dash = false;
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            out.push(ch);
+            last_dash = false;
+        } else if !last_dash {
+            out.push('-');
+            last_dash = true;
+        }
+        if out.len() >= 48 {
+            break;
+        }
+    }
+    let trimmed = out.trim_matches('-').to_string();
+    if trimmed.is_empty() {
+        "narrator".to_string()
+    } else {
+        trimmed
+    }
+}
+
+/// Truncates a full TTS cache key to its short filename digest.
+pub fn short_cache_hash(key: &str) -> &str {
+    let trimmed = key.trim();
+    &trimmed[..trimmed.len().min(TTS_SHORT_HASH_LEN)]
+}
+
+/// Canonical filename for a narrator TTS artifact: `<nodeId>-hash_<short>.wav`.
+pub fn tts_entry_filename(node_id: Option<&str>, key: &str) -> String {
+    format!("{}-hash_{}.wav", sanitize_node_id(node_id), short_cache_hash(key))
+}
+
+/// Extracts the hash token from a J2V-managed TTS WAV filename:
+/// - `<nodeId>-hash_<hex>.wav`
+/// - legacy `<64hex>.wav`
+pub fn parse_managed_wav_hash(file_name: &str) -> Option<&str> {
+    let stem = file_name
+        .strip_suffix(".wav")
+        .or_else(|| file_name.strip_suffix(".WAV"))?;
+    if let Some((_prefix, hash)) = stem.rsplit_once("-hash_") {
+        if !hash.is_empty() && hash.bytes().all(|b| b.is_ascii_hexdigit()) && hash.len() >= 8 {
+            return Some(hash);
+        }
+    }
+    if stem.len() == 64 && stem.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(stem);
+    }
+    None
 }
 
 #[derive(Debug, Clone)]
@@ -152,34 +236,198 @@ impl TtsCache {
     }
 
     pub fn get_path(&self, key: &str) -> PathBuf {
-        self.base_dir.join(format!("{}.wav", key))
+        self.get_path_for_node(None, key)
+    }
+
+    /// Path for a specific narrator node: `<base_dir>/<sanitized_node_id>-hash_<short>.wav`.
+    pub fn get_path_for_node(&self, node_id: Option<&str>, key: &str) -> PathBuf {
+        self.base_dir.join(tts_entry_filename(node_id, key))
+    }
+
+    fn is_valid_audio_file(path: &Path) -> bool {
+        fs::metadata(path)
+            .map(|meta| meta.is_file() && meta.len() > 0)
+            .unwrap_or(false)
+    }
+
+    /// Resolves an existing cached WAV matching `key`:
+    /// 1. Exact `<nodeId>-hash_<short>.wav`
+    /// 2. Legacy `<key>.wav`
+    /// 3. Any `*-hash_<short>.wav` in `base_dir` (allows `node.id` renames
+    ///    without re-calling the TTS API when text and voice params are unchanged;
+    ///    prefers non-`preview-` filenames when both exist).
+    pub fn resolve_existing_path(&self, node_id: Option<&str>, key: &str) -> Option<PathBuf> {
+        let exact = self.get_path_for_node(node_id, key);
+        if Self::is_valid_audio_file(&exact) {
+            return Some(exact);
+        }
+        let legacy = self.base_dir.join(format!("{}.wav", key));
+        if Self::is_valid_audio_file(&legacy) {
+            return Some(legacy);
+        }
+
+        let target_short = short_cache_hash(key);
+        if target_short.is_empty() {
+            return None;
+        }
+
+        let entries = fs::read_dir(&self.base_dir).ok()?;
+        let mut matches: Vec<PathBuf> = Vec::new();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !Self::is_valid_audio_file(&path) {
+                continue;
+            }
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let Some(stem) = name.strip_suffix(".wav").or_else(|| name.strip_suffix(".WAV")) else {
+                continue;
+            };
+            if let Some((_, suffix)) = stem.rsplit_once("-hash_") {
+                if suffix == target_short {
+                    matches.push(path);
+                }
+            }
+        }
+        matches.sort();
+        matches
+            .iter()
+            .find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| !n.starts_with("preview-hash_"))
+                    .unwrap_or(true)
+            })
+            .cloned()
+            .or_else(|| matches.into_iter().next())
+    }
+
+    /// Ensures an existing hash-matched WAV exists under `node_id`'s filename
+    /// (copying if `existing` has a different filename so old `node.id` or
+    /// `preview-` entries are superseded safely until render-time pruning).
+    pub fn ensure_node_path(
+        &self,
+        existing: &Path,
+        node_id: Option<&str>,
+        key: &str,
+    ) -> std::io::Result<PathBuf> {
+        let desired = self.get_path_for_node(node_id, key);
+        if existing == desired && Self::is_valid_audio_file(&desired) {
+            return Ok(desired);
+        }
+        fs::create_dir_all(&self.base_dir)?;
+        fs::copy(existing, &desired)?;
+        Ok(desired)
     }
 
     pub fn exists(&self, key: &str) -> bool {
-        let path = self.get_path(key);
-        if let Ok(meta) = fs::metadata(&path) {
-            meta.is_file() && meta.len() > 0
-        } else {
-            false
-        }
+        self.resolve_existing_path(None, key).is_some()
     }
 
     pub fn read(&self, key: &str) -> Option<Vec<u8>> {
-        if !self.exists(key) {
-            return None;
-        }
-        fs::read(self.get_path(key)).ok()
+        let path = self.resolve_existing_path(None, key)?;
+        fs::read(path).ok()
     }
 
     pub fn write(&self, key: &str, data: &[u8]) -> std::io::Result<PathBuf> {
+        self.write_for_node(None, key, data)
+    }
+
+    pub fn write_for_node(
+        &self,
+        node_id: Option<&str>,
+        key: &str,
+        data: &[u8],
+    ) -> std::io::Result<PathBuf> {
         fs::create_dir_all(&self.base_dir)?;
-        let path = self.get_path(key);
+        let path = self.get_path_for_node(node_id, key);
         fs::write(&path, data)?;
         Ok(path)
     }
 
     pub fn base_dir(&self) -> &Path {
         &self.base_dir
+    }
+
+    /// Deletes unreferenced J2V-managed TTS files inside `self.base_dir`, ONLY
+    /// when `self.base_dir` is strictly inside `project_base_dir` (refuses to
+    /// touch external/shared caches such as OS cache or `J2V_TTS_CACHE_DIR`).
+    pub fn prune_unused(
+        &self,
+        project_base_dir: &Path,
+        keep_files: &HashSet<PathBuf>,
+        keep_sidecars: Option<&HashSet<PathBuf>>,
+    ) -> std::io::Result<PruneStats> {
+        if !self.base_dir.is_dir() {
+            return Ok(PruneStats::default());
+        }
+        let base_anchor = if project_base_dir.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            project_base_dir
+        };
+        let Ok(canon_base) = fs::canonicalize(base_anchor) else {
+            return Ok(PruneStats::default());
+        };
+        let Ok(canon_cache) = fs::canonicalize(&self.base_dir) else {
+            return Ok(PruneStats::default());
+        };
+        // Safety guard: never prune outside the project directory or at project root.
+        if !canon_cache.starts_with(&canon_base) || canon_cache == canon_base {
+            return Ok(PruneStats::default());
+        }
+
+        let canon_keep: HashSet<PathBuf> = keep_files
+            .iter()
+            .filter_map(|p| fs::canonicalize(p).ok())
+            .collect();
+
+        let mut stats = PruneStats::default();
+        for entry in fs::read_dir(&canon_cache)?.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if parse_managed_wav_hash(name).is_none() {
+                continue;
+            }
+            let canon_path = fs::canonicalize(&path).unwrap_or(path.clone());
+            if !canon_keep.contains(&canon_path) && fs::remove_file(&path).is_ok() {
+                stats.removed_wavs += 1;
+            }
+        }
+
+        if let Some(sidecars) = keep_sidecars {
+            let align_dir = canon_cache.join("align");
+            if align_dir.is_dir() {
+                let canon_sidecars: HashSet<PathBuf> = sidecars
+                    .iter()
+                    .filter_map(|p| fs::canonicalize(p).ok())
+                    .collect();
+                for entry in fs::read_dir(&align_dir)?.flatten() {
+                    let path = entry.path();
+                    if !path.is_file() {
+                        continue;
+                    }
+                    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                        continue;
+                    };
+                    if !name.ends_with(".words.json") {
+                        continue;
+                    }
+                    let canon_path = fs::canonicalize(&path).unwrap_or(path.clone());
+                    if !canon_sidecars.contains(&canon_path) && fs::remove_file(&path).is_ok() {
+                        stats.removed_sidecars += 1;
+                    }
+                }
+            }
+        }
+
+        Ok(stats)
     }
 }
 
@@ -260,10 +508,77 @@ mod tests {
     }
 
     #[test]
-    fn test_default_tts_cache_dir_is_os_cache_subdir() {
+    fn test_default_project_tts_dir_and_os_fallback() {
         let dir = default_tts_cache_dir();
         assert!(dir.ends_with("j2v/tts"), "expected .../j2v/tts, got {}", dir.display());
         assert!(dir.is_absolute(), "OS cache dir must be absolute: {}", dir.display());
+
+        let proj_dir = default_project_tts_dir(Path::new("my-video"));
+        assert_eq!(proj_dir, PathBuf::from("my-video/assets/tts"));
+        let dot_dir = default_project_tts_dir(Path::new(""));
+        assert_eq!(dot_dir, PathBuf::from("./assets/tts"));
+    }
+
+    #[test]
+    fn test_node_id_filename_and_rename_hash_reuse() {
+        let tmp = std::env::temp_dir().join(format!("j2v_test_tts_rename_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let cache_dir = tmp.join("assets").join("tts");
+        let cache = TtsCache::new(&cache_dir);
+        let key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let data = b"RIFFmockwavdata";
+
+        let written = cache
+            .write_for_node(Some("vo-old"), key, data)
+            .expect("write_for_node");
+        assert_eq!(
+            written.file_name().and_then(|n| n.to_str()),
+            Some("vo-old-hash_0123456789abcdef.wav")
+        );
+
+        // Node renamed to `vo-new` with unchanged text/params still hits via hash suffix.
+        let hit = cache
+            .resolve_existing_path(Some("vo-new"), key)
+            .expect("hash hit after node.id rename");
+        assert_eq!(hit, written);
+
+        let materialized = cache
+            .ensure_node_path(&hit, Some("vo-new"), key)
+            .expect("materialize new name");
+        assert_eq!(
+            materialized.file_name().and_then(|n| n.to_str()),
+            Some("vo-new-hash_0123456789abcdef.wav")
+        );
+        assert_eq!(fs::read(&materialized).unwrap(), data);
+
+        // Pruning removes old `vo-old-hash_...` and `preview-hash_...`, keeps active `vo-new`
+        // and user-placed unmanaged `.wav`.
+        cache
+            .write_for_node(Some("preview"), key, data)
+            .expect("preview wav");
+        let user_wav = cache_dir.join("manual-recording.wav");
+        fs::write(&user_wav, b"manual").expect("manual wav");
+
+        let mut keep = HashSet::new();
+        keep.insert(materialized.clone());
+        let stats = cache
+            .prune_unused(&tmp, &keep, None)
+            .expect("prune succeeds");
+        assert_eq!(stats.removed_wavs, 2);
+        assert!(materialized.exists());
+        assert!(user_wav.exists(), "unmanaged user file must never be deleted");
+        assert!(!written.exists());
+
+        // Refuses to prune caches outside `project_base_dir`.
+        let other_root = tmp.join("unrelated-project");
+        fs::create_dir_all(&other_root).expect("other root");
+        let external_stats = cache
+            .prune_unused(&other_root, &HashSet::new(), None)
+            .expect("prune outside root is no-op");
+        assert_eq!(external_stats.removed_wavs, 0);
+        assert!(materialized.exists());
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

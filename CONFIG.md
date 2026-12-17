@@ -34,7 +34,7 @@ J2V resolves settings through a 7-stage cascade (highest priority wins):
   "tts": {
     "defaultModel": "supertonic-local:supertonic-3",
     "defaultVoice": "M1",
-    "cacheDir": "/absolute/path/to/tts-cache (optional; omit for the OS cache dir)",
+    "cacheDir": "<project_dir>/assets/tts (optional override; defaults to project-local assets/tts/)",
     "noCache": false,
     "services": {
       "sarvam": {

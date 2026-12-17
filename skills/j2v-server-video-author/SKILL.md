@@ -47,7 +47,7 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | Checking speech / aligner services | `check_connected_services` | Verify latency and online health of MMS Forced Aligner, Supertonic TTS, and Sarvam AI. |
 | `j2v voices --list-languages` | `list_languages` | List TTS languages from the configured service catalog, with the owning `service`/`model` for each. |
 | `j2v voices -l <lang>` | `list_voices` / `list_audio_tags` | List voices from the configured service catalog (supports `service`, `model`, `language`, `gender`, `query`, `projectId`) and inspect supported inline `[tag]` speech audio tags per model. Never hardcode voice IDs. |
-| `j2v assets preview-voice` | `preview_voice` | Synthesize a ≤200-char sample through the exact render routing, warm the TTS cache, and return `narratorAttrs` to reuse verbatim. |
+| `j2v assets preview-voice` | `preview_voice` | Audition a ≤200-char sample to preview a model's voice & language selection (NOT for generating video TTS files); copy only `narratorAttrs` and omit `src`. |
 | Complete schema discovery (`j2v schema`) | `get_project_schema` | Single-call complete discovery of project schema, all 55 node tags with key attributes, animation presets, transitions, easings, and timeline syntax. Supports optional `section` filter. |
 | `j2v docs list / show / search` | `list_docs`, `get_doc`, `search_docs` | Search and read Diátaxis documentation, genre extensions, motion recipes, and node specs. |
 | `j2v nodes ...`, `j2v styles ...` | `list_nodes`, `list_styles` | Enumerate all 55 node tags and 156 CSS style properties. |

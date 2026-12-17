@@ -578,16 +578,17 @@ pub fn validate_node(
                 .map(|s| !s.trim().is_empty())
                 .unwrap_or(false)
                 || content.map(|s| !s.trim().is_empty()).unwrap_or(false);
-            let has_src = attrs
+            let src_val = attrs
                 .and_then(|a| a.get("src").and_then(|v| v.as_str()))
-                .map(|s| !s.trim().is_empty())
-                .unwrap_or(false);
+                .map(str::trim)
+                .unwrap_or("");
+            let has_src = !src_val.is_empty();
             if !has_text && !has_src {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
                     message: format!("Missing text or audio source for {} node", node_label),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Provide 'attrs.text' (or node content) with speech script, or 'attrs.src' with audio file path.".to_string()),
+                    suggestion: Some("Provide 'attrs.text' (or node content) for TTS narration (omit 'attrs.src'), or set 'attrs.src' alone for a pre-recorded audio file.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -596,6 +597,61 @@ pub fn validate_node(
                 });
             }
             if let Some(a) = attrs {
+                if has_src {
+                    let src_norm = src_val.replace('\\', "/");
+                    let file_name = src_norm.rsplit('/').next().unwrap_or(&src_norm);
+                    let looks_like_preview_or_tts_cache =
+                        (file_name.starts_with("preview-") && file_name.ends_with(".wav"))
+                            || src_norm == "assets/tts"
+                            || src_norm.starts_with("assets/tts/")
+                            || src_norm.contains("/assets/tts/")
+                            || file_name
+                                .strip_suffix(".wav")
+                                .and_then(|stem| stem.rsplit_once("-hash_"))
+                                .is_some_and(|(_, h)| {
+                                    h.len() >= 8 && h.bytes().all(|b| b.is_ascii_hexdigit())
+                                });
+                    let has_tts_params = ["model", "voice", "pitch"].iter().any(|k| {
+                        a.get(*k)
+                            .map(|v| match v {
+                                Value::String(s) => !s.trim().is_empty(),
+                                Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0),
+                                _ => !v.is_null(),
+                            })
+                            .unwrap_or(false)
+                    });
+                    if looks_like_preview_or_tts_cache {
+                        issues.push(ValidationError {
+                            path: format!("{}/attrs/src", ptr.to_rfc6902()),
+                            message: format!(
+                                "Narrator {} sets 'attrs.src' to a preview or generated TTS cache file ('{}'), which disables TTS synthesis",
+                                node_label, src_val
+                            ),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some("Remove 'attrs.src' so J2V synthesizes TTS from 'attrs.text' and caches it automatically in assets/tts/. `preview_voice` is only for auditioning voice/language selection.".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                            file: None,
+                        });
+                    } else if has_tts_params {
+                        issues.push(ValidationError {
+                            path: format!("{}/attrs/src", ptr.to_rfc6902()),
+                            message: format!(
+                                "Narrator {} specifies both 'attrs.src' and TTS parameters (model/voice/pitch); 'attrs.src' bypasses TTS synthesis",
+                                node_label
+                            ),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some("For TTS narration, omit 'attrs.src' and provide only 'attrs.text' with 'model'/'voice'. Keep 'attrs.src' (and remove model/voice/pitch) only for pre-recorded audio files.".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                            file: None,
+                        });
+                    }
+                }
                 if a.contains_key("duration") {
                     issues.push(ValidationError {
                         path: format!("{}/attrs/duration", ptr.to_rfc6902()),
@@ -2137,6 +2193,82 @@ mod phase3_tag_tests {
             not_yet.len(),
             "each excluded tag should warn as unknown: {:?}",
             report.warnings
+        );
+    }
+
+    #[test]
+    fn narrator_src_with_tts_params_or_preview_path_warns() {
+        // Preview/cache file path in narrator.attrs.src warns clearly.
+        let preview_proj = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [{
+                    "tag": "narrator",
+                    "id": "vo",
+                    "attrs": {
+                        "text": "Hello world",
+                        "src": ".j2v/preview-M1-0123abcd.wav",
+                        "model": "supertonic-local:supertonic-3",
+                        "voice": "M1"
+                    }
+                }]
+            }]
+        });
+        let rep = crate::validate_project_value(&preview_proj);
+        assert!(
+            rep.warnings.iter().any(|w| w.path == "/scenes/0/nodes/0/attrs/src" && w.message.contains("preview or generated TTS cache")),
+            "expected preview warning, got: {:?}",
+            rep.warnings
+        );
+
+        // Combining non-preview src + TTS model/voice warns.
+        let combo_proj = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [{
+                    "tag": "narrator",
+                    "id": "vo",
+                    "attrs": {
+                        "text": "Hello world",
+                        "src": "audio/recorded.wav",
+                        "model": "supertonic-local:supertonic-3",
+                        "voice": "M1"
+                    }
+                }]
+            }]
+        });
+        let rep2 = crate::validate_project_value(&combo_proj);
+        assert!(
+            rep2.warnings.iter().any(|w| w.path == "/scenes/0/nodes/0/attrs/src" && w.message.contains("bypasses TTS synthesis")),
+            "expected combo warning, got: {:?}",
+            rep2.warnings
+        );
+
+        // Pure pre-recorded src + transcript text (no model/voice/pitch) stays warning-free.
+        let prerecorded = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [{
+                    "tag": "narrator",
+                    "id": "vo",
+                    "attrs": {
+                        "text": "Hello world",
+                        "src": "audio/studio-recording.wav"
+                    }
+                }]
+            }]
+        });
+        let rep3 = crate::validate_project_value(&prerecorded);
+        assert!(
+            !rep3.warnings.iter().any(|w| w.path.ends_with("/attrs/src")),
+            "pre-recorded src + transcript should not warn: {:?}",
+            rep3.warnings
         );
     }
 }

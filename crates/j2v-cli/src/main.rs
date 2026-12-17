@@ -1402,7 +1402,7 @@ fn main() {
             // Word-level alignment (no-op scan when no `@word:` refs exist):
             // sidecar cache → HTTP aligner → estimator, before the DAG
             // resolves so word anchors have timings to bind to.
-            {
+            let align_report = {
                 let overrides = j2v_audio::AlignOverrides {
                     mode: align_mode,
                     endpoint: align_endpoint,
@@ -1423,13 +1423,14 @@ fn main() {
                                 eprintln!("\x1b[1;33m⚠ align: {}\x1b[0m", w);
                             }
                         }
+                        report
                     }
                     Err(e) => {
                         eprintln!("\x1b[1;31m✕ Word-timing alignment error: {}\x1b[0m", e);
                         std::process::exit(1);
                     }
                 }
-            }
+            };
 
             let mut resolved = match resolve_project(&proj) {
                 Ok(res) => res,
@@ -1913,6 +1914,36 @@ fn main() {
                 std::process::exit(1);
             }
 
+            let prune_stats = if status.success() {
+                let sidecar_keep: Option<std::collections::HashSet<PathBuf>> =
+                    if align_report.sidecars_verified {
+                        Some(align_report.active_sidecars.iter().cloned().collect())
+                    } else {
+                        None
+                    };
+                match tts_manager.prune_unused_for_project(&proj, sidecar_keep.as_ref()) {
+                    Ok(ps) => {
+                        if !json && (ps.removed_wavs > 0 || ps.removed_sidecars > 0) {
+                            eprintln!(
+                                "\x1b[90m[tts] pruned {} unused audio file(s) and {} sidecar(s) from {}\x1b[0m",
+                                ps.removed_wavs,
+                                ps.removed_sidecars,
+                                tts_manager.cache.base_dir().display()
+                            );
+                        }
+                        Some(ps)
+                    }
+                    Err(e) => {
+                        if !json {
+                            eprintln!("\x1b[1;33m⚠ [tts] cleanup warning: {}\x1b[0m", e);
+                        }
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+
             if json {
                 let out = serde_json::json!({
                     "success": status.success(),
@@ -1922,6 +1953,8 @@ fn main() {
                     "elapsedSeconds": total_elapsed,
                     "renderFps": render_fps,
                     "hasAudio": had_audio,
+                    "ttsPrunedWavs": prune_stats.map(|s| s.removed_wavs).unwrap_or(0),
+                    "ttsPrunedSidecars": prune_stats.map(|s| s.removed_sidecars).unwrap_or(0),
                     "threads": render_options.threads,
                     "encoderRequested": encoder_plan.requested.as_str(),
                     "encoderUsed": encoder_plan.ffmpeg_name,

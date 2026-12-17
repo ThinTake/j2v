@@ -1,6 +1,6 @@
 # Audio & Text-to-Speech (TTS) Reference
 
-> **Agent summary:** `'narrator'` lives in a scene: `text|src*, model="service:model", lang, voice, pace 0.5–2`. One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. Timing = warm-cache WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
+> **Agent summary:** `'narrator'` lives in a scene: set `text` + `model="service:model", lang, voice, pace 0.5–2` (OMIT `src` — `src*` is ONLY for pre-recorded audio and disables TTS synthesis). One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. `preview_voice` is strictly for previewing a model's voice/language selection (never use its WAV path as `src`). Timing = stored `assets/tts/` WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
 
 This document specifies the audio mixing architecture, track definitions, audio decoding, resampling pipelines, and pluggable Text-to-Speech (TTS) providers in the J2V engine.
 
@@ -325,8 +325,10 @@ Synthesized speech audio is cached on disk to enable offline rendering and elimi
 The cache key is computed as a SHA-256 hash of the normalized request parameters:
 $$\text{key} = \text{SHA-256}(\text{service} : \text{model} : \text{lang} : \text{voice} : \text{pace} : \text{pitch} : \text{trimmed\_text})$$
 
-- **File Path**: `<tts-cache-dir>/<sha256>.wav`. The cache dir resolves as: `J2V_TTS_CACHE_DIR` env > `tts.cacheDir` (project/global/local config) > OS cache dir (`%LOCALAPPDATA%\j2v\tts` on Windows, `~/Library/Caches/j2v/tts` on macOS, `$XDG_CACHE_HOME/j2v/tts` on Linux). Relative `cacheDir` values resolve against the project directory. Because the default is machine-global, synthesized speech is shared across projects and working directories.
-- **Cache Invalidation**: Changing model, voice, pace, or text changes the SHA-256 hash and triggers re-synthesis.
+- **File Path & Naming**: `<tts-cache-dir>/<nodeId>-hash_<hash16>.wav` (where `<hash16>` is the first 16 hex characters of the SHA-256 above, and `<nodeId>` defaults to `narrator` when omitted). The directory resolves as: `J2V_TTS_CACHE_DIR` env > `tts.cacheDir` (project/global/local config) > `<project_dir>/assets/tts/` (project-local persistent storage, so generated speech travels with the project across machines and remains available offline even if a TTS provider goes down). Relative `cacheDir` values resolve against the project directory.
+- **Node ID Rename Reuse**: If a narrator's `node.id` changes while `text` and TTS parameters stay the same, J2V resolves any existing `*-hash_<hash16>.wav` in the TTS directory and reuses it without re-calling the TTS API, materializing `<newNodeId>-hash_<hash16>.wav`.
+- **Unused File Pruning**: After a successful full `render` / `render_video`, J2V prunes unreferenced J2V-managed `*-hash_<hex>.wav` files (and stale `align/*.words.json` sidecars when alignment ran) from `<project_dir>/assets/tts/`. Manual user files and any external shared `J2V_TTS_CACHE_DIR` / `tts.cacheDir` outside the project directory are never pruned.
+- **Cache Invalidation**: Changing model, voice, pace, pitch, or text changes the SHA-256 hash and triggers re-synthesis.
 - **Forced Bypass**: Setting `"noCache": true` in `project.tts` forces fresh synthesis.
 
 ---
@@ -376,8 +378,7 @@ A `narrator` can drive sync at word granularity (`vo@word:engine#2`)
 while narrating one continuous sentence. Word tables are resolved per
 narrator **before** the timeline DAG, from the first available source:
 
-1. **Alignment sidecar cache** — `<tts-cache-dir>/align/<sha256>.words.json`
-   (written by `render`, reused by `frame`/`strip`/`duration`/`inspect`).
+1. **Alignment sidecar cache** — `<tts-cache-dir>/align/<sha256>.words.json` (defaults to `<project_dir>/assets/tts/align/<sha256>.words.json`; written by `render`, reused by `frame`/`strip`/`duration`/`inspect`, portable across `node.id` renames).
 2. **HTTP aligner** — your own forced-alignment service (e.g. an
    MMS-300m container), called only on cache misses.
 3. **Proportional estimator** — deterministic heuristic, always available,
