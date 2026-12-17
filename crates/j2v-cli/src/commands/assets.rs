@@ -566,7 +566,7 @@ pub fn preview_voice_to_dir(
     }
 
     let base_dir: PathBuf = project
-        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .map(|p| j2v_types::project_base_dir(p).to_path_buf())
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
     j2v_audio::load_dotenv_dir(&base_dir);
     j2v_audio::load_dotenv_cwd();

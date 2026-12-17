@@ -213,7 +213,7 @@ pub fn run_images_command(args: ImagesArgs) {
         );
     }
 
-    let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(args.project_path);
     let main_file = crate::project_load::main_file_label(args.project_path);
     let mut align = j2v_audio::AlignOverrides::from_env();
     if let Some(cfg) = args.config {

@@ -66,12 +66,12 @@ pub fn run_frame_command(args: FrameArgs) {
         }
         let tree = crate::project_load::prepare_validation_tree_from_value(
             &val,
-            args.project_path.parent().unwrap_or_else(|| Path::new(".")),
+            j2v_types::project_base_dir(args.project_path),
         );
         let report = crate::project_load::merge_validation_report(
             validate_project_value(&tree.target),
             &tree,
-            args.project_path.parent().unwrap_or_else(|| Path::new(".")),
+            j2v_types::project_base_dir(args.project_path),
             &pre_align,
         );
         if !report.success {
@@ -168,7 +168,26 @@ pub fn run_frame_command(args: FrameArgs) {
         }
     };
 
-    let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(args.project_path);
+    let shader_diags = j2v_render::validate_project_shaders(&loaded.project, base_dir);
+    if !shader_diags.is_empty() {
+        if args.json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "success": false,
+                    "error": shader_diags[0].message,
+                })
+            );
+        } else {
+            for d in &shader_diags {
+                eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
+            }
+        }
+        std::process::exit(1);
+    }
+    j2v_render::clear_runtime_shader_errors();
+
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&loaded.project, base_dir);
     let image_cache = ImageCache::with_base_dir(base_dir);
@@ -242,6 +261,25 @@ pub fn run_frame_command(args: FrameArgs) {
     }
 
     let file_bytes = encoded.len() as u64;
+    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let _ = fs::remove_file(final_output);
+        if args.json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "success": false,
+                    "error": runtime_shader_errors[0],
+                    "shaderErrors": runtime_shader_errors,
+                })
+            );
+        } else {
+            for err in &runtime_shader_errors {
+                eprintln!("\x1b[1;31m✕ {}\x1b[0m", err);
+            }
+        }
+        std::process::exit(1);
+    }
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
 
     let warnings: Vec<j2v_types::ValidationError> = pre_report

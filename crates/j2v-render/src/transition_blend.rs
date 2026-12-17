@@ -703,13 +703,23 @@ fn blend_shader_transition(
         Some(glsl.clone())
     } else if let Some(ref path_str) = spec.src {
         let path = if let Some(base) = base_dir {
-            base.join(path_str)
+            let candidate = base.join(path_str);
+            if candidate.exists() || !std::path::Path::new(path_str).exists() {
+                candidate
+            } else {
+                std::path::PathBuf::from(path_str)
+            }
         } else {
             std::path::PathBuf::from(path_str)
         };
         match std::fs::read_to_string(&path) {
             Ok(content) => Some(content),
             Err(err) => {
+                crate::shader_node::record_runtime_shader_error(format!(
+                    "Failed to load transition shader from '{}': {}",
+                    path.display(),
+                    err
+                ));
                 static WARNED_SRC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
                 if !WARNED_SRC.swap(true, std::sync::atomic::Ordering::Relaxed) {
                     eprintln!("Warning: Failed to load transition shader from '{}': {}", path.display(), err);
@@ -739,6 +749,10 @@ fn blend_shader_transition(
     let effect = match cache.get_or_compile(&cache_key, &sksl) {
         Ok(eff) => eff,
         Err(err) => {
+            crate::shader_node::record_runtime_shader_error(format!(
+                "Shader transition compilation failed: {}",
+                err
+            ));
             static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
                 eprintln!("Shader transition compilation failed: {}", err);

@@ -77,10 +77,7 @@ pub fn resolve_raw_value_and_dir(
             .map_err(|e| format!("Failed to read project file {:?}: {}", path, e))?;
         let val: serde_json::Value = serde_json::from_str(&raw)
             .map_err(|e| format!("Invalid JSON in project file {:?}: {}", path, e))?;
-        let base_dir = path
-            .parent()
-            .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| PathBuf::from("."));
+        let base_dir = j2v_types::project_base_dir(&path).to_path_buf();
         return Ok((val, base_dir, Some(path)));
     }
 
@@ -553,6 +550,15 @@ pub fn handle_inspect_layout(params: InspectLayoutParams) -> CallToolResult {
         ));
     }
 
+    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
+    if !shader_diags.is_empty() {
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+    j2v_render::clear_runtime_shader_errors();
+
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, &resolved_input.base_dir);
     let layout_cache = j2v_render::SceneLayoutCache::new();
@@ -720,6 +726,15 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
     };
 
     let base_dir = &resolved_input.base_dir;
+    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
+    if !shader_diags.is_empty() {
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+    j2v_render::clear_runtime_shader_errors();
+
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
     let image_cache = ImageCache::with_base_dir(base_dir);
@@ -788,6 +803,12 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
 
     if let Err(e) = save_res {
         return tool_error(format!("Failed to save captured frame to {:?}: {}", final_output, e));
+    }
+
+    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let _ = fs::remove_file(&final_output);
+        return tool_error(runtime_shader_errors.join("; "));
     }
 
     let file_size = fs::metadata(&final_output).map(|m| m.len() as usize).unwrap_or(0);
@@ -1307,6 +1328,15 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     };
 
     let base_dir = &resolved_input.base_dir;
+    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
+    if !shader_diags.is_empty() {
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+    j2v_render::clear_runtime_shader_errors();
+
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
     let image_cache = ImageCache::with_base_dir(base_dir);
@@ -1376,6 +1406,12 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
 
     if let Err(e) = fs::write(&final_output, &png_bytes) {
         return tool_error(format!("Failed to write contact sheet to {:?}: {}", final_output, e));
+    }
+
+    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let _ = fs::remove_file(&final_output);
+        return tool_error(runtime_shader_errors.join("; "));
     }
 
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
@@ -1746,6 +1782,15 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         Err(e) => return tool_error(format!("Failed to initialize render context: {}", e)),
     };
 
+    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
+    if !shader_diags.is_empty() {
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+    j2v_render::clear_runtime_shader_errors();
+
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
     // Immutable from here on, so the render workers can share it.
@@ -1829,6 +1874,15 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         Ok(s) => s,
         Err(e) => return tool_error(format!("FFmpeg process wait error: {}", e)),
     };
+
+    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let _ = fs::remove_file(&final_output);
+        if let Some(wav) = mix_wav {
+            let _ = std::fs::remove_file(&wav);
+        }
+        return tool_error(runtime_shader_errors.join("; "));
+    }
 
     let total_elapsed = start.elapsed().as_secs_f64();
     let render_fps = (total_frames as f64) / total_elapsed;

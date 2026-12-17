@@ -576,7 +576,7 @@ pub fn validate_scene_timeline_and_refs(
                 Some(0.0) // default start is 0s
             };
 
-            // Estimate duration from attrs.text or content
+            // Estimate duration from attrs.text or content when no real/explicit duration is set.
             let text = obj.and_then(|o| {
                 o.get("attrs")
                     .and_then(|a| a.get("text"))
@@ -585,27 +585,35 @@ pub fn validate_scene_timeline_and_refs(
             }).unwrap_or("");
             let pace = obj.and_then(|o| {
                 o.get("attrs")
-                    .and_then(|a| a.get("pace"))
+                    .and_then(|a| a.get("pace").or_else(|| a.get("speed")))
                     .and_then(|v| v.as_f64())
             }).unwrap_or(1.0);
             let word_count = text.split_whitespace().count().max(1) as f64;
             let est_dur = ((word_count / (2.5 * pace.max(0.1))) + 0.6).max(0.5);
 
-            let explicit_dur = obj.and_then(|o| o.get("duration")).and_then(|d| {
-                if let Some(n) = d.as_f64() {
+            let parse_dur_val = |v: &serde_json::Value| -> Option<f64> {
+                if let Some(n) = v.as_f64() {
                     Some(n)
-                } else if let Some(s) = d.as_str() {
+                } else if let Some(s) = v.as_str() {
                     s.trim().trim_end_matches('s').parse::<f64>().ok()
                 } else {
                     None
                 }
-            });
+            };
+            let explicit_dur = obj.and_then(|o| o.get("duration")).and_then(parse_dur_val);
+            let measured_dur = obj
+                .and_then(|o| o.get("attrs"))
+                .and_then(|a| {
+                    a.get("_tts_duration")
+                        .and_then(parse_dur_val)
+                        .or_else(|| a.get("speechDuration").and_then(parse_dur_val))
+                });
 
             timings.push(NarratorTiming {
                 id,
                 path: &n.path,
                 start: parsed_start,
-                duration: explicit_dur.unwrap_or(est_dur),
+                duration: explicit_dur.or(measured_dur).unwrap_or(est_dur),
                 chains_from,
             });
         }

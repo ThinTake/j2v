@@ -540,6 +540,15 @@ pub fn create_inline_paragraph(
                     ) {
                         span_style.set_typeface(tf);
                     }
+                } else if *font_weight != 400 {
+                    if let Some(tf) = weight_variation_typeface(
+                        &font_registry.collection,
+                        &families,
+                        span_style.font_style(),
+                        *font_weight,
+                    ) {
+                        span_style.set_typeface(tf);
+                    }
                 }
                 if let Some(bg) = background_color {
                     let mut bg_paint = skia_safe::Paint::default();
@@ -1175,13 +1184,61 @@ thread_local! {
     > = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
+/// Falls back to cloning a variable typeface along the `wght` axis when the
+/// font collection returned a mismatched weight (e.g. a variable TTF registered
+/// only as its default 400 instance). MUST be called under `fonts::font_lock()`.
+fn weight_variation_typeface(
+    collection: &skia_safe::textlayout::FontCollection,
+    families: &[&str],
+    style: SkFontStyle,
+    target_weight: u16,
+) -> Option<skia_safe::Typeface> {
+    if target_weight == 400 {
+        return None;
+    }
+    let mut coll = collection.clone();
+    let matched = coll.find_typefaces(families, style).into_iter().next()?;
+    if (*matched.font_style().weight() - target_weight as i32).abs() < 50 {
+        return None;
+    }
+    let key = (
+        families.join(","),
+        *style.weight(),
+        *style.width(),
+        style.slant() as i32,
+        format!("wght={target_weight}"),
+    );
+    if let Some(tf) = VARIATION_TYPEFACE_CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return Some(tf);
+    }
+    let coords = [skia_safe::font_arguments::variation_position::Coordinate {
+        axis: skia_safe::FourByteTag::from_chars('w', 'g', 'h', 't'),
+        value: target_weight as f32,
+    }];
+    let args = skia_safe::FontArguments::new()
+        .set_variation_design_position(skia_safe::font_arguments::VariationPosition {
+            coordinates: &coords,
+        });
+    let cloned = matched.clone_with_arguments(&args)?;
+    VARIATION_TYPEFACE_CACHE.with(|c| {
+        let mut store = c.borrow_mut();
+        if store.len() >= 256 {
+            store.clear();
+        }
+        store.insert(key, cloned.clone());
+    });
+    Some(cloned)
+}
+
 /// Builds (and caches) a collection whose family matching returns the
 /// variation clone `tf`. MUST be called under `fonts::font_lock()`.
 fn variation_collection(
     tf: &skia_safe::Typeface,
+    families: &[&str],
     axes_key: &str,
 ) -> skia_safe::textlayout::FontCollection {
-    let key = format!("{}|{axes_key}", tf.family_name());
+    let primary = families.first().copied().unwrap_or("");
+    let key = format!("{}|{primary}|{axes_key}", tf.family_name());
     VARIATION_COLLECTION_CACHE.with(|c| {
         if let Some(coll) = c.borrow().get(&key) {
             return coll.clone();
@@ -1189,6 +1246,9 @@ fn variation_collection(
         let family = tf.family_name();
         let mut provider = skia_safe::textlayout::TypefaceFontProvider::new();
         provider.register_typeface(tf.clone(), Some(family.as_str()));
+        if !primary.is_empty() && !primary.eq_ignore_ascii_case(family.as_str()) {
+            provider.register_typeface(tf.clone(), Some(primary));
+        }
         let mut coll = skia_safe::textlayout::FontCollection::new();
         coll.set_asset_font_manager(Some(provider.into()));
         coll.set_default_font_manager(skia_safe::FontMgr::default(), Some("Google Sans"));
@@ -1393,7 +1453,18 @@ pub fn create_rich_paragraph(
             vs,
         ) {
             base_text_style.set_typeface(tf.clone());
-            variation_coll = Some(variation_collection(&tf, vs));
+            variation_coll = Some(variation_collection(&tf, &families, vs));
+        }
+    } else if params.font_weight != 400 {
+        if let Some(tf) = weight_variation_typeface(
+            &font_registry.collection,
+            &families,
+            base_text_style.font_style(),
+            params.font_weight,
+        ) {
+            base_text_style.set_typeface(tf.clone());
+            let w_key = format!("wght={}", params.font_weight);
+            variation_coll = Some(variation_collection(&tf, &families, &w_key));
         }
     }
 

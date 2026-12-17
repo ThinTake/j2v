@@ -538,14 +538,33 @@ impl TtsRegistry {
                 return Ok(voice);
             }
         }
-        if let Some(v) = model.default_voice.as_deref() {
-            if !v.trim().is_empty() {
-                return Ok(v.trim().to_string());
+        let is_default_model = self
+            .default_model
+            .as_deref()
+            .and_then(TtsConfig::split_model_value)
+            .map(|(d_svc, d_model)| d_svc == service_id && d_model == model_name)
+            .unwrap_or(true);
+        if is_default_model {
+            if let Some(v) = self.default_voice.as_deref() {
+                if !v.trim().is_empty() {
+                    return Ok(v.trim().to_string());
+                }
             }
-        }
-        if let Some(v) = self.default_voice.as_deref() {
-            if !v.trim().is_empty() {
-                return Ok(v.trim().to_string());
+            if let Some(v) = model.default_voice.as_deref() {
+                if !v.trim().is_empty() {
+                    return Ok(v.trim().to_string());
+                }
+            }
+        } else {
+            if let Some(v) = model.default_voice.as_deref() {
+                if !v.trim().is_empty() {
+                    return Ok(v.trim().to_string());
+                }
+            }
+            if let Some(v) = self.default_voice.as_deref() {
+                if !v.trim().is_empty() {
+                    return Ok(v.trim().to_string());
+                }
             }
         }
         Err(TtsError::NoVoice {
@@ -1096,5 +1115,108 @@ mod tests {
         assert_eq!(delivery_only.len(), 1);
         assert_eq!(delivery_only[0].audio_tags.len(), 1);
         assert_eq!(delivery_only[0].audio_tags[0].tag, "whisper");
+    }
+
+    #[test]
+    fn project_default_voice_overrides_model_default_voice() {
+        let mut heygen = blank_svc();
+        heygen.default_model = Some("h1".to_string());
+        heygen.models.push(j2v_types::TtsModelDefinition {
+            name: "h1".to_string(),
+            display_name: None,
+            default_voice: Some("nadine".to_string()),
+            languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
+            voices: vec![
+                j2v_types::TtsVoiceDef {
+                    id: "nadine".to_string(),
+                    name: "Nadine".to_string(),
+                    gender: String::new(),
+                    description: String::new(),
+                    use_cases: String::new(),
+                    languages: vec!["en".to_string()],
+                    model: String::new(),
+                    service: String::new(),
+                },
+                j2v_types::TtsVoiceDef {
+                    id: "sabrina".to_string(),
+                    name: "Sabrina".to_string(),
+                    gender: String::new(),
+                    description: String::new(),
+                    use_cases: String::new(),
+                    languages: vec!["en".to_string()],
+                    model: String::new(),
+                    service: String::new(),
+                },
+            ],
+            audio_tags: Vec::new(),
+        });
+
+        let mut machine_cfg = single_service_config("heygen", heygen);
+        machine_cfg.default_model = Some("heygen:h1".to_string());
+
+        // Switching defaultModel without defaultVoice uses the new model's defaultVoice.
+        let reg_model_default = TtsRegistry::from_config(Some(&machine_cfg));
+        let resolved_default = reg_model_default
+            .resolve_request(&TtsRequest {
+                text: "hello".to_string(),
+                lang: "en".to_string(),
+                voice: None,
+                pace: 1.0,
+                pitch: 0.0,
+                model: None,
+            })
+            .expect("resolve");
+        assert_eq!(resolved_default.voice, "nadine");
+
+        // Project sets defaultModel + defaultVoice -> overrides model.defaultVoice.
+        let mut proj_cfg = TtsConfig {
+            default_model: Some("heygen:h1".to_string()),
+            default_voice: Some("sabrina".to_string()),
+            ..Default::default()
+        };
+        let mut merged = machine_cfg.clone();
+        merged.merge_from(&proj_cfg);
+        let reg_proj = TtsRegistry::from_config(Some(&merged));
+        let resolved_proj = reg_proj
+            .resolve_request(&TtsRequest {
+                text: "hello".to_string(),
+                lang: "en".to_string(),
+                voice: None,
+                pace: 1.0,
+                pitch: 0.0,
+                model: None,
+            })
+            .expect("resolve");
+        assert_eq!(resolved_proj.voice, "sabrina");
+
+        // Explicit narrator override to a different model still uses that model's defaultVoice.
+        let resolved_other = reg_proj
+            .resolve_request(&TtsRequest {
+                text: "नमस्ते".to_string(),
+                lang: "hi-IN".to_string(),
+                voice: None,
+                pace: 1.0,
+                pitch: 0.0,
+                model: Some("sarvam:bulbul:v4-flash".to_string()),
+            })
+            .expect("resolve");
+        assert_eq!(resolved_other.voice, "aparna_hi_customer");
+
+        // Project sets only defaultVoice (inheriting machine defaultModel).
+        proj_cfg.default_model = None;
+        let mut merged_voice_only = machine_cfg;
+        merged_voice_only.merge_from(&proj_cfg);
+        let reg_voice_only = TtsRegistry::from_config(Some(&merged_voice_only));
+        let resolved_voice_only = reg_voice_only
+            .resolve_request(&TtsRequest {
+                text: "hello".to_string(),
+                lang: "en".to_string(),
+                voice: None,
+                pace: 1.0,
+                pitch: 0.0,
+                model: None,
+            })
+            .expect("resolve");
+        assert_eq!(resolved_voice_only.voice, "sabrina");
     }
 }

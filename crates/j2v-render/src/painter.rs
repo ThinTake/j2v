@@ -2347,6 +2347,7 @@ pub fn paint_node_with_keyframes(
                 local_rect,
                 active_state.local_time,
                 border_radius,
+                image_cache.base_dir(),
             );
         }
 

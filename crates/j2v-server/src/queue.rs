@@ -116,7 +116,7 @@ impl JobQueue {
             }
             (p_dir, Some(pid.clone()))
         } else if let Some(ref src_path) = req.project_path {
-            (Path::new(src_path).parent().unwrap_or(Path::new(".")).to_path_buf(), None)
+            (j2v_types::project_base_dir(Path::new(src_path)).to_path_buf(), None)
         } else {
             (std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")), None)
         };

@@ -466,7 +466,7 @@ pub fn prepare_validation_tree(path: &Path) -> Result<ValidationTree, String> {
         .map_err(|e| format!("Failed to read project file: {}", e))?;
     let val: serde_json::Value =
         serde_json::from_str(&raw).map_err(|e| format!("Invalid JSON: {}", e))?;
-    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(path);
     Ok(prepare_validation_tree_from_value_with_files(
         &val,
         base_dir,
@@ -605,83 +605,59 @@ pub fn merge_validation_report(
     }
     append_stylesheet_issues(&mut report, &tree.target, tree.expanded.is_some());
 
-    // Timeline resolution & DAG check: catch overlapping narrators, timeline cycles, and invalid relative references.
-    // Image projects are static (or selectively motion-frozen); their timeline refs are
-    // already checked per image by the static validator.
-    if report.success && !j2v_types::is_image_project_value(&tree.target) {
+    // Live TTS catalog, shader compilation, and timeline DAG checks.
+    if !j2v_types::is_image_project_value(&tree.target) {
         if let Ok(mut project) = serde_json::from_value::<j2v_types::Project>(tree.target.clone()) {
-            // Same word-timing pipeline as `inspect`/`render` so validation
-            // sees the cached `.words.json` sidecars: warm TTS durations,
-            // synthesize when `@word:` refs exist, then align (sidecar hit
-            // or configured aligner). Service failures surface here as
-            // validation errors instead of masking as timeline errors.
             let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
+            // Replace static `data/default-tts.json` voice warnings/errors with
+            // checks against the live merged TTS registry (default + machine + project).
+            report.warnings.retain(|w| {
+                !(w.node_tag.as_deref() == Some("narrator")
+                    && w.message.contains("is not listed in the"))
+            });
+            report.errors.retain(|e| {
+                !(e.node_tag.as_deref() == Some("narrator")
+                    && e.message.contains("does not support language"))
+            });
+            validate_narrator_voices(
+                &project,
+                &tts.registry,
+                &mut report.errors,
+                &mut report.warnings,
+            );
             validate_narrator_audio_tags(&project, &tts.registry, &mut report.warnings);
-            tts.inject_cached_durations(&mut project);
-            if j2v_timeline::project_uses_word_refs(&project)
-                || align.mode.as_deref() == Some("forced")
-            {
-                let _ = tts.synthesize_project(&mut project);
-            }
-            if let Err(e) = ensure_word_timings(&mut project, base_dir, align) {
+
+            for diag in j2v_render::validate_project_shaders(&project, base_dir) {
                 report.errors.push(j2v_types::ValidationError {
-                    path: "/timeline".to_string(),
-                    message: format!("Word-timing alignment error: {}", e),
+                    path: diag.path,
+                    message: diag.message,
                     severity: j2v_types::ValidationSeverity::Error,
-                    suggestion: Some("Run inspect_timeline or capture_strip once with the aligner/TTS service available to synthesize and cache word timings.".to_string()),
-                    scene: None,
-                    scene_index: None,
-                    node_id: None,
-                    node_tag: None,
+                    suggestion: Some(
+                        "Fix the GLSL/SkSL shader syntax or uniform types before rendering."
+                            .to_string(),
+                    ),
+                    scene: diag.scene_id,
+                    scene_index: diag.scene_index,
+                    node_id: diag.node_id,
+                    node_tag: diag.node_tag,
                     file: None,
                 });
-                report.success = false;
-                annotate_issues_in_place(
-                    &mut report.errors,
-                    &tree.target,
-                    &tree.scene_sources,
-                    &tree.main_file,
-                );
-                annotate_issues_in_place(
-                    &mut report.warnings,
-                    &tree.target,
-                    &tree.scene_sources,
-                    &tree.main_file,
-                );
-                return report;
             }
-            match j2v_timeline::resolve_project(&project) {
-                Ok(resolved) => {
-                    for tw in &resolved.warnings {
-                        report.warnings.push(j2v_types::ValidationError {
-                            path: format!("/scenes/{}", tw.scene_id.as_deref().unwrap_or("0")),
-                            message: tw.message.clone(),
-                            severity: j2v_types::ValidationSeverity::Warning,
-                            suggestion: tw.suggestion.clone(),
-                            scene: tw.scene_id.clone(),
-                            scene_index: None,
-                            node_id: tw.node_id.clone(),
-                            node_tag: None,
-                            file: None,
-                        });
-                    }
+            report.success = report.errors.is_empty();
 
-                    // Check for element video boundary overflow warnings
-                    let font_registry = j2v_render::FontRegistry::new();
-                    let layout_cache = j2v_render::SceneLayoutCache::new();
-                    let overflow_warnings = j2v_render::check_project_overflows(
-                        &resolved,
-                        &font_registry,
-                        &layout_cache,
-                    );
-                    report.warnings.extend(overflow_warnings);
+            if report.success {
+                tts.inject_cached_durations(&mut project);
+                if j2v_timeline::project_uses_word_refs(&project)
+                    || align.mode.as_deref() == Some("forced")
+                {
+                    let _ = tts.synthesize_project(&mut project);
                 }
-                Err(err) => {
+                if let Err(e) = ensure_word_timings(&mut project, base_dir, align) {
                     report.errors.push(j2v_types::ValidationError {
                         path: "/timeline".to_string(),
-                        message: format!("Timeline resolution error: {}", err),
+                        message: format!("Word-timing alignment error: {}", e),
                         severity: j2v_types::ValidationSeverity::Error,
-                        suggestion: Some("Check timeline triggerBy and duration references for cycles or missing nodes.".to_string()),
+                        suggestion: Some("Run inspect_timeline or capture_strip once with the aligner/TTS service available to synthesize and cache word timings.".to_string()),
                         scene: None,
                         scene_index: None,
                         node_id: None,
@@ -689,6 +665,69 @@ pub fn merge_validation_report(
                         file: None,
                     });
                     report.success = false;
+                    annotate_issues_in_place(
+                        &mut report.errors,
+                        &tree.target,
+                        &tree.scene_sources,
+                        &tree.main_file,
+                    );
+                    annotate_issues_in_place(
+                        &mut report.warnings,
+                        &tree.target,
+                        &tree.scene_sources,
+                        &tree.main_file,
+                    );
+                    return report;
+                }
+                match j2v_timeline::resolve_project(&project) {
+                    Ok(resolved) => {
+                        // Re-evaluate narrator overlaps using actual resolved
+                        // timings (cached TTS / local WAV durations) instead of
+                        // preliminary word-count estimates.
+                        report.warnings.retain(|w| {
+                            !(w.node_tag.as_deref() == Some("narrator")
+                                && w.message.starts_with("Overlapping narrator nodes "))
+                        });
+                        check_resolved_narrator_overlaps(&resolved, &mut report.warnings);
+
+                        for tw in &resolved.warnings {
+                            report.warnings.push(j2v_types::ValidationError {
+                                path: format!("/scenes/{}", tw.scene_id.as_deref().unwrap_or("0")),
+                                message: tw.message.clone(),
+                                severity: j2v_types::ValidationSeverity::Warning,
+                                suggestion: tw.suggestion.clone(),
+                                scene: tw.scene_id.clone(),
+                                scene_index: None,
+                                node_id: tw.node_id.clone(),
+                                node_tag: None,
+                                file: None,
+                            });
+                        }
+
+                        // Check for element video boundary overflow warnings
+                        let font_registry = j2v_render::FontRegistry::new();
+                        let layout_cache = j2v_render::SceneLayoutCache::new();
+                        let overflow_warnings = j2v_render::check_project_overflows(
+                            &resolved,
+                            &font_registry,
+                            &layout_cache,
+                        );
+                        report.warnings.extend(overflow_warnings);
+                    }
+                    Err(err) => {
+                        report.errors.push(j2v_types::ValidationError {
+                            path: "/timeline".to_string(),
+                            message: format!("Timeline resolution error: {}", err),
+                            severity: j2v_types::ValidationSeverity::Error,
+                            suggestion: Some("Check timeline triggerBy and duration references for cycles or missing nodes.".to_string()),
+                            scene: None,
+                            scene_index: None,
+                            node_id: None,
+                            node_tag: None,
+                            file: None,
+                        });
+                        report.success = false;
+                    }
                 }
             }
         }
@@ -707,6 +746,208 @@ pub fn merge_validation_report(
         &tree.main_file,
     );
     report
+}
+
+/// Validates narrator `voice` and `lang` attributes against the live merged TTS
+/// registry (`default-tts.json` + global/local/project config).
+fn validate_narrator_voices(
+    project: &j2v_types::Project,
+    registry: &j2v_audio::TtsRegistry,
+    errors: &mut Vec<j2v_types::ValidationError>,
+    warnings: &mut Vec<j2v_types::ValidationError>,
+) {
+    fn lang_matches(entry: &str, lang: &str) -> bool {
+        let e = entry.trim().replace('_', "-").to_lowercase();
+        let l = lang.trim().replace('_', "-").to_lowercase();
+        if e == "*" || e == l {
+            return true;
+        }
+        let e_base = e.split('-').next().unwrap_or(&e);
+        let l_base = l.split('-').next().unwrap_or(&l);
+        e_base == l_base
+    }
+
+    fn walk_nodes(
+        nodes: &[j2v_types::Node],
+        prefix: &str,
+        scene_id: &str,
+        scene_idx: usize,
+        registry: &j2v_audio::TtsRegistry,
+        errors: &mut Vec<j2v_types::ValidationError>,
+        warnings: &mut Vec<j2v_types::ValidationError>,
+    ) {
+        for (idx, node) in nodes.iter().enumerate() {
+            let node_ptr = format!("{}/{}", prefix, idx);
+            if node.tag == "narrator" {
+                let voice_clean = node
+                    .attrs
+                    .get("voice")
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty());
+                if let Some(voice) = voice_clean {
+                    let model_attr = node
+                        .attrs
+                        .get("model")
+                        .and_then(|v| v.as_str())
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty());
+                    let lang_attr = node
+                        .attrs
+                        .get("lang")
+                        .or_else(|| node.attrs.get("language"))
+                        .and_then(|v| v.as_str())
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty());
+
+                    if let Ok((svc_id, model_name)) = registry.resolve_model(model_attr) {
+                        if let Some(model) = registry.get_model(&svc_id, &model_name) {
+                            let catalog_voice = model
+                                .voices
+                                .iter()
+                                .find(|v| v.id.eq_ignore_ascii_case(voice));
+                            if let Some(cv) = catalog_voice {
+                                if let Some(lang) = lang_attr {
+                                    if !cv.languages.is_empty()
+                                        && !cv.languages.iter().any(|sl| lang_matches(sl, lang))
+                                    {
+                                        let l_clean = lang.replace('_', "-").to_lowercase();
+                                        let suggestion = if l_clean.starts_with("en") {
+                                            "Use a voice that supports English, or choose another voice via `j2v voices --lang en`."
+                                        } else if l_clean.starts_with("hi") {
+                                            "Use a voice that supports Hindi, or choose another voice via `j2v voices --lang hi`."
+                                        } else {
+                                            "Choose a voice matching the target language code via `j2v voices`."
+                                        };
+                                        errors.push(j2v_types::ValidationError {
+                                            path: format!("{}/attrs/voice", node_ptr),
+                                            message: format!(
+                                                "Voice '{}' does not support language '{}'",
+                                                voice, lang
+                                            ),
+                                            severity: j2v_types::ValidationSeverity::Error,
+                                            suggestion: Some(suggestion.to_string()),
+                                            scene: Some(scene_id.to_string()),
+                                            scene_index: Some(scene_idx),
+                                            node_id: node.id.clone(),
+                                            node_tag: Some("narrator".to_string()),
+                                            file: None,
+                                        });
+                                    }
+                                }
+                            } else if !model.voices.is_empty() {
+                                warnings.push(j2v_types::ValidationError {
+                                    path: format!("{}/attrs/voice", node_ptr),
+                                    message: format!(
+                                        "Voice '{}' is not listed in the '{}:{}' catalog; passing it through as a custom voice id",
+                                        voice, svc_id, model_name
+                                    ),
+                                    severity: j2v_types::ValidationSeverity::Warning,
+                                    suggestion: Some(format!(
+                                        "Pick a catalog voice via `j2v voices --service {} --model {}`.",
+                                        svc_id, model_name
+                                    )),
+                                    scene: Some(scene_id.to_string()),
+                                    scene_index: Some(scene_idx),
+                                    node_id: node.id.clone(),
+                                    node_tag: Some("narrator".to_string()),
+                                    file: None,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            if !node.children.is_empty() {
+                walk_nodes(
+                    &node.children,
+                    &format!("{}/children", node_ptr),
+                    scene_id,
+                    scene_idx,
+                    registry,
+                    errors,
+                    warnings,
+                );
+            }
+        }
+    }
+
+    for (si, scene) in project.scenes.iter().enumerate() {
+        walk_nodes(
+            &scene.nodes,
+            &format!("/scenes/{}/nodes", si),
+            &scene.id,
+            si,
+            registry,
+            errors,
+            warnings,
+        );
+    }
+}
+
+/// Checks for overlapping narrator intervals using exact resolved start/end
+/// timestamps (which incorporate real cached TTS / local WAV durations).
+fn check_resolved_narrator_overlaps(
+    resolved: &ResolvedProject,
+    warnings: &mut Vec<j2v_types::ValidationError>,
+) {
+    struct NarratorInterval<'a> {
+        id: &'a str,
+        path: String,
+        start: f64,
+        end: f64,
+    }
+
+    fn collect<'a>(
+        nodes: &'a [j2v_timeline::ResolvedNode],
+        prefix: &str,
+        out: &mut Vec<NarratorInterval<'a>>,
+    ) {
+        for (idx, n) in nodes.iter().enumerate() {
+            let ptr = format!("{}/{}", prefix, idx);
+            if n.tag == "narrator" {
+                out.push(NarratorInterval {
+                    id: n.id.as_deref().unwrap_or("narrator"),
+                    path: ptr.clone(),
+                    start: n.resolved_start,
+                    end: n.resolved_end,
+                });
+            }
+            if !n.children.is_empty() {
+                collect(&n.children, &format!("{}/children", ptr), out);
+            }
+        }
+    }
+
+    for (si, scene) in resolved.scenes.iter().enumerate() {
+        let mut intervals = Vec::new();
+        collect(&scene.nodes, &format!("/scenes/{}/nodes", si), &mut intervals);
+        for i in 0..intervals.len() {
+            for j in (i + 1)..intervals.len() {
+                let a = &intervals[i];
+                let b = &intervals[j];
+                if a.start < b.end - 1e-4 && b.start < a.end - 1e-4 {
+                    warnings.push(j2v_types::ValidationError {
+                        path: format!("{}/start", b.path),
+                        message: format!(
+                            "Overlapping narrator nodes '{}' and '{}' in scene '{}'. Multiple narrations will play simultaneously.",
+                            a.id, b.id, scene.id
+                        ),
+                        severity: j2v_types::ValidationSeverity::Warning,
+                        suggestion: Some(format!(
+                            "Sequence narrator nodes using 'triggerBy' or 'start: \"{}@end\"' so narrations do not overlap.",
+                            a.id
+                        )),
+                        scene: Some(scene.id.clone()),
+                        scene_index: Some(si),
+                        node_id: Some(b.id.to_string()),
+                        node_tag: Some("narrator".to_string()),
+                        file: None,
+                    });
+                }
+            }
+        }
+    }
 }
 
 /// Validates inline `[tag]` speech audio tags in `narrator` nodes against the
@@ -1069,7 +1310,7 @@ pub fn load_and_resolve_with_align(
     // resolve narrators to their exact durations so offline commands agree
     // with `render`. Cache misses keep estimate-based timing; no synthesis
     // ever runs here.
-    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(path);
     let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
     tts.inject_cached_durations(&mut project);
     if j2v_timeline::project_uses_word_refs(&project)
@@ -1143,7 +1384,7 @@ pub fn load_resolve_and_bake_with_align(
     json: bool,
     align: &AlignOverrides,
 ) -> Result<LoadedProject, String> {
-    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(path);
     let mut loaded = load_and_resolve_with_align(path, fps_override, json, align)?;
 
     let audio_cache = AudioCache::with_base_dir(base_dir);

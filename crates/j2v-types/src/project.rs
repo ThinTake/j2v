@@ -803,7 +803,12 @@ impl TtsConfig {
     pub fn merge_from(&mut self, other: &TtsConfig) {
         let other = other.clone();
         if let Some(v) = other.default_model {
-            if !v.trim().is_empty() {
+            let trimmed = v.trim();
+            if !trimmed.is_empty() {
+                if self.default_model.as_deref().map(str::trim) != Some(trimmed) {
+                    // Inherited top-level defaultVoice belonged to the previous defaultModel.
+                    self.default_voice = None;
+                }
                 self.default_model = Some(v);
             }
         }

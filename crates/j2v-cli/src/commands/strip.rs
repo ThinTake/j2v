@@ -228,7 +228,7 @@ pub fn run_strip_command(args: StripArgs) {
         }
         let tree = match crate::project_load::prepare_validation_tree_from_value_with_options(
             &val,
-            args.project_path.parent().unwrap_or_else(|| Path::new(".")),
+            j2v_types::project_base_dir(args.project_path),
             None,
             args.scenes,
         ) {
@@ -245,7 +245,7 @@ pub fn run_strip_command(args: StripArgs) {
         let mut report = crate::project_load::merge_validation_report(
             validate_project_value(&tree.target),
             &tree,
-            args.project_path.parent().unwrap_or_else(|| Path::new(".")),
+            j2v_types::project_base_dir(args.project_path),
             &pre_align,
         );
         crate::project_load::remap_report_scene_indices(&mut report, &tree);
@@ -300,7 +300,25 @@ pub fn run_strip_command(args: StripArgs) {
 
     let default_output = PathBuf::from("strip.png");
     let final_output = args.output_path.unwrap_or(&default_output);
-    let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(args.project_path);
+    let shader_diags = j2v_render::validate_project_shaders(&loaded.project, base_dir);
+    if !shader_diags.is_empty() {
+        if args.json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "success": false,
+                    "error": shader_diags[0].message,
+                })
+            );
+        } else {
+            for d in &shader_diags {
+                eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
+            }
+        }
+        std::process::exit(1);
+    }
+    j2v_render::clear_runtime_shader_errors();
     let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
     let thumb_w = args.thumb_width.unwrap_or(default_thumb_w);
     let style = parse_label_style(args.label_style);
@@ -509,6 +527,26 @@ pub fn run_strip_command(args: StripArgs) {
 
     if let Err(e) = fs::write(final_output, &png_bytes) {
         eprintln!("Failed to write contact sheet {:?}: {}", final_output, e);
+        std::process::exit(1);
+    }
+
+    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let _ = fs::remove_file(final_output);
+        if args.json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "success": false,
+                    "error": runtime_shader_errors[0],
+                    "shaderErrors": runtime_shader_errors,
+                })
+            );
+        } else {
+            for err in &runtime_shader_errors {
+                eprintln!("\x1b[1;31m✕ {}\x1b[0m", err);
+            }
+        }
         std::process::exit(1);
     }
 

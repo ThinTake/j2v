@@ -308,6 +308,135 @@ fn attr_bool(attrs: &HashMap<String, serde_json::Value>, key: &str, default: boo
     attrs.get(key).and_then(|v| v.as_bool()).unwrap_or(default)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CodeFitMode {
+    None,
+    Width,
+    Contain,
+}
+
+fn resolve_code_fit_mode(attrs: &HashMap<String, serde_json::Value>) -> CodeFitMode {
+    if let Some(v) = attrs.get("fit") {
+        if let Some(s) = v.as_str() {
+            match s.trim().to_ascii_lowercase().as_str() {
+                "contain" | "both" => return CodeFitMode::Contain,
+                "width" | "auto" | "true" => return CodeFitMode::Width,
+                "none" | "false" => return CodeFitMode::None,
+                _ => {}
+            }
+        } else if v.as_bool() == Some(true) {
+            return CodeFitMode::Width;
+        }
+    }
+    if let Some(v) = attrs.get("autoFit").or_else(|| attrs.get("fitWidth")) {
+        if v.as_bool() == Some(true) {
+            return CodeFitMode::Width;
+        }
+        if let Some(s) = v.as_str() {
+            match s.trim().to_ascii_lowercase().as_str() {
+                "contain" | "both" => return CodeFitMode::Contain,
+                "width" | "true" => return CodeFitMode::Width,
+                _ => {}
+            }
+        }
+    }
+    CodeFitMode::None
+}
+
+fn style_font_size_pts(style: Option<&Style>) -> Option<f32> {
+    style.and_then(|s| match s.font_size {
+        Some(j2v_types::values::LengthPercentage::Points(p)) if p.is_finite() && p > 0.0 => Some(p),
+        _ => None,
+    })
+}
+
+fn style_line_height_mult(style: Option<&Style>) -> Option<f32> {
+    style.and_then(|s| match s.line_height {
+        Some(j2v_types::values::LengthPercentage::Points(p)) if p.is_finite() && p > 0.0 => {
+            if p <= 4.0 {
+                Some(p)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    })
+}
+
+fn measure_line_width(
+    text: &str,
+    font_family: &str,
+    font_size: f32,
+    font_registry: &FontRegistry,
+) -> f32 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let params = TextRenderParams {
+        text,
+        font_family,
+        font_size,
+        font_weight: 500,
+        color: DEFAULT_CODE_FG,
+        text_align: skia_safe::textlayout::TextAlign::Left,
+        ..Default::default()
+    };
+    let p = create_paragraph(&params, font_registry, 100_000.0);
+    p.max_intrinsic_width()
+}
+
+fn parse_scroll_x_endpoint(v: &serde_json::Value, max_overflow: f32) -> Option<f32> {
+    if let Some(n) = v.as_f64() {
+        return Some((n as f32).clamp(0.0, max_overflow));
+    }
+    if let Some(s) = v.as_str() {
+        let t = s.trim().to_ascii_lowercase();
+        if t == "end" || t == "max" {
+            return Some(max_overflow);
+        }
+        if let Some(pct) = t.strip_suffix('%').and_then(|p| p.trim().parse::<f32>().ok()) {
+            return Some((max_overflow * (pct / 100.0)).clamp(0.0, max_overflow));
+        }
+        if let Ok(px) = t.trim_end_matches("px").trim().parse::<f32>() {
+            return Some(px.clamp(0.0, max_overflow));
+        }
+    }
+    None
+}
+
+fn resolve_horizontal_scroll(
+    attrs: &HashMap<String, serde_json::Value>,
+    local_time: f64,
+    max_overflow: f32,
+) -> f32 {
+    if max_overflow <= 0.0 {
+        return 0.0;
+    }
+    let has_anim = attrs.contains_key("scrollXFrom") || attrs.contains_key("scrollXTo");
+    let auto_horiz = attr_bool(attrs, "horizontalScroll", false);
+    if has_anim || (auto_horiz && local_time.is_finite()) {
+        let from = attrs
+            .get("scrollXFrom")
+            .and_then(|v| parse_scroll_x_endpoint(v, max_overflow))
+            .unwrap_or(0.0);
+        let to = attrs
+            .get("scrollXTo")
+            .and_then(|v| parse_scroll_x_endpoint(v, max_overflow))
+            .unwrap_or(max_overflow);
+        if !local_time.is_finite() {
+            return to;
+        }
+        let delay = attr_secs(attrs, "scrollDelay", 0.0);
+        let duration = attr_secs(attrs, "scrollDuration", DEFAULT_SCROLL_DURATION).max(0.001);
+        let t = ((local_time - delay) / duration).clamp(0.0, 1.0) as f32;
+        return from + (to - from) * t;
+    }
+    attrs
+        .get("scrollX")
+        .and_then(|v| parse_scroll_x_endpoint(v, max_overflow))
+        .unwrap_or(0.0)
+}
+
 /// First visible source line as a 1-based float (fraction = smooth Amos pixel
 /// offset in nominal row units). Static `startLine` unless an animated scroll
 /// (`scrollFrom`/`scrollTo` over `scrollDelay`/`scrollDuration`) is authored.
@@ -1144,7 +1273,7 @@ pub fn render_code_node(
     rect: Rect,
     code: &str,
     attrs: &HashMap<String, serde_json::Value>,
-    _style: Option<&Style>,
+    style: Option<&Style>,
     font_registry: &FontRegistry,
     active_state: Option<&ActiveNodeState>,
     paragraph_cache: Option<&ParagraphCache>,
@@ -1163,18 +1292,46 @@ pub fn render_code_node(
     let local_time = active_state.map(|s| s.local_time).unwrap_or(f64::INFINITY);
 
     let show_line_numbers = attr_bool(attrs, "showLineNumbers", true);
-    let wrap = attr_bool(attrs, "wrap", true);
-    let show_scrollbar = attr_bool(attrs, "showScrollbar", true);
+    let fit_mode = resolve_code_fit_mode(attrs);
+    let wrap = attrs
+        .get("wrap")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(fit_mode == CodeFitMode::None);
+    let has_explicit_scroll = attrs.contains_key("startLine")
+        || attrs.contains_key("scrollFrom")
+        || attrs.contains_key("scrollTo");
+    let typing = attr_bool(attrs, "typing", false);
+    // Only draw an internal vertical scrollbar automatically when the node is
+    // actively scrolling or typing; static frames omit browser-like scrollbars
+    // unless `showScrollbar: true` is explicitly set.
+    let show_scrollbar = attrs
+        .get("showScrollbar")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(has_explicit_scroll || typing);
     // The editor chrome (background, border, title bar) is opt-in. When it is
     // off, the node only paints code, so CSS backgrounds can supply a backdrop.
     let show_frame = attr_bool(attrs, "showFrame", false);
     let header_h = if show_frame { CODE_HEADER_HEIGHT } else { 0.0 };
 
-    let font_size = attrs
+    let base_font_size = attrs
         .get("fontSize")
         .and_then(|v| v.as_f64())
         .map(|f| f as f32)
-        .unwrap_or(20.0);
+        .or_else(|| style_font_size_pts(style))
+        .unwrap_or(20.0)
+        .max(1.0);
+    let font_family = attrs
+        .get("fontFamily")
+        .and_then(|v| v.as_str())
+        .or_else(|| style.and_then(|s| s.font_family.as_deref()))
+        .unwrap_or(DEFAULT_MONO);
+    let line_height_mult = attrs
+        .get("lineHeight")
+        .and_then(|v| v.as_f64())
+        .map(|f| f as f32)
+        .or_else(|| style_line_height_mult(style))
+        .unwrap_or(1.55)
+        .max(1.0);
 
     let highlight_lines: Vec<usize> = attrs
         .get("highlightLines")
@@ -1294,7 +1451,7 @@ pub fn render_code_node(
             &theme,
             font_registry,
             local_time,
-            font_size,
+            base_font_size,
             &highlight_lines,
             show_line_numbers,
             wrap,
@@ -1322,10 +1479,6 @@ pub fn render_code_node(
     // 4. Human typing: seeded jitter + pauses (punctuation, word starts,
     // newlines); the last char lands exactly on time. Static renders
     // (no clock) show the final state.
-    let typing = attr_bool(attrs, "typing", false);
-    let has_explicit_scroll = attrs.contains_key("startLine")
-        || attrs.contains_key("scrollFrom")
-        || attrs.contains_key("scrollTo");
     let code_chars: Vec<char> = clean_code.chars().collect();
     let (lines, cursor_line) = if typing {
         let shown = typing_shown_count(attrs, local_time, &code_chars);
@@ -1347,20 +1500,81 @@ pub fn render_code_node(
         .and_then(parse_hex_color)
         .unwrap_or(CURSOR_FG);
 
-    let line_height = font_size * 1.55;
+    let gutter_pad = 14.0;
+    let start_y = rect.top() + header_h + CODE_BODY_PAD_TOP;
+    let avail_bottom = rect.bottom() - CODE_BODY_PAD_BOTTOM;
+
+    // Auto-fit font size when requested so long lines scale to fit inside
+    // narrow panels without mid-string wrapping or horizontal clipping.
+    let max_line_px_at_base = if fit_mode != CodeFitMode::None
+        || !wrap
+        || attrs.contains_key("scrollX")
+        || attrs.contains_key("scrollXFrom")
+        || attrs.contains_key("scrollXTo")
+        || attr_bool(attrs, "horizontalScroll", false)
+    {
+        lines
+            .iter()
+            .map(|toks| {
+                let plain: String = toks.iter().map(|t| t.text.as_str()).collect();
+                measure_line_width(&plain, font_family, base_font_size, font_registry)
+            })
+            .fold(0.0f32, f32::max)
+    } else {
+        0.0
+    };
+
+    let font_size = if fit_mode != CodeFitMode::None {
+        let min_font_size = attrs
+            .get("minFontSize")
+            .and_then(|v| v.as_f64())
+            .map(|f| f as f32)
+            .unwrap_or(8.0)
+            .clamp(4.0, base_font_size);
+        let init_gutter = if show_line_numbers {
+            gutter_width_for(total_lines, base_font_size)
+        } else {
+            20.0
+        };
+        let init_code_w = (rect.width() - init_gutter - gutter_pad - 16.0).max(40.0);
+        let mut fs = if max_line_px_at_base > init_code_w && max_line_px_at_base > 0.0 {
+            base_font_size * (init_code_w / max_line_px_at_base)
+        } else {
+            base_font_size
+        };
+        if fit_mode == CodeFitMode::Contain {
+            let body_h = (avail_bottom - start_y).max(1.0);
+            let rows = total_lines.max(1) as f32;
+            let max_fs_h = body_h / (rows * line_height_mult);
+            fs = fs.min(max_fs_h);
+        }
+        fs.clamp(min_font_size, base_font_size)
+    } else {
+        base_font_size
+    };
+
+    let line_height = font_size * line_height_mult;
     let gutter_w = if show_line_numbers {
         gutter_width_for(total_lines, font_size)
     } else {
         20.0
     };
     // Numbers right-align 14px inside the gutter; code starts 14px after it.
-    let gutter_pad = 14.0;
     let code_x = rect.left() + gutter_w + gutter_pad;
     let code_width = (rect.width() - gutter_w - gutter_pad - 16.0).max(40.0);
     let layout_width = if wrap { code_width } else { 100_000.0 };
-    let start_y = rect.top() + header_h + CODE_BODY_PAD_TOP;
-    let avail_bottom = rect.bottom() - CODE_BODY_PAD_BOTTOM;
     let avail_h = (avail_bottom - start_y).max(line_height);
+    let max_line_px = if base_font_size > 0.0 {
+        max_line_px_at_base * (font_size / base_font_size)
+    } else {
+        max_line_px_at_base
+    };
+    let scroll_x = if !wrap {
+        resolve_horizontal_scroll(attrs, local_time, (max_line_px - code_width).max(0.0))
+    } else {
+        0.0
+    };
+    let code_draw_x = code_x - scroll_x;
 
     // 5. Lay out every line (one paragraph each) for heights + scrollbar math.
     struct LaidLine {
@@ -1373,12 +1587,12 @@ pub fn render_code_node(
         let markup = line_markup(line_tokens);
         let params = TextRenderParams {
             text: &markup,
-            font_family: DEFAULT_MONO,
+            font_family,
             font_size,
             font_weight: 500,
             color: DEFAULT_CODE_FG,
             text_align: skia_safe::textlayout::TextAlign::Left,
-            line_height: Some(1.55),
+            line_height: Some(line_height_mult),
             ..Default::default()
         };
         let (height, para) = if let Some(cache) = paragraph_cache {
@@ -1612,9 +1826,9 @@ pub fn render_code_node(
                                     let pad_x = 3.0;
                                     let pad_y = 1.5;
                                     let pill_rect = Rect::from_ltrb(
-                                        code_x + r.left() - pad_x,
+                                        code_draw_x + r.left() - pad_x,
                                         y + r.top() - pad_y,
-                                        code_x + r.right() + pad_x,
+                                        code_draw_x + r.right() + pad_x,
                                         y + r.bottom() + pad_y,
                                     );
                                     let pill_rrect = RRect::new_rect_xy(pill_rect, 4.0, 4.0);
@@ -1641,26 +1855,37 @@ pub fn render_code_node(
             }
         };
 
+        canvas.save();
+        if !wrap {
+            let code_clip = Rect::from_ltrb(
+                code_x,
+                rect.top(),
+                (rect.right() - 16.0).max(code_x + 1.0),
+                rect.bottom(),
+            );
+            canvas.clip_rect(code_clip, skia_safe::ClipOp::Intersect, true);
+        }
         if let Some(ref p) = laid_line.para {
             draw_word_pills(p);
-            render_text_paragraph(canvas, p, Point::new(code_x, y));
+            render_text_paragraph(canvas, p, Point::new(code_draw_x, y));
         } else if let Some(cache) = paragraph_cache {
             let params = TextRenderParams {
                 text: &laid_line.markup,
-                font_family: DEFAULT_MONO,
+                font_family,
                 font_size,
                 font_weight: 500,
                 color: DEFAULT_CODE_FG,
                 text_align: skia_safe::textlayout::TextAlign::Left,
-                line_height: Some(1.55),
+                line_height: Some(line_height_mult),
                 ..Default::default()
             };
             let key = hash_paragraph_key(&format!("code_line_{}", idx), &params, layout_width);
             cache.with_cached_or_create(key, &params, font_registry, layout_width, |para| {
                 draw_word_pills(para);
-                render_text_paragraph(canvas, para, Point::new(code_x, y));
+                render_text_paragraph(canvas, para, Point::new(code_draw_x, y));
             });
         }
+        canvas.restore();
 
         if is_dimmed {
             canvas.restore();
@@ -2241,5 +2466,47 @@ const word = "test"; // [!code word:test]"#;
             first_bright_row(&mut framed, 100) >= (CODE_HEADER_HEIGHT + CODE_BODY_PAD_TOP) as i32,
             "steps content should start below the header when framed"
         );
+    }
+
+    #[test]
+    fn test_rich_code_auto_fit_and_no_static_scrollbar() {
+        let rect = Rect::from_wh(492.0, 140.0);
+        let long_json = "{\"very_long_key\": \"this_is_a_very_long_json_value_that_would_wrap_mid_string_in_492px\"}\n{\"a\": 1}\n{\"b\": 2}\n{\"c\": 3}\n{\"d\": 4}\n{\"e\": 5}";
+        let mut attrs = HashMap::new();
+        attrs.insert("lang".to_string(), serde_json::json!("json"));
+        attrs.insert("autoFit".to_string(), serde_json::json!(true));
+
+        let mut surf = render_code_sample(&attrs, long_json, rect);
+        // No scrollbar should be painted in a static non-scrolling frame.
+        let track_x = (rect.right() - 10.0) as i32;
+        let has_scrollbar = (20..120).any(|y| pixel_alpha(&mut surf, track_x, y) > 0);
+        assert!(!has_scrollbar, "static rich-code frame must not paint an internal scrollbar");
+    }
+
+    #[test]
+    fn test_rich_code_horizontal_scroll_shifts_output() {
+        let rect = Rect::from_wh(300.0, 120.0);
+        let line = "const veryLongIdentifierName = \"tail_marker_visible_when_scrolled_right\";";
+        let mut attrs0 = HashMap::new();
+        attrs0.insert("wrap".to_string(), serde_json::json!(false));
+        attrs0.insert("scrollX".to_string(), serde_json::json!(0));
+        let mut s0 = render_code_sample(&attrs0, line, rect);
+
+        let mut attrs1 = HashMap::new();
+        attrs1.insert("wrap".to_string(), serde_json::json!(false));
+        attrs1.insert("scrollX".to_string(), serde_json::json!("end"));
+        let mut s1 = render_code_sample(&attrs1, line, rect);
+
+        let px0 = s0.peek_pixels().unwrap();
+        let px1 = s1.peek_pixels().unwrap();
+        let mut diffs = 0usize;
+        for y in 0..px0.height() {
+            for x in 0..px0.width() {
+                if px0.get_color((x, y)) != px1.get_color((x, y)) {
+                    diffs += 1;
+                }
+            }
+        }
+        assert!(diffs > 10, "scrollX=\"end\" must shift rendered pixels");
     }
 }

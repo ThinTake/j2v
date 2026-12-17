@@ -93,6 +93,7 @@ pub struct TtsManager {
     pub registry: TtsRegistry,
     pub cache: TtsCache,
     pub no_cache: bool,
+    base_dir: PathBuf,
 }
 
 impl TtsManager {
@@ -127,6 +128,20 @@ impl TtsManager {
             registry,
             cache,
             no_cache,
+            base_dir: base_dir.to_path_buf(),
+        }
+    }
+
+    fn resolve_audio_path(&self, src: &str) -> PathBuf {
+        let p = Path::new(src);
+        if p.is_absolute() {
+            return p.to_path_buf();
+        }
+        let candidate = self.base_dir.join(p);
+        if candidate.exists() || !p.exists() {
+            candidate
+        } else {
+            p.to_path_buf()
         }
     }
 
@@ -248,8 +263,8 @@ impl TtsManager {
                 // If local audio src exists, measure duration if not already present.
                 // Symphonia probing handles MP3/Opus as well as WAV.
                 if node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
-                    let path = Path::new(src);
-                    if let Some(dur) = measured_audio_file_duration(path) {
+                    let path = self.resolve_audio_path(src);
+                    if let Some(dur) = measured_audio_file_duration(&path) {
                         node.attrs
                             .insert("speechDuration".to_string(), serde_json::json!(dur));
                         node.attrs.insert("_tts_duration".to_string(), serde_json::json!(dur));
@@ -347,6 +362,15 @@ impl TtsManager {
                         let path_str = audio_path.to_string_lossy().to_string();
                         node.attrs
                             .insert("src".to_string(), serde_json::json!(path_str));
+                    }
+                }
+            } else if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
+                let src = src.trim();
+                if !src.is_empty() && node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
+                    let path = self.resolve_audio_path(src);
+                    if let Some(dur) = measured_audio_file_duration(&path) {
+                        node.attrs
+                            .insert("_tts_duration".to_string(), serde_json::json!(dur));
                     }
                 }
             }
@@ -564,5 +588,53 @@ mod tests {
         assert!((dur - 0.25).abs() < 0.01, "{dur}");
         let _ = std::fs::remove_file(&wav_path);
         assert!(measured_audio_file_duration(&wav_path).is_none());
+    }
+
+    #[test]
+    fn local_narrator_src_duration_resolves_against_base_dir() {
+        let base = std::env::temp_dir().join("j2v_test_local_narrator_src");
+        let audio_dir = base.join("audio");
+        std::fs::create_dir_all(&audio_dir).expect("mkdir");
+        let wav_path = audio_dir.join("line1.wav");
+        write_test_wav(&wav_path, 48_000, 0.75);
+
+        let mut attrs = std::collections::HashMap::new();
+        attrs.insert("src".to_string(), serde_json::json!("audio/line1.wav"));
+        let mut project = Project::default();
+        project.scenes.push(j2v_types::Scene {
+            id: "s1".to_string(),
+            duration: None,
+            background: None,
+            transition: None,
+            beats: Vec::new(),
+            nodes: vec![Node {
+                tag: "narrator".to_string(),
+                id: Some("vo1".to_string()),
+                attrs,
+                ..Default::default()
+            }],
+        });
+
+        let manager = TtsManager::with_config(&project, &base, None);
+
+        let mut p_inject = project.clone();
+        manager.inject_cached_durations(&mut p_inject);
+        let dur_injected = p_inject.scenes[0].nodes[0]
+            .attrs
+            .get("_tts_duration")
+            .and_then(|v| v.as_f64())
+            .expect("injected _tts_duration");
+        assert!((dur_injected - 0.75).abs() < 0.02, "{dur_injected}");
+
+        let mut p_synth = project;
+        manager.synthesize_project(&mut p_synth).expect("synthesize_project");
+        let dur_synth = p_synth.scenes[0].nodes[0]
+            .attrs
+            .get("speechDuration")
+            .and_then(|v| v.as_f64())
+            .expect("speechDuration");
+        assert!((dur_synth - 0.75).abs() < 0.02, "{dur_synth}");
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

@@ -31,7 +31,7 @@ pub fn validate_project_file(path: impl AsRef<Path>) -> Result<ValidationReport,
     let path = path.as_ref();
     let raw = std::fs::read_to_string(path)?;
     let val: Value = serde_json::from_str(&raw)?;
-    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = crate::project_base_dir(path);
     let main_file = path
         .file_name()
         .and_then(|n| n.to_str())

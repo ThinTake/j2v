@@ -1655,35 +1655,35 @@ fn validate_narrator_voice(
         .and_then(|m| crate::project::TtsConfig::split_model_value(&m));
 
     if let Some((svc_id, model_name)) = scoped {
-        let in_catalog = DEFAULT_TTS
+        if let Some(model) = DEFAULT_TTS
             .services
             .get(&svc_id)
             .and_then(|svc| svc.models.iter().find(|m| m.name == model_name))
-            .map(|model| {
-                model
+        {
+            if !model.voices.is_empty()
+                && !model
                     .voices
                     .iter()
                     .any(|v| v.id.eq_ignore_ascii_case(voice_clean))
-            })
-            .unwrap_or(false);
-        if !in_catalog {
-            issues.push(ValidationError {
-                path: format!("{}/attrs/voice", ptr.to_rfc6902()),
-                message: format!(
-                    "Voice '{}' is not listed in the '{}:{}' catalog; passing it through as a custom voice id",
-                    voice_clean, svc_id, model_name
-                ),
-                severity: ValidationSeverity::Warning,
-                suggestion: Some(format!(
-                    "Pick a catalog voice via `j2v voices --service {} --model {}`.",
-                    svc_id, model_name
-                )),
-                scene: scene.map(|s| s.to_string()),
-                scene_index,
-                node_id: node_id.map(|s| s.to_string()),
-                node_tag: Some(tag.to_string()),
-                file: None,
-            });
+            {
+                issues.push(ValidationError {
+                    path: format!("{}/attrs/voice", ptr.to_rfc6902()),
+                    message: format!(
+                        "Voice '{}' is not listed in the '{}:{}' catalog; passing it through as a custom voice id",
+                        voice_clean, svc_id, model_name
+                    ),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some(format!(
+                        "Pick a catalog voice via `j2v voices --service {} --model {}`.",
+                        svc_id, model_name
+                    )),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
         }
         return;
     }

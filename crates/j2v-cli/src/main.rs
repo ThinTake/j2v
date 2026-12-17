@@ -1045,7 +1045,7 @@ fn main() {
                     );
                     std::process::exit(1);
                 }
-                let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+                let base_dir = j2v_types::project_base_dir(&project);
                 let mut font_reg = FontRegistry::new();
                 font_reg.load_project_fonts(&loaded.project, base_dir);
                 let layout_cache = j2v_render::SceneLayoutCache::new();
@@ -1368,7 +1368,32 @@ fn main() {
                 }
             }
 
-            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let base_dir = j2v_types::project_base_dir(&project);
+            let shader_diags = j2v_render::validate_project_shaders(&proj, base_dir);
+            if !shader_diags.is_empty() {
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "success": false,
+                            "error": shader_diags[0].message,
+                            "shaderErrors": shader_diags.iter().map(|d| serde_json::json!({
+                                "path": d.path,
+                                "message": d.message,
+                                "scene": d.scene_id,
+                                "nodeId": d.node_id,
+                            })).collect::<Vec<_>>()
+                        })
+                    );
+                } else {
+                    for d in &shader_diags {
+                        eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
+                    }
+                }
+                std::process::exit(1);
+            }
+            j2v_render::clear_runtime_shader_errors();
+
             let tts_manager = j2v_audio::TtsManager::with_config(&proj, base_dir, cli.config.as_deref());
             if let Err(e) = tts_manager.synthesize_project(&mut proj) {
                 eprintln!("Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
@@ -1558,7 +1583,7 @@ fn main() {
             // The video stream is never re-encoded for audio (separate input),
             // and each audio source is decoded once + resampled once, so the
             // only lossy step is the final single AAC encode.
-            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let base_dir = j2v_types::project_base_dir(&project);
             let mix_wav: Option<PathBuf> = if no_audio {
                 None
             } else {
@@ -1671,7 +1696,7 @@ fn main() {
                     std::process::exit(1);
                 }
             };
-            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let base_dir = j2v_types::project_base_dir(&project);
             let mut font_reg = FontRegistry::new();
             font_reg.load_project_fonts(&proj, base_dir);
             // The font registry is immutable from here on, so the render
@@ -1868,6 +1893,26 @@ fn main() {
                 let _ = std::fs::remove_file(&wav);
             }
 
+            let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
+            if !runtime_shader_errors.is_empty() {
+                let _ = std::fs::remove_file(&output);
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "success": false,
+                            "error": runtime_shader_errors[0],
+                            "shaderErrors": runtime_shader_errors,
+                        })
+                    );
+                } else {
+                    for err in &runtime_shader_errors {
+                        eprintln!("\x1b[1;31m✕ {}\x1b[0m", err);
+                    }
+                }
+                std::process::exit(1);
+            }
+
             if json {
                 let out = serde_json::json!({
                     "success": status.success(),
@@ -1903,7 +1948,7 @@ fn main() {
             // Bundle $refs first, then expand templates so the output is a
             // fully self-contained primitive project (no custom tags left).
             let in_path = project.clone();
-            let base_dir = in_path.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let base_dir = j2v_types::project_base_dir(&in_path);
             let raw = match fs::read_to_string(&in_path) {
                 Ok(r) => r,
                 Err(e) => {

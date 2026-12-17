@@ -75,11 +75,19 @@ pub enum ProjectParseError {
     Reference(String),
 }
 
+/// Returns the base directory for a project file path, normalizing empty
+/// parents (`Path::new("project.json").parent() == Some("")`) to `"."`.
+pub fn project_base_dir(path: &std::path::Path) -> &std::path::Path {
+    path.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| std::path::Path::new("."))
+}
+
 /// Loads and resolves a project from a file path, resolving any external scene references
 /// ($ref / src) relative to the project file's directory.
 pub fn load_project_file(path: impl AsRef<std::path::Path>) -> Result<Project, ProjectParseError> {
     let p = path.as_ref();
-    let base_dir = p.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let base_dir = project_base_dir(p);
     let raw = std::fs::read_to_string(p)?;
     parse_project_json_with_base_dir(&raw, base_dir)
 }
@@ -96,7 +104,7 @@ pub fn load_image_project_file(
     path: impl AsRef<std::path::Path>,
 ) -> Result<ImageProject, ProjectParseError> {
     let p = path.as_ref();
-    let base_dir = p.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let base_dir = project_base_dir(p);
     let raw = std::fs::read_to_string(p)?;
     parse_image_project_json_with_base_dir(&raw, base_dir)
 }
@@ -141,8 +149,13 @@ pub fn join_contained(base: &std::path::Path, rel: &str) -> Option<std::path::Pa
     if rel_path.is_absolute() {
         return None;
     }
-    let joined = base.join(rel_path);
-    if !is_contained_path(base, &joined) {
+    let effective_base = if base.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        base
+    };
+    let joined = effective_base.join(rel_path);
+    if !is_contained_path(effective_base, &joined) {
         return None;
     }
     Some(joined)
@@ -155,7 +168,12 @@ pub fn join_contained(base: &std::path::Path, rel: &str) -> Option<std::path::Pa
 /// point-in-time check prior to reading; do not rely on it against concurrent
 /// writers swapping symlinks between validation and file open (TOCTOU).
 pub fn is_contained_path(base: &std::path::Path, target: &std::path::Path) -> bool {
-    let Ok(base_canon) = base.canonicalize() else {
+    let effective_base = if base.as_os_str().is_empty() {
+        std::path::Path::new(".")
+    } else {
+        base
+    };
+    let Ok(base_canon) = effective_base.canonicalize() else {
         return false;
     };
     if std::fs::symlink_metadata(target).is_ok() {
@@ -482,7 +500,7 @@ pub fn bundle_project_file(
     output_path: impl AsRef<std::path::Path>,
 ) -> Result<serde_json::Value, ProjectParseError> {
     let in_path = input_path.as_ref();
-    let base_dir = in_path.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let base_dir = project_base_dir(in_path);
     let raw = std::fs::read_to_string(in_path)?;
     let raw_val: serde_json::Value = serde_json::from_str(&raw)?;
 
@@ -1176,5 +1194,21 @@ mod style_unit_tests {
         let candidate = missing_base.join("scene.json");
         assert!(!is_contained_path(&missing_base, &candidate));
         assert!(join_contained(&missing_base, "scene.json").is_none());
+    }
+
+    #[test]
+    fn project_base_dir_and_join_contained_handle_bare_relative_paths() {
+        assert_eq!(
+            project_base_dir(std::path::Path::new("project.json")),
+            std::path::Path::new(".")
+        );
+        assert_eq!(
+            project_base_dir(std::path::Path::new("sub/project.json")),
+            std::path::Path::new("sub")
+        );
+        // Empty base (from bare filename `.parent()`) normalizes to `.` rather
+        // than failing canonicalize() on Windows/Unix.
+        assert!(join_contained(std::path::Path::new(""), "crates/j2v-types/Cargo.toml").is_some());
+        assert!(join_contained(std::path::Path::new("."), "crates/j2v-types/Cargo.toml").is_some());
     }
 }

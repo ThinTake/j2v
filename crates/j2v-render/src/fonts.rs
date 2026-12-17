@@ -621,6 +621,49 @@ impl Default for FontRegistry {
     }
 }
 
+/// Registers `typeface` under `family_names` and, if it is a variable font
+/// supporting the `wght` axis, registers cloned instances for standard and
+/// explicitly requested weights so `TypefaceFontProvider` honors `fontWeight`.
+pub(crate) fn register_typeface_with_variable_weights(
+    provider: &mut TypefaceFontProvider,
+    typeface: &skia_safe::Typeface,
+    family_names: &[&str],
+    requested_weights: &[u16],
+) {
+    for &name in family_names {
+        provider.register_typeface(typeface.clone(), Some(name));
+    }
+
+    let mut candidate_weights: Vec<u16> = vec![100, 200, 300, 400, 500, 600, 700, 800, 900];
+    candidate_weights.extend_from_slice(requested_weights);
+    candidate_weights.sort_unstable();
+    candidate_weights.dedup();
+
+    let mut seen_weights = HashSet::new();
+    seen_weights.insert(*typeface.font_style().weight());
+
+    let wght_tag = skia_safe::FourByteTag::from_chars('w', 'g', 'h', 't');
+    for w in candidate_weights {
+        let coords = [skia_safe::font_arguments::variation_position::Coordinate {
+            axis: wght_tag,
+            value: w as f32,
+        }];
+        let args = skia_safe::FontArguments::new().set_variation_design_position(
+            skia_safe::font_arguments::VariationPosition {
+                coordinates: &coords,
+            },
+        );
+        if let Some(cloned) = typeface.clone_with_arguments(&args) {
+            let cloned_w = *cloned.font_style().weight();
+            if seen_weights.insert(cloned_w) {
+                for &name in family_names {
+                    provider.register_typeface(cloned.clone(), Some(name));
+                }
+            }
+        }
+    }
+}
+
 impl FontRegistry {
     pub fn new() -> Self {
         let mut font_provider = TypefaceFontProvider::new();
@@ -656,13 +699,24 @@ impl FontRegistry {
 
     /// Registers a typeface from raw OpenType/TrueType binary bytes.
     pub fn load_font(&mut self, family: &str, data: &[u8]) -> Result<(), String> {
+        self.load_font_with_weights(family, data, &[])
+    }
+
+    /// Registers a typeface from raw OpenType/TrueType binary bytes, instantiating
+    /// variable-font `wght` axes for `weights` (and standard weights 100..=900).
+    pub fn load_font_with_weights(
+        &mut self,
+        family: &str,
+        data: &[u8],
+        weights: &[u16],
+    ) -> Result<(), String> {
         let font_mgr = FontMgr::default();
         let skia_data = Data::new_copy(data);
         let typeface = font_mgr
             .new_from_data(skia_data, None)
             .ok_or_else(|| "Failed to parse typeface data".to_string())?;
 
-        self.font_provider.register_typeface(typeface, Some(family));
+        register_typeface_with_variable_weights(&mut self.font_provider, &typeface, &[family], weights);
         self.loaded_families.insert(family.to_string());
         self.generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         crate::svg::register_svg_font_data(data.to_vec());
@@ -671,9 +725,19 @@ impl FontRegistry {
 
     /// Loads and registers a font file from a local filesystem path.
     pub fn load_font_file(&mut self, family: &str, path: &Path) -> Result<(), String> {
+        self.load_font_file_with_weights(family, path, &[])
+    }
+
+    /// Loads and registers a font file from a local filesystem path with explicit weight hints.
+    pub fn load_font_file_with_weights(
+        &mut self,
+        family: &str,
+        path: &Path,
+        weights: &[u16],
+    ) -> Result<(), String> {
         let bytes = fs::read(path)
             .map_err(|e| format!("Failed to read font file '{}': {}", path.display(), e))?;
-        self.load_font(family, &bytes)
+        self.load_font_with_weights(family, &bytes, weights)
     }
 
     /// Preloads all fonts declared in `project.fonts` and used in scene node styles.
@@ -688,7 +752,7 @@ impl FontRegistry {
         let loader = GoogleFontLoader::new(cache.clone());
 
         for (family, (src_opt, mut weights, _styles)) in font_map {
-            if self.loaded_families.contains(&family) {
+            if src_opt.is_none() && self.loaded_families.contains(&family) {
                 continue;
             }
 
@@ -697,7 +761,7 @@ impl FontRegistry {
                     // Custom remote URL
                     match cache.get_or_download_custom_url(&src, &loader.client) {
                         Ok(path) => {
-                            if let Err(e) = self.load_font_file(&family, &path) {
+                            if let Err(e) = self.load_font_file_with_weights(&family, &path, &weights) {
                                 eprintln!("[j2v-render] Failed to register custom font '{}': {}", family, e);
                             }
                         }
@@ -715,7 +779,7 @@ impl FontRegistry {
                     };
 
                     if candidate.exists() {
-                        if let Err(e) = self.load_font_file(&family, &candidate) {
+                        if let Err(e) = self.load_font_file_with_weights(&family, &candidate, &weights) {
                             eprintln!(
                                 "[j2v-render] Failed to load local font '{}' from '{}': {}",
                                 family,
@@ -907,6 +971,57 @@ mod tests {
         assert!(fresh_registry.loaded_families.contains("Press Start 2P"));
 
         let _ = fs::remove_dir_all(&test_cache_dir);
+    }
+
+    #[test]
+    fn test_custom_variable_font_honors_font_weight() {
+        let Some(fonts_dir) = crate::asset_fonts::resolve_bundled_fonts_dir() else {
+            return;
+        };
+        let ttf = fonts_dir.join("Google_Sans/GoogleSans-VariableFont_GRAD,opsz,wght.ttf");
+        assert!(ttf.exists());
+
+        let mut registry = FontRegistry::new();
+        registry
+            .load_font_file_with_weights("CustomGoogleSans", &ttf, &[400, 900])
+            .expect("load custom variable font");
+
+        let make_para = |weight: u16| {
+            let params = crate::text::TextRenderParams {
+                text: "Heavy Weight Sample",
+                font_family: "CustomGoogleSans",
+                font_size: 48.0,
+                font_weight: weight,
+                color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+                ..Default::default()
+            };
+            crate::text::create_rich_paragraph(&params, &registry, 800.0)
+        };
+
+        let regular = make_para(400);
+        let heavy = make_para(900);
+
+        let mut surf_reg = skia_safe::surfaces::raster_n32_premul((600, 120)).unwrap();
+        regular.paragraph.paint(surf_reg.canvas(), (10.0, 10.0));
+        let mut surf_heavy = skia_safe::surfaces::raster_n32_premul((600, 120)).unwrap();
+        heavy.paragraph.paint(surf_heavy.canvas(), (10.0, 10.0));
+
+        let ink = |s: &mut skia_safe::Surface| -> u64 {
+            let px = s.peek_pixels().unwrap();
+            let mut sum = 0u64;
+            for y in 0..px.height() {
+                for x in 0..px.width() {
+                    sum += px.get_color((x, y)).a() as u64;
+                }
+            }
+            sum
+        };
+        let reg_ink = ink(&mut surf_reg);
+        let heavy_ink = ink(&mut surf_heavy);
+        assert!(
+            heavy_ink > reg_ink + (reg_ink / 10),
+            "expected weight 900 to render noticeably heavier ink than 400 (reg={reg_ink}, heavy={heavy_ink})"
+        );
     }
 }
 

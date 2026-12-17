@@ -586,3 +586,212 @@ fn test_cli_voices_audio_tags_and_validate_warnings() {
     );
 }
 
+#[test]
+fn test_cli_validate_relative_ref_and_custom_tts_voice() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let scenes_dir = dir.path().join("scenes");
+    fs::create_dir_all(&scenes_dir).unwrap();
+
+    let scene1 = serde_json::json!({
+        "id": "01-braces",
+        "nodes": [
+            {
+                "id": "vo1",
+                "tag": "narrator",
+                "attrs": {
+                    "text": "Hello from Sabrina.",
+                    "model": "heygen:v1",
+                    "voice": "sabrina"
+                }
+            }
+        ]
+    });
+    fs::write(
+        scenes_dir.join("01-braces.json"),
+        serde_json::to_string_pretty(&scene1).unwrap(),
+    )
+    .unwrap();
+
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "rel-ref", "width": 640, "height": 360, "fps": 30 },
+        "tts": {
+            "defaultModel": "heygen:v1",
+            "defaultVoice": "sabrina",
+            "services": {
+                "heygen": {
+                    "kind": "openaiCompatible",
+                    "models": [{
+                        "name": "v1",
+                        "defaultVoice": "nadine",
+                        "languages": ["en"],
+                        "voices": [
+                            { "id": "nadine", "name": "Nadine", "languages": ["en"] },
+                            { "id": "sabrina", "name": "Sabrina", "languages": ["en"] }
+                        ]
+                    }]
+                }
+            }
+        },
+        "scenes": [
+            { "$ref": "scenes/01-braces.json" }
+        ]
+    });
+    fs::write(
+        dir.path().join("project.json"),
+        serde_json::to_string_pretty(&proj).unwrap(),
+    )
+    .unwrap();
+
+    // Run `j2v validate project.json` with CWD = project dir (relative bare path).
+    let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .current_dir(dir.path())
+        .args(&["validate", "project.json", "--json"])
+        .output()
+        .expect("execute j2v validate");
+    assert!(
+        out.status.success(),
+        "stderr: {}\nstdout: {}",
+        String::from_utf8_lossy(&out.stderr),
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let report: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&out.stdout)).expect("valid json");
+    let warnings = report["warnings"].as_array().expect("warnings array");
+    assert!(
+        !warnings.iter().any(|w| {
+            w["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("is not listed in the"))
+        }),
+        "valid HeyGen voice 'sabrina' should not warn: {warnings:?}"
+    );
+}
+
+#[test]
+fn test_cli_validate_narrator_overlap_uses_measured_wav_duration() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let audio_dir = dir.path().join("audio");
+    fs::create_dir_all(&audio_dir).unwrap();
+
+    let write_silent_wav = |path: &std::path::Path, secs: f64| {
+        let sr = 48_000u32;
+        let samples = (secs * sr as f64) as u32;
+        let data_bytes = samples * 2;
+        let mut buf = Vec::with_capacity(44 + data_bytes as usize);
+        buf.extend_from_slice(b"RIFF");
+        buf.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+        buf.extend_from_slice(b"WAVEfmt ");
+        buf.extend_from_slice(&16u32.to_le_bytes());
+        buf.extend_from_slice(&1u16.to_le_bytes());
+        buf.extend_from_slice(&1u16.to_le_bytes());
+        buf.extend_from_slice(&sr.to_le_bytes());
+        buf.extend_from_slice(&(sr * 2).to_le_bytes());
+        buf.extend_from_slice(&2u16.to_le_bytes());
+        buf.extend_from_slice(&16u16.to_le_bytes());
+        buf.extend_from_slice(b"data");
+        buf.extend_from_slice(&data_bytes.to_le_bytes());
+        buf.resize(44 + data_bytes as usize, 0);
+        fs::write(path, buf).unwrap();
+    };
+
+    // Real WAVs are 0.5s, while text has 10 words (~4.6s estimated!).
+    // Placed at 0.0s and 0.8s (0.3s gap) -> no overlap in reality!
+    write_silent_wav(&audio_dir.join("n1.wav"), 0.5);
+    write_silent_wav(&audio_dir.join("n2.wav"), 0.5);
+
+    let proj_path = dir.path().join("project.json");
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "overlap-real", "width": 640, "height": 360, "fps": 30 },
+        "scenes": [{
+            "id": "s1",
+            "duration": "3s",
+            "nodes": [
+                {
+                    "id": "vo1",
+                    "tag": "narrator",
+                    "start": "0s",
+                    "attrs": {
+                        "src": "audio/n1.wav",
+                        "text": "one two three four five six seven eight nine ten"
+                    }
+                },
+                {
+                    "id": "vo2",
+                    "tag": "narrator",
+                    "start": "0.8s",
+                    "attrs": {
+                        "src": "audio/n2.wav",
+                        "text": "one two three four five six seven eight nine ten"
+                    }
+                }
+            ]
+        }]
+    });
+    fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    // Invoke from outside the project dir so base_dir resolution of `src` is also tested.
+    let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["validate", proj_path.to_str().unwrap(), "--json"])
+        .output()
+        .expect("execute j2v validate");
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
+    let report: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&out.stdout)).expect("valid json");
+    let warnings = report["warnings"].as_array().expect("warnings array");
+    assert!(
+        !warnings.iter().any(|w| {
+            w["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("Overlapping narrator nodes"))
+        }),
+        "sequential narrators with 0.3s real gap must not falsely warn: {warnings:?}"
+    );
+}
+
+#[test]
+fn test_cli_bad_shader_fails_validate_and_frame() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let proj_path = dir.path().join("bad-shader.json");
+    let out_png = dir.path().join("frame.png");
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "bad-shader", "width": 320, "height": 180, "fps": 30 },
+        "scenes": [{
+            "id": "s1",
+            "duration": "2s",
+            "nodes": [{
+                "id": "bg-shader",
+                "tag": "shader",
+                "attrs": {
+                    "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }"
+                }
+            }]
+        }]
+    });
+    fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    let val_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["validate", proj_path.to_str().unwrap(), "--json"])
+        .output()
+        .expect("execute j2v validate");
+    assert!(!val_out.status.success(), "bad shader must fail validate");
+
+    let frame_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "frame",
+            proj_path.to_str().unwrap(),
+            "-t",
+            "0.5s",
+            "--no-validate",
+            "-o",
+            out_png.to_str().unwrap(),
+        ])
+        .output()
+        .expect("execute j2v frame");
+    assert!(!frame_out.status.success(), "bad shader must fail frame render even with --no-validate");
+    assert!(!out_png.exists(), "failed shader render must not leave output frame");
+}
+
+

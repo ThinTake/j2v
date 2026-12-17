@@ -90,10 +90,15 @@ pub fn load_bundled_font_assets(provider: &mut TypefaceFontProvider) -> Vec<Stri
         // Memory-map font file via OS mmap: zero heap allocation for unaccessed glyphs
         if let Some(data) = Data::from_filename(&file_path) {
             if let Some(typeface) = font_mgr.new_from_data(data, None) {
-                provider.register_typeface(typeface.clone(), Some(family_name));
-                for alias in aliases {
-                    provider.register_typeface(typeface.clone(), Some(*alias));
-                }
+                let mut names = Vec::with_capacity(1 + aliases.len());
+                names.push(family_name);
+                names.extend_from_slice(aliases);
+                crate::fonts::register_typeface_with_variable_weights(
+                    provider,
+                    &typeface,
+                    &names,
+                    &[],
+                );
                 loaded.push(family_name.to_string());
             }
         }

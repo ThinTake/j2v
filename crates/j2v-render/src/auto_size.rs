@@ -129,28 +129,37 @@ fn rich_code_stats(node: &ResolvedNode) -> (usize, usize) {
     (max_lines, max_chars)
 }
 
-fn rich_code_chrome(node: &ResolvedNode, total_lines: usize) -> (f32, f32, f32, bool) {
+fn rich_code_chrome(node: &ResolvedNode, total_lines: usize) -> (f32, f32, f32, bool, bool) {
     let attrs = &node.node.attrs;
+    let style = node.node.style.as_ref();
     let font_size = attr_f64(attrs, "fontSize")
         .map(|f| f as f32)
-        .unwrap_or(20.0)
+        .unwrap_or_else(|| style_font_size(style, None, 20.0))
         .max(1.0);
     let show_line_numbers = attr_bool(attrs, "showLineNumbers", true);
     let show_frame = attr_bool(attrs, "showFrame", false);
-    let wrap = attr_bool(attrs, "wrap", true);
+    let auto_fit = attr_bool(attrs, "autoFit", false)
+        || attr_bool(attrs, "fitWidth", false)
+        || attrs.get("fit").and_then(|v| v.as_str()).is_some_and(|s| {
+            matches!(s.trim().to_ascii_lowercase().as_str(), "width" | "contain" | "both" | "auto")
+        });
+    let wrap = attrs
+        .get("wrap")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(!auto_fit);
     let gutter_w = if show_line_numbers {
         crate::code_node::gutter_width_for(total_lines, font_size)
     } else {
         20.0
     };
     let header_h = if show_frame { CODE_HEADER_H } else { 0.0 };
-    (font_size, gutter_w, header_h, wrap)
+    (font_size, gutter_w, header_h, wrap, auto_fit)
 }
 
 /// Natural (unconstrained) rich-code size.
 pub fn rich_code_natural_size(node: &ResolvedNode) -> (f32, f32) {
     let (total_lines, max_chars) = rich_code_stats(node);
-    let (font_size, gutter_w, header_h, _) = rich_code_chrome(node, total_lines);
+    let (font_size, gutter_w, header_h, _, _) = rich_code_chrome(node, total_lines);
     let line_height = font_size * 1.55;
     let widest_px = max_chars as f32 * font_size * MONO_ADVANCE;
     let w = gutter_w + CODE_GUTTER_PAD + widest_px + CODE_RIGHT_PAD;
@@ -169,30 +178,42 @@ pub fn measure_rich_code(
     avail_h: Option<f32>,
 ) -> (f32, f32) {
     let (total_lines, max_chars) = rich_code_stats(node);
-    let (font_size, gutter_w, header_h, wrap) = rich_code_chrome(node, total_lines);
-    let line_height = font_size * 1.55;
+    let (base_font_size, gutter_w, header_h, wrap, auto_fit) = rich_code_chrome(node, total_lines);
     let chrome_w = gutter_w + CODE_GUTTER_PAD + CODE_RIGHT_PAD;
     let chrome_h = header_h + CODE_PAD_TOP + CODE_PAD_BOTTOM;
-    let advance = font_size * MONO_ADVANCE;
+    let base_advance = base_font_size * MONO_ADVANCE;
 
-    // Width: shrink-to-fit the widest line when wrapping, else natural width
-    // (paint scrolls/clips the overflow).
-    let natural_w = chrome_w + max_chars as f32 * advance;
+    // Width: shrink-to-fit the widest line when wrapping/auto-fitting, else
+    // natural width (paint scrolls/clips the overflow).
+    let natural_w = chrome_w + max_chars as f32 * base_advance;
     let w = match known_w {
         Some(k) => k,
         None => match avail_w {
-            Some(a) if wrap => natural_w.min(a).max((chrome_w + 40.0).min(a)),
+            Some(a) if wrap || auto_fit => natural_w.min(a).max((chrome_w + 40.0).min(a)),
             Some(_) => natural_w,
             None => natural_w,
         },
     };
+
+    let content_w = (w - chrome_w).max(40.0);
+    let widest_px_base = max_chars as f32 * base_advance;
+    let font_size = if auto_fit && widest_px_base > content_w && widest_px_base > 0.0 {
+        let min_fs = attr_f64(&node.node.attrs, "minFontSize")
+            .map(|f| f as f32)
+            .unwrap_or(8.0)
+            .clamp(4.0, base_font_size);
+        (base_font_size * (content_w / widest_px_base)).clamp(min_fs, base_font_size)
+    } else {
+        base_font_size
+    };
+    let line_height = font_size * 1.55;
+    let advance = font_size * MONO_ADVANCE;
 
     // Height: when wrapping inside a constrained width, long lines occupy
     // extra visual rows.
     let h = match known_h {
         Some(k) => k,
         None => {
-            let content_w = (w - chrome_w).max(40.0);
             let rows = if wrap {
                 // Re-estimate wrapping using the widest line; per-line detail
                 // is unnecessary for a layout hint and keeps this O(1).

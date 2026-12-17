@@ -130,6 +130,10 @@ pub use svg_export::{
 pub use icon_node::{drain_render_issues, icon_natural_size, icon_size, render_icon};
 pub use icon_sheet::{render_icon_sheet, IconSheetItem, IconSheetOptions};
 pub use shapes::parse_box_shadows;
+pub use shader_node::{
+    clear_runtime_shader_errors, record_runtime_shader_error, take_runtime_shader_errors,
+    validate_project_shaders, ShaderDiagnostic,
+};
 pub use table_node::{
     is_table_internal_tag, is_table_tag, layout_table, measure_table, render_table_node,
     sanitize_content, TABLE_TAGS,

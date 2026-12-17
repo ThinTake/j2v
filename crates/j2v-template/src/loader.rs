@@ -40,7 +40,7 @@ pub fn load_project_with_templates(
         path: p.display().to_string(),
         reason: e.to_string(),
     })?;
-    let base_dir = p.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(p);
     parse_project_with_templates(&raw, base_dir)
 }
 

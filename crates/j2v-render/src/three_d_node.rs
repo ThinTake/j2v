@@ -7,28 +7,83 @@ use skia_safe::{
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::path::Path;
 
 thread_local! {
     static THREE_D_BITMAP: RefCell<Option<(u32, u32, Bitmap)>> =
         const { RefCell::new(None) };
-    static THREE_D_DESC_CACHE: RefCell<(u64, HashMap<usize, String>)> =
+    static THREE_D_DESC_CACHE: RefCell<(u64, HashMap<(usize, u64), String>)> =
         RefCell::new((0, HashMap::new()));
 }
 
-fn get_cached_scene_descriptor_json(node: &ResolvedNode) -> String {
+fn hash_base_dir(base_dir: Option<&Path>) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    base_dir.hash(&mut hasher);
+    hasher.finish()
+}
+
+fn resolve_three_d_src(raw: &str, base_dir: Option<&Path>) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("https://")
+        || trimmed.starts_with("data:")
+    {
+        return trimmed.to_string();
+    }
+    let p = Path::new(trimmed);
+    if p.is_absolute() {
+        return trimmed.to_string();
+    }
+    if let Some(base) = base_dir {
+        let candidate = base.join(p);
+        if candidate.exists() || !p.exists() {
+            return candidate.to_string_lossy().into_owned();
+        }
+    }
+    trimmed.to_string()
+}
+
+fn resolve_scene_value_srcs(val: &mut serde_json::Value, base_dir: Option<&Path>) {
+    let Some(obj) = val.as_object_mut() else {
+        return;
+    };
+    if !obj.contains_key("src") {
+        if let Some(gltf) = obj.get("gltf").cloned() {
+            obj.insert("src".to_string(), gltf);
+        } else if let Some(model) = obj.get("model").cloned() {
+            obj.insert("src".to_string(), model);
+        }
+    }
+    if let Some(src_val) = obj.get_mut("src") {
+        if let Some(s) = src_val.as_str() {
+            let resolved = resolve_three_d_src(s, base_dir);
+            *src_val = serde_json::Value::String(resolved);
+        }
+    }
+    if let Some(objects) = obj.get_mut("objects").and_then(|v| v.as_array_mut()) {
+        for item in objects {
+            resolve_scene_value_srcs(item, base_dir);
+        }
+    }
+}
+
+fn get_cached_scene_descriptor_json(node: &ResolvedNode, base_dir: Option<&Path>) -> String {
     let gen = three_d_cache_generation();
     let ptr = &node.node as *const j2v_types::Node as usize;
+    let key = (ptr, hash_base_dir(base_dir));
     THREE_D_DESC_CACHE.with(|cell| {
         let mut cache = cell.borrow_mut();
         if cache.0 != gen {
             cache.0 = gen;
             cache.1.clear();
         }
-        if let Some(existing) = cache.1.get(&ptr) {
+        if let Some(existing) = cache.1.get(&key) {
             return existing.clone();
         }
-        let built = build_scene_descriptor_json(node);
-        cache.1.insert(ptr, built.clone());
+        let built = build_scene_descriptor_json(node, base_dir);
+        cache.1.insert(key, built.clone());
         built
     })
 }
@@ -57,12 +112,13 @@ pub fn render_three_d_node(
     local_rect: Rect,
     time: f64,
     border_radius: f32,
+    base_dir: Option<&Path>,
 ) {
     let w = local_rect.width().round().max(1.0) as u32;
     let h = local_rect.height().round().max(1.0) as u32;
 
     // Convert node attributes into 3D scene descriptor JSON (cached per node across frames)
-    let descriptor_json = get_cached_scene_descriptor_json(node);
+    let descriptor_json = get_cached_scene_descriptor_json(node, base_dir);
 
     let plugin = match get_three_d_plugin() {
         Ok(p) => p,
@@ -146,37 +202,46 @@ pub fn render_three_d_node(
 }
 
 /// Builds a 3D scene descriptor JSON string from the node attributes.
-fn build_scene_descriptor_json(node: &ResolvedNode) -> String {
+fn build_scene_descriptor_json(node: &ResolvedNode, base_dir: Option<&Path>) -> String {
     // If attrs has a "scene" object or string, use it
     if let Some(scene_val) = node.node.attrs.get("scene") {
         if scene_val.is_object() {
-            if let Ok(json) = serde_json::to_string(scene_val) {
+            let mut resolved_scene = scene_val.clone();
+            resolve_scene_value_srcs(&mut resolved_scene, base_dir);
+            if let Ok(json) = serde_json::to_string(&resolved_scene) {
                 return json;
             }
         } else if let Some(s) = scene_val.as_str() {
             let trimmed = s.trim();
             if trimmed.starts_with('{') {
+                if let Ok(mut parsed) = serde_json::from_str::<serde_json::Value>(trimmed) {
+                    resolve_scene_value_srcs(&mut parsed, base_dir);
+                    if let Ok(json) = serde_json::to_string(&parsed) {
+                        return json;
+                    }
+                }
                 return trimmed.to_string();
             } else if trimmed.ends_with(".glb")
                 || trimmed.ends_with(".gltf")
                 || trimmed.ends_with(".obj")
             {
-                return format!(r#"{{"src": "{}"}}"#, trimmed);
+                let resolved = resolve_three_d_src(trimmed, base_dir);
+                return serde_json::json!({ "src": resolved }).to_string();
             }
         }
     }
 
     // If attrs is non-empty, serialize with alias normalization
     if !node.node.attrs.is_empty() {
-        let mut attrs_obj = node.node.attrs.clone();
-        if !attrs_obj.contains_key("src") {
-            if let Some(gltf) = attrs_obj.get("gltf").cloned() {
-                attrs_obj.insert("src".to_string(), gltf);
-            } else if let Some(model) = attrs_obj.get("model").cloned() {
-                attrs_obj.insert("src".to_string(), model);
-            }
-        }
-        if let Ok(json) = serde_json::to_string(&attrs_obj) {
+        let mut val = serde_json::Value::Object(
+            node.node
+                .attrs
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+        );
+        resolve_scene_value_srcs(&mut val, base_dir);
+        if let Ok(json) = serde_json::to_string(&val) {
             return json;
         }
     }
@@ -185,14 +250,21 @@ fn build_scene_descriptor_json(node: &ResolvedNode) -> String {
     if let Some(ref content) = node.node.content {
         let trimmed = content.trim();
         if trimmed.starts_with('{') {
+            if let Ok(mut parsed) = serde_json::from_str::<serde_json::Value>(trimmed) {
+                resolve_scene_value_srcs(&mut parsed, base_dir);
+                if let Ok(json) = serde_json::to_string(&parsed) {
+                    return json;
+                }
+            }
             return trimmed.to_string();
         } else if trimmed.ends_with(".glb")
             || trimmed.ends_with(".gltf")
             || trimmed.ends_with(".obj")
         {
-            return format!(r#"{{"src": "{}"}}"#, trimmed);
+            let resolved = resolve_three_d_src(trimmed, base_dir);
+            return serde_json::json!({ "src": resolved }).to_string();
         } else {
-            return format!(r#"{{"primitive": "{}"}}"#, trimmed);
+            return serde_json::json!({ "primitive": trimmed }).to_string();
         }
     }
 
@@ -331,5 +403,48 @@ mod tests {
 
         // Fallback card must draw cleanly without panicking
         render_fallback_card(surface.canvas(), &node, dest, 16.0);
+    }
+
+    #[test]
+    fn test_scene_descriptor_resolves_relative_src_against_base_dir() {
+        let base = std::env::temp_dir().join("j2v_test_3d_base_dir");
+        let assets = base.join("assets").join("models");
+        std::fs::create_dir_all(&assets).expect("mkdir");
+        let model_file = assets.join("j2v_core.glb");
+        std::fs::write(&model_file, b"glb").expect("write");
+
+        let mut attrs = HashMap::new();
+        attrs.insert("src".to_string(), serde_json::json!("assets/models/j2v_core.glb"));
+        attrs.insert(
+            "objects".to_string(),
+            serde_json::json!([{ "gltf": "assets/models/j2v_core.glb" }]),
+        );
+        let node = ResolvedNode {
+            id: Some("3d-rel".to_string()),
+            tag: "3d".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "3d".to_string(),
+                attrs,
+                ..Default::default()
+            },
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+
+        let desc_json = build_scene_descriptor_json(&node, Some(&base));
+        let parsed: serde_json::Value = serde_json::from_str(&desc_json).expect("json");
+        let expected = base.join("assets/models/j2v_core.glb");
+        assert_eq!(
+            Path::new(parsed["src"].as_str().expect("src")),
+            expected.as_path()
+        );
+        assert_eq!(
+            Path::new(parsed["objects"][0]["src"].as_str().expect("object src")),
+            expected.as_path()
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

@@ -67,7 +67,7 @@ pub fn run_validate_command(
         }
     };
 
-    let base_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
+    let base_dir = j2v_types::project_base_dir(project_path);
     let main_file = crate::project_load::main_file_label(project_path);
 
     let (report, _tree) = match crate::project_load::validate_project_value_with_options(
