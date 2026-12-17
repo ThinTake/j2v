@@ -1,0 +1,45 @@
+# J2V Intro Video
+
+Self-contained J2V project for the 41-second J2V launch intro (9 scenes, 1920×1080 @ 30fps).
+
+The rendered `brag.mp4` / `brag.jpg` are build outputs and are not committed.
+
+## Render locally
+
+Requires `j2v` 0.1.21+ with the `j2v_3d` extension available (bundled in portable releases) and FFmpeg on `PATH` for MP4 output. Fonts (`Outfit`, `Inter`, `JetBrains Mono`, `Noto Sans Devanagari`) are fetched/cached by J2V on first use.
+
+Run from **this directory** with an **absolute** project path (Windows `$ref` containment check and the 3D node's CWD-relative `src` both rely on this):
+
+```powershell
+cd examples\j2v-intro
+j2v validate "$PWD\project.json" --json
+j2v frame "$PWD\project.json" -t "scene-3d@85%" -o preview.png
+j2v render "$PWD\project.json" -o ..\..\brag-output\j2v-intro.mp4 --fps 30 --crf 18
+```
+
+## Structure
+
+- `project.json` — palette variables, fonts, TTS defaults, music bed + ducking, styles, global progress overlay, template registration, 9 scene `$ref`s
+- `scenes/01`–`09` — Braces Open, Meet J2V, Native Speed, Word-Synced Timeline, Agent-Native, Multilingual (EN / हिन्दी / ES), Templates + Rhai, Real 3D, Outro
+- `templates/pulse-card.json` + `pulse-card.rhai` + `hooks/bar_pulse.rhai` — typed props, slots, `fragment()` loop, load-time `{{ }}`, stateful Rhai `onFrame` spring hook
+- `assets/agy/` — generated key art (`hero_portal.png`, `engine_city.png`, `play_core.png`)
+- `assets/models/` — `j2v_core.glb` and self-contained `j2v_core.gltf`, a custom emblem built with Three.js + `GLTFExporter` (26,124 tris, 19,785 verts, 0 textures, 0 extensions)
+- `assets/shaders/` — SkSL-compatible GLSL backgrounds (`aurora.glsl`, `blueprint.glsl`)
+- `assets/voice/` — 11 aligned narrator WAVs (English, Hindi, Spanish)
+- `assets/music/` and `assets/sfx/` — music bed and CC0 sound effects
+- `assets/brand/j2v-icon.svg` — official J2V mark
+
+## Feature coverage
+
+- Nodes: `shader`, `img`, `svg` (SMIL), `particles`, `waveform`, `terminal`, `cursor`, `counter`, `ticker`, `diagram`, `3d`, plus `$ref` modular scenes and 3 custom template instances
+- Narrative: 11 narrators with measured word alignment (`@word:` anchors, including Devanagari via 1-based indices)
+- Motion: `camera`, `morph` / `blockReveal` / `zoomIn` / wipes, CSS keyframes, audio-reactive halo via `audioSrc` + `{{ }}`
+- Audio: ducked music bed, timed SFX, 48kHz voice clips
+
+## Asset credits
+
+- **Key art & 3D model:** original assets created for this project (images generated in-house; 3D emblem modeled procedurally with Three.js).
+- **Voice:** AI-synthesized clips (HeyGen Voice, voice `sabrina`) routed through J2V; check provider terms before redistribution.
+- **Music:** “Happy Beats Business Moves Vol. 10” by Sascha Ende (ende.app), CC BY 4.0, bundled with the `j2v-brag` skill.
+- **SFX:** Kenney.nl (CC0) and Keyboard Soundpack #1 by unicae_games (CC0), bundled with the `j2v-brag` skill.
+- **J2V icon:** from this repository’s `assets/icons/` (see J2V license and `assets/icons/ICON-SPEC.md`).

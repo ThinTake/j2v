@@ -1,0 +1,95 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "J2V — JSON In. Video Out.",
+    "author": "J2V",
+    "description": "J2V is a high-performance native JSON-to-Video engine in Rust and Google Skia, with zero browser or Chromium dependencies.",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#070B14"
+  },
+  "fonts": ["Outfit", "Inter", "JetBrains Mono", "Noto Sans Devanagari"],
+  "templates": {
+    "pulse-card": "templates/pulse-card.json"
+  },
+  "variables": {
+    "ink": "#070B14",
+    "ink2": "#0B1120",
+    "surface": "#101827",
+    "blue": "#2563EB",
+    "blueBright": "#60A5FA",
+    "saffron": "#F97316",
+    "amber": "#FDBA74",
+    "white": "#FFFFFF",
+    "text": "#F8FAFC",
+    "muted": "#94A3B8",
+    "green": "#34D399",
+    "border": "rgba(148,163,184,0.22)"
+  },
+  "tts": {
+    "defaultModel": "heygen:heygen/heygen-voice-1-turbo:free",
+    "defaultVoice": "sabrina"
+  },
+  "audio": {
+    "src": "assets/music/vol10.mp3",
+    "volume": 0.16,
+    "loop": true,
+    "ducking": {
+      "depth": 0.15,
+      "attack": 0.3,
+      "release": 0.8
+    }
+  },
+  "styles": [
+    "@keyframes floaty { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }",
+    "@keyframes drift { 0%, 100% { transform: translate3d(0px, 0px, 0px) rotate(0deg); } 50% { transform: translate3d(18px, -10px, 0px) rotate(3deg); } }",
+    "@keyframes haloPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }",
+    "@keyframes scanSweep { 0% { transform: translateY(-120px); opacity: 0; } 12% { opacity: 0.75; } 88% { opacity: 0.75; } 100% { transform: translateY(760px); opacity: 0; } }",
+    "@keyframes chipPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }",
+    ".floaty { animation: floaty 4.2s ease-in-out infinite; }",
+    ".drift { animation: drift 7s ease-in-out infinite; }",
+    ".halo-pulse { animation: haloPulse 2.6s ease-in-out infinite; }",
+    ".scan-sweep { animation: scanSweep 3.8s linear infinite; }",
+    ".chip-pulse { animation: chipPulse 1.8s ease-in-out infinite; }"
+  ],
+  "overlays": [
+    {
+      "tag": "div",
+      "id": "global-progress-track",
+      "style": {
+        "position": "absolute",
+        "left": "0px",
+        "top": "0px",
+        "width": "1920px",
+        "height": "5px",
+        "backgroundColor": "rgba(148,163,184,0.16)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "id": "global-progress-fill",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "backgroundColor": "#F97316",
+            "transformOrigin": "left center",
+            "boxShadow": "0 0 18px rgba(249,115,22,0.85)",
+            "transform": "={{ `scaleX(${round(progress, 4)})` }}"
+          }
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    { "$ref": "scenes/01-braces.json" },
+    { "$ref": "scenes/02-reveal.json" },
+    { "$ref": "scenes/03-speed.json" },
+    { "$ref": "scenes/04-timeline.json" },
+    { "$ref": "scenes/05-agents.json" },
+    { "$ref": "scenes/06-multilang.json" },
+    { "$ref": "scenes/07-templates.json" },
+    { "$ref": "scenes/08-3d.json" },
+    { "$ref": "scenes/09-outro.json" }
+  ]
+}

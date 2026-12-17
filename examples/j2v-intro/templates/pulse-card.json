@@ -1,0 +1,88 @@
+{
+  "name": "pulse-card",
+  "description": "Glass telemetry card expanding typed props, a fragment() bar loop, a footer slot, and a companion Rhai file hook.",
+  "category": "general",
+  "props": {
+    "title": { "type": "string", "required": true },
+    "tag": { "type": "string", "default": "TEMPLATE INSTANCE" },
+    "accent": { "type": "color", "default": "#60A5FA" },
+    "phase": { "type": "number", "default": 0.0 },
+    "count": { "type": "number", "default": 12 },
+    "unit": { "type": "string", "default": "bars" }
+  },
+  "script": "pulse-card.rhai",
+  "root": {
+    "tag": "div",
+    "id": "card_root",
+    "style": {
+      "position": "relative",
+      "width": "100%",
+      "height": "100%",
+      "padding": "24px 24px",
+      "boxSizing": "border-box",
+      "borderRadius": "22px",
+      "backgroundColor": "rgba(9,15,28,0.9)",
+      "borderWidth": "1.5px",
+      "borderStyle": "solid",
+      "borderColor": "{{ soft_border(props.accent) }}",
+      "boxShadow": "0 24px 54px rgba(0,0,0,0.42), 0 0 48px {{ glow_color(props.accent) }}",
+      "display": "flex",
+      "flexDirection": "column",
+      "justifyContent": "spaceBetween",
+      "overflow": "hidden"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "style": { "display": "flex", "flexDirection": "column", "gap": "10px" },
+        "children": [
+          { "tag": "span", "content": "{{ props.tag }}", "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 700, "color": "{{ props.accent }}", "letterSpacing": "1.8px" } },
+          { "tag": "h3", "content": "{{ props.title }}", "style": { "fontFamily": "Outfit", "fontSize": "28px", "fontWeight": 800, "lineHeight": "1.14", "letterSpacing": "-0.4px", "color": "#F8FAFC", "margin": "0px" } }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "bar_stage",
+        "style": {
+          "width": "100%",
+          "height": "190px",
+          "padding": "10px 4px 0px 4px",
+          "boxSizing": "border-box",
+          "display": "flex",
+          "flexDirection": "row",
+          "alignItems": "flex-end",
+          "gap": "6px"
+        },
+        "children": ["{{ render_bars(props.count, props.accent, props.phase) }}"]
+      },
+      {
+        "tag": "slot",
+        "attrs": { "name": "footer" },
+        "children": [
+          { "tag": "span", "content": "{{ props.count }} {{ props.unit }} · fragment() loop", "style": { "fontFamily": "JetBrains Mono", "fontSize": "16px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "0.4px" } }
+        ]
+      }
+    ]
+  },
+  "fragments": {
+    "bar": {
+      "tag": "div",
+      "id": "bar_{{ idx }}",
+      "attrs": {
+        "index": "{{ idx }}",
+        "accent": "{{ accent }}",
+        "phase": "{{ phase }}",
+        "amp": "{{ amp }}"
+      },
+      "onFrame": "file:hooks/bar_pulse.rhai",
+      "style": {
+        "flex": "1 1 0%",
+        "height": "170px",
+        "borderRadius": "7px",
+        "backgroundColor": "{{ accent }}",
+        "transformOrigin": "center bottom",
+        "boxShadow": "0 0 18px {{ glow_color(accent) }}"
+      }
+    }
+  }
+}
