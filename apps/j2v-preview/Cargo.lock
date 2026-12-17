@@ -1747,12 +1747,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "grid"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36119f3a540b086b4e436bb2b588cf98a68863470e0e880f4d0842f112a3183a"
-
-[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2179,7 +2173,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "j2v-animation"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "color",
  "glam",
@@ -2190,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-audio"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "audioadapter",
  "audioadapter-buffers",
@@ -2211,31 +2205,33 @@ dependencies = [
 
 [[package]]
 name = "j2v-css"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
+ "cssparser",
  "j2v-types",
  "lightningcss",
+ "parcel_selectors",
  "serde_json",
 ]
 
 [[package]]
 name = "j2v-icons"
-version = "0.1.20"
+version = "0.1.21"
 
 [[package]]
 name = "j2v-layout"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "j2v-types",
  "kurbo 0.11.3",
  "serde_json",
- "taffy 0.7.7",
+ "taffy 0.16.1",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "j2v-live-core"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "cpal",
  "j2v-audio",
@@ -2261,7 +2257,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-render"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "base64 0.22.1",
  "dirs",
@@ -2271,6 +2267,7 @@ dependencies = [
  "j2v-audio",
  "j2v-icons",
  "j2v-layout",
+ "j2v-template",
  "j2v-timeline",
  "j2v-types",
  "kurbo 0.11.3",
@@ -2284,14 +2281,14 @@ dependencies = [
  "serde_json",
  "skia-safe",
  "svgtypes 0.16.2",
- "taffy 0.7.7",
+ "taffy 0.16.1",
  "thiserror 2.0.21",
  "usvg 0.48.1",
 ]
 
 [[package]]
 name = "j2v-template"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "j2v-audio",
  "j2v-timeline",
@@ -2304,7 +2301,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-timeline"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "j2v-css",
  "j2v-types",
@@ -2316,11 +2313,10 @@ dependencies = [
 
 [[package]]
 name = "j2v-types"
-version = "0.1.20"
+version = "0.1.21"
 dependencies = [
  "base64 0.22.1",
  "color",
- "glam",
  "j2v-icons",
  "serde",
  "serde_json",
@@ -5626,22 +5622,22 @@ dependencies = [
 
 [[package]]
 name = "taffy"
-version = "0.7.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab4f4d046dd956a47a7e1a2947083d7ac3e6aa3cfaaead36173ceaa5ab11878c"
-dependencies = [
- "arrayvec",
- "grid",
- "serde",
- "slotmap",
-]
-
-[[package]]
-name = "taffy"
 version = "0.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "31f7bd2d97198df05186f93a3a3c306845f40e8b3c22bf9279cdd7e5cf5fea7d"
 dependencies = [
+ "serde",
+ "slotmap",
+ "smallvec",
+]
+
+[[package]]
+name = "taffy"
+version = "0.16.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0540afe6467b1fe9ac55f748212d517f3ae349e77c00aaafb3e57095576c2c8b"
+dependencies = [
+ "rustc-hash 2.1.4",
  "serde",
  "slotmap",
  "smallvec",
