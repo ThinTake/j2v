@@ -3,9 +3,37 @@
 [![CI](https://github.com/ThinTake/j2v/actions/workflows/ci.yml/badge.svg)](https://github.com/ThinTake/j2v/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-J2V%20Source--Available%20(%E2%89%A42%20Free)-blue.svg)](LICENSE)
 
-High-performance native JSON-to-Video and JSON-to-Image rendering engine implemented in Rust and Google Skia (`skia-safe`) — zero headless browser or Chromium dependencies, familiar CSS layout (Flexbox/Grid), narration-first timeline synchronization, and fast batch static image exports.
+**Render broadcast-quality videos and static graphics from plain JSON — no Chromium, no Node.js, no React bundler.**
 
-> **Built for AI Agents & Developers:** J2V ships with an embedded documentation engine (`j2v docs`), native stdio and HTTP MCP servers (`j2v mcp` / `j2v-server`), RFC 6902 JSON validation/patching, and installable agent skills (`j2v skill install`). See [`docs/README.md`](docs/README.md) and [`skills/README.md`](skills/README.md).
+J2V is a single native **Rust + Google Skia** engine that turns declarative JSON (using familiar HTML tags and 292 CSS properties) into deterministic MP4/WebM videos and batch PNG/JPEG/WebP image packs. It was designed from day one for **AI agents, automated media pipelines, and developers** who want programmatic motion graphics without shipping a headless browser stack.
+
+> **Built for AI Agents & Developers:** J2V embeds its own offline documentation engine (`j2v docs`), native stdio and HTTP MCP servers (`j2v mcp` / `j2v-server`), sub-2ms RFC 6902 JSON validation/patching, and installable agent skills (`j2v skill install`). See [`docs/README.md`](docs/README.md) and [`skills/README.md`](skills/README.md).
+>
+> **Transparency Note — Built with AI Agents:** J2V is architected and steered by [ThinTake](https://thintake.org/labs) with extensive help from AI coding agents. Every subsystem is guarded by automated Rust unit/integration tests, deterministic Skia pixel regression suites, and offline WPT CSS conformance vectors.
+
+---
+
+## Why J2V? (vs. Remotion & HyperFrames)
+
+Tools like **Remotion** (React + headless Chromium) and **HyperFrames** (HTML/CSS/JS + headless Chromium) are great if you already want a full browser and Node.js runtime in your render pipeline. **J2V takes a different architectural bet:**
+
+| Dimension | J2V | Remotion | HyperFrames |
+| :--- | :--- | :--- | :--- |
+| **Rendering Core** | **Native Rust + Google Skia** (single binary, zero browser) | React + Headless Chromium + Node.js | HTML/CSS/JS + Headless Chromium + Node.js |
+| **Authoring Format** | **Declarative JSON** (118 HTML/J2V tags, 292 CSS props, sandboxed Rhai templates) | React / TypeScript (JSX + bundler) | HTML / CSS / JS (GSAP / web timelines) |
+| **Validation & Safety** | **<2 ms schema + CSS + DAG validator** with RFC 6902 pointers; no arbitrary JS execution | TypeScript / runtime browser errors | Lint + headless browser audit |
+| **Timeline Model** | **Narration-first DAG** (`vo@word:launch`, `title@in:end + 0.2s`, `until:`) — edit script without retiming | Frame-indexed (`useCurrentFrame()`) | Registered HTML/JS timelines |
+| **Static Graphics (`images[]`)** | **First-class batch PNG/JPEG/WebP** (`j2v images`, HiDPI `scale`, alpha, zero FFmpeg) | Single-frame `renderStill` via Chromium | Video-focused HTML capture |
+| **Agent & Server Interface** | **Built-in stdio + HTTP MCP**, embedded `j2v docs`, `j2v strip` contact sheets, `--inspect-overlay` | CLI + Agent Skills + Lambda/Studio | CLI + Agent Skills + Studio app |
+
+### Key Features
+
+- **Zero Browser Overhead:** One self-contained native binary with bundled fonts and vendored offline icon packs (`lucide`, `tabler`, `simple`, `material`). No `node_modules`, no Chromium processes, and predictable memory usage in Docker or CI.
+- **Narration-First DAG Timelines:** Anchor animations, callouts, charts, and captions directly to spoken words (`vo@word:launch`) or sibling animation milestones (`title@in:end + 0.2s`). Change a sentence in your script and the entire timeline recalculates in under 1 ms.
+- **Familiar Web Layout & Styling:** Flexbox, CSS Grid, Inline Formatting Context, `@keyframes`, SVG SMIL (`<animate*>`), Oklab color interpolation, and 292 implemented CSS properties verified against offline WPT conformance vectors.
+- **One Engine for Video *and* Images:** Author `scenes[]` for narrated MP4/WebM videos or `images[]` for multi-size social kits, YouTube thumbnails, OG cards, and transparent PNG/WebP stickers—sharing the exact same themes, templates, and overlays.
+- **Rich Built-in Visual Nodes:** Syntax-highlighted code blocks (`rich-code`), animated charts, layered diagrams, terminals, tables, QR codes, Lottie, waveforms, karaoke captions, plus optional `cdylib` plugins for RaTeX/LaTeX math (`j2v-math`) and 3D scenes (`j2v-3d`).
+- **Fast Visual QA Loop for Agents:** Validate JSON in `<2 ms`, extract keyframes (`j2v frame`) or multi-scene contact sheets (`j2v strip`) with layout bounding-box overlays (`--inspect-overlay`), and patch targeted fields via RFC 6902 `j2v patch`.
 
 ---
 
@@ -13,6 +41,55 @@ High-performance native JSON-to-Video and JSON-to-Image rendering engine impleme
 
 <!-- TODO: Replace with YouTube demo link or embedded MP4/GIF showcase once published -->
 > **Demo Reel / Visual Showcase (Coming Soon):** Replace this placeholder with a YouTube link or MP4/GIF preview (for example `[![Watch J2V Demo](https://img.youtube.com/vi/<VIDEO_ID>/maxresdefault.jpg)](https://youtu.be/<VIDEO_ID>)` or a direct `.mp4` attachment).
+
+---
+
+## Hello World (`hello.json`)
+
+A complete 1080p animated video in ~30 lines of JSON — Flexbox layout, entrance presets, and animation-event DAG timing (`title@in:end + 0.15s`) with zero frame math:
+
+```json
+{
+  "version": "1.0",
+  "meta": { "title": "Hello J2V", "width": 1920, "height": 1080, "fps": 30 },
+  "scenes": [
+    {
+      "id": "intro",
+      "duration": "4s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%", "height": "100%",
+            "display": "flex", "flexDirection": "column",
+            "alignItems": "center", "justifyContent": "center", "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h1", "id": "title",
+              "content": "Hello, J2V.",
+              "style": { "fontSize": "96px", "fontWeight": 800, "color": "#f8fafc" },
+              "animationIn": { "preset": "slideUp", "duration": "0.6s" }
+            },
+            {
+              "tag": "p", "id": "subtitle",
+              "start": "title@in:end + 0.15s",
+              "content": "Native Rust + Google Skia — zero browser.",
+              "style": { "fontSize": "36px", "color": "#38bdf8" },
+              "animationIn": { "preset": "fadeIn", "duration": "0.5s" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+```bash
+j2v validate hello.json && j2v render hello.json -o .j2v/hello.mp4
+```
 
 ---
 
