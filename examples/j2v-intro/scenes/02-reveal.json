@@ -257,6 +257,20 @@
         { "tag": "span", "content": "\"browser\": null", "style": { "fontFamily": "JetBrains Mono", "fontSize": "20px", "fontWeight": 600, "color": "#6EE7B7", "whiteSpace": "nowrap", "flexShrink": 0 } },
         { "tag": "span", "content": "}", "style": { "fontFamily": "JetBrains Mono", "fontSize": "22px", "fontWeight": 700, "color": "#60A5FA", "whiteSpace": "nowrap", "flexShrink": 0 } }
       ]
+    },
+    {
+      "tag": "div",
+      "id": "reveal-thintake",
+      "triggerBy": "vo-reveal@word:J2V",
+      "duration": "until:vo-reveal@end + 0.5s",
+      "animationIn": { "preset": "fadeInUp", "duration": "0.5s", "delay": "0.25s", "easing": "easeOutCubic", "distance": 20 },
+      "style": { "position": "absolute", "left": "868px", "top": "900px", "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "14px" },
+      "children": [
+        { "tag": "span", "content": "BUILT BY", "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 700, "color": "#94A3B8", "letterSpacing": "2px", "whiteSpace": "nowrap" } },
+        { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "172px", "height": "37px", "objectFit": "contain" } },
+        { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "26px", "fontWeight": 800, "color": "#64748B" } },
+        { "tag": "span", "content": "thintake.in", "style": { "fontFamily": "Outfit", "fontSize": "26px", "fontWeight": 800, "color": "#FDBA74", "letterSpacing": "0.2px" } }
+      ]
     }
   ]
 }

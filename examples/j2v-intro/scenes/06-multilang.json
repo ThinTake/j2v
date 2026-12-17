@@ -84,14 +84,7 @@
         "height": "1080px"
       },
       "attrs": {
-        "src": "assets/shaders/aurora.glsl",
-        "uniforms": {
-          "speed": 0.54,
-          "intensity": 0.5,
-          "colorA": "#2563EB",
-          "colorB": "#F97316",
-          "colorC": "#070B14"
-        }
+        "src": "assets/shaders/ribbons.glsl"
       }
     },
     {
@@ -103,7 +96,7 @@
         "top": "0px",
         "width": "1920px",
         "height": "1080px",
-        "background": "linear-gradient(180deg, rgba(7,11,20,0.78) 0%, rgba(7,11,20,0.36) 30%, rgba(7,11,20,0.66) 72%, rgba(7,11,20,0.94) 100%)"
+        "background": "linear-gradient(180deg, rgba(7,11,20,0.66) 0%, rgba(7,11,20,0.16) 32%, rgba(7,11,20,0.4) 66%, rgba(7,11,20,0.92) 100%)"
       }
     },
     {

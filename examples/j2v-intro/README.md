@@ -24,10 +24,10 @@ j2v render "$PWD\project.json" -o ..\..\brag-output\j2v-intro.mp4 --fps 30 --crf
 - `templates/pulse-card.json` + `pulse-card.rhai` + `hooks/bar_pulse.rhai` — typed props, slots, `fragment()` loop, load-time `{{ }}`, stateful Rhai `onFrame` spring hook
 - `assets/agy/` — generated key art (`hero_portal.png`, `engine_city.png`, `play_core.png`)
 - `assets/models/` — `j2v_core.glb` and self-contained `j2v_core.gltf`, a custom emblem built with Three.js + `GLTFExporter` (26,124 tris, 19,785 verts, 0 textures, 0 extensions)
-- `assets/shaders/` — SkSL-compatible GLSL backgrounds (`aurora.glsl`, `blueprint.glsl`)
+- `assets/shaders/` — SkSL-compatible GLSL backgrounds (`aurora.glsl`, `blueprint.glsl`, `ribbons.glsl` vocal-ribbon waves)
 - `assets/voice/` — 11 aligned narrator WAVs (English, Hindi, Spanish)
 - `assets/music/` and `assets/sfx/` — music bed and CC0 sound effects
-- `assets/brand/j2v-icon.svg` — official J2V mark
+- `assets/brand/` — official J2V mark and ThinTake wordmark (ThinTake branding appears in the hook, engine reveal, and outro lockup)
 
 ## Feature coverage
 
@@ -42,4 +42,5 @@ j2v render "$PWD\project.json" -o ..\..\brag-output\j2v-intro.mp4 --fps 30 --crf
 - **Voice:** AI-synthesized clips (HeyGen Voice, voice `sabrina`) routed through J2V; check provider terms before redistribution.
 - **Music:** “Happy Beats Business Moves Vol. 10” by Sascha Ende (ende.app), CC BY 4.0, bundled with the `j2v-brag` skill.
 - **SFX:** Kenney.nl (CC0) and Keyboard Soundpack #1 by unicae_games (CC0), bundled with the `j2v-brag` skill.
-- **J2V icon:** from this repository’s `assets/icons/` (see J2V license and `assets/icons/ICON-SPEC.md`).
+- **Brand marks:** J2V icon from this repository’s `assets/icons/`; ThinTake wordmark from ThinTake’s brand kit (thintake.in), owned by ThinTake (OPC) Private Limited.
+- **Shader inspiration:** `ribbons.glsl` adapts the harmonic audio-ribbon backdrop from the downloaded `j2v-intro` reference workspace (`04-audio-aurora.glsl`).
