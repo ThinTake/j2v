@@ -11,6 +11,26 @@ J2V is a single native **Rust + Google Skia** engine that turns declarative JSON
 >
 > **Transparency Note — Built with AI Agents:** J2V is architected and steered by [ThinTake](https://thintake.org/labs) with extensive help from AI coding agents. Every subsystem is guarded by automated Rust unit/integration tests, deterministic Skia pixel regression suites, and offline WPT CSS conformance vectors.
 
+## Table of Contents
+
+- [Visual Showcase](#visual-showcase)
+- [Why J2V? (vs. Remotion & HyperFrames)](#why-j2v-vs-remotion--hyperframes)
+  - [Key Features](#key-features)
+- [Hello World (`hello.json`)](#hello-world-hellojson)
+- [Quickstart](#quickstart)
+  - [Portable Binary (Zero Toolchain)](#portable-binary-zero-toolchain)
+  - [Add J2V to your PATH](#add-j2v-to-your-path)
+  - [AI Agent Setup](#ai-agent-setup)
+- [Architecture Overview](#architecture-overview)
+- [CLI Commands Overview](#cli-commands-overview)
+- [Documentation Map](#documentation-map)
+- [Building from Source](#building-from-source)
+- [Licensing & Third-Party Model Notices](#licensing--third-party-model-notices)
+  - [J2V Engine License](#j2v-engine-license)
+  - [Speech Aligner Model License (`mms-300m-1130-forced-aligner-ONNX`)](#speech-aligner-model-license-mms-300m-1130-forced-aligner-onnx)
+  - [Speech Aligner Model License (WhisperX, `services/whisperx-aligner/`)](#speech-aligner-model-license-whisperx-serviceswhisperx-aligner)
+  - [Third-Party Software, Fonts & Subsystems](#third-party-software-fonts--subsystems)
+
 ---
 
 ## Visual Showcase
@@ -117,6 +137,33 @@ Download and extract the latest release archive (`j2v-v<version>-<os>-<arch>`) c
 ```
 
 > **FFmpeg Note:** `validate`, `patch`, `duration`, `inspect`, `frame`, `strip`, `images`, `svg-to-png`, `docs`, `nodes`, `styles`, `skill`, and `mcp` run **100% natively without FFmpeg**. Only video `j2v render` pipes YUV frames to `ffmpeg` (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`).
+
+#### Add J2V to your PATH
+
+Move the extracted folder somewhere permanent (e.g. `C:\Tools\j2v-v0.1.22-windows-x64` on Windows, `~/tools/j2v-v0.1.22-linux-x64` on Linux) and add **that folder** to your user `PATH` once — then `j2v`, `j2v-server`, and `j2v-preview` run from any terminal. Add the folder itself rather than copying just `j2v.exe`/`j2v` elsewhere: bundled fonts are resolved from `<exe_dir>/assets/fonts`.
+
+**Windows (PowerShell, permanent user PATH — no admin needed):**
+
+```powershell
+$dir = "C:\Tools\j2v-v0.1.22-windows-x64"   # folder containing j2v.exe
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (($userPath -split ';') -notcontains $dir) {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir".Trim(';'), "User")
+}
+# reopen your terminal, then verify:
+j2v --help
+```
+
+Prefer the GUI? Open *"Edit the system environment variables"* → *Environment Variables…* → under *User variables* select `Path` → *Edit…* → *New* → paste the folder path. For the current session only, `$env:Path += ";$dir"` is enough.
+
+**Linux/macOS (bash/zsh):**
+
+```bash
+# adjust the folder to where you extracted it; use ~/.zshrc instead of ~/.bashrc if you run zsh
+echo 'export PATH="$HOME/tools/j2v-v0.1.22-linux-x64:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+j2v --help
+```
 
 ### AI Agent Setup
 ```bash
