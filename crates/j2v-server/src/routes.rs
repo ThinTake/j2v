@@ -2090,6 +2090,15 @@ mod tests {
 
     #[tokio::test]
     async fn test_inline_images_route_raw_and_json() {
+        let images_before: std::collections::HashSet<std::ffi::OsString> =
+            std::fs::read_dir(".j2v/images")
+                .map(|entries| {
+                    entries
+                        .filter_map(Result::ok)
+                        .map(|e| e.file_name())
+                        .collect()
+                })
+                .unwrap_or_default();
         let router = build_router_with(AuthConfig::new(None));
         let project = serde_json::json!({
             "version": "1.0",
@@ -2168,11 +2177,15 @@ mod tests {
         let b64 = json["images"][0]["base64"].as_str().unwrap();
         assert!(!b64.is_empty());
         if let Ok(entries) = std::fs::read_dir(".j2v/images") {
-            let leftover: Vec<_> = entries.filter_map(Result::ok).collect();
+            let leaked: Vec<_> = entries
+                .filter_map(Result::ok)
+                .map(|e| e.file_name())
+                .filter(|name| !images_before.contains(name))
+                .collect();
             assert!(
-                leftover.is_empty(),
+                leaked.is_empty(),
                 "inline /api/images must not leak temp dirs, found: {:?}",
-                leftover
+                leaked
             );
         }
 
