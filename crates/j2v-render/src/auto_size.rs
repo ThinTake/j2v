@@ -129,7 +129,10 @@ fn rich_code_stats(node: &ResolvedNode) -> (usize, usize) {
     (max_lines, max_chars)
 }
 
-fn rich_code_chrome(node: &ResolvedNode, total_lines: usize) -> (f32, f32, f32, bool, bool) {
+fn rich_code_chrome(
+    node: &ResolvedNode,
+    total_lines: usize,
+) -> (f32, f32, f32, bool, crate::code_node::CodeFitMode, f32) {
     let attrs = &node.node.attrs;
     let style = node.node.style.as_ref();
     let font_size = attr_f64(attrs, "fontSize")
@@ -138,29 +141,35 @@ fn rich_code_chrome(node: &ResolvedNode, total_lines: usize) -> (f32, f32, f32, 
         .max(1.0);
     let show_line_numbers = attr_bool(attrs, "showLineNumbers", true);
     let show_frame = attr_bool(attrs, "showFrame", false);
-    let auto_fit = attr_bool(attrs, "autoFit", false)
-        || attr_bool(attrs, "fitWidth", false)
-        || attrs.get("fit").and_then(|v| v.as_str()).is_some_and(|s| {
-            matches!(s.trim().to_ascii_lowercase().as_str(), "width" | "contain" | "both" | "auto")
-        });
+    let fit_mode = crate::code_node::resolve_code_fit_mode(attrs);
     let wrap = attrs
         .get("wrap")
         .and_then(|v| v.as_bool())
-        .unwrap_or(!auto_fit);
+        .unwrap_or(fit_mode == crate::code_node::CodeFitMode::None);
+    let line_height_mult =
+        crate::code_node::resolve_code_line_height_mult(attrs, style, font_size);
     let gutter_w = if show_line_numbers {
         crate::code_node::gutter_width_for(total_lines, font_size)
     } else {
         20.0
     };
     let header_h = if show_frame { CODE_HEADER_H } else { 0.0 };
-    (font_size, gutter_w, header_h, wrap, auto_fit)
+    (
+        font_size,
+        gutter_w,
+        header_h,
+        wrap,
+        fit_mode,
+        line_height_mult,
+    )
 }
 
 /// Natural (unconstrained) rich-code size.
 pub fn rich_code_natural_size(node: &ResolvedNode) -> (f32, f32) {
     let (total_lines, max_chars) = rich_code_stats(node);
-    let (font_size, gutter_w, header_h, _, _) = rich_code_chrome(node, total_lines);
-    let line_height = font_size * 1.55;
+    let (font_size, gutter_w, header_h, _, _, line_height_mult) =
+        rich_code_chrome(node, total_lines);
+    let line_height = font_size * line_height_mult;
     let widest_px = max_chars as f32 * font_size * MONO_ADVANCE;
     let w = gutter_w + CODE_GUTTER_PAD + widest_px + CODE_RIGHT_PAD;
     let h = total_lines as f32 * line_height + header_h + CODE_PAD_TOP + CODE_PAD_BOTTOM;
@@ -178,7 +187,9 @@ pub fn measure_rich_code(
     avail_h: Option<f32>,
 ) -> (f32, f32) {
     let (total_lines, max_chars) = rich_code_stats(node);
-    let (base_font_size, gutter_w, header_h, wrap, auto_fit) = rich_code_chrome(node, total_lines);
+    let (base_font_size, gutter_w, header_h, wrap, fit_mode, line_height_mult) =
+        rich_code_chrome(node, total_lines);
+    let auto_fit = fit_mode != crate::code_node::CodeFitMode::None;
     let chrome_w = gutter_w + CODE_GUTTER_PAD + CODE_RIGHT_PAD;
     let chrome_h = header_h + CODE_PAD_TOP + CODE_PAD_BOTTOM;
     let base_advance = base_font_size * MONO_ADVANCE;
@@ -197,16 +208,29 @@ pub fn measure_rich_code(
 
     let content_w = (w - chrome_w).max(40.0);
     let widest_px_base = max_chars as f32 * base_advance;
-    let font_size = if auto_fit && widest_px_base > content_w && widest_px_base > 0.0 {
+    let font_size = if auto_fit {
         let min_fs = attr_f64(&node.node.attrs, "minFontSize")
             .map(|f| f as f32)
             .unwrap_or(8.0)
             .clamp(4.0, base_font_size);
-        (base_font_size * (content_w / widest_px_base)).clamp(min_fs, base_font_size)
+        let mut fs = if widest_px_base > content_w && widest_px_base > 0.0 {
+            base_font_size * (content_w / widest_px_base)
+        } else {
+            base_font_size
+        };
+        if fit_mode == crate::code_node::CodeFitMode::Contain {
+            if let Some(h_limit) = known_h.or(avail_h) {
+                let body_h = (h_limit - chrome_h).max(1.0);
+                let rows = total_lines.max(1) as f32;
+                let max_fs_h = body_h / (rows * line_height_mult);
+                fs = fs.min(max_fs_h);
+            }
+        }
+        fs.clamp(min_fs, base_font_size)
     } else {
         base_font_size
     };
-    let line_height = font_size * 1.55;
+    let line_height = font_size * line_height_mult;
     let advance = font_size * MONO_ADVANCE;
 
     // Height: when wrapping inside a constrained width, long lines occupy
@@ -735,6 +759,51 @@ mod tests {
         assert_eq!(
             measure_counter(&n, Some(900.0), Some(100.0), &fonts),
             (900.0, 100.0)
+        );
+    }
+
+    #[test]
+    fn rich_code_auto_size_shares_fit_mode_and_line_height() {
+        let long = "let x = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\";\nlet y = 2;\nlet z = 3;\nlet w = 4;";
+
+        let fit_true = node_with("rich-code", Some(long), &[("fit", serde_json::json!(true))]);
+        let (w_fit, _) = measure_rich_code(&fit_true, None, None, Some(280.0), Some(400.0));
+        assert!(w_fit <= 280.0 + 0.5, "fit:true must constrain width: {w_fit}");
+
+        let fit_str = node_with("rich-code", Some(long), &[("fit", serde_json::json!("true"))]);
+        assert_eq!(
+            measure_rich_code(&fit_str, None, None, Some(280.0), Some(400.0)),
+            measure_rich_code(&fit_true, None, None, Some(280.0), Some(400.0))
+        );
+
+        let fit_none = node_with(
+            "rich-code",
+            Some(long),
+            &[("fit", serde_json::json!("none")), ("autoFit", serde_json::json!(true))],
+        );
+        let (_, _, _, wrap_none, mode_none, _) = rich_code_chrome(&fit_none, 4);
+        assert_eq!(mode_none, crate::code_node::CodeFitMode::None);
+        assert!(wrap_none, "fit:\"none\" must restore default wrap=true");
+
+        let lh_attr = node_with(
+            "rich-code",
+            Some("a\nb"),
+            &[("lineHeight", serde_json::json!(2.0))],
+        );
+        let (_, h_lh2) = rich_code_natural_size(&lh_attr);
+        let lh_def = node_with("rich-code", Some("a\nb"), &[]);
+        let (_, h_def) = rich_code_natural_size(&lh_def);
+        assert!(h_lh2 > h_def, "lineHeight:2.0 ({h_lh2}) must exceed default 1.55 ({h_def})");
+
+        let mut lh_style_node = node_with("rich-code", Some("a\nb"), &[]);
+        lh_style_node.node.style = Some(j2v_types::style::Style {
+            line_height: Some(j2v_types::values::LengthPercentage::Points(40.0)),
+            ..Default::default()
+        });
+        let (_, h_style_px) = rich_code_natural_size(&lh_style_node);
+        assert!(
+            (h_style_px - h_lh2).abs() < 0.5,
+            "40px style.lineHeight at 20px fontSize must match 2.0 mult ({h_style_px} vs {h_lh2})"
         );
     }
 }

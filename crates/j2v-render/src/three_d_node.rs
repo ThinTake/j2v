@@ -8,7 +8,7 @@ use skia_safe::{
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 thread_local! {
     static THREE_D_BITMAP: RefCell<Option<(u32, u32, Bitmap)>> =
@@ -23,48 +23,155 @@ fn hash_base_dir(base_dir: Option<&Path>) -> u64 {
     hasher.finish()
 }
 
-fn resolve_three_d_src(raw: &str, base_dir: Option<&Path>) -> String {
+fn is_model_asset_path(s: &str) -> bool {
+    let lower = s.trim().to_ascii_lowercase();
+    lower.ends_with(".glb") || lower.ends_with(".gltf") || lower.ends_with(".obj")
+}
+
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if matches!(out.components().next_back(), Some(Component::Normal(_))) {
+                    out.pop();
+                } else if !out.has_root() {
+                    out.push(comp);
+                }
+            }
+            _ => out.push(comp),
+        }
+    }
+    out
+}
+
+fn is_contained_on_disk(candidate: &Path, base: &Path) -> bool {
+    let Ok(canon_base) = std::fs::canonicalize(base) else {
+        return true;
+    };
+    if let Ok(canon_cand) = std::fs::canonicalize(candidate) {
+        return canon_cand.starts_with(&canon_base);
+    }
+    // Check the nearest existing ancestor so symlinks cannot escape `base`
+    // even when the leaf asset file does not exist yet.
+    let mut cur = candidate.parent();
+    while let Some(anc) = cur {
+        if let Ok(canon_anc) = std::fs::canonicalize(anc) {
+            return canon_anc.starts_with(&canon_base);
+        }
+        cur = anc.parent();
+    }
+    true
+}
+
+fn resolve_three_d_src(raw: &str, base_dir: Option<&Path>) -> Option<String> {
     let trimmed = raw.trim();
-    if trimmed.is_empty()
-        || trimmed.starts_with("http://")
+    if trimmed.is_empty() {
+        return None;
+    }
+    if trimmed.starts_with("http://")
         || trimmed.starts_with("https://")
         || trimmed.starts_with("data:")
     {
-        return trimmed.to_string();
+        return Some(trimmed.to_string());
     }
+
     let p = Path::new(trimmed);
-    if p.is_absolute() {
-        return trimmed.to_string();
+    let has_root_or_prefix = p.is_absolute()
+        || p.components()
+            .any(|c| matches!(c, Component::RootDir | Component::Prefix(_)));
+
+    if has_root_or_prefix {
+        if let Some(base) = base_dir {
+            if let (Ok(canon_base), Ok(canon_p)) = (std::fs::canonicalize(base), std::fs::canonicalize(p)) {
+                return canon_p
+                    .starts_with(&canon_base)
+                    .then(|| canon_p.to_string_lossy().into_owned());
+            }
+            let abs_base = if base.is_absolute() {
+                normalize_lexical(base)
+            } else if let Ok(cwd) = std::env::current_dir() {
+                normalize_lexical(&cwd.join(base))
+            } else {
+                normalize_lexical(base)
+            };
+            let norm_p = normalize_lexical(p);
+            if norm_p.starts_with(&abs_base) && is_contained_on_disk(&norm_p, base) {
+                return Some(norm_p.to_string_lossy().into_owned());
+            }
+            return None;
+        }
+        return Some(trimmed.to_string());
     }
-    if let Some(base) = base_dir {
-        let candidate = base.join(p);
-        if candidate.exists() || !p.exists() {
-            return candidate.to_string_lossy().into_owned();
+
+    let mut clean_rel = PathBuf::new();
+    for comp in p.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::Normal(part) => clean_rel.push(part),
+            Component::ParentDir => {
+                if !clean_rel.pop() {
+                    return None;
+                }
+            }
+            Component::RootDir | Component::Prefix(_) => return None,
         }
     }
-    trimmed.to_string()
+
+    if let Some(base) = base_dir {
+        let candidate = base.join(&clean_rel);
+        if !is_contained_on_disk(&candidate, base) {
+            return None;
+        }
+        return Some(candidate.to_string_lossy().into_owned());
+    }
+
+    Some(trimmed.to_string())
 }
 
 fn resolve_scene_value_srcs(val: &mut serde_json::Value, base_dir: Option<&Path>) {
     let Some(obj) = val.as_object_mut() else {
         return;
     };
-    if !obj.contains_key("src") {
-        if let Some(gltf) = obj.get("gltf").cloned() {
-            obj.insert("src".to_string(), gltf);
-        } else if let Some(model) = obj.get("model").cloned() {
-            obj.insert("src".to_string(), model);
+    let has_non_empty_src = obj
+        .get("src")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.trim().is_empty());
+    let gltf_val = obj.remove("gltf");
+    let model_val = obj.remove("model");
+    if !has_non_empty_src {
+        let alias_src = gltf_val
+            .as_ref()
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                model_val
+                    .as_ref()
+                    .and_then(|v| v.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            });
+        if let Some(s) = alias_src {
+            obj.insert("src".to_string(), serde_json::Value::String(s.to_string()));
         }
     }
-    if let Some(src_val) = obj.get_mut("src") {
-        if let Some(s) = src_val.as_str() {
-            let resolved = resolve_three_d_src(s, base_dir);
-            *src_val = serde_json::Value::String(resolved);
+    if let Some(existing_src) = obj.get("src").and_then(|v| v.as_str()).map(str::to_string) {
+        match resolve_three_d_src(&existing_src, base_dir) {
+            Some(resolved) => {
+                obj.insert("src".to_string(), serde_json::Value::String(resolved));
+            }
+            None => {
+                obj.remove("src");
+            }
         }
     }
-    if let Some(objects) = obj.get_mut("objects").and_then(|v| v.as_array_mut()) {
-        for item in objects {
-            resolve_scene_value_srcs(item, base_dir);
+    for key in ["objects", "children"] {
+        if let Some(arr) = obj.get_mut(key).and_then(|v| v.as_array_mut()) {
+            for item in arr {
+                resolve_scene_value_srcs(item, base_dir);
+            }
         }
     }
 }
@@ -221,12 +328,11 @@ fn build_scene_descriptor_json(node: &ResolvedNode, base_dir: Option<&Path>) -> 
                     }
                 }
                 return trimmed.to_string();
-            } else if trimmed.ends_with(".glb")
-                || trimmed.ends_with(".gltf")
-                || trimmed.ends_with(".obj")
-            {
-                let resolved = resolve_three_d_src(trimmed, base_dir);
-                return serde_json::json!({ "src": resolved }).to_string();
+            } else if is_model_asset_path(trimmed) {
+                return match resolve_three_d_src(trimmed, base_dir) {
+                    Some(resolved) => serde_json::json!({ "src": resolved }).to_string(),
+                    None => "{}".to_string(),
+                };
             }
         }
     }
@@ -257,12 +363,11 @@ fn build_scene_descriptor_json(node: &ResolvedNode, base_dir: Option<&Path>) -> 
                 }
             }
             return trimmed.to_string();
-        } else if trimmed.ends_with(".glb")
-            || trimmed.ends_with(".gltf")
-            || trimmed.ends_with(".obj")
-        {
-            let resolved = resolve_three_d_src(trimmed, base_dir);
-            return serde_json::json!({ "src": resolved }).to_string();
+        } else if is_model_asset_path(trimmed) {
+            return match resolve_three_d_src(trimmed, base_dir) {
+                Some(resolved) => serde_json::json!({ "src": resolved }).to_string(),
+                None => "{}".to_string(),
+            };
         } else {
             return serde_json::json!({ "primitive": trimmed }).to_string();
         }
@@ -444,7 +549,104 @@ mod tests {
             Path::new(parsed["objects"][0]["src"].as_str().expect("object src")),
             expected.as_path()
         );
+        assert!(parsed["objects"][0].get("gltf").is_none());
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_scene_descriptor_aliases_children_case_insensitive_and_containment() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let base = temp.path();
+        std::fs::create_dir_all(base.join("models")).expect("mkdir");
+        std::fs::write(base.join("models/hero.GLB"), b"glb").expect("write");
+        std::fs::write(base.join("models/child.OBJ"), b"obj").expect("write");
+
+        // 1. gltf: null must fall back to model, strip gltf/model, and recurse into children[].
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "objects".to_string(),
+            serde_json::json!([
+                {
+                    "gltf": null,
+                    "model": "models/hero.GLB",
+                    "children": [
+                        {
+                            "gltf": "",
+                            "model": "models/sub/../child.OBJ"
+                        },
+                        {
+                            "src": "../outside.glb"
+                        }
+                    ]
+                }
+            ]),
+        );
+        let node = ResolvedNode {
+            id: Some("3d-nested".to_string()),
+            tag: "3d".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "3d".to_string(),
+                attrs,
+                ..Default::default()
+            },
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+
+        let desc_json = build_scene_descriptor_json(&node, Some(base));
+        let parsed: serde_json::Value = serde_json::from_str(&desc_json).expect("json");
+        let obj0 = &parsed["objects"][0];
+        assert_eq!(
+            Path::new(obj0["src"].as_str().expect("obj0 src")),
+            base.join("models/hero.GLB").as_path()
+        );
+        assert!(obj0.get("gltf").is_none());
+        assert!(obj0.get("model").is_none());
+
+        let child0 = &obj0["children"][0];
+        assert_eq!(
+            Path::new(child0["src"].as_str().expect("child0 src")),
+            base.join("models/child.OBJ").as_path()
+        );
+        assert!(child0.get("gltf").is_none());
+        assert!(child0.get("model").is_none());
+
+        // Traversal outside base_dir must be blocked.
+        let child1 = &obj0["children"][1];
+        assert!(child1.get("src").is_none(), "escaping .. path must be stripped: {child1}");
+
+        // 2. Case-insensitive model extensions in scene/content strings.
+        let mut scene_attrs = HashMap::new();
+        scene_attrs.insert("scene".to_string(), serde_json::json!("models/hero.GLB"));
+        let scene_node = ResolvedNode {
+            id: None,
+            tag: "3d".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 1.0,
+            node: j2v_types::Node {
+                tag: "3d".to_string(),
+                attrs: scene_attrs,
+                ..Default::default()
+            },
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let scene_json: serde_json::Value =
+            serde_json::from_str(&build_scene_descriptor_json(&scene_node, Some(base))).unwrap();
+        assert_eq!(
+            Path::new(scene_json["src"].as_str().unwrap()),
+            base.join("models/hero.GLB").as_path()
+        );
+
+        // 3. No unsafe CWD fallback: missing relative file inside base_dir must NOT
+        // fall back to a file of the same name in CWD, and .. / external absolute paths fail.
+        assert!(resolve_three_d_src("Cargo.toml", Some(base))
+            .is_some_and(|p| Path::new(&p).starts_with(base)));
+        assert!(resolve_three_d_src("../secret.glb", Some(base)).is_none());
+        let outside_abs = std::env::temp_dir().join("outside_j2v_model.glb");
+        assert!(resolve_three_d_src(&outside_abs.to_string_lossy(), Some(base)).is_none());
     }
 }

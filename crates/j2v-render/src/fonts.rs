@@ -621,6 +621,14 @@ impl Default for FontRegistry {
     }
 }
 
+/// Returns `true` if `typeface` exposes a variable `wght` axis.
+pub(crate) fn typeface_has_wght_axis(typeface: &skia_safe::Typeface) -> bool {
+    let wght_tag = skia_safe::FourByteTag::from_chars('w', 'g', 'h', 't');
+    typeface
+        .variation_design_parameters()
+        .is_some_and(|axes| axes.iter().any(|axis| axis.tag == wght_tag))
+}
+
 /// Registers `typeface` under `family_names` and, if it is a variable font
 /// supporting the `wght` axis, registers cloned instances for standard and
 /// explicitly requested weights so `TypefaceFontProvider` honors `fontWeight`.
@@ -632,6 +640,10 @@ pub(crate) fn register_typeface_with_variable_weights(
 ) {
     for &name in family_names {
         provider.register_typeface(typeface.clone(), Some(name));
+    }
+
+    if !typeface_has_wght_axis(typeface) {
+        return;
     }
 
     let mut candidate_weights: Vec<u16> = vec![100, 200, 300, 400, 500, 600, 700, 800, 900];
@@ -666,12 +678,16 @@ pub(crate) fn register_typeface_with_variable_weights(
 
 impl FontRegistry {
     pub fn new() -> Self {
-        let mut font_provider = TypefaceFontProvider::new();
-        let bundled = crate::asset_fonts::load_bundled_font_assets(&mut font_provider);
+        let mut bundled_provider = TypefaceFontProvider::new();
+        let bundled = crate::asset_fonts::load_bundled_font_assets(&mut bundled_provider);
         let loaded_families: HashSet<String> = bundled.into_iter().collect();
 
+        // Keep project/custom fonts in a dedicated dynamic provider so Skia
+        // resolves them ahead of bundled asset fonts regardless of load order.
+        let font_provider = TypefaceFontProvider::new();
         let mut collection = FontCollection::new();
-        collection.set_asset_font_manager(Some(font_provider.clone().into()));
+        collection.set_dynamic_font_manager(Some(font_provider.clone().into()));
+        collection.set_asset_font_manager(Some(bundled_provider.into()));
         collection.set_default_font_manager(FontMgr::default(), Some("Google Sans"));
 
         Self {
@@ -717,6 +733,9 @@ impl FontRegistry {
             .ok_or_else(|| "Failed to parse typeface data".to_string())?;
 
         register_typeface_with_variable_weights(&mut self.font_provider, &typeface, &[family], weights);
+        self.collection
+            .set_dynamic_font_manager(Some(self.font_provider.clone().into()));
+        self.collection.clear_caches();
         self.loaded_families.insert(family.to_string());
         self.generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         crate::svg::register_svg_font_data(data.to_vec());
@@ -1021,6 +1040,108 @@ mod tests {
         assert!(
             heavy_ink > reg_ink + (reg_ink / 10),
             "expected weight 900 to render noticeably heavier ink than 400 (reg={reg_ink}, heavy={heavy_ink})"
+        );
+    }
+
+    #[test]
+    fn test_project_custom_src_font_takes_precedence_over_bundled() {
+        let Some(fonts_dir) = crate::asset_fonts::resolve_bundled_fonts_dir() else {
+            return;
+        };
+        let custom_ttf = fonts_dir.join("Noto_Sans_Mono/NotoSansMono-VariableFont_wdth,wght.ttf");
+        assert!(custom_ttf.exists());
+
+        let temp = tempfile::tempdir().expect("tempdir");
+        let rel_src = "fonts/custom_override.ttf";
+        let dest = temp.path().join(rel_src);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::copy(&custom_ttf, &dest).unwrap();
+
+        let mut registry = FontRegistry::new();
+        let bundled_id = registry
+            .collection
+            .clone()
+            .find_typefaces(&["Google Sans"], skia_safe::FontStyle::default())
+            .into_iter()
+            .next()
+            .expect("bundled Google Sans present")
+            .unique_id();
+
+        let proj = Project {
+            version: "1.0".to_string(),
+            meta: Default::default(),
+            variables: Default::default(),
+            fonts: vec![FontDefinition::Custom {
+                family: "Google Sans".to_string(),
+                src: Some(rel_src.to_string()),
+                weights: Some(vec![400, 700]),
+                weight: None,
+                styles: None,
+                style: None,
+            }],
+            audio: None,
+            outro: None,
+            tts: None,
+            theme: None,
+            auto_sfx: None,
+            scenes: vec![],
+            templates: Default::default(),
+            styles: vec![],
+            overlays: vec![],
+            keyframes: Default::default(),
+        };
+
+        registry.load_project_fonts(&proj, temp.path());
+
+        let resolved = registry
+            .collection
+            .clone()
+            .find_typefaces(&["Google Sans"], skia_safe::FontStyle::default());
+        let resolved_first = resolved.first().expect("resolved custom Google Sans");
+        assert_ne!(
+            resolved_first.unique_id(),
+            bundled_id,
+            "project custom src font must take precedence over bundled font for same family"
+        );
+        assert_eq!(resolved_first.family_name(), "Noto Sans Mono");
+    }
+
+    #[test]
+    fn test_register_typeface_gates_variable_weight_cloning_on_wght_axis() {
+        let Some(fonts_dir) = crate::asset_fonts::resolve_bundled_fonts_dir() else {
+            return;
+        };
+        let static_ttf = fonts_dir.join("Noto_Sans_Symbols_2/NotoSansSymbols2-Regular.ttf");
+        let variable_ttf = fonts_dir.join("Google_Sans/GoogleSans-VariableFont_GRAD,opsz,wght.ttf");
+        assert!(static_ttf.exists());
+        assert!(variable_ttf.exists());
+
+        let font_mgr = FontMgr::default();
+        let static_tf = font_mgr
+            .new_from_data(Data::from_filename(&static_ttf).unwrap(), None)
+            .unwrap();
+        let variable_tf = font_mgr
+            .new_from_data(Data::from_filename(&variable_ttf).unwrap(), None)
+            .unwrap();
+
+        assert!(!typeface_has_wght_axis(&static_tf));
+        assert!(typeface_has_wght_axis(&variable_tf));
+
+        let mut provider = TypefaceFontProvider::new();
+        register_typeface_with_variable_weights(&mut provider, &static_tf, &["StaticOnly"], &[700]);
+        register_typeface_with_variable_weights(&mut provider, &variable_tf, &["VarFamily"], &[700]);
+
+        let mut static_style_set = provider.match_family("StaticOnly");
+        assert_eq!(
+            static_style_set.count(),
+            1,
+            "static font without wght axis must not register cloned weight instances"
+        );
+
+        let mut var_style_set = provider.match_family("VarFamily");
+        assert!(
+            var_style_set.count() > 1,
+            "variable font with wght axis should register multiple weight instances"
         );
     }
 }

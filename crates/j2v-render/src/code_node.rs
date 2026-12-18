@@ -1,4 +1,6 @@
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::sync::OnceLock;
 
 use j2v_timeline::query::ActiveNodeState;
@@ -309,13 +311,13 @@ fn attr_bool(attrs: &HashMap<String, serde_json::Value>, key: &str, default: boo
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CodeFitMode {
+pub(crate) enum CodeFitMode {
     None,
     Width,
     Contain,
 }
 
-fn resolve_code_fit_mode(attrs: &HashMap<String, serde_json::Value>) -> CodeFitMode {
+pub(crate) fn resolve_code_fit_mode(attrs: &HashMap<String, serde_json::Value>) -> CodeFitMode {
     if let Some(v) = attrs.get("fit") {
         if let Some(s) = v.as_str() {
             match s.trim().to_ascii_lowercase().as_str() {
@@ -324,18 +326,19 @@ fn resolve_code_fit_mode(attrs: &HashMap<String, serde_json::Value>) -> CodeFitM
                 "none" | "false" => return CodeFitMode::None,
                 _ => {}
             }
-        } else if v.as_bool() == Some(true) {
-            return CodeFitMode::Width;
+        } else if let Some(b) = v.as_bool() {
+            return if b { CodeFitMode::Width } else { CodeFitMode::None };
         }
     }
     if let Some(v) = attrs.get("autoFit").or_else(|| attrs.get("fitWidth")) {
-        if v.as_bool() == Some(true) {
-            return CodeFitMode::Width;
+        if let Some(b) = v.as_bool() {
+            return if b { CodeFitMode::Width } else { CodeFitMode::None };
         }
         if let Some(s) = v.as_str() {
             match s.trim().to_ascii_lowercase().as_str() {
                 "contain" | "both" => return CodeFitMode::Contain,
-                "width" | "true" => return CodeFitMode::Width,
+                "width" | "auto" | "true" => return CodeFitMode::Width,
+                "none" | "false" => return CodeFitMode::None,
                 _ => {}
             }
         }
@@ -350,17 +353,52 @@ fn style_font_size_pts(style: Option<&Style>) -> Option<f32> {
     })
 }
 
-fn style_line_height_mult(style: Option<&Style>) -> Option<f32> {
+pub(crate) fn style_line_height_mult(style: Option<&Style>, base_font_size: f32) -> Option<f32> {
     style.and_then(|s| match s.line_height {
         Some(j2v_types::values::LengthPercentage::Points(p)) if p.is_finite() && p > 0.0 => {
             if p <= 4.0 {
                 Some(p)
+            } else if base_font_size.is_finite() && base_font_size > 0.0 {
+                Some(p / base_font_size)
             } else {
                 None
             }
         }
+        Some(j2v_types::values::LengthPercentage::Percent(p)) if p.is_finite() && p > 0.0 => {
+            Some(p)
+        }
         _ => None,
     })
+}
+
+pub(crate) fn resolve_code_line_height_mult(
+    attrs: &HashMap<String, serde_json::Value>,
+    style: Option<&Style>,
+    base_font_size: f32,
+) -> f32 {
+    let from_attr = attrs.get("lineHeight").and_then(|v| {
+        v.as_f64()
+            .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+            .map(|f| f as f32)
+            .filter(|f| f.is_finite() && *f > 0.0)
+            .and_then(|f| {
+                if f <= 4.0 {
+                    Some(f)
+                } else if base_font_size.is_finite() && base_font_size > 0.0 {
+                    Some(f / base_font_size)
+                } else {
+                    None
+                }
+            })
+    });
+    from_attr
+        .or_else(|| style_line_height_mult(style, base_font_size))
+        .unwrap_or(1.55)
+        .max(1.0)
+}
+
+thread_local! {
+    static MAX_LINE_WIDTH_CACHE: RefCell<HashMap<u64, f32>> = RefCell::new(HashMap::new());
 }
 
 fn measure_line_width(
@@ -368,6 +406,7 @@ fn measure_line_width(
     font_family: &str,
     font_size: f32,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&ParagraphCache>,
 ) -> f32 {
     if text.is_empty() {
         return 0.0;
@@ -381,8 +420,91 @@ fn measure_line_width(
         text_align: skia_safe::textlayout::TextAlign::Left,
         ..Default::default()
     };
-    let p = create_paragraph(&params, font_registry, 100_000.0);
-    p.max_intrinsic_width()
+    if let Some(cache) = paragraph_cache {
+        let key = hash_paragraph_key("code_measure_line", &params, 100_000.0);
+        cache.with_cached_or_create(key, &params, font_registry, 100_000.0, |p| {
+            p.max_intrinsic_width()
+        })
+    } else {
+        let p = create_paragraph(&params, font_registry, 100_000.0);
+        p.max_intrinsic_width()
+    }
+}
+
+fn max_clean_code_line_width(
+    clean_code: &str,
+    font_family: &str,
+    base_font_size: f32,
+    font_registry: &FontRegistry,
+    paragraph_cache: Option<&ParagraphCache>,
+) -> f32 {
+    if clean_code.is_empty() {
+        return 0.0;
+    }
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    clean_code.hash(&mut hasher);
+    font_family.hash(&mut hasher);
+    base_font_size.to_bits().hash(&mut hasher);
+    font_registry.generation().hash(&mut hasher);
+    let cache_key = hasher.finish();
+
+    if let Some(cached) = MAX_LINE_WIDTH_CACHE.with(|c| c.borrow().get(&cache_key).copied()) {
+        return cached;
+    }
+
+    let max_w = clean_code
+        .lines()
+        .map(|line| measure_line_width(line, font_family, base_font_size, font_registry, paragraph_cache))
+        .fold(0.0f32, f32::max);
+
+    MAX_LINE_WIDTH_CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if map.len() >= 512 {
+            map.clear();
+        }
+        map.insert(cache_key, max_w);
+    });
+    max_w
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_fitted_code_font_size(
+    attrs: &HashMap<String, serde_json::Value>,
+    fit_mode: CodeFitMode,
+    base_font_size: f32,
+    max_line_px_at_base: f32,
+    total_lines: usize,
+    rect_width: f32,
+    body_height: f32,
+    show_line_numbers: bool,
+    line_height_mult: f32,
+) -> f32 {
+    if fit_mode == CodeFitMode::None {
+        return base_font_size;
+    }
+    let min_font_size = attrs
+        .get("minFontSize")
+        .and_then(|v| v.as_f64())
+        .map(|f| f as f32)
+        .unwrap_or(8.0)
+        .clamp(4.0, base_font_size);
+    let init_gutter = if show_line_numbers {
+        gutter_width_for(total_lines, base_font_size)
+    } else {
+        20.0
+    };
+    let init_code_w = (rect_width - init_gutter - 14.0 - 16.0).max(40.0);
+    let mut fs = if max_line_px_at_base > init_code_w && max_line_px_at_base > 0.0 {
+        base_font_size * (init_code_w / max_line_px_at_base)
+    } else {
+        base_font_size
+    };
+    if fit_mode == CodeFitMode::Contain {
+        let rows = total_lines.max(1) as f32;
+        let max_fs_h = body_height.max(1.0) / (rows * line_height_mult);
+        fs = fs.min(max_fs_h);
+    }
+    fs.clamp(min_font_size, base_font_size)
 }
 
 fn parse_scroll_x_endpoint(v: &serde_json::Value, max_overflow: f32) -> Option<f32> {
@@ -486,8 +608,12 @@ pub fn code_line_rect(
         .get("fontSize")
         .and_then(|v| v.as_f64())
         .map(|f| f as f32)
-        .unwrap_or(20.0);
-    let line_height = font_size * 1.55;
+        .or_else(|| style_font_size_pts(node.node.style.as_ref()))
+        .unwrap_or(20.0)
+        .max(1.0);
+    let line_height_mult =
+        resolve_code_line_height_mult(attrs, node.node.style.as_ref(), font_size);
+    let line_height = font_size * line_height_mult;
     if !line_height.is_finite() || line_height <= 0.0 {
         return None;
     }
@@ -941,8 +1067,62 @@ pub fn preprocess_code(raw_code: &str) -> ProcessedCode {
 
 use crate::code_morph::{
     enter_progress as morph_enter, layout_words, leave_progress as morph_leave, lerp_color4f,
-    measure_words, plan_morph, split_words, stagger_progress, word_paragraph, MORPH_SLIDE_PX,
+    plan_morph, split_words, stagger_progress, WordToken, MORPH_SLIDE_PX,
 };
+
+fn build_step_word_markup(text: &str, color: Color4f, bold: bool, italic: bool) -> String {
+    let mut markup = format!("<span color=\"{}\">", color_to_hex_alpha(color));
+    if bold {
+        markup.push_str("<b>");
+    }
+    if italic {
+        markup.push_str("<i>");
+    }
+    markup.push_str(&escape_markup(text));
+    if italic {
+        markup.push_str("</i>");
+    }
+    if bold {
+        markup.push_str("</b>");
+    }
+    markup.push_str("</span>");
+    markup
+}
+
+fn measure_step_words(
+    words: &[WordToken],
+    font_family: &str,
+    font_registry: &FontRegistry,
+    font_size: f32,
+    paragraph_cache: Option<&ParagraphCache>,
+) -> HashMap<(String, bool, bool), f32> {
+    let mut map: HashMap<(String, bool, bool), f32> = HashMap::new();
+    for w in words {
+        let key = (w.text.clone(), w.bold, w.italic);
+        if map.contains_key(&key) || w.text == "\n" {
+            continue;
+        }
+        let params = TextRenderParams {
+            text: &w.text,
+            font_family,
+            font_size,
+            font_weight: if w.bold { 700 } else { 500 },
+            color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            ..Default::default()
+        };
+        let width = if let Some(cache) = paragraph_cache {
+            let p_key = hash_paragraph_key("morph_word", &params, 100_000.0);
+            cache.with_cached_or_create(p_key, &params, font_registry, 100_000.0, |p| {
+                p.max_intrinsic_width()
+            })
+        } else {
+            create_paragraph(&params, font_registry, 100_000.0).max_intrinsic_width()
+        };
+        map.insert(key, width);
+    }
+    map
+}
 
 /// Steps mode (`codeSteps`): token-level morph between highlighted steps with
 /// humanized per-token stagger. Typing attrs are intentionally ignored here —
@@ -958,7 +1138,10 @@ fn render_steps_mode(
     theme: &Theme,
     font_registry: &FontRegistry,
     local_time: f64,
-    font_size: f32,
+    base_font_size: f32,
+    font_family: &str,
+    line_height_mult: f32,
+    fit_mode: CodeFitMode,
     highlight_lines: &[usize],
     show_line_numbers: bool,
     wrap: bool,
@@ -991,13 +1174,10 @@ fn render_steps_mode(
     let to_idx = (s.ceil() as usize).min(n - 1);
     let p = (s - s.floor()) as f32;
 
-    // Highlight both sides.
-    let proc_from = preprocess_code(&steps[from_idx]);
-    let proc_to = if to_idx == from_idx {
-        proc_from.clone()
-    } else {
-        preprocess_code(&steps[to_idx])
-    };
+    // Preprocess all steps once so autoFit stays stable across morph frames.
+    let proc_steps: Vec<ProcessedCode> = steps.iter().map(|step| preprocess_code(step)).collect();
+    let proc_from = &proc_steps[from_idx];
+    let proc_to = &proc_steps[to_idx];
     let from_lines = split_tokens_per_line(&highlight_code(&proc_from.clean_code, language, theme));
     let to_lines = split_tokens_per_line(&highlight_code(&proc_to.clean_code, language, theme));
 
@@ -1017,8 +1197,43 @@ fn render_steps_mode(
         .or_else(|| attr_u64(attrs, "typingSeed"))
         .unwrap_or(j2v_animation::DEFAULT_TYPING_SEED as u64) as u32;
 
-    let line_height = font_size * 1.55;
+    let start_y = rect.top() + header_h + CODE_BODY_PAD_TOP;
+    let avail_bottom = rect.bottom() - CODE_BODY_PAD_BOTTOM;
     let max_lines = from_lines.len().max(to_lines.len()).max(1);
+    let fit_lines = proc_steps
+        .iter()
+        .map(|ps| ps.clean_code.lines().count().max(1))
+        .max()
+        .unwrap_or(max_lines);
+    let max_line_px_at_base = if fit_mode != CodeFitMode::None {
+        proc_steps
+            .iter()
+            .map(|ps| {
+                max_clean_code_line_width(
+                    &ps.clean_code,
+                    font_family,
+                    base_font_size,
+                    font_registry,
+                    paragraph_cache,
+                )
+            })
+            .fold(0.0f32, f32::max)
+    } else {
+        0.0
+    };
+    let font_size = resolve_fitted_code_font_size(
+        attrs,
+        fit_mode,
+        base_font_size,
+        max_line_px_at_base,
+        fit_lines,
+        rect.width(),
+        avail_bottom - start_y,
+        show_line_numbers,
+        line_height_mult,
+    );
+
+    let line_height = font_size * line_height_mult;
     let gutter_w = if show_line_numbers {
         gutter_width_for(max_lines, font_size)
     } else {
@@ -1028,14 +1243,12 @@ fn render_steps_mode(
     let code_x = rect.left() + gutter_w + gutter_pad;
     let code_width = (rect.width() - gutter_w - gutter_pad - 16.0).max(40.0);
     let max_w = if wrap { code_width } else { 100_000.0 };
-    let start_y = rect.top() + header_h + CODE_BODY_PAD_TOP;
-    let avail_bottom = rect.bottom() - CODE_BODY_PAD_BOTTOM;
     let avail_h = (avail_bottom - start_y).max(line_height);
 
     // Measure + lay out both sides.
     let mut all_words = from_words.clone();
     all_words.extend(to_words.iter().cloned());
-    let widths = measure_words(&all_words, font_registry, font_size, paragraph_cache);
+    let widths = measure_step_words(&all_words, font_family, font_registry, font_size, paragraph_cache);
     let (from_placed, _) = layout_words(&from_words, &widths, max_w, line_height);
     let (to_placed, to_rows) = layout_words(&to_words, &widths, max_w, line_height);
 
@@ -1077,8 +1290,26 @@ fn render_steps_mode(
         if text.is_empty() || text == "\n" {
             return;
         }
-        let para = word_paragraph(text, color, bold, italic, font_size, font_registry);
-        render_text_paragraph(canvas, &para, Point::new(code_x + x, y));
+        let markup = build_step_word_markup(text, color, bold, italic);
+        let params = TextRenderParams {
+            text: &markup,
+            font_family,
+            font_size,
+            font_weight: if bold { 700 } else { 500 },
+            color,
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            line_height: Some(line_height_mult),
+            ..Default::default()
+        };
+        if let Some(cache) = paragraph_cache {
+            let key = hash_paragraph_key("step_word", &params, 100_000.0);
+            cache.with_cached_or_create(key, &params, font_registry, 100_000.0, |para| {
+                render_text_paragraph(canvas, para, Point::new(code_x + x, y));
+            });
+        } else {
+            let para = create_paragraph(&params, font_registry, 100_000.0);
+            render_text_paragraph(canvas, &para, Point::new(code_x + x, y));
+        }
     };
     let visible = |y: f32| y + line_height > start_y && y < avail_bottom;
 
@@ -1325,13 +1556,7 @@ pub fn render_code_node(
         .and_then(|v| v.as_str())
         .or_else(|| style.and_then(|s| s.font_family.as_deref()))
         .unwrap_or(DEFAULT_MONO);
-    let line_height_mult = attrs
-        .get("lineHeight")
-        .and_then(|v| v.as_f64())
-        .map(|f| f as f32)
-        .or_else(|| style_line_height_mult(style))
-        .unwrap_or(1.55)
-        .max(1.0);
+    let line_height_mult = resolve_code_line_height_mult(attrs, style, base_font_size);
 
     let highlight_lines: Vec<usize> = attrs
         .get("highlightLines")
@@ -1452,6 +1677,9 @@ pub fn render_code_node(
             font_registry,
             local_time,
             base_font_size,
+            font_family,
+            line_height_mult,
+            fit_mode,
             &highlight_lines,
             show_line_numbers,
             wrap,
@@ -1506,6 +1734,8 @@ pub fn render_code_node(
 
     // Auto-fit font size when requested so long lines scale to fit inside
     // narrow panels without mid-string wrapping or horizontal clipping.
+    // Always measure the full pre-typing `clean_code` lines so typing does
+    // not jump the font size mid-animation, and cache across frames.
     let max_line_px_at_base = if fit_mode != CodeFitMode::None
         || !wrap
         || attrs.contains_key("scrollX")
@@ -1513,45 +1743,28 @@ pub fn render_code_node(
         || attrs.contains_key("scrollXTo")
         || attr_bool(attrs, "horizontalScroll", false)
     {
-        lines
-            .iter()
-            .map(|toks| {
-                let plain: String = toks.iter().map(|t| t.text.as_str()).collect();
-                measure_line_width(&plain, font_family, base_font_size, font_registry)
-            })
-            .fold(0.0f32, f32::max)
+        max_clean_code_line_width(
+            clean_code,
+            font_family,
+            base_font_size,
+            font_registry,
+            paragraph_cache,
+        )
     } else {
         0.0
     };
 
-    let font_size = if fit_mode != CodeFitMode::None {
-        let min_font_size = attrs
-            .get("minFontSize")
-            .and_then(|v| v.as_f64())
-            .map(|f| f as f32)
-            .unwrap_or(8.0)
-            .clamp(4.0, base_font_size);
-        let init_gutter = if show_line_numbers {
-            gutter_width_for(total_lines, base_font_size)
-        } else {
-            20.0
-        };
-        let init_code_w = (rect.width() - init_gutter - gutter_pad - 16.0).max(40.0);
-        let mut fs = if max_line_px_at_base > init_code_w && max_line_px_at_base > 0.0 {
-            base_font_size * (init_code_w / max_line_px_at_base)
-        } else {
-            base_font_size
-        };
-        if fit_mode == CodeFitMode::Contain {
-            let body_h = (avail_bottom - start_y).max(1.0);
-            let rows = total_lines.max(1) as f32;
-            let max_fs_h = body_h / (rows * line_height_mult);
-            fs = fs.min(max_fs_h);
-        }
-        fs.clamp(min_font_size, base_font_size)
-    } else {
-        base_font_size
-    };
+    let font_size = resolve_fitted_code_font_size(
+        attrs,
+        fit_mode,
+        base_font_size,
+        max_line_px_at_base,
+        total_lines,
+        rect.width(),
+        avail_bottom - start_y,
+        show_line_numbers,
+        line_height_mult,
+    );
 
     let line_height = font_size * line_height_mult;
     let gutter_w = if show_line_numbers {
@@ -2508,5 +2721,168 @@ const word = "test"; // [!code word:test]"#;
             }
         }
         assert!(diffs > 10, "scrollX=\"end\" must shift rendered pixels");
+    }
+
+    #[test]
+    fn test_resolve_code_fit_mode_and_line_height_px_conversion() {
+        let mut attrs = HashMap::new();
+        attrs.insert("fit".to_string(), serde_json::json!(true));
+        assert_eq!(resolve_code_fit_mode(&attrs), CodeFitMode::Width);
+
+        attrs.insert("fit".to_string(), serde_json::json!("true"));
+        assert_eq!(resolve_code_fit_mode(&attrs), CodeFitMode::Width);
+
+        attrs.insert("fit".to_string(), serde_json::json!("none"));
+        attrs.insert("autoFit".to_string(), serde_json::json!(true));
+        assert_eq!(resolve_code_fit_mode(&attrs), CodeFitMode::None);
+
+        let mut contain_attrs = HashMap::new();
+        contain_attrs.insert("autoFit".to_string(), serde_json::json!("contain"));
+        assert_eq!(resolve_code_fit_mode(&contain_attrs), CodeFitMode::Contain);
+
+        let style_px = Style {
+            line_height: Some(j2v_types::values::LengthPercentage::Points(36.0)),
+            ..Default::default()
+        };
+        assert_eq!(style_line_height_mult(Some(&style_px), 20.0), Some(1.8));
+        assert_eq!(
+            resolve_code_line_height_mult(&HashMap::new(), Some(&style_px), 20.0),
+            1.8
+        );
+
+        let mut attr_px = HashMap::new();
+        attr_px.insert("lineHeight".to_string(), serde_json::json!(40.0));
+        assert_eq!(resolve_code_line_height_mult(&attr_px, None, 20.0), 2.0);
+    }
+
+    #[test]
+    fn test_typing_autofit_uses_full_clean_code_for_stable_font_size() {
+        let font_reg = FontRegistry::new();
+        let rect = Rect::from_wh(320.0, 140.0);
+        let code = "let a = 1;\nlet very_long_line_that_forces_autofit_shrink = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\";";
+
+        let mut attrs = HashMap::new();
+        attrs.insert("autoFit".to_string(), serde_json::json!(true));
+        attrs.insert("typing".to_string(), serde_json::json!(true));
+        attrs.insert("typingDuration".to_string(), serde_json::json!(2.0));
+
+        // Measure at t=0.05s (only "let" typed) vs final state (t=INFINITY):
+        // font size for line 1 must stay identical across typing frames.
+        let dummy_resolved = ResolvedNode {
+            id: None,
+            tag: "rich-code".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "rich-code".to_string(),
+                attrs: attrs.clone(),
+                content: Some(code.to_string()),
+                ..Default::default()
+            },
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let active_early = ActiveNodeState {
+            node: &dummy_resolved,
+            local_time: 0.05,
+            progress: 0.01,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let mut early_surf = skia_safe::surfaces::raster_n32_premul((320, 140)).unwrap();
+        render_code_node(
+            early_surf.canvas(),
+            rect,
+            code,
+            &attrs,
+            None,
+            &font_reg,
+            Some(&active_early),
+            None,
+        );
+
+        let mut full_surf = skia_safe::surfaces::raster_n32_premul((320, 140)).unwrap();
+        render_code_node(
+            full_surf.canvas(),
+            rect,
+            code,
+            &attrs,
+            None,
+            &font_reg,
+            None,
+            None,
+        );
+
+        // Compare top row ink bounds in the first line region (y in 10..40, x in 60..140):
+        // if font size jumped from 20px down to ~8px later, line 1 height/bounds would differ.
+        let first_line_bounds = |surf: &mut skia_safe::Surface| -> (i32, i32) {
+            let px = surf.peek_pixels().unwrap();
+            let mut min_y = i32::MAX;
+            let mut max_y = -1;
+            for y in 12..40 {
+                for x in 65..120 {
+                    if px.get_color((x, y)).a() > 128 {
+                        min_y = min_y.min(y);
+                        max_y = max_y.max(y);
+                    }
+                }
+            }
+            (min_y, max_y)
+        };
+        let early_bounds = first_line_bounds(&mut early_surf);
+        let full_bounds = first_line_bounds(&mut full_surf);
+        assert!(early_bounds.1 >= early_bounds.0);
+        assert_eq!(
+            early_bounds, full_bounds,
+            "first line glyph vertical bounds must stay constant during typing when autoFit is enabled"
+        );
+    }
+
+    #[test]
+    fn test_steps_mode_honors_autofit_and_line_height() {
+        let rect = Rect::from_wh(280.0, 160.0);
+        let mut base_attrs = HashMap::new();
+        base_attrs.insert(
+            "codeSteps".to_string(),
+            serde_json::json!([
+                "let step_one_very_long_identifier = compute_value(1, 2, 3, 4);\nlet b = 2;",
+                "let step_one_very_long_identifier = compute_value(1, 2, 3, 4);\nlet b = 3;"
+            ]),
+        );
+        base_attrs.insert("lineHeight".to_string(), serde_json::json!(1.2));
+
+        let mut fit_attrs = base_attrs.clone();
+        fit_attrs.insert("autoFit".to_string(), serde_json::json!("contain"));
+
+        let mut base_surf = render_code_sample(&base_attrs, "", rect);
+        let mut fit_surf = render_code_sample(&fit_attrs, "", rect);
+
+        let mut tall_attrs = base_attrs.clone();
+        tall_attrs.insert("lineHeight".to_string(), serde_json::json!(2.6));
+        let mut tall_surf = render_code_sample(&tall_attrs, "", rect);
+
+        let diff_count = |a: &mut skia_safe::Surface, b: &mut skia_safe::Surface| -> usize {
+            let pa = a.peek_pixels().unwrap();
+            let pb = b.peek_pixels().unwrap();
+            let mut diffs = 0usize;
+            for y in 0..pa.height() {
+                for x in 0..pa.width() {
+                    if pa.get_color((x, y)) != pb.get_color((x, y)) {
+                        diffs += 1;
+                    }
+                }
+            }
+            diffs
+        };
+
+        assert!(
+            diff_count(&mut base_surf, &mut fit_surf) > 20,
+            "steps mode must scale/fit differently when autoFit is enabled"
+        );
+        assert!(
+            diff_count(&mut base_surf, &mut tall_surf) > 20,
+            "steps mode must honor lineHeight multiplier"
+        );
     }
 }

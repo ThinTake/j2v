@@ -540,7 +540,7 @@ pub fn create_inline_paragraph(
                     ) {
                         span_style.set_typeface(tf);
                     }
-                } else if *font_weight != 400 {
+                } else {
                     if let Some(tf) = weight_variation_typeface(
                         &font_registry.collection,
                         &families,
@@ -1193,12 +1193,12 @@ fn weight_variation_typeface(
     style: SkFontStyle,
     target_weight: u16,
 ) -> Option<skia_safe::Typeface> {
-    if target_weight == 400 {
-        return None;
-    }
     let mut coll = collection.clone();
     let matched = coll.find_typefaces(families, style).into_iter().next()?;
     if (*matched.font_style().weight() - target_weight as i32).abs() < 50 {
+        return None;
+    }
+    if !crate::fonts::typeface_has_wght_axis(&matched) {
         return None;
     }
     let key = (
@@ -1206,7 +1206,7 @@ fn weight_variation_typeface(
         *style.weight(),
         *style.width(),
         style.slant() as i32,
-        format!("wght={target_weight}"),
+        format!("id={:?};wght={target_weight}", matched.unique_id()),
     );
     if let Some(tf) = VARIATION_TYPEFACE_CACHE.with(|c| c.borrow().get(&key).cloned()) {
         return Some(tf);
@@ -1220,6 +1220,9 @@ fn weight_variation_typeface(
             coordinates: &coords,
         });
     let cloned = matched.clone_with_arguments(&args)?;
+    if *cloned.font_style().weight() == *matched.font_style().weight() {
+        return None;
+    }
     VARIATION_TYPEFACE_CACHE.with(|c| {
         let mut store = c.borrow_mut();
         if store.len() >= 256 {
@@ -1455,7 +1458,7 @@ pub fn create_rich_paragraph(
             base_text_style.set_typeface(tf.clone());
             variation_coll = Some(variation_collection(&tf, &families, vs));
         }
-    } else if params.font_weight != 400 {
+    } else {
         if let Some(tf) = weight_variation_typeface(
             &font_registry.collection,
             &families,
@@ -4612,5 +4615,112 @@ mod tests {
             assert!(!store.buckets.contains_key(&id_a));
             assert!(store.buckets.contains_key(&id_b));
         });
+    }
+
+    #[test]
+    fn test_static_400_font_at_weight_700_preserves_fallback_glyphs() {
+        let Some(fonts_dir) = crate::asset_fonts::resolve_bundled_fonts_dir() else {
+            return;
+        };
+        let static_ttf = fonts_dir.join("Noto_Sans_Symbols_2/NotoSansSymbols2-Regular.ttf");
+        let emoji_ttf = fonts_dir.join("Noto_Color_Emoji/NotoColorEmoji-Regular.ttf");
+        let var_ttf = fonts_dir.join("Google_Sans/GoogleSans-VariableFont_GRAD,opsz,wght.ttf");
+        assert!(static_ttf.exists());
+        assert!(emoji_ttf.exists());
+        assert!(var_ttf.exists());
+
+        let font_mgr = skia_safe::FontMgr::default();
+        let static_tf = font_mgr
+            .new_from_data(skia_safe::Data::from_filename(&static_ttf).unwrap(), None)
+            .unwrap();
+        let emoji_tf = font_mgr
+            .new_from_data(skia_safe::Data::from_filename(&emoji_ttf).unwrap(), None)
+            .unwrap();
+
+        // Isolated FontCollection containing ONLY our static 400-only font and
+        // bundled Noto Color Emoji (no system default font manager). If
+        // weight_variation_typeface erroneously triggers variation_collection,
+        // Noto Color Emoji is dropped and 🚀 renders as tofu (0 chromatic pixels).
+        let mut provider = skia_safe::textlayout::TypefaceFontProvider::new();
+        provider.register_typeface(static_tf.clone(), Some("Static400Only"));
+        provider.register_typeface(emoji_tf, Some("Noto Color Emoji"));
+        let mut coll = skia_safe::textlayout::FontCollection::new();
+        coll.set_asset_font_manager(Some(provider.into()));
+
+        {
+            let _guard = crate::fonts::font_lock();
+            let style_700 = SkFontStyle::new(
+                Weight::from(700),
+                skia_safe::font_style::Width::NORMAL,
+                Slant::Upright,
+            );
+            assert!(
+                weight_variation_typeface(&coll, &["Static400Only", "Noto Color Emoji"], style_700, 700).is_none(),
+                "static 400-only font must not produce a weight variation clone"
+            );
+        }
+
+        let reg = FontRegistry::from_collection(coll);
+        let params = TextRenderParams {
+            text: "🚀",
+            font_family: "Static400Only",
+            font_size: 40.0,
+            font_weight: 700,
+            ..Default::default()
+        };
+        let rich = create_rich_paragraph(&params, &reg, 300.0);
+
+        let mut surface = skia_safe::surfaces::raster_n32_premul((120, 120)).expect("surface");
+        let canvas = surface.canvas();
+        canvas.clear(skia_safe::Color::TRANSPARENT);
+        rich.paragraph.paint(canvas, Point::new(10.0, 10.0));
+
+        let mut pixels = vec![0u8; 120 * 120 * 4];
+        let info = skia_safe::ImageInfo::new_n32_premul((120, 120), None);
+        assert!(surface.read_pixels(&info, &mut pixels, 120 * 4, (0, 0)));
+        let chromatic_pixels = pixels
+            .chunks_exact(4)
+            .filter(|px| px[3] > 0 && (px[2].abs_diff(px[1]) > 10 || px[1].abs_diff(px[0]) > 10))
+            .count();
+        assert!(
+            chromatic_pixels > 20,
+            "fallback color emoji must render chromatic pixels instead of tofu (got {chromatic_pixels})"
+        );
+
+        // Also verify weight 400 instantiation works when a variable font's
+        // registered default instance is not 400 (e.g., 700).
+        let var_tf = font_mgr
+            .new_from_data(skia_safe::Data::from_filename(&var_ttf).unwrap(), None)
+            .unwrap();
+        let wght_tag = skia_safe::FourByteTag::from_chars('w', 'g', 'h', 't');
+        let coords = [skia_safe::font_arguments::variation_position::Coordinate {
+            axis: wght_tag,
+            value: 700.0,
+        }];
+        let args = skia_safe::FontArguments::new().set_variation_design_position(
+            skia_safe::font_arguments::VariationPosition {
+                coordinates: &coords,
+            },
+        );
+        if let Some(bold_default_var_tf) = var_tf.clone_with_arguments(&args) {
+            if *bold_default_var_tf.font_style().weight() == 700
+                && crate::fonts::typeface_has_wght_axis(&bold_default_var_tf)
+            {
+                let mut var_provider = skia_safe::textlayout::TypefaceFontProvider::new();
+                var_provider.register_typeface(bold_default_var_tf, Some("VarBoldDefault"));
+                let mut var_coll = skia_safe::textlayout::FontCollection::new();
+                var_coll.set_asset_font_manager(Some(var_provider.into()));
+
+                let _guard = crate::fonts::font_lock();
+                let instantiated = weight_variation_typeface(
+                    &var_coll,
+                    &["VarBoldDefault"],
+                    SkFontStyle::default(),
+                    400,
+                );
+                let instantiated = instantiated.expect("variable font with 700 default must instantiate 400");
+                assert_eq!(*instantiated.font_style().weight(), 400);
+            }
+        }
     }
 }
