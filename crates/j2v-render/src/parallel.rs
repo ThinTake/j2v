@@ -124,7 +124,7 @@ fn read_frame(
 }
 
 /// Timing breakdown of a parallel render (all values summed over workers).
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone)]
 pub struct ParallelRenderStats {
     /// Time spent rasterising frames (summed over all workers).
     pub render_nanos: u64,
@@ -132,6 +132,8 @@ pub struct ParallelRenderStats {
     pub extract_nanos: u64,
     /// Wall-clock time of the whole render.
     pub wall_nanos: u64,
+    /// Deduplicated runtime shader load/compilation errors collected across all workers.
+    pub shader_errors: Vec<String>,
 }
 
 /// Pool of pixel buffers recycled between workers and the writer, so a
@@ -230,6 +232,7 @@ where
 
     let frame_bytes = options.pixel_format.frame_bytes(width, height);
     let expected = frame_times.len();
+    let shader_errors = crate::shader_node::ShaderErrorCollector::new();
 
     let effective_gpu = if options.use_gpu {
         match RenderContext::probe_gpu_support() {
@@ -252,6 +255,7 @@ where
         ctx.layout_cache = layout_cache.clone();
         ctx.paragraph_cache = paragraph_cache.clone();
         ctx.background_cache = background_cache.clone();
+        ctx.shader_errors = shader_errors.clone();
         let mut pixels = vec![0u8; frame_bytes];
         let mut stats = ParallelRenderStats::default();
         for (index, t) in frame_times.iter().enumerate() {
@@ -277,6 +281,7 @@ where
             on_frame(index, &pixels)?;
         }
         stats.wall_nanos = started.elapsed().as_nanos() as u64;
+        stats.shader_errors = shader_errors.take();
         return Ok(stats);
     }
 
@@ -353,6 +358,7 @@ where
                 let layout_cache = layout_cache.clone();
                 let paragraph_cache = paragraph_cache.clone();
                 let background_cache = background_cache.clone();
+                let shader_errors = shader_errors.clone();
                 let pool = Arc::clone(&pool);
                 let next_frame = Arc::clone(&next_frame);
                 let render_nanos = Arc::clone(&render_nanos);
@@ -371,6 +377,7 @@ where
                     ctx.layout_cache = layout_cache;
                     ctx.paragraph_cache = paragraph_cache;
                     ctx.background_cache = background_cache;
+                    ctx.shader_errors = shader_errors;
                     let mut pixels = take_buffer(&pool, frame_bytes);
                     'outer: loop {
                         let start = next_frame.fetch_add(eff_chunk, Ordering::Relaxed);
@@ -490,6 +497,7 @@ where
         render_nanos: render_nanos.load(Ordering::Relaxed),
         extract_nanos: extract_nanos.load(Ordering::Relaxed),
         wall_nanos: started.elapsed().as_nanos() as u64,
+        shader_errors: shader_errors.take(),
     })
 }
 

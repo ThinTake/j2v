@@ -16,46 +16,83 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
-static RUNTIME_SHADER_ERRORS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
-
-/// Clears recorded runtime shader compilation/load errors before starting a render pass.
-pub fn clear_runtime_shader_errors() {
-    if let Some(lock) = RUNTIME_SHADER_ERRORS.get() {
-        if let Ok(mut guard) = lock.lock() {
-            guard.clear();
-        }
-    }
+/// Per-render collector for runtime shader load and compilation errors
+/// (deduplicated, capped at 16 entries).
+///
+/// Cloning shares the same underlying error list (`Arc<Mutex<Vec<String>>>`),
+/// allowing a single collector to be attached to a [`crate::RenderContext`] or
+/// shared across parallel frame workers without process-global state.
+#[derive(Clone, Default, Debug)]
+pub struct ShaderErrorCollector {
+    errors: Arc<Mutex<Vec<String>>>,
 }
 
-/// Records a runtime shader compilation/load error (deduplicated, capped at 16).
-pub fn record_runtime_shader_error(err: String) {
-    let lock = RUNTIME_SHADER_ERRORS.get_or_init(|| Mutex::new(Vec::new()));
-    if let Ok(mut guard) = lock.lock() {
+impl ShaderErrorCollector {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Records a runtime shader compilation/load error (deduplicated, capped at 16).
+    pub fn record(&self, err: impl Into<String>) {
+        let err = err.into();
+        let mut guard = self.errors.lock().unwrap_or_else(|e| e.into_inner());
         if guard.len() < 16 && !guard.iter().any(|existing| existing == &err) {
             guard.push(err);
         }
     }
+
+    /// Clears any recorded runtime shader compilation/load errors.
+    pub fn clear(&self) {
+        let mut guard = self.errors.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clear();
+    }
+
+    /// Drains and returns any shader compilation/load errors recorded during rendering.
+    pub fn take(&self) -> Vec<String> {
+        let mut guard = self.errors.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut *guard)
+    }
+
+    /// Returns a snapshot of recorded errors without draining them.
+    pub fn snapshot(&self) -> Vec<String> {
+        let guard = self.errors.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clone()
+    }
+
+    /// Returns `true` if no runtime shader errors have been recorded.
+    pub fn is_empty(&self) -> bool {
+        let guard = self.errors.lock().unwrap_or_else(|e| e.into_inner());
+        guard.is_empty()
+    }
 }
 
-/// Drains any shader compilation/load errors recorded during rendering.
-pub fn take_runtime_shader_errors() -> Vec<String> {
-    let Some(lock) = RUNTIME_SHADER_ERRORS.get() else {
-        return Vec::new();
-    };
-    let Ok(mut guard) = lock.lock() else {
-        return Vec::new();
-    };
-    std::mem::take(&mut *guard)
-}
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ShaderDiagnostic {
     pub path: String,
     pub message: String,
+    #[serde(rename = "scene", skip_serializing_if = "Option::is_none")]
     pub scene_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub scene_index: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub node_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub node_tag: Option<String>,
+}
+
+impl ShaderDiagnostic {
+    /// Constructs a runtime shader error diagnostic without a static AST path.
+    pub fn runtime(message: impl Into<String>) -> Self {
+        Self {
+            path: String::new(),
+            message: message.into(),
+            scene_id: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+        }
+    }
 }
 
 struct CachedShaderSource {
@@ -175,6 +212,7 @@ pub fn render_shader_node(
     border_radius: f32,
     shader_cache: Option<&ShaderCache>,
     image_cache: &ImageCache,
+    shader_errors: Option<&ShaderErrorCollector>,
 ) {
     let w = local_rect.width();
     let h = local_rect.height();
@@ -195,27 +233,34 @@ pub fn render_shader_node(
     let loaded_src: Option<Arc<str>>;
     let glsl: &str = if let Some(glsl_val) = attrs.get("glsl").and_then(|v| v.as_str()) {
         glsl_val
-    } else if let Some(content) = resolved.node.content.as_deref() {
-        if !content.trim().is_empty() {
-            content
-        } else {
-            return;
-        }
+    } else if let Some(content) = resolved
+        .node
+        .content
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+    {
+        content
     } else if let Some(src_val) = attrs.get("src").and_then(|v| v.as_str()) {
-        let base_dir = image_cache.base_dir();
-        let path = if let Some(base) = base_dir {
-            Path::new(base).join(src_val)
-        } else {
-            PathBuf::from(src_val)
+        let base_dir = image_cache.base_dir().unwrap_or_else(|| Path::new("."));
+        let path = match resolve_shader_file_path(src_val, base_dir) {
+            Ok(p) => p,
+            Err(err) => {
+                if let Some(collector) = shader_errors {
+                    collector.record(err);
+                }
+                return;
+            }
         };
         loaded_src = load_shader_source_cached(&path);
         match loaded_src.as_deref() {
             Some(s) => s,
             None => {
-                record_runtime_shader_error(format!(
-                    "Failed to load shader file '{}'",
-                    path.display()
-                ));
+                if let Some(collector) = shader_errors {
+                    collector.record(format!(
+                        "Failed to load shader file '{}'",
+                        path.display()
+                    ));
+                }
                 return;
             }
         }
@@ -236,7 +281,9 @@ pub fn render_shader_node(
     }) {
         Ok(eff) => eff,
         Err(err) => {
-            record_runtime_shader_error(format!("Shader compilation failed: {}", err));
+            if let Some(collector) = shader_errors {
+                collector.record(format!("Shader compilation failed: {}", err));
+            }
             static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
                 eprintln!("Shader compilation failed: {}", err);
@@ -328,17 +375,27 @@ fn is_dynamic_shader_expr(s: &str) -> bool {
     s.contains("={{") || s.contains("{{")
 }
 
-fn resolve_shader_file_path(src: &str, base_dir: &Path) -> PathBuf {
-    let p = Path::new(src);
-    if p.is_absolute() {
-        return p.to_path_buf();
+/// Resolves a project-relative shader file `src` strictly contained within `base_dir`.
+///
+/// Rejects empty/null-containing paths, absolute paths, drive/root prefixes,
+/// `..` traversal escaping `base_dir`, and symlinks/junctions pointing outside `base_dir`.
+pub fn resolve_shader_file_path(src: &str, base_dir: &Path) -> Result<PathBuf, String> {
+    let trimmed = src.trim();
+    if trimmed.is_empty() {
+        return Err("Empty shader file path".to_string());
     }
-    let candidate = base_dir.join(p);
-    if candidate.exists() || !p.exists() {
-        candidate
+    let effective_base = if base_dir.as_os_str().is_empty() {
+        Path::new(".")
     } else {
-        p.to_path_buf()
-    }
+        base_dir
+    };
+    j2v_types::join_contained(effective_base, trimmed).ok_or_else(|| {
+        format!(
+            "Shader file path '{}' is outside project base directory '{}'",
+            trimmed,
+            effective_base.display()
+        )
+    })
 }
 
 fn validate_shader_nodes_in(
@@ -354,38 +411,55 @@ fn validate_shader_nodes_in(
         let node_ptr = format!("{}/{}", prefix, idx);
         if node.tag == "shader" {
             let loaded_from_disk: Option<String>;
-            let glsl_opt: Option<&str> = if let Some(g) = node.attrs.get("glsl").and_then(|v| v.as_str()) {
-                Some(g)
-            } else if let Some(c) = node.content.as_deref().filter(|s| !s.trim().is_empty()) {
-                Some(c)
-            } else if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
-                if is_dynamic_shader_expr(src) {
-                    None
-                } else {
-                    let path = resolve_shader_file_path(src, base_dir);
-                    match std::fs::read_to_string(&path) {
-                        Ok(s) => {
-                            loaded_from_disk = Some(s);
-                            loaded_from_disk.as_deref()
-                        }
-                        Err(e) => {
-                            out.push(ShaderDiagnostic {
-                                path: format!("{}/attrs/src", node_ptr),
-                                message: format!("Failed to read shader file '{}': {}", path.display(), e),
-                                scene_id: scene_id.map(str::to_string),
-                                scene_index,
-                                node_id: node.id.clone(),
-                                node_tag: Some("shader".to_string()),
-                            });
-                            None
+            let source_opt: Option<(&str, &str)> =
+                if let Some(g) = node.attrs.get("glsl").and_then(|v| v.as_str()) {
+                    Some((g, "attrs/glsl"))
+                } else if let Some(c) = node.content.as_deref().filter(|s| !s.trim().is_empty()) {
+                    Some((c, "content"))
+                } else if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
+                    if is_dynamic_shader_expr(src) {
+                        None
+                    } else {
+                        match resolve_shader_file_path(src, base_dir) {
+                            Ok(path) => match std::fs::read_to_string(&path) {
+                                Ok(s) => {
+                                    loaded_from_disk = Some(s);
+                                    loaded_from_disk.as_deref().map(|s| (s, "attrs/src"))
+                                }
+                                Err(e) => {
+                                    out.push(ShaderDiagnostic {
+                                        path: format!("{}/attrs/src", node_ptr),
+                                        message: format!(
+                                            "Failed to read shader file '{}': {}",
+                                            path.display(),
+                                            e
+                                        ),
+                                        scene_id: scene_id.map(str::to_string),
+                                        scene_index,
+                                        node_id: node.id.clone(),
+                                        node_tag: Some("shader".to_string()),
+                                    });
+                                    None
+                                }
+                            },
+                            Err(err) => {
+                                out.push(ShaderDiagnostic {
+                                    path: format!("{}/attrs/src", node_ptr),
+                                    message: err,
+                                    scene_id: scene_id.map(str::to_string),
+                                    scene_index,
+                                    node_id: node.id.clone(),
+                                    node_tag: Some("shader".to_string()),
+                                });
+                                None
+                            }
                         }
                     }
-                }
-            } else {
-                None
-            };
+                } else {
+                    None
+                };
 
-            if let Some(glsl) = glsl_opt {
+            if let Some((glsl, attr_field)) = source_opt {
                 if !is_dynamic_shader_expr(glsl) {
                     let flip_y = node.attrs.get("flipY").and_then(|v| v.as_bool()).unwrap_or(true);
                     let uniforms_map = node.attrs.get("uniforms").and_then(|v| v.as_object());
@@ -397,13 +471,6 @@ fn validate_shader_nodes_in(
                             uniforms_map.map(|m| m.iter().map(|(k, v)| (k.as_str(), v))),
                         )
                     }) {
-                        let attr_field = if node.attrs.contains_key("glsl") {
-                            "attrs/glsl"
-                        } else if node.attrs.contains_key("src") {
-                            "attrs/src"
-                        } else {
-                            "content"
-                        };
                         out.push(ShaderDiagnostic {
                             path: format!("{}/{}", node_ptr, attr_field),
                             message: format!("Shader compilation failed: {}", err),
@@ -450,25 +517,58 @@ pub fn validate_project_shaders(
         );
         if let Some(ref tr) = scene.transition {
             if matches!(tr.preset, j2v_types::TransitionKind::Shader) {
-                let glsl_opt = if let Some(named) = tr.gl_transition.as_deref() {
-                    get_bundled_gl_transition(named).map(str::to_string).or_else(|| tr.glsl.clone())
+                let glsl_source: Option<(String, &str)> = if let Some(named) =
+                    tr.gl_transition.as_deref()
+                {
+                    if let Some(bundled) = get_bundled_gl_transition(named) {
+                        Some((bundled.to_string(), "glTransition"))
+                    } else if is_dynamic_shader_expr(named) {
+                        None
+                    } else if let Some(ref glsl) = tr.glsl {
+                        Some((glsl.clone(), "glsl"))
+                    } else {
+                        diagnostics.push(ShaderDiagnostic {
+                            path: format!("/scenes/{}/transition/glTransition", si),
+                            message: format!(
+                                "Unknown bundled GL-Transition '{}' (and no inline 'glsl' fallback)",
+                                named
+                            ),
+                            scene_id: Some(scene.id.clone()),
+                            scene_index: Some(si),
+                            node_id: None,
+                            node_tag: None,
+                        });
+                        None
+                    }
                 } else if let Some(ref glsl) = tr.glsl {
-                    Some(glsl.clone())
+                    Some((glsl.clone(), "glsl"))
                 } else if let Some(ref src) = tr.src {
                     if is_dynamic_shader_expr(src) {
                         None
                     } else {
-                        let path = resolve_shader_file_path(src, base_dir);
-                        match std::fs::read_to_string(&path) {
-                            Ok(s) => Some(s),
-                            Err(e) => {
+                        match resolve_shader_file_path(src, base_dir) {
+                            Ok(path) => match std::fs::read_to_string(&path) {
+                                Ok(s) => Some((s, "src")),
+                                Err(e) => {
+                                    diagnostics.push(ShaderDiagnostic {
+                                        path: format!("/scenes/{}/transition/src", si),
+                                        message: format!(
+                                            "Failed to read transition shader '{}': {}",
+                                            path.display(),
+                                            e
+                                        ),
+                                        scene_id: Some(scene.id.clone()),
+                                        scene_index: Some(si),
+                                        node_id: None,
+                                        node_tag: None,
+                                    });
+                                    None
+                                }
+                            },
+                            Err(err) => {
                                 diagnostics.push(ShaderDiagnostic {
                                     path: format!("/scenes/{}/transition/src", si),
-                                    message: format!(
-                                        "Failed to read transition shader '{}': {}",
-                                        path.display(),
-                                        e
-                                    ),
+                                    message: err,
                                     scene_id: Some(scene.id.clone()),
                                     scene_index: Some(si),
                                     node_id: None,
@@ -481,13 +581,13 @@ pub fn validate_project_shaders(
                 } else {
                     None
                 };
-                if let Some(glsl) = glsl_opt {
+                if let Some((glsl, tr_field)) = glsl_source {
                     if !is_dynamic_shader_expr(&glsl) {
                         let sksl = compile_gl_transition_to_sksl(&glsl, tr.uniforms.as_ref());
                         let key = format!("transition:{}", sksl);
                         if let Err(err) = cache.get_or_compile(&key, &sksl) {
                             diagnostics.push(ShaderDiagnostic {
-                                path: format!("/scenes/{}/transition", si),
+                                path: format!("/scenes/{}/transition/{}", si, tr_field),
                                 message: format!("Shader transition compilation failed: {}", err),
                                 scene_id: Some(scene.id.clone()),
                                 scene_index: Some(si),
@@ -511,6 +611,29 @@ pub fn validate_project_shaders(
     );
 
     diagnostics
+}
+
+/// Validates static `shader` nodes across lowered `images[]` jobs, rewriting
+/// diagnostic JSON pointer paths and metadata to point at `/images/{index}/...`.
+pub fn validate_image_jobs_shaders(
+    jobs: &[j2v_types::LoweredImageJob],
+    base_dir: &Path,
+) -> Vec<ShaderDiagnostic> {
+    let mut all = Vec::new();
+    for job in jobs {
+        let mut diags = validate_project_shaders(&job.project, base_dir);
+        for d in &mut diags {
+            if let Some(rest) = d.path.strip_prefix("/scenes/0/nodes") {
+                d.path = format!("/images/{}/nodes{}", job.index, rest);
+            } else if let Some(rest) = d.path.strip_prefix("/overlays") {
+                d.path = format!("/images/{}/overlays{}", job.index, rest);
+            }
+            d.scene_id = Some(job.id.clone());
+            d.scene_index = Some(job.index);
+        }
+        all.extend(diags);
+    }
+    all
 }
 
 #[cfg(test)]
@@ -559,5 +682,258 @@ mod tests {
         let diags = validate_project_shaders(&project, Path::new("."));
         assert_eq!(diags.len(), 1, "expected 1 shader compile diagnostic: {diags:?}");
         assert!(diags[0].message.contains("Shader compilation failed"), "{}", diags[0].message);
+    }
+
+    #[test]
+    fn validate_shader_content_takes_precedence_over_src_in_diagnostic_path() {
+        let mut attrs = HashMap::new();
+        attrs.insert("src".to_string(), serde_json::json!("shaders/valid.glsl"));
+        let mut project = j2v_types::Project::default();
+        project.scenes.push(j2v_types::Scene {
+            id: "s1".to_string(),
+            duration: Some("2s".to_string()),
+            background: None,
+            transition: None,
+            beats: Vec::new(),
+            nodes: vec![j2v_types::Node {
+                tag: "shader".to_string(),
+                id: Some("inline-content-shader".to_string()),
+                attrs,
+                content: Some(
+                    "void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }".to_string(),
+                ),
+                ..Default::default()
+            }],
+        });
+
+        let diags = validate_project_shaders(&project, Path::new("."));
+        assert_eq!(diags.len(), 1, "expected 1 diagnostic: {diags:?}");
+        assert_eq!(
+            diags[0].path, "/scenes/0/nodes/0/content",
+            "diagnostic must blame 'content' when both 'content' and 'src' exist"
+        );
+    }
+
+    #[test]
+    fn validate_project_shaders_reports_unknown_gl_transition_without_glsl_fallback() {
+        let mut project = j2v_types::Project::default();
+        project.scenes.push(j2v_types::Scene {
+            id: "s1".to_string(),
+            duration: Some("2s".to_string()),
+            background: None,
+            transition: Some(j2v_types::SceneTransition {
+                preset: j2v_types::TransitionKind::Shader,
+                duration: "0.5s".to_string(),
+                gl_transition: Some("nonexistent_transition_name".to_string()),
+                ..Default::default()
+            }),
+            beats: Vec::new(),
+            nodes: Vec::new(),
+        });
+
+        let diags = validate_project_shaders(&project, Path::new("."));
+        assert_eq!(diags.len(), 1, "expected diagnostic for unknown glTransition: {diags:?}");
+        assert_eq!(diags[0].path, "/scenes/0/transition/glTransition");
+        assert!(
+            diags[0].message.contains("nonexistent_transition_name"),
+            "unexpected message: {}",
+            diags[0].message
+        );
+
+        // With an inline `glsl` fallback that is valid, validation succeeds.
+        project.scenes[0].transition.as_mut().unwrap().glsl = Some(
+            "vec4 transition(vec2 uv) { return mix(getFromColor(uv), getToColor(uv), progress); }"
+                .to_string(),
+        );
+        let diags_with_fallback = validate_project_shaders(&project, Path::new("."));
+        assert!(
+            diags_with_fallback.is_empty(),
+            "valid glsl fallback should pass validation: {diags_with_fallback:?}"
+        );
+    }
+
+    #[test]
+    fn resolve_shader_file_path_enforces_containment_and_no_cwd_fallback() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let outside = temp.path().join("outside.glsl");
+        std::fs::write(
+            &outside,
+            "void mainImage(out vec4 c, in vec2 u) { c = vec4(1.0); }",
+        )
+        .expect("write outside");
+
+        let project_dir = temp.path().join("project");
+        let shaders_dir = project_dir.join("shaders");
+        std::fs::create_dir_all(&shaders_dir).expect("create shaders dir");
+        let inside = shaders_dir.join("ok.glsl");
+        std::fs::write(
+            &inside,
+            "void mainImage(out vec4 c, in vec2 u) { c = vec4(1.0); }",
+        )
+        .expect("write inside");
+
+        // Contained path resolves cleanly.
+        let resolved_ok =
+            resolve_shader_file_path("shaders/ok.glsl", &project_dir).expect("contained path");
+        assert_eq!(resolved_ok, project_dir.join("shaders/ok.glsl"));
+
+        // `..` traversal escaping project_dir is rejected.
+        assert!(resolve_shader_file_path("../outside.glsl", &project_dir).is_err());
+        assert!(resolve_shader_file_path("shaders/../../outside.glsl", &project_dir).is_err());
+
+        // Absolute paths outside project_dir are rejected.
+        assert!(resolve_shader_file_path(outside.to_str().unwrap(), &project_dir).is_err());
+
+        // File existing in CWD ("Cargo.toml") does NOT resolve via CWD fallback when absent from project_dir.
+        let no_cwd_fallback = resolve_shader_file_path("Cargo.toml", &project_dir)
+            .expect("contained relative path resolves inside project_dir");
+        assert!(!no_cwd_fallback.exists(), "must not fall back to CWD");
+
+        // Validation catches traversal both on shader nodes and shader transitions.
+        let mut attrs = HashMap::new();
+        attrs.insert("src".to_string(), serde_json::json!("../outside.glsl"));
+        let mut project = j2v_types::Project::default();
+        project.scenes.push(j2v_types::Scene {
+            id: "s1".to_string(),
+            duration: Some("2s".to_string()),
+            background: None,
+            transition: Some(j2v_types::SceneTransition {
+                preset: j2v_types::TransitionKind::Shader,
+                duration: "0.5s".to_string(),
+                src: Some("../outside.glsl".to_string()),
+                ..Default::default()
+            }),
+            beats: Vec::new(),
+            nodes: vec![j2v_types::Node {
+                tag: "shader".to_string(),
+                id: Some("escape-shader".to_string()),
+                attrs,
+                ..Default::default()
+            }],
+        });
+
+        let diags = validate_project_shaders(&project, &project_dir);
+        assert_eq!(diags.len(), 2, "expected node + transition containment errors: {diags:?}");
+        assert_eq!(diags[0].path, "/scenes/0/nodes/0/attrs/src");
+        assert!(diags[0].message.contains("outside project base directory"));
+        assert_eq!(diags[1].path, "/scenes/0/transition/src");
+        assert!(diags[1].message.contains("outside project base directory"));
+    }
+
+    #[test]
+    fn concurrent_render_contexts_isolate_shader_errors() {
+        use crate::context::RenderContext;
+        use crate::fonts::FontRegistry;
+        use crate::lottie_node::LottieCache;
+        use crate::math_node::MathCache;
+        use crate::qrcode_node::QrMatrixCache;
+        use crate::renderer::render_project_frame;
+        use crate::svg::SvgCache;
+        use crate::video::VideoCache;
+        use std::sync::Barrier;
+
+        let make_resolved = |bad_file: &str| {
+            let mut attrs = HashMap::new();
+            attrs.insert("src".to_string(), serde_json::json!(bad_file));
+            let mut project = j2v_types::Project::default();
+            project.meta.width = 64;
+            project.meta.height = 64;
+            project.scenes.push(j2v_types::Scene {
+                id: "s1".to_string(),
+                duration: Some("1s".to_string()),
+                background: None,
+                transition: None,
+                beats: Vec::new(),
+                nodes: vec![j2v_types::Node {
+                    tag: "shader".to_string(),
+                    id: Some("s".to_string()),
+                    attrs,
+                    ..Default::default()
+                }],
+            });
+            j2v_timeline::resolve_project(&project).expect("resolve")
+        };
+
+        let temp = tempfile::tempdir().expect("tempdir");
+        let resolved_a = make_resolved("missing_alpha_shader.glsl");
+        let resolved_b = make_resolved("../escape_beta_shader.glsl");
+        let barrier = Arc::new(Barrier::new(2));
+
+        let b1 = Arc::clone(&barrier);
+        let base1 = temp.path().to_path_buf();
+        let h1 = std::thread::spawn(move || {
+            let mut ctx = RenderContext::new(64, 64).expect("ctx1");
+            let fonts = FontRegistry::new();
+            let images = ImageCache::with_base_dir(&base1);
+            let videos = VideoCache::new();
+            let lotties = LottieCache::new();
+            let svgs = SvgCache::new();
+            let qrs = QrMatrixCache::new();
+            let audios = j2v_audio::AudioCache::new();
+            let maths = MathCache::new();
+
+            b1.wait();
+            render_project_frame(
+                &resolved_a,
+                0.2,
+                &mut ctx,
+                &fonts,
+                &images,
+                &videos,
+                &lotties,
+                &svgs,
+                &qrs,
+                &audios,
+                &maths,
+            );
+            b1.wait();
+            ctx.take_shader_errors()
+        });
+
+        let b2 = Arc::clone(&barrier);
+        let base2 = temp.path().to_path_buf();
+        let h2 = std::thread::spawn(move || {
+            let mut ctx = RenderContext::new(64, 64).expect("ctx2");
+            let fonts = FontRegistry::new();
+            let images = ImageCache::with_base_dir(&base2);
+            let videos = VideoCache::new();
+            let lotties = LottieCache::new();
+            let svgs = SvgCache::new();
+            let qrs = QrMatrixCache::new();
+            let audios = j2v_audio::AudioCache::new();
+            let maths = MathCache::new();
+
+            b2.wait();
+            render_project_frame(
+                &resolved_b,
+                0.2,
+                &mut ctx,
+                &fonts,
+                &images,
+                &videos,
+                &lotties,
+                &svgs,
+                &qrs,
+                &audios,
+                &maths,
+            );
+            // Clearing ctx2 before taking verifies it doesn't touch ctx1, and vice versa.
+            let errs = ctx.shader_errors();
+            b2.wait();
+            ctx.clear_shader_errors();
+            assert!(ctx.take_shader_errors().is_empty());
+            errs
+        });
+
+        let errs_a = h1.join().expect("thread 1");
+        let errs_b = h2.join().expect("thread 2");
+
+        assert_eq!(errs_a.len(), 1, "ctx1 errors: {errs_a:?}");
+        assert!(errs_a[0].contains("missing_alpha_shader.glsl"), "ctx1 got: {:?}", errs_a);
+        assert!(!errs_a[0].contains("escape_beta_shader"), "ctx1 leaked ctx2 error");
+
+        assert_eq!(errs_b.len(), 1, "ctx2 errors: {errs_b:?}");
+        assert!(errs_b[0].contains("escape_beta_shader.glsl"), "ctx2 got: {:?}", errs_b);
+        assert!(!errs_b[0].contains("missing_alpha_shader"), "ctx2 leaked ctx1 error");
     }
 }

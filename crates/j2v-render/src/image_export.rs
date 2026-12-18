@@ -51,6 +51,8 @@ pub struct RenderedImageOutput {
     pub bytes: Vec<u8>,
     pub render_time_ms: f64,
     pub inspect: Option<FrameInspectInfo>,
+    /// Deduplicated runtime shader load/compilation errors encountered while rendering this image.
+    pub shader_errors: Vec<String>,
 }
 
 struct PreparedImageJob {
@@ -254,6 +256,7 @@ fn render_prepared_image(
     ctx.surface.canvas().clear(Color::TRANSPARENT);
     ctx.layout_cache.clear();
     ctx.paragraph_cache.clear();
+    ctx.clear_shader_errors();
 
     let font_reg: &FontRegistry = fonts;
     render_project_frame(
@@ -269,6 +272,7 @@ fn render_prepared_image(
         &caches.audios,
         &caches.maths,
     );
+    let shader_errors = ctx.take_shader_errors();
 
     let inspect = if options.inspect_overlay {
         let (sx, sy) = ctx.canvas_scale();
@@ -314,6 +318,7 @@ fn render_prepared_image(
         bytes,
         render_time_ms,
         inspect,
+        shader_errors,
     })
 }
 

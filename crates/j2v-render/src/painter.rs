@@ -864,7 +864,7 @@ pub fn paint_node(
     audio_cache: &AudioCache,
     math_cache: &crate::math_node::MathCache,
 ) {
-    paint_node_with_keyframes(
+    paint_node_with_keyframes_and_errors(
         canvas,
         resolved,
         active_state,
@@ -883,6 +883,49 @@ pub fn paint_node(
         None,
         30.0,
         None,
+        None,
+    )
+}
+
+/// Variant of [`paint_node`] that records runtime shader errors into `shader_errors`.
+pub fn paint_node_with_shader_errors(
+    canvas: &Canvas,
+    resolved: &ResolvedNode,
+    active_state: &ActiveNodeState<'_>,
+    bounds: KurboRect,
+    layout: Option<&crate::layout_bridge::ComputedSceneLayout>,
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
+    font_registry: &FontRegistry,
+    image_cache: &ImageCache,
+    video_cache: &VideoCache,
+    lottie_cache: &LottieCache,
+    svg_cache: &SvgCache,
+    qr_cache: &QrMatrixCache,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
+    audio_cache: &AudioCache,
+    math_cache: &crate::math_node::MathCache,
+    shader_errors: Option<&crate::shader_node::ShaderErrorCollector>,
+) {
+    paint_node_with_keyframes_and_errors(
+        canvas,
+        resolved,
+        active_state,
+        bounds,
+        layout,
+        active_nodes,
+        font_registry,
+        image_cache,
+        video_cache,
+        lottie_cache,
+        svg_cache,
+        qr_cache,
+        paragraph_cache,
+        audio_cache,
+        math_cache,
+        None,
+        30.0,
+        None,
+        shader_errors,
     )
 }
 
@@ -909,7 +952,7 @@ pub fn paint_node_with_skip(
     fps: f32,
     skip_morph_ids: Option<&std::collections::HashSet<String>>,
 ) {
-    paint_node_with_keyframes(
+    paint_node_with_keyframes_and_errors(
         canvas,
         resolved,
         active_state,
@@ -928,6 +971,7 @@ pub fn paint_node_with_skip(
         keyframes,
         fps,
         skip_morph_ids,
+        None,
     )
 }
 
@@ -950,6 +994,50 @@ pub fn paint_node_with_keyframes(
     keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
     fps: f32,
     skip_morph_ids: Option<&std::collections::HashSet<String>>,
+) {
+    paint_node_with_keyframes_and_errors(
+        canvas,
+        resolved,
+        active_state,
+        bounds,
+        layout,
+        active_nodes,
+        font_registry,
+        image_cache,
+        video_cache,
+        lottie_cache,
+        svg_cache,
+        qr_cache,
+        paragraph_cache,
+        audio_cache,
+        math_cache,
+        keyframes,
+        fps,
+        skip_morph_ids,
+        None,
+    )
+}
+
+pub fn paint_node_with_keyframes_and_errors(
+    canvas: &Canvas,
+    resolved: &ResolvedNode,
+    active_state: &ActiveNodeState<'_>,
+    bounds: KurboRect,
+    layout: Option<&crate::layout_bridge::ComputedSceneLayout>,
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
+    font_registry: &FontRegistry,
+    image_cache: &ImageCache,
+    video_cache: &VideoCache,
+    lottie_cache: &LottieCache,
+    svg_cache: &SvgCache,
+    qr_cache: &QrMatrixCache,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
+    audio_cache: &AudioCache,
+    math_cache: &crate::math_node::MathCache,
+    keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
+    skip_morph_ids: Option<&std::collections::HashSet<String>>,
+    shader_errors: Option<&crate::shader_node::ShaderErrorCollector>,
 ) {
     // Magic Move base passes skip matched morphId nodes so they aren't
     // double-drawn beneath the interpolated element.
@@ -1090,7 +1178,7 @@ pub fn paint_node_with_keyframes(
                         layout_ref.node_bounds.get(&child_key).copied()
                     };
                     if let Some(child_bounds) = child_bounds {
-                        paint_node_with_keyframes(
+                        paint_node_with_keyframes_and_errors(
                             canvas,
                             child,
                             child_active,
@@ -1109,6 +1197,7 @@ pub fn paint_node_with_keyframes(
                             keyframes,
                             fps,
                             skip_morph_ids,
+                            shader_errors,
                         );
                     }
                 }
@@ -2383,6 +2472,7 @@ pub fn paint_node_with_keyframes(
                 border_radius,
                 None,
                 image_cache,
+                shader_errors,
             );
         }
 
@@ -2678,7 +2768,7 @@ pub fn paint_node_with_keyframes(
                             Rect::from_xywh(x + g, 0.0, (w - x - g).max(0.0), h)
                         };
                         canvas.clip_rect(after_region, skia_safe::ClipOp::Intersect, true);
-                        paint_node_with_keyframes(
+                        paint_node_with_keyframes_and_errors(
                             canvas,
                             after,
                             st,
@@ -2697,6 +2787,7 @@ pub fn paint_node_with_keyframes(
                             keyframes,
                             fps,
                             skip_morph_ids,
+                            shader_errors,
                         );
                         canvas.restore();
                     }
@@ -2715,7 +2806,7 @@ pub fn paint_node_with_keyframes(
                             Rect::from_xywh(0.0, 0.0, (x - g).max(0.0), h)
                         };
                         canvas.clip_rect(region, skia_safe::ClipOp::Intersect, true);
-                        paint_node_with_keyframes(
+                        paint_node_with_keyframes_and_errors(
                             canvas,
                             before,
                             st,
@@ -2734,6 +2825,7 @@ pub fn paint_node_with_keyframes(
                             keyframes,
                             fps,
                             skip_morph_ids,
+                            shader_errors,
                         );
                         canvas.restore();
                     }
@@ -2970,7 +3062,7 @@ pub fn paint_node_with_keyframes(
                             None
                         };
                         if let Some(child_bounds) = child_bounds {
-                            paint_node_with_keyframes(
+                            paint_node_with_keyframes_and_errors(
                                 canvas,
                                 child,
                                 child_active,
@@ -2989,6 +3081,7 @@ pub fn paint_node_with_keyframes(
                                 keyframes,
                                 fps,
                                 skip_morph_ids,
+                                shader_errors,
                             );
                         }
                     }
@@ -3063,7 +3156,7 @@ pub fn paint_node_with_keyframes(
                     None
                 };
                 if let Some(child_bounds) = child_bounds {
-                    paint_node_with_keyframes(
+                    paint_node_with_keyframes_and_errors(
                         canvas,
                         child,
                         child_active,
@@ -3082,6 +3175,7 @@ pub fn paint_node_with_keyframes(
                         keyframes,
                         fps,
                         skip_morph_ids,
+                        shader_errors,
                     );
                 }
             }

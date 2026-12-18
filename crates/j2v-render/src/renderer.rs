@@ -5,11 +5,11 @@ use crate::assets::ImageCache;
 use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
 use crate::lottie_node::LottieCache;
-use crate::painter::paint_node_with_keyframes;
+use crate::painter::paint_node_with_keyframes_and_errors;
 use crate::math_node::MathCache;
 use crate::qrcode_node::QrMatrixCache;
 use crate::svg::SvgCache;
-use crate::transition_blend::{blend_transition, morph};
+use crate::transition_blend::{blend_transition_with_errors, morph};
 use crate::video::VideoCache;
 
 pub struct SceneCaches<'a> {
@@ -26,6 +26,7 @@ pub struct SceneCaches<'a> {
     pub backgrounds: crate::background::BackgroundCache,
     pub keyframes: &'a std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
     pub fps: f32,
+    pub shader_errors: crate::shader_node::ShaderErrorCollector,
 }
 
 pub fn render_project_frame(
@@ -55,6 +56,7 @@ pub fn render_project_frame(
         backgrounds: ctx.background_cache.clone(),
         keyframes: &project.keyframes,
         fps: project.fps as f32,
+        shader_errors: ctx.shader_errors.clone(),
     };
     // The scene layouts are memoised in `caches.layouts`; they are
     // computed on demand for the scenes that are actually drawn. The
@@ -139,7 +141,7 @@ pub fn render_project_frame(
                 // Start from a clean base: every blend arm overdraws opaquely,
                 // so no previous-frame pixel can leak through.
                 ctx.surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-                blend_transition(
+                blend_transition_with_errors(
                     ctx.surface.canvas(),
                     &img_a,
                     &img_b,
@@ -149,6 +151,7 @@ pub fn render_project_frame(
                     blend_w,
                     blend_h,
                     caches.images.base_dir(),
+                    Some(&caches.shader_errors),
                 );
                 if use_morph {
                     let canvas = ctx.surface.canvas();
@@ -333,7 +336,7 @@ fn blend_edge_from_bg(
             } else {
                 (&img_scene, &img_bg)
             };
-            blend_transition(
+            blend_transition_with_errors(
                 ctx.surface.canvas(),
                 a,
                 b,
@@ -343,6 +346,7 @@ fn blend_edge_from_bg(
                 blend_w,
                 blend_h,
                 caches.images.base_dir(),
+                Some(&caches.shader_errors),
             );
         }
         Err(_) => {
@@ -561,7 +565,7 @@ pub fn render_scene_into_with_skip(
                 None => None,
             };
             if let Some(bounds) = bounds {
-                paint_node_with_keyframes(
+                paint_node_with_keyframes_and_errors(
                     canvas,
                     root_node,
                     active_state,
@@ -580,6 +584,7 @@ pub fn render_scene_into_with_skip(
                     Some(caches.keyframes),
                     caches.fps,
                     skip_morph_ids,
+                    Some(&caches.shader_errors),
                 );
             }
         }
@@ -835,7 +840,7 @@ fn render_morph_subtree_pair(
     surf_b.canvas().clear(skia_safe::Color::TRANSPARENT);
     let bounds_a = kurbo::Rect::new(0.0, 0.0, wai as f64, hai as f64);
     let bounds_b = kurbo::Rect::new(0.0, 0.0, wbi as f64, hbi as f64);
-    paint_node_with_keyframes(
+    paint_node_with_keyframes_and_errors(
         surf_a.canvas(),
         node_a,
         st_a,
@@ -854,8 +859,9 @@ fn render_morph_subtree_pair(
         Some(caches.keyframes),
         caches.fps,
         nested_skip,
+        Some(&caches.shader_errors),
     );
-    paint_node_with_keyframes(
+    paint_node_with_keyframes_and_errors(
         surf_b.canvas(),
         node_b,
         st_b,
@@ -874,6 +880,7 @@ fn render_morph_subtree_pair(
         Some(caches.keyframes),
         caches.fps,
         nested_skip,
+        Some(&caches.shader_errors),
     );
     Some((surf_a.image_snapshot(), surf_b.image_snapshot()))
 }
@@ -937,7 +944,7 @@ pub fn render_overlays_into(
                 None => None,
             };
             if let Some(bounds) = bounds {
-                paint_node_with_keyframes(
+                paint_node_with_keyframes_and_errors(
                     canvas,
                     root_node,
                     active_state,
@@ -956,6 +963,7 @@ pub fn render_overlays_into(
                     Some(caches.keyframes),
                     caches.fps,
                     None,
+                    Some(&caches.shader_errors),
                 );
             }
         }

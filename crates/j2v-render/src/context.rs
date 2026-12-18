@@ -35,6 +35,8 @@ pub struct RenderContext {
     pub paragraph_cache: crate::text::ParagraphCache,
     /// Pre-shaded static backgrounds (gradients), reused across frames.
     pub background_cache: crate::background::BackgroundCache,
+    /// Per-render runtime shader load/compilation error collector.
+    pub shader_errors: crate::shader_node::ShaderErrorCollector,
 }
 
 impl RenderContext {
@@ -80,6 +82,7 @@ impl RenderContext {
                         layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
                         paragraph_cache: crate::text::ParagraphCache::new(),
                         background_cache: crate::background::BackgroundCache::new(),
+                        shader_errors: crate::shader_node::ShaderErrorCollector::new(),
                     });
                 }
                 Err(e) => {
@@ -157,7 +160,23 @@ impl RenderContext {
             layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
             paragraph_cache: crate::text::ParagraphCache::new(),
             background_cache: crate::background::BackgroundCache::new(),
+            shader_errors: crate::shader_node::ShaderErrorCollector::new(),
         })
+    }
+
+    /// Clears recorded runtime shader load/compilation errors on this context.
+    pub fn clear_shader_errors(&self) {
+        self.shader_errors.clear();
+    }
+
+    /// Drains and returns runtime shader load/compilation errors recorded on this context.
+    pub fn take_shader_errors(&self) -> Vec<String> {
+        self.shader_errors.take()
+    }
+
+    /// Returns a snapshot of runtime shader errors recorded on this context without draining them.
+    pub fn shader_errors(&self) -> Vec<String> {
+        self.shader_errors.snapshot()
     }
 
     /// Encodes the current surface as PNG, JPEG, or WebP.

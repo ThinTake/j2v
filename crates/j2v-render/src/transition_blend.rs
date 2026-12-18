@@ -179,6 +179,23 @@ pub fn blend_transition(
     h: f32,
     base_dir: Option<&std::path::Path>,
 ) {
+    blend_transition_with_errors(canvas, img_a, img_b, spec, progress, frame, w, h, base_dir, None)
+}
+
+/// Blend snapshots A (outgoing) and B (incoming) onto `canvas`, recording any
+/// runtime shader load/compilation errors into `shader_errors`.
+pub fn blend_transition_with_errors(
+    canvas: &Canvas,
+    img_a: &Image,
+    img_b: &Image,
+    spec: &j2v_timeline::types::ResolvedTransition,
+    progress: f32,
+    frame: u64,
+    w: f32,
+    h: f32,
+    base_dir: Option<&std::path::Path>,
+    shader_errors: Option<&crate::shader_node::ShaderErrorCollector>,
+) {
     let p = progress.clamp(0.0, 1.0);
     let e = tr::eased_progress(&spec.easing, spec.preset.default_easing(), p);
     let st = spec.as_spec();
@@ -674,7 +691,17 @@ pub fn blend_transition(
             }
         }
         TransitionKind::Shader => {
-            blend_shader_transition(canvas, img_a, img_b, spec, e, w, h, base_dir);
+            blend_shader_transition(
+                canvas,
+                img_a,
+                img_b,
+                spec,
+                e,
+                w,
+                h,
+                base_dir,
+                shader_errors,
+            );
         }
     }
 }
@@ -688,11 +715,20 @@ fn blend_shader_transition(
     w: f32,
     h: f32,
     base_dir: Option<&std::path::Path>,
+    shader_errors: Option<&crate::shader_node::ShaderErrorCollector>,
 ) {
     let source_opt = if let Some(named) = spec.gl_transition.as_deref() {
         if let Some(bundled) = crate::shader_pipeline::get_bundled_gl_transition(named) {
             Some(bundled.to_string())
         } else {
+            if spec.glsl.is_none() {
+                if let Some(collector) = shader_errors {
+                    collector.record(format!(
+                        "Unknown bundled GL-Transition '{}' (and no inline 'glsl' fallback)",
+                        named
+                    ));
+                }
+            }
             static WARNED_TYPO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             if !WARNED_TYPO.swap(true, std::sync::atomic::Ordering::Relaxed) {
                 eprintln!("Warning: Unknown bundled GL-Transition '{}', falling back to crossfade", named);
@@ -702,27 +738,32 @@ fn blend_shader_transition(
     } else if let Some(ref glsl) = spec.glsl {
         Some(glsl.clone())
     } else if let Some(ref path_str) = spec.src {
-        let path = if let Some(base) = base_dir {
-            let candidate = base.join(path_str);
-            if candidate.exists() || !std::path::Path::new(path_str).exists() {
-                candidate
-            } else {
-                std::path::PathBuf::from(path_str)
-            }
-        } else {
-            std::path::PathBuf::from(path_str)
-        };
-        match std::fs::read_to_string(&path) {
-            Ok(content) => Some(content),
+        let base = base_dir.unwrap_or_else(|| std::path::Path::new("."));
+        match crate::shader_node::resolve_shader_file_path(path_str, base) {
+            Ok(path) => match std::fs::read_to_string(&path) {
+                Ok(content) => Some(content),
+                Err(err) => {
+                    if let Some(collector) = shader_errors {
+                        collector.record(format!(
+                            "Failed to load transition shader from '{}': {}",
+                            path.display(),
+                            err
+                        ));
+                    }
+                    static WARNED_SRC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                    if !WARNED_SRC.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                        eprintln!("Warning: Failed to load transition shader from '{}': {}", path.display(), err);
+                    }
+                    None
+                }
+            },
             Err(err) => {
-                crate::shader_node::record_runtime_shader_error(format!(
-                    "Failed to load transition shader from '{}': {}",
-                    path.display(),
-                    err
-                ));
+                if let Some(collector) = shader_errors {
+                    collector.record(err.clone());
+                }
                 static WARNED_SRC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
                 if !WARNED_SRC.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                    eprintln!("Warning: Failed to load transition shader from '{}': {}", path.display(), err);
+                    eprintln!("Warning: {}", err);
                 }
                 None
             }
@@ -749,10 +790,9 @@ fn blend_shader_transition(
     let effect = match cache.get_or_compile(&cache_key, &sksl) {
         Ok(eff) => eff,
         Err(err) => {
-            crate::shader_node::record_runtime_shader_error(format!(
-                "Shader transition compilation failed: {}",
-                err
-            ));
+            if let Some(collector) = shader_errors {
+                collector.record(format!("Shader transition compilation failed: {}", err));
+            }
             static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
                 eprintln!("Shader transition compilation failed: {}", err);
@@ -1365,6 +1405,64 @@ mod benches {
         blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h, None);
         let c1 = px(&mut surf, 160, 90);
         assert!(c1.2 > 150, "p=1 should be to color (blue), got {:?}", c1);
+    }
+
+    #[test]
+    fn test_shader_transition_error_collector_isolation_and_path_containment() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let outside = temp.path().join("outside_transition.glsl");
+        std::fs::write(
+            &outside,
+            "vec4 transition(vec2 uv) { return mix(getFromColor(uv), getToColor(uv), progress); }",
+        )
+        .expect("write outside");
+        let project_dir = temp.path().join("proj");
+        std::fs::create_dir_all(&project_dir).expect("create project_dir");
+
+        let (w, h) = (64.0f32, 64.0f32);
+        let a = solid(w, h, 1.0, 0.0, 0.0);
+        let b = solid(w, h, 0.0, 0.0, 1.0);
+
+        let mut surf1 = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+        let mut s1 = spec(TransitionKind::Shader);
+        s1.gl_transition = Some("unknown_shader_transition_xyz".to_string());
+        let c1 = crate::shader_node::ShaderErrorCollector::new();
+        blend_transition_with_errors(
+            surf1.canvas(),
+            &a,
+            &b,
+            &s1,
+            0.5,
+            1,
+            w,
+            h,
+            Some(&project_dir),
+            Some(&c1),
+        );
+
+        let mut surf2 = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+        let mut s2 = spec(TransitionKind::Shader);
+        s2.src = Some("../outside_transition.glsl".to_string());
+        let c2 = crate::shader_node::ShaderErrorCollector::new();
+        blend_transition_with_errors(
+            surf2.canvas(),
+            &a,
+            &b,
+            &s2,
+            0.5,
+            1,
+            w,
+            h,
+            Some(&project_dir),
+            Some(&c2),
+        );
+
+        let e1 = c1.take();
+        let e2 = c2.take();
+        assert_eq!(e1.len(), 1, "expected unknown glTransition error: {e1:?}");
+        assert!(e1[0].contains("unknown_shader_transition_xyz"), "got: {:?}", e1);
+        assert_eq!(e2.len(), 1, "expected path containment error: {e2:?}");
+        assert!(e2[0].contains("outside project base directory"), "got: {:?}", e2);
     }
 }
 
