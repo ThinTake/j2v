@@ -13,6 +13,12 @@ J2V is a single native **Rust + Google Skia** engine that turns declarative JSON
 
 ---
 
+## Visual Showcase
+
+[![Watch the J2V demo](assets/promo/video-thumbnail.jpg)](https://www.youtube.com/watch?v=kq6Po9veMsY)
+
+---
+
 ## Why J2V? (vs. Remotion & HyperFrames)
 
 Tools like **Remotion** (React + headless Chromium) and **HyperFrames** (HTML/CSS/JS + headless Chromium) are great if you already want a full browser and Node.js runtime in your render pipeline. **J2V takes a different architectural bet:**
@@ -34,13 +40,6 @@ Tools like **Remotion** (React + headless Chromium) and **HyperFrames** (HTML/CS
 - **One Engine for Video *and* Images:** Author `scenes[]` for narrated MP4/WebM videos or `images[]` for multi-size social kits, YouTube thumbnails, OG cards, and transparent PNG/WebP stickers—sharing the exact same themes, templates, and overlays.
 - **Rich Built-in Visual Nodes:** Syntax-highlighted code blocks (`rich-code`), animated charts, layered diagrams, terminals, tables, QR codes, Lottie, waveforms, karaoke captions, plus optional `cdylib` plugins for RaTeX/LaTeX math (`j2v-math`) and 3D scenes (`j2v-3d`).
 - **Fast Visual QA Loop for Agents:** Validate JSON in `<2 ms`, extract keyframes (`j2v frame`) or multi-scene contact sheets (`j2v strip`) with layout bounding-box overlays (`--inspect-overlay`), and patch targeted fields via RFC 6902 `j2v patch`.
-
----
-
-## Visual Showcase
-
-<!-- TODO: Replace with YouTube demo link or embedded MP4/GIF showcase once published -->
-> **Demo Reel / Visual Showcase (Coming Soon):** Replace this placeholder with a YouTube link or MP4/GIF preview (for example `[![Watch J2V Demo](https://img.youtube.com/vi/<VIDEO_ID>/maxresdefault.jpg)](https://youtu.be/<VIDEO_ID>)` or a direct `.mp4` attachment).
 
 ---
 

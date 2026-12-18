@@ -21,6 +21,10 @@ rustc-ice-*.txt
 *.png
 !examples/assets/**
 !examples/j2v-intro/assets/**/*.png
+!assets/promo/*.png
+!assets/promo/**/*.png
+!assets/promo/*.mp4
+!assets/promo/**/*.mp4
 
 # J2V Cache
 .j2v/
