@@ -149,7 +149,7 @@ fn execute_batched_scene_strips_inner(
     let chunks: Vec<_> = scene_groups.chunks(per_sheet).collect();
     let total_pages = chunks.len();
     let buffer_size = (resolved.width * resolved.height * 4) as usize;
-    let mut sheets = Vec::with_capacity(total_pages);
+    let mut sheets: Vec<RenderedStripSheet> = Vec::with_capacity(total_pages);
 
     for (page_idx, chunk) in chunks.iter().enumerate() {
         let mut sheet_items = Vec::new();
