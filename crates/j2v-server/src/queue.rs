@@ -110,11 +110,12 @@ impl JobQueue {
 
         // Determine base directory for external refs ($ref), templates, scenes, scripts, assets
         let (base_dir, project_id_opt) = if let Some(ref pid) = req.project_id {
-            let p_dir = self.projects_dir.join(pid);
+            let clean_pid = crate::projects::sanitize_project_id(pid)?;
+            let p_dir = self.projects_dir.join(&clean_pid);
             if !p_dir.exists() {
-                return Err(format!("Project '{}' not found in projects directory", pid));
+                return Err(format!("Project '{}' not found in projects directory", clean_pid));
             }
-            (p_dir, Some(pid.clone()))
+            (p_dir, Some(clean_pid))
         } else if let Some(ref src_path) = req.project_path {
             (j2v_types::project_base_dir(Path::new(src_path)).to_path_buf(), None)
         } else {
@@ -195,7 +196,7 @@ impl JobQueue {
             .map_err(|e| format!("Failed to write project JSON: {}", e))?;
 
         // 4. Additionally stage project subdirectories into job_dir if present
-        for sub in &["templates", "scenes", "scripts", "assets"] {
+        for sub in &["templates", "scenes", "scripts", "assets", "shaders"] {
             let src = base_dir.join(sub);
             if src.is_dir() {
                 let dst = job_dir.join(sub);
@@ -224,7 +225,9 @@ impl JobQueue {
             }
         }
 
-        let project_dir_opt = if req.project_id.is_some() || base_dir.is_dir() {
+        let project_dir_opt = if (req.project_id.is_some() || req.project_path.is_some())
+            && base_dir.is_dir()
+        {
             Some(base_dir.clone())
         } else {
             None
@@ -246,6 +249,7 @@ impl JobQueue {
             video_path: None,
             video_size_bytes: None,
             error: None,
+            shader_errors: None,
             params: req.params,
             output_filename,
             project_dir: project_dir_opt,
@@ -443,6 +447,21 @@ mod tests {
 
         let content = std::fs::read_to_string(&project_json).unwrap();
         assert!(content.contains("Absolute Path Test"));
+
+        // Inline jobs must not bind project_dir to CWD.
+        let inline_job = queue.get_job(&submit_res.job_id).await.unwrap();
+        assert!(inline_job.project_dir.is_none());
+
+        // Path traversal projectId must be rejected.
+        let bad_res = queue
+            .submit_job(SubmitJobRequest {
+                project_id: Some("../escape".to_string()),
+                project: None,
+                project_path: None,
+                params: Default::default(),
+            })
+            .await;
+        assert!(bad_res.is_err());
 
         let _ = std::fs::remove_dir_all(&temp_dir);
     }

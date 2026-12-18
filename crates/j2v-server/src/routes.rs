@@ -2159,7 +2159,9 @@ mod tests {
             "temp outputPath must be omitted"
         );
         assert!(
-            json.get("warnings").is_none(),
+            json.get("warnings")
+                .and_then(|v| v.as_array())
+                .map_or(true, |w| w.is_empty()),
             "snake_case inline options must be stripped cleanly, got: {:?}",
             json.get("warnings")
         );

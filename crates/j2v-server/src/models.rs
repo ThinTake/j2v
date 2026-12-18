@@ -53,6 +53,8 @@ pub struct JobRecord {
     pub video_size_bytes: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shader_errors: Option<Vec<serde_json::Value>>,
     pub params: RenderJobParams,
     pub output_filename: String,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1,3 +1,4 @@
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
@@ -60,6 +61,213 @@ fn parse_progress_line(line: &str) -> Option<CliProgress> {
     })
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CliFailureDetails {
+    error: String,
+    shader_errors: Option<Vec<serde_json::Value>>,
+}
+
+/// Returns `true` when `file_name` matches a J2V-managed TTS WAV artifact:
+/// `<nodeId>-hash_<hex>.wav` (>= 8 hex chars) or legacy `<64hex>.wav`.
+fn is_managed_tts_wav(file_name: &str) -> bool {
+    let lower = file_name.to_ascii_lowercase();
+    let Some(stem) = lower.strip_suffix(".wav") else {
+        return false;
+    };
+    if let Some((_prefix, hash)) = stem.rsplit_once("-hash_") {
+        return !hash.is_empty() && hash.bytes().all(|b| b.is_ascii_hexdigit()) && hash.len() >= 8;
+    }
+    stem.len() == 64 && stem.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Returns `true` when `file_name` matches a J2V-managed alignment sidecar (`*.words.json`).
+fn is_managed_align_sidecar(file_name: &str) -> bool {
+    file_name.to_ascii_lowercase().ends_with(".words.json")
+}
+
+/// Syncs a TTS/aligner cache directory (`assets/tts` or `.j2v/cache`) from `src_dir`
+/// (ephemeral `job_dir`) back to `dest_dir` (`proj_dir`): copies newly generated WAVs
+/// and `align/*.words.json`, and deletes J2V-managed files in `dest_dir` that were
+/// pruned from `src_dir`, while leaving non-J2V user files untouched.
+fn sync_tts_cache_dir(src_dir: &Path, dest_dir: &Path) {
+    if !src_dir.is_dir() {
+        return;
+    }
+    if let Err(e) = crate::queue::copy_dir_all(src_dir, dest_dir) {
+        warn!(
+            "Failed to sync TTS cache directory '{}' -> '{}': {}",
+            src_dir.display(),
+            dest_dir.display(),
+            e
+        );
+        return;
+    }
+
+    if let Ok(entries) = std::fs::read_dir(dest_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if is_managed_tts_wav(name) && !src_dir.join(entry.file_name()).is_file() {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+    }
+
+    let dest_align = dest_dir.join("align");
+    if dest_align.is_dir() {
+        let src_align = src_dir.join("align");
+        if let Ok(entries) = std::fs::read_dir(&dest_align) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if !path.is_file() {
+                    continue;
+                }
+                let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                    continue;
+                };
+                if is_managed_align_sidecar(name) && !src_align.join(entry.file_name()).is_file() {
+                    let _ = std::fs::remove_file(&path);
+                }
+            }
+        }
+    }
+}
+
+/// Syncs generated/pruned TTS audio and word-alignment sidecars from `job_dir`
+/// back to `proj_dir` after a successful render job.
+fn sync_job_caches_to_project(job_dir: &Path, proj_dir: &Path) {
+    sync_tts_cache_dir(
+        &job_dir.join(".j2v").join("cache"),
+        &proj_dir.join(".j2v").join("cache"),
+    );
+    sync_tts_cache_dir(
+        &job_dir.join("assets").join("tts"),
+        &proj_dir.join("assets").join("tts"),
+    );
+}
+
+fn parse_cli_json_output(stdout_str: &str) -> Option<serde_json::Value> {
+    let trimmed = stdout_str.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
+        return Some(val);
+    }
+    trimmed
+        .lines()
+        .rev()
+        .map(str::trim)
+        .filter(|line| line.starts_with('{'))
+        .find_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+}
+
+fn format_shader_error_item(item: &serde_json::Value) -> Option<String> {
+    if let Some(s) = item.as_str() {
+        let trimmed = s.trim();
+        return (!trimmed.is_empty()).then(|| trimmed.to_string());
+    }
+    let msg = item
+        .get("message")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    if let Some(path) = item
+        .get("path")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(format!("[{}] {}", path, msg))
+    } else {
+        Some(msg.to_string())
+    }
+}
+
+fn parse_cli_failure(
+    stdout_json: Option<&serde_json::Value>,
+    stdout_str: &str,
+    stderr_str: &str,
+    exit_code: Option<i32>,
+) -> CliFailureDetails {
+    if let Some(val) = stdout_json {
+        let shader_errors = val
+            .get("shaderErrors")
+            .and_then(|v| v.as_array())
+            .filter(|arr| !arr.is_empty())
+            .cloned();
+
+        let top_error = val
+            .get("error")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+
+        if let Some(ref errs) = shader_errors {
+            let formatted: Vec<String> = errs.iter().filter_map(format_shader_error_item).collect();
+            let err_msg = match (top_error, formatted.is_empty()) {
+                (Some(err), false) if formatted.len() == 1 && err == formatted[0] => err,
+                (Some(err), false) => {
+                    let joined = formatted.join("; ");
+                    if joined.contains(&err) {
+                        joined
+                    } else {
+                        format!("{}: {}", err, joined)
+                    }
+                }
+                (Some(err), true) => err,
+                (None, false) => formatted.join("; "),
+                (None, true) => "Shader validation/compilation failed".to_string(),
+            };
+            return CliFailureDetails {
+                error: err_msg,
+                shader_errors,
+            };
+        }
+
+        if let Some(err) = top_error {
+            if err == "Project validation failed" {
+                if let Some(first_issue) = val
+                    .get("validation")
+                    .and_then(|v| v.get("errors"))
+                    .and_then(|v| v.as_array())
+                    .and_then(|arr| arr.first())
+                {
+                    if let Some(detail) = format_shader_error_item(first_issue) {
+                        return CliFailureDetails {
+                            error: format!("{}: {}", err, detail),
+                            shader_errors: None,
+                        };
+                    }
+                }
+            }
+            return CliFailureDetails {
+                error: err,
+                shader_errors: None,
+            };
+        }
+    }
+
+    let error = if !stderr_str.trim().is_empty() {
+        stderr_str.trim().to_string()
+    } else if !stdout_str.trim().is_empty() {
+        stdout_str.trim().to_string()
+    } else {
+        format!("Render process exited with code {:?}", exit_code)
+    };
+
+    CliFailureDetails {
+        error,
+        shader_errors: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +287,195 @@ mod tests {
         assert!(parse_progress_line("[j2v warning] Element overflow").is_none());
         assert!(parse_progress_line("[j2v-progress] not-json").is_none());
         assert!(parse_progress_line("[j2v-progress] {\"frame\":1}").is_none());
+    }
+
+    #[test]
+    fn test_sync_job_caches_copies_new_tts_and_reflects_pruned_managed_files() {
+        let temp = tempfile::Builder::new()
+            .prefix("j2v-worker-tts-sync-")
+            .tempdir()
+            .unwrap();
+        let proj_dir = temp.path().join("project");
+        let job_dir = temp.path().join("job");
+
+        let proj_tts = proj_dir.join("assets").join("tts");
+        let proj_align = proj_tts.join("align");
+        let proj_user_sub = proj_tts.join("custom-voice");
+        std::fs::create_dir_all(&proj_align).unwrap();
+        std::fs::create_dir_all(&proj_user_sub).unwrap();
+
+        // Pre-existing stale J2V-managed files in proj_dir/assets/tts/
+        let stale_node_wav = proj_tts.join("vo-old-hash_0123456789abcdef.wav");
+        let stale_upper_wav = proj_tts.join("vo-upper-hash_ABCDEF0123456789.WAV");
+        let stale_legacy_wav = proj_tts.join(format!("{}.wav", "a".repeat(64)));
+        let stale_sidecar = proj_align.join("old-align-key.words.json");
+        std::fs::write(&stale_node_wav, b"old-wav").unwrap();
+        std::fs::write(&stale_upper_wav, b"old-upper-wav").unwrap();
+        std::fs::write(&stale_legacy_wav, b"old-legacy-wav").unwrap();
+        std::fs::write(&stale_sidecar, br#"{"words":[]}"#).unwrap();
+
+        // Non-J2V user files that must NEVER be deleted
+        let user_wav = proj_tts.join("custom-bgm.wav");
+        let user_short_hash = proj_tts.join("my-hash_1234.wav");
+        let user_non_hex = proj_tts.join("my-hash_zzzzzzzz.wav");
+        let user_note = proj_tts.join("notes.txt");
+        let user_align_note = proj_align.join("manual-notes.json");
+        let user_sub_file = proj_user_sub.join("take1.wav");
+        std::fs::write(&user_wav, b"user-wav").unwrap();
+        std::fs::write(&user_short_hash, b"user-short").unwrap();
+        std::fs::write(&user_non_hex, b"user-nonhex").unwrap();
+        std::fs::write(&user_note, b"keep me").unwrap();
+        std::fs::write(&user_align_note, b"{}").unwrap();
+        std::fs::write(&user_sub_file, b"sub-wav").unwrap();
+
+        // Job dir after `j2v render`: stale J2V files were pruned, new ones were generated
+        let job_tts = job_dir.join("assets").join("tts");
+        let job_align = job_tts.join("align");
+        std::fs::create_dir_all(&job_align).unwrap();
+        let new_node_wav = job_tts.join("vo-new-hash_fedcba9876543210.wav");
+        let new_sidecar = job_align.join("new-align-key.words.json");
+        std::fs::write(&new_node_wav, b"new-wav-bytes").unwrap();
+        std::fs::write(&new_sidecar, br#"{"version":1,"words":[{"text":"hi"}]}"#).unwrap();
+        std::fs::write(job_tts.join("custom-bgm.wav"), b"user-wav").unwrap();
+
+        sync_job_caches_to_project(&job_dir, &proj_dir);
+
+        // Newly generated files copied back to proj_dir/assets/tts/
+        assert_eq!(
+            std::fs::read(proj_tts.join("vo-new-hash_fedcba9876543210.wav")).unwrap(),
+            b"new-wav-bytes"
+        );
+        assert_eq!(
+            std::fs::read_to_string(proj_align.join("new-align-key.words.json")).unwrap(),
+            r#"{"version":1,"words":[{"text":"hi"}]}"#
+        );
+
+        // Pruned J2V-managed files removed from proj_dir/assets/tts/
+        assert!(!stale_node_wav.exists(), "stale *-hash_*.wav should be pruned");
+        assert!(!stale_upper_wav.exists(), "stale *-hash_*.WAV should be pruned");
+        assert!(!stale_legacy_wav.exists(), "stale <64hex>.wav should be pruned");
+        assert!(!stale_sidecar.exists(), "stale align/*.words.json should be pruned");
+
+        // Non-J2V user files preserved
+        assert!(user_wav.is_file());
+        assert!(user_short_hash.is_file());
+        assert!(user_non_hex.is_file());
+        assert!(user_note.is_file());
+        assert!(user_align_note.is_file());
+        assert!(user_sub_file.is_file());
+    }
+
+    #[tokio::test]
+    async fn test_p0_2_queue_stage_and_worker_tts_sync_roundtrip() {
+        let temp = tempfile::Builder::new()
+            .prefix("j2v-p0-2-roundtrip-")
+            .tempdir()
+            .unwrap();
+        let artifacts = temp.path().join("artifacts");
+        let assets = temp.path().join("assets");
+        let projects = temp.path().join("projects");
+        let proj_dir = projects.join("tts-demo");
+        let proj_tts = proj_dir.join("assets").join("tts");
+        let proj_align = proj_tts.join("align");
+        std::fs::create_dir_all(&proj_align).unwrap();
+
+        std::fs::write(
+            proj_dir.join("project.json"),
+            r#"{"version":"1.0","meta":{"title":"TTS Demo","width":320,"height":180,"fps":30},"scenes":[{"id":"s1","duration":"1s","nodes":[]}]}"#,
+        )
+        .unwrap();
+
+        let stale_wav = proj_tts.join("vo-1-hash_1111111111111111.wav");
+        let stale_sidecar = proj_align.join("stale_sidecar.words.json");
+        let user_file = proj_tts.join("narrator-custom.wav");
+        std::fs::write(&stale_wav, b"stale-wav").unwrap();
+        std::fs::write(&stale_sidecar, br#"{"words":[]}"#).unwrap();
+        std::fs::write(&user_file, b"keep-user-wav").unwrap();
+
+        let (notify_tx, _notify_rx) = tokio::sync::mpsc::channel(4);
+        let queue = JobQueue::new(
+            &artifacts,
+            &assets,
+            &projects,
+            1,
+            crate::auth::AuthConfig::new(None),
+            notify_tx,
+            PathBuf::from("j2v"),
+        );
+
+        let res = queue
+            .submit_job(crate::models::SubmitJobRequest {
+                project_id: Some("tts-demo".to_string()),
+                project: None,
+                project_path: None,
+                params: Default::default(),
+            })
+            .await
+            .expect("submit_job should succeed");
+
+        let job = queue.get_job(&res.job_id).await.unwrap();
+        assert_eq!(
+            job.project_dir.as_deref(),
+            Some(proj_dir.as_path()),
+            "project_id job should record project_dir"
+        );
+
+        let job_dir = queue.artifacts_dir.join(&res.job_id);
+        let job_tts = job_dir.join("assets").join("tts");
+        let job_align = job_tts.join("align");
+
+        // Verify queue.rs staged assets/tts/* and align/*.words.json into job_dir
+        assert!(job_tts.join("vo-1-hash_1111111111111111.wav").is_file());
+        assert!(job_align.join("stale_sidecar.words.json").is_file());
+        assert!(job_tts.join("narrator-custom.wav").is_file());
+
+        // Simulate `j2v render` generating new TTS WAV + sidecar and pruning stale ones
+        std::fs::remove_file(job_tts.join("vo-1-hash_1111111111111111.wav")).unwrap();
+        std::fs::remove_file(job_align.join("stale_sidecar.words.json")).unwrap();
+        std::fs::write(job_tts.join("vo-1-hash_2222222222222222.wav"), b"fresh-wav").unwrap();
+        std::fs::write(
+            job_align.join("fresh_sidecar.words.json"),
+            br#"{"version":1,"words":[{"text":"hello"}]}"#,
+        )
+        .unwrap();
+
+        sync_job_caches_to_project(&job_dir, job.project_dir.as_deref().unwrap());
+
+        assert_eq!(
+            std::fs::read(proj_tts.join("vo-1-hash_2222222222222222.wav")).unwrap(),
+            b"fresh-wav"
+        );
+        assert!(proj_align.join("fresh_sidecar.words.json").is_file());
+        assert!(!stale_wav.exists());
+        assert!(!stale_sidecar.exists());
+        assert!(user_file.is_file());
+    }
+
+    #[test]
+    fn test_parse_cli_failure_prefers_json_shader_errors_over_stderr_warnings() {
+        let stdout = r#"{"success":false,"error":"Invalid GLSL syntax","shaderErrors":[{"path":"/scenes/0/nodes/0/attrs/glsl","message":"Invalid GLSL syntax","scene":"s1","nodeId":"sh1"}]}"#;
+        let stderr = "Warning: encoder 'nvenc' fell back to 'libx264' (not available).\n";
+        let parsed = parse_cli_json_output(stdout);
+        let details = parse_cli_failure(parsed.as_ref(), stdout, stderr, Some(1));
+
+        assert!(details.error.contains("Invalid GLSL syntax"), "got {}", details.error);
+        assert!(details.error.contains("/scenes/0/nodes/0/attrs/glsl"), "got {}", details.error);
+        assert!(!details.error.contains("nvenc"), "stderr warning masked JSON error: {}", details.error);
+        let errs = details.shader_errors.expect("shader_errors should be preserved");
+        assert_eq!(errs.len(), 1);
+        assert_eq!(errs[0]["nodeId"], "sh1");
+
+        // Runtime shader errors (string array) also surface cleanly.
+        let rt_stdout = r#"{"success":false,"error":"Runtime shader error in s1","shaderErrors":["Runtime shader error in s1"]}"#;
+        let rt_parsed = parse_cli_json_output(rt_stdout);
+        let rt_details = parse_cli_failure(rt_parsed.as_ref(), rt_stdout, "Warning: audio", Some(1));
+        assert_eq!(rt_details.error, "Runtime shader error in s1");
+        assert_eq!(rt_details.shader_errors.as_ref().map(|v| v.len()), Some(1));
+
+        // Non-JSON failures fall back to stderr.
+        let plain = parse_cli_failure(None, "", "FFmpeg crashed", Some(1));
+        assert_eq!(plain.error, "FFmpeg crashed");
+        assert!(plain.shader_errors.is_none());
     }
 }
 
@@ -292,7 +689,14 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
                 let stdout_str = String::from_utf8_lossy(&stdout_bytes);
                 let stderr_str = String::from_utf8_lossy(&stderr_bytes);
 
-                if exit_status.success() && output_file.exists() {
+                let stdout_json = parse_cli_json_output(&stdout_str);
+                let json_reported_failure = stdout_json
+                    .as_ref()
+                    .and_then(|v| v.get("success"))
+                    .and_then(|v| v.as_bool())
+                    == Some(false);
+
+                if exit_status.success() && output_file.exists() && !json_reported_failure {
                     let file_size = std::fs::metadata(&output_file).map(|m| m.len()).unwrap_or(0);
                     j.status = JobStatus::Completed;
                     j.progress = 1.0;
@@ -301,7 +705,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
                     j.video_url = Some(format!("/artifacts/{}/{}", job_id, output_filename));
 
                     // Attempt to parse JSON stats output
-                    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&stdout_str) {
+                    if let Some(ref val) = stdout_json {
                         if let Some(frames) = val.get("totalFrames").and_then(|v| v.as_u64()) {
                             j.total_frames = frames;
                             j.current_frame = frames;
@@ -315,24 +719,23 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
 
                     // Sync newly generated TTS audio and word sidecar cache back to project workspace
                     if let Some(ref proj_dir) = project_dir {
-                        let job_cache = job_dir.join(".j2v").join("cache");
-                        if job_cache.is_dir() {
-                            let dest_cache = proj_dir.join(".j2v").join("cache");
-                            let _ = crate::queue::copy_dir_all(&job_cache, &dest_cache);
-                        }
+                        sync_job_caches_to_project(&job_dir, proj_dir);
                     }
                 } else {
-                    let err_msg = if !stderr_str.trim().is_empty() {
-                        stderr_str.trim().to_string()
-                    } else if !stdout_str.trim().is_empty() {
-                        stdout_str.trim().to_string()
-                    } else {
-                        format!("Render process exited with code {:?}", exit_status.code())
-                    };
+                    if json_reported_failure && output_file.exists() {
+                        let _ = std::fs::remove_file(&output_file);
+                    }
+                    let failure = parse_cli_failure(
+                        stdout_json.as_ref(),
+                        &stdout_str,
+                        &stderr_str,
+                        exit_status.code(),
+                    );
 
-                    error!("Job '{}' failed: {}", job_id, err_msg);
+                    error!("Job '{}' failed: {}", job_id, failure.error);
                     j.status = JobStatus::Failed;
-                    j.error = Some(err_msg);
+                    j.error = Some(failure.error);
+                    j.shader_errors = failure.shader_errors;
                 }
             } else if let Some(Err(e)) = wait_result {
                 j.status = JobStatus::Failed;
