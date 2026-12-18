@@ -1550,8 +1550,8 @@ async fn test_mcp_render_video_preserves_word_align_sidecars() {
     assert_eq!(val["ttsPrunedSidecars"], 1);
 }
 
-#[tokio::test]
-async fn test_mcp_render_video_skips_prune_when_tts_synthesis_fails() {
+#[test]
+fn test_mcp_render_video_skips_prune_when_tts_synthesis_fails() {
     let dir = tempfile::tempdir().unwrap();
     let tts_dir = dir.path().join("assets").join("tts");
     std::fs::create_dir_all(&tts_dir).unwrap();

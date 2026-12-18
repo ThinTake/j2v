@@ -797,15 +797,16 @@ fn test_cli_bad_shader_fails_validate_and_frame() {
 #[test]
 fn test_cli_bad_shader_json_schema_normalized_across_frame_and_strip() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let proj_path = dir.path().join("bad-shader.json");
-    let out_png = dir.path().join("frame.png");
-    let out_strip = dir.path().join("strip.png");
-    let proj = serde_json::json!({
+
+    // 1. Pre-render shader validation schema via `j2v render --json`.
+    let static_proj_path = dir.path().join("bad-static-shader.json");
+    let out_mp4 = dir.path().join("out.mp4");
+    let static_proj = serde_json::json!({
         "version": "1.0",
-        "meta": { "title": "bad-shader-json", "width": 320, "height": 180, "fps": 30 },
+        "meta": { "title": "bad-shader-json", "width": 160, "height": 120, "fps": 10 },
         "scenes": [{
             "id": "s1",
-            "duration": "2s",
+            "duration": "1s",
             "nodes": [{
                 "id": "bg-shader",
                 "tag": "shader",
@@ -815,16 +816,71 @@ fn test_cli_bad_shader_json_schema_normalized_across_frame_and_strip() {
             }]
         }]
     });
-    fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+    fs::write(
+        &static_proj_path,
+        serde_json::to_string_pretty(&static_proj).unwrap(),
+    )
+    .unwrap();
+
+    let render_pre = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "render",
+            static_proj_path.to_str().unwrap(),
+            "-o",
+            out_mp4.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .expect("execute j2v render");
+    assert!(!render_pre.status.success(), "bad static shader must fail render");
+    let pre_val: serde_json::Value =
+        serde_json::from_str(String::from_utf8_lossy(&render_pre.stdout).trim())
+            .expect("render stdout must be valid JSON");
+    assert_eq!(pre_val["success"], false);
+    assert!(pre_val["error"].as_str().is_some());
+    let pre_errs = pre_val["shaderErrors"].as_array().expect("shaderErrors array");
+    assert!(!pre_errs.is_empty());
+    assert_eq!(pre_errs[0]["path"], "/scenes/0/nodes/0/attrs/glsl");
+    assert_eq!(pre_errs[0]["nodeId"], "bg-shader");
+    assert_eq!(pre_errs[0]["scene"], "s1");
+    assert!(pre_errs[0]["message"].as_str().is_some());
+
+    // 2. Runtime shader error schema normalized across `render`, `frame`, and `strip`.
+    // Using a frame-baked `={{ ... }}` GLSL expression bypasses static pre-validation and
+    // triggers runtime SkSL compilation failure inside the render workers.
+    let runtime_proj_path = dir.path().join("bad-runtime-shader.json");
+    let out_png = dir.path().join("frame.png");
+    let out_strip = dir.path().join("strip.png");
+    let out_rt_mp4 = dir.path().join("rt.mp4");
+    let runtime_proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "bad-runtime-shader", "width": 160, "height": 120, "fps": 10 },
+        "scenes": [{
+            "id": "s1",
+            "duration": "0.5s",
+            "nodes": [{
+                "id": "bg-shader",
+                "tag": "shader",
+                "content": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { fragColor = vec4(1.0); }",
+                "attrs": {
+                    "glsl": "={{ \"void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }\" }}"
+                }
+            }]
+        }]
+    });
+    fs::write(
+        &runtime_proj_path,
+        serde_json::to_string_pretty(&runtime_proj).unwrap(),
+    )
+    .unwrap();
 
     for (args, artifact) in [
         (
             vec![
                 "frame",
-                proj_path.to_str().unwrap(),
+                runtime_proj_path.to_str().unwrap(),
                 "-t",
-                "0.5s",
-                "--no-validate",
+                "0.2s",
                 "--json",
                 "-o",
                 out_png.to_str().unwrap(),
@@ -834,34 +890,51 @@ fn test_cli_bad_shader_json_schema_normalized_across_frame_and_strip() {
         (
             vec![
                 "strip",
-                proj_path.to_str().unwrap(),
-                "--no-validate",
+                runtime_proj_path.to_str().unwrap(),
+                "--count",
+                "2",
                 "--json",
                 "-o",
                 out_strip.to_str().unwrap(),
             ],
             &out_strip,
         ),
+        (
+            vec![
+                "render",
+                runtime_proj_path.to_str().unwrap(),
+                "--no-audio",
+                "--preset",
+                "ultrafast",
+                "--encoder",
+                "software",
+                "--hwaccel",
+                "none",
+                "--json",
+                "-o",
+                out_rt_mp4.to_str().unwrap(),
+            ],
+            &out_rt_mp4,
+        ),
     ] {
         let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
             .args(&args)
             .output()
             .expect("execute j2v");
-        assert!(!out.status.success(), "bad shader must fail: {:?}", args);
-        assert!(!artifact.exists(), "must not leave artifact on shader failure");
+        assert!(!out.status.success(), "runtime bad shader must fail: {:?}", args);
+        assert!(!artifact.exists(), "must not leave artifact on shader failure: {:?}", artifact);
         let stdout = String::from_utf8_lossy(&out.stdout);
-        let json_val: serde_json::Value =
-            serde_json::from_str(stdout.trim()).expect("stdout must be valid JSON");
+        let json_val: serde_json::Value = serde_json::from_str(stdout.trim())
+            .unwrap_or_else(|e| panic!("stdout must be valid JSON for {:?}: {e}\nstdout={stdout}\nstderr={}", args, String::from_utf8_lossy(&out.stderr)));
         assert_eq!(json_val["success"], false);
         assert!(json_val["error"].as_str().is_some());
         let shader_errors = json_val["shaderErrors"]
             .as_array()
             .expect("shaderErrors array must be present");
         assert!(!shader_errors.is_empty());
-        assert_eq!(shader_errors[0]["path"], "/scenes/0/nodes/0/attrs/glsl");
-        assert_eq!(shader_errors[0]["nodeId"], "bg-shader");
-        assert_eq!(shader_errors[0]["scene"], "s1");
-        assert!(shader_errors[0]["message"].as_str().is_some());
+        assert!(shader_errors[0].is_object(), "shaderErrors elements must be normalized objects: {:?}", shader_errors[0]);
+        assert!(shader_errors[0]["path"].is_string());
+        assert!(shader_errors[0]["message"].as_str().is_some_and(|m| m.contains("Shader compilation failed")));
     }
 }
 
