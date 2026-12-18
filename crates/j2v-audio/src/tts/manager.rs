@@ -133,17 +133,35 @@ impl TtsManager {
         }
     }
 
-    fn resolve_audio_path(&self, src: &str) -> PathBuf {
-        let p = Path::new(src);
+    fn resolve_audio_path(&self, src: &str) -> Option<PathBuf> {
+        let trimmed = src.trim();
+        if trimmed.is_empty()
+            || trimmed.starts_with("http://")
+            || trimmed.starts_with("https://")
+        {
+            return None;
+        }
+        let p = Path::new(trimmed);
         if p.is_absolute() {
-            return p.to_path_buf();
+            if j2v_types::is_contained_path(&self.base_dir, p)
+                || j2v_types::is_contained_path(self.cache.base_dir(), p)
+            {
+                return Some(p.to_path_buf());
+            }
+            return None;
         }
-        let candidate = self.base_dir.join(p);
-        if candidate.exists() || !p.exists() {
-            candidate
-        } else {
-            p.to_path_buf()
+        // Cache paths emitted when `base_dir` is relative (e.g. `proj/assets/tts/...`)
+        // already include `cache.base_dir()` as a prefix; keep them if strictly
+        // contained inside the cache directory without `..` segments.
+        let cache_dir = self.cache.base_dir();
+        if !cache_dir.is_absolute()
+            && p.starts_with(cache_dir)
+            && !p.components().any(|c| matches!(c, std::path::Component::ParentDir))
+            && j2v_types::is_contained_path(cache_dir, p)
+        {
+            return Some(p.to_path_buf());
         }
+        j2v_types::join_contained(&self.base_dir, trimmed)
     }
 
     fn node_model(node: &Node) -> Option<String> {
@@ -274,11 +292,12 @@ impl TtsManager {
                 // If local audio src exists, measure duration if not already present.
                 // Symphonia probing handles MP3/Opus as well as WAV.
                 if node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
-                    let path = self.resolve_audio_path(src);
-                    if let Some(dur) = measured_audio_file_duration(&path) {
-                        node.attrs
-                            .insert("speechDuration".to_string(), serde_json::json!(dur));
-                        node.attrs.insert("_tts_duration".to_string(), serde_json::json!(dur));
+                    if let Some(path) = self.resolve_audio_path(src) {
+                        if let Some(dur) = measured_audio_file_duration(&path) {
+                            node.attrs
+                                .insert("speechDuration".to_string(), serde_json::json!(dur));
+                            node.attrs.insert("_tts_duration".to_string(), serde_json::json!(dur));
+                        }
                     }
                 }
             }
@@ -365,10 +384,14 @@ impl TtsManager {
     fn inject_cached_node(&self, node: &mut Node) {
         if node.tag == "narrator" && !node.attrs.contains_key("_tts_duration") {
             if let Some(key) = self.narrator_cache_key(node) {
-                if let Some(audio_path) =
+                if let Some(existing_path) =
                     self.cache.resolve_existing_path(node.id.as_deref(), &key)
                 {
-                    if let Some(dur) = measured_audio_file_duration(&audio_path) {
+                    if let Some(dur) = measured_audio_file_duration(&existing_path) {
+                        let audio_path = self
+                            .cache
+                            .ensure_node_path(&existing_path, node.id.as_deref(), &key)
+                            .unwrap_or(existing_path);
                         node.attrs
                             .insert("_tts_duration".to_string(), serde_json::json!(dur));
                         let path_str = audio_path.to_string_lossy().to_string();
@@ -379,10 +402,11 @@ impl TtsManager {
             } else if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
                 let src = src.trim();
                 if !src.is_empty() && node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
-                    let path = self.resolve_audio_path(src);
-                    if let Some(dur) = measured_audio_file_duration(&path) {
-                        node.attrs
-                            .insert("_tts_duration".to_string(), serde_json::json!(dur));
+                    if let Some(path) = self.resolve_audio_path(src) {
+                        if let Some(dur) = measured_audio_file_duration(&path) {
+                            node.attrs
+                                .insert("_tts_duration".to_string(), serde_json::json!(dur));
+                        }
                     }
                 }
             }
@@ -426,23 +450,26 @@ impl TtsManager {
         let mut keep_files: HashSet<PathBuf> = HashSet::new();
         if let Some(audio) = &project.audio {
             for track in audio.iter() {
-                let s = track.src.trim();
-                if !s.is_empty() && !s.starts_with("http://") && !s.starts_with("https://") {
-                    keep_files.insert(self.resolve_audio_path(s));
+                if let Some(path) = self.resolve_audio_path(&track.src) {
+                    keep_files.insert(path);
                 }
             }
         }
 
         fn collect_node(manager: &TtsManager, node: &Node, keep: &mut HashSet<PathBuf>) {
             if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
-                let s = src.trim();
-                if !s.is_empty() && !s.starts_with("http://") && !s.starts_with("https://") {
-                    keep.insert(manager.resolve_audio_path(s));
+                if let Some(path) = manager.resolve_audio_path(src) {
+                    keep.insert(path);
                 }
             }
             if node.tag == "narrator" {
                 if let Some(key) = manager.narrator_cache_key(node) {
                     keep.insert(manager.cache.get_path_for_node(node.id.as_deref(), &key));
+                    if let Some(existing) =
+                        manager.cache.resolve_existing_path(node.id.as_deref(), &key)
+                    {
+                        keep.insert(existing);
+                    }
                 }
             }
             for child in &node.children {
@@ -695,5 +722,177 @@ mod tests {
         assert!((dur_synth - 0.75).abs() < 0.02, "{dur_synth}");
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    fn make_narrator_node(id: &str, text: &str) -> Node {
+        let mut attrs = std::collections::HashMap::new();
+        attrs.insert("text".to_string(), serde_json::json!(text));
+        Node {
+            tag: "narrator".to_string(),
+            id: Some(id.to_string()),
+            attrs,
+            ..Default::default()
+        }
+    }
+
+    fn make_project_with_narrators(nodes: Vec<Node>) -> Project {
+        Project {
+            version: "1.0".to_string(),
+            meta: Default::default(),
+            variables: Default::default(),
+            fonts: vec![],
+            audio: None,
+            outro: None,
+            tts: Some(j2v_types::default_tts_config()),
+            theme: None,
+            auto_sfx: None,
+            scenes: vec![j2v_types::Scene {
+                id: "s1".to_string(),
+                duration: None,
+                background: None,
+                transition: None,
+                beats: Vec::new(),
+                nodes,
+            }],
+            templates: Default::default(),
+            styles: vec![],
+            overlays: vec![],
+            keyframes: Default::default(),
+        }
+    }
+
+    #[test]
+    fn inject_cached_durations_materializes_renamed_node_path() {
+        let base = std::env::temp_dir().join(format!(
+            "j2v_test_inject_materialize_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let cache_dir = base.join("assets").join("tts");
+        std::fs::create_dir_all(&cache_dir).expect("mkdir");
+
+        let mut proj = make_project_with_narrators(vec![make_narrator_node("vo-new", "Hello world")]);
+        let manager = TtsManager::with_config(&proj, &base, None);
+        let key = manager
+            .narrator_cache_key(&proj.scenes[0].nodes[0])
+            .expect("cache key");
+
+        // Pre-populate WAV under old node id.
+        let old_wav = cache_dir.join("old.wav");
+        write_test_wav(&old_wav, 48_000, 0.5);
+        let wav_bytes = std::fs::read(&old_wav).expect("read wav");
+        let _ = std::fs::remove_file(&old_wav);
+        manager
+            .cache
+            .write_for_node(Some("vo-old"), &key, &wav_bytes)
+            .expect("write old wav");
+
+        manager.inject_cached_durations(&mut proj);
+
+        let expected_new = manager.cache.get_path_for_node(Some("vo-new"), &key);
+        assert!(
+            expected_new.exists(),
+            "renamed cache hit must materialize {} on disk",
+            expected_new.display()
+        );
+        assert_eq!(
+            proj.scenes[0].nodes[0].attrs.get("src").and_then(|v| v.as_str()),
+            Some(expected_new.to_string_lossy().as_ref())
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn prune_unused_for_project_preserves_legacy_and_renamed_on_partial_failure() {
+        let base = std::env::temp_dir().join(format!(
+            "j2v_test_prune_partial_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let cache_dir = base.join("assets").join("tts");
+        std::fs::create_dir_all(&cache_dir).expect("mkdir");
+
+        let n1 = make_narrator_node("vo-legacy", "First line");
+        let n2 = make_narrator_node("vo-renamed", "Second line");
+        let proj = make_project_with_narrators(vec![n1, n2]);
+        let manager = TtsManager::with_config(&proj, &base, None);
+
+        let key1 = manager
+            .narrator_cache_key(&proj.scenes[0].nodes[0])
+            .expect("key1");
+        let key2 = manager
+            .narrator_cache_key(&proj.scenes[0].nodes[1])
+            .expect("key2");
+
+        // Legacy `<64hex>.wav` for vo-legacy (not yet copied to `vo-legacy-hash_...`).
+        let legacy_path = cache_dir.join(format!("{}.wav", key1));
+        write_test_wav(&legacy_path, 48_000, 0.2);
+
+        // Old `<oldId>-hash_<h>.wav` for vo-renamed (synthesis failed before materializing vo-renamed).
+        let old_renamed_path = manager
+            .cache
+            .get_path_for_node(Some("vo-old"), &key2);
+        write_test_wav(&old_renamed_path, 48_000, 0.2);
+
+        // Truly unused managed WAV that should be pruned.
+        let stale_path = cache_dir.join("stale-hash_0000000000000000.wav");
+        write_test_wav(&stale_path, 48_000, 0.2);
+
+        let stats = manager
+            .prune_unused_for_project(&proj, None)
+            .expect("prune");
+        assert_eq!(stats.removed_wavs, 1);
+        assert!(legacy_path.exists(), "legacy 64-hex WAV must be kept");
+        assert!(old_renamed_path.exists(), "renamed WAV fallback must be kept");
+        assert!(!stale_path.exists(), "unused stale WAV must be removed");
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn resolve_audio_path_blocks_traversal_cwd_fallback_and_outside_absolute() {
+        let root = std::env::temp_dir().join(format!(
+            "j2v_test_resolve_containment_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        let base = root.join("proj");
+        let audio_dir = base.join("audio");
+        std::fs::create_dir_all(&audio_dir).expect("mkdir");
+        let inside_wav = audio_dir.join("ok.wav");
+        let outside_wav = root.join("outside.wav");
+        write_test_wav(&inside_wav, 48_000, 0.1);
+        write_test_wav(&outside_wav, 48_000, 0.1);
+
+        let proj = Project::default();
+        let manager = TtsManager::with_config(&proj, &base, None);
+
+        // Traversal relative paths escaping `base_dir` are rejected.
+        assert!(manager.resolve_audio_path("../outside.wav").is_none());
+        assert!(manager.resolve_audio_path("audio/../../outside.wav").is_none());
+
+        // Outside absolute path is rejected.
+        assert!(manager
+            .resolve_audio_path(&outside_wav.to_string_lossy())
+            .is_none());
+
+        // Contained relative and absolute paths resolve inside `base_dir`.
+        assert_eq!(
+            manager.resolve_audio_path("audio/ok.wav"),
+            Some(base.join("audio/ok.wav"))
+        );
+        assert_eq!(
+            manager.resolve_audio_path(&inside_wav.to_string_lossy()),
+            Some(inside_wav.clone())
+        );
+
+        // Never falls back to process CWD even for a file that exists in CWD.
+        assert_eq!(
+            manager.resolve_audio_path("Cargo.toml"),
+            Some(base.join("Cargo.toml"))
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

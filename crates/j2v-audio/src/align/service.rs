@@ -254,11 +254,12 @@ fn run_pipeline(
         collect_narrators(node, &mut nodes);
     }
 
+    let mut all_narrators_verified = true;
     for ptr in nodes {
         // SAFETY: disjoint narrator subtrees; collected once, no reallocation
         // of `project` while iterating.
         let node = unsafe { &mut *ptr };
-        align_one_narrator(
+        if !align_one_narrator(
             node,
             fps,
             base_dir,
@@ -267,9 +268,15 @@ fn run_pipeline(
             http.as_ref(),
             allow_network,
             &mut report,
-        )?;
+        )? {
+            all_narrators_verified = false;
+        }
     }
-    if allow_network && eff.mode != AlignMode::Estimate && eff.mode != AlignMode::None {
+    if allow_network
+        && eff.mode != AlignMode::Estimate
+        && eff.mode != AlignMode::None
+        && all_narrators_verified
+    {
         report.sidecars_verified = true;
     }
     Ok(report)
@@ -524,6 +531,9 @@ fn round3(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
 }
 
+/// Aligns a single narrator node. Returns `Ok(false)` when it returns early
+/// because `node.words` was already populated without verifying/recording its
+/// sidecar path, so callers keep `sidecars_verified = false`.
 #[allow(clippy::too_many_arguments)]
 fn align_one_narrator(
     node: &mut Node,
@@ -534,14 +544,14 @@ fn align_one_narrator(
     http: Option<&HttpAligner>,
     allow_network: bool,
     report: &mut AlignReport,
-) -> Result<(), AlignError> {
+) -> Result<bool, AlignError> {
     let raw_text = narrator_text(node);
     let text = narrator_spoken_text(node);
     if text.is_empty() {
-        return Ok(());
+        return Ok(true);
     }
     if !node.words.is_empty() {
-        return Ok(());
+        return Ok(false);
     }
     let lang = narrator_lang(node);
     let pace = narrator_pace(node);
@@ -576,7 +586,7 @@ fn align_one_narrator(
             report.cache_hits += 1;
             report.narrators_aligned += 1;
             report.active_sidecars.push(path);
-            return Ok(());
+            return Ok(true);
         }
     }
 
@@ -645,7 +655,7 @@ fn align_one_narrator(
             }
             node.words = apply_narrator_transform(&merged, offset, rate, duration, &text);
             report.narrators_aligned += 1;
-            Ok(())
+            Ok(true)
         }
         Err(e) => {
             // Service is offline or failed -> return error immediately
@@ -815,5 +825,93 @@ mod tests {
             .map(|w| w.text.as_str())
             .collect();
         assert_eq!(words, vec!["Welcome", "to", "J2V!"]);
+    }
+
+    #[test]
+    fn prepopulated_node_words_sets_sidecars_verified_false() {
+        let base = std::env::temp_dir().join(format!(
+            "j2v_test_align_sidecars_verified_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).expect("mkdir");
+        let wav_path = base.join("vo.wav");
+        let audio_bytes = b"RIFFmockwavbytes".to_vec();
+        std::fs::write(&wav_path, &audio_bytes).expect("write wav");
+
+        let cache_dir = base.join("assets").join("tts");
+        let endpoint = "http://127.0.0.1:9/align";
+        let aligner_id = format!("http:{}", endpoint);
+        let key = sidecar::key_for_audio(&aligner_id, "en", "Hello world", &audio_bytes);
+        let sc_path = sidecar::sidecar_path(&cache_dir, &key);
+        sidecar::write_sidecar(
+            &sc_path,
+            &WordsSidecar {
+                version: sidecar::SIDECAR_VERSION,
+                aligner: aligner_id,
+                lang: "en".to_string(),
+                text: "Hello world".to_string(),
+                words: vec![
+                    WordTiming {
+                        text: "Hello".to_string(),
+                        start: 0.0,
+                        end: 0.4,
+                        score: 0.9,
+                        estimated: false,
+                    },
+                    WordTiming {
+                        text: "world".to_string(),
+                        start: 0.4,
+                        end: 0.8,
+                        score: 0.9,
+                        estimated: false,
+                    },
+                ],
+            },
+        )
+        .expect("write sidecar");
+
+        let mut proj: Project = serde_json::from_value(serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "t", "width": 1920, "height": 1080, "fps": 30 },
+            "tts": { "cacheDir": cache_dir.to_string_lossy() },
+            "scenes": [{
+                "id": "s1",
+                "duration": "3s",
+                "nodes": [
+                    {
+                        "id": "vo",
+                        "tag": "narrator",
+                        "attrs": { "text": "Hello world", "src": "vo.wav" }
+                    },
+                    {
+                        "id": "card",
+                        "tag": "div",
+                        "start": "vo@word:world"
+                    }
+                ]
+            }]
+        }))
+        .unwrap();
+
+        let overrides = AlignOverrides {
+            mode: Some("auto".to_string()),
+            endpoint: Some(endpoint.to_string()),
+            timeout_secs: Some(1),
+            config_path: None,
+        };
+
+        // First run reads the sidecar, records it, and marks sidecars_verified = true.
+        let first = ensure_word_timings(&mut proj, &base, &overrides).expect("first align");
+        assert!(first.sidecars_verified);
+        assert_eq!(first.active_sidecars, vec![sc_path.clone()]);
+
+        // Second run on the same project hits early `!node.words.is_empty()` return
+        // without pushing `active_sidecars`, so `sidecars_verified` must be false.
+        let second = ensure_word_timings(&mut proj, &base, &overrides).expect("second align");
+        assert!(!second.sidecars_verified);
+        assert!(second.active_sidecars.is_empty());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

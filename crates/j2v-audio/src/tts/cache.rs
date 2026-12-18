@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use sha2::{Digest, Sha256};
 
 /// Number of leading hex characters of the TTS cache key used in `<nodeId>-hash_<h>.wav`.
@@ -137,7 +138,10 @@ pub fn sanitize_node_id(node_id: Option<&str>) -> String {
 /// Truncates a full TTS cache key to its short filename digest.
 pub fn short_cache_hash(key: &str) -> &str {
     let trimmed = key.trim();
-    &trimmed[..trimmed.len().min(TTS_SHORT_HASH_LEN)]
+    match trimmed.char_indices().nth(TTS_SHORT_HASH_LEN) {
+        Some((idx, _)) => &trimmed[..idx],
+        None => trimmed,
+    }
 }
 
 /// Canonical filename for a narrator TTS artifact: `<nodeId>-hash_<short>.wav`.
@@ -303,9 +307,31 @@ impl TtsCache {
             .or_else(|| matches.into_iter().next())
     }
 
+    fn atomic_replace_with<F>(dest: &Path, populate: F) -> std::io::Result<()>
+    where
+        F: FnOnce(&Path) -> std::io::Result<()>,
+    {
+        static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let file_name = dest
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("tts");
+        let tmp = dest.with_file_name(format!(".{}.{}.{}.tmp", file_name, std::process::id(), seq));
+        if let Err(e) = populate(&tmp) {
+            let _ = fs::remove_file(&tmp);
+            return Err(e);
+        }
+        if let Err(e) = fs::rename(&tmp, dest) {
+            let _ = fs::remove_file(&tmp);
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// Ensures an existing hash-matched WAV exists under `node_id`'s filename
-    /// (copying if `existing` has a different filename so old `node.id` or
-    /// `preview-` entries are superseded safely until render-time pruning).
+    /// (copying atomically if `existing` has a different filename so old `node.id`
+    /// or `preview-` entries are superseded safely until render-time pruning).
     pub fn ensure_node_path(
         &self,
         existing: &Path,
@@ -317,7 +343,7 @@ impl TtsCache {
             return Ok(desired);
         }
         fs::create_dir_all(&self.base_dir)?;
-        fs::copy(existing, &desired)?;
+        Self::atomic_replace_with(&desired, |tmp| fs::copy(existing, tmp).map(|_| ()))?;
         Ok(desired)
     }
 
@@ -342,7 +368,7 @@ impl TtsCache {
     ) -> std::io::Result<PathBuf> {
         fs::create_dir_all(&self.base_dir)?;
         let path = self.get_path_for_node(node_id, key);
-        fs::write(&path, data)?;
+        Self::atomic_replace_with(&path, |tmp| fs::write(tmp, data))?;
         Ok(path)
     }
 
@@ -624,5 +650,55 @@ mod tests {
             "svc", "m", "en", Some("v"), 1.0, 0.0, "hi", Some(&svc),
         );
         assert_ne!(no_speed, pcm_24k);
+    }
+
+    #[test]
+    fn short_cache_hash_handles_non_ascii_without_panic() {
+        let devanagari = "नमस्ते_विश्व_हिंदी_परीक्षण";
+        let short_dev = short_cache_hash(devanagari);
+        assert_eq!(short_dev.chars().count(), TTS_SHORT_HASH_LEN);
+
+        // Multi-byte boundary across byte index 16 (each emoji is 4 bytes).
+        let emojis = "🦀".repeat(20);
+        let short_emoji = short_cache_hash(&emojis);
+        assert_eq!(short_emoji.chars().count(), TTS_SHORT_HASH_LEN);
+
+        let short_padded = short_cache_hash("  ééééé  ");
+        assert_eq!(short_padded, "ééééé");
+    }
+
+    #[test]
+    fn atomic_writes_overwrite_and_leave_no_temp_files() {
+        let tmp = std::env::temp_dir().join(format!("j2v_test_tts_atomic_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let cache = TtsCache::new(&tmp);
+        let key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+        let path1 = cache
+            .write_for_node(Some("vo-old"), key, b"first-bytes")
+            .expect("first write");
+        let path1_overwrite = cache
+            .write_for_node(Some("vo-old"), key, b"second-bytes")
+            .expect("overwrite");
+        assert_eq!(path1, path1_overwrite);
+        assert_eq!(fs::read(&path1).unwrap(), b"second-bytes");
+
+        let path2 = cache
+            .ensure_node_path(&path1, Some("vo-new"), key)
+            .expect("ensure_node_path");
+        assert_eq!(fs::read(&path2).unwrap(), b"second-bytes");
+
+        let entries: Vec<String> = fs::read_dir(&tmp)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect();
+        assert!(
+            !entries.iter().any(|n| n.ends_with(".tmp")),
+            "no leftover temp files expected: {:?}",
+            entries
+        );
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

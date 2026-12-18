@@ -598,19 +598,20 @@ pub fn validate_node(
             }
             if let Some(a) = attrs {
                 if has_src {
-                    let src_norm = src_val.replace('\\', "/");
+                    let src_norm = src_val.replace('\\', "/").to_ascii_lowercase();
                     let file_name = src_norm.rsplit('/').next().unwrap_or(&src_norm);
                     let looks_like_preview_or_tts_cache =
                         (file_name.starts_with("preview-") && file_name.ends_with(".wav"))
                             || src_norm == "assets/tts"
                             || src_norm.starts_with("assets/tts/")
                             || src_norm.contains("/assets/tts/")
-                            || file_name
-                                .strip_suffix(".wav")
-                                .and_then(|stem| stem.rsplit_once("-hash_"))
-                                .is_some_and(|(_, h)| {
-                                    h.len() >= 8 && h.bytes().all(|b| b.is_ascii_hexdigit())
-                                });
+                            || file_name.strip_suffix(".wav").is_some_and(|stem| {
+                                stem.rsplit_once("-hash_")
+                                    .is_some_and(|(_, h)| {
+                                        h.len() >= 8 && h.bytes().all(|b| b.is_ascii_hexdigit())
+                                    })
+                                    || (stem.len() == 64 && stem.bytes().all(|b| b.is_ascii_hexdigit()))
+                            });
                     let has_tts_params = ["model", "voice", "pitch"].iter().any(|k| {
                         a.get(*k)
                             .map(|v| match v {
@@ -2270,5 +2271,44 @@ mod phase3_tag_tests {
             "pre-recorded src + transcript should not warn: {:?}",
             rep3.warnings
         );
+    }
+
+    #[test]
+    fn narrator_src_cache_warning_is_case_insensitive() {
+        let legacy_hex = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+        let cases = [
+            "PREVIEW-M1-0123ABCD.WAV".to_string(),
+            "vo1-HASH_0123456789ABCDEF.WAV".to_string(),
+            "ASSETS/TTS/vo1.WAV".to_string(),
+            "proj\\Assets\\TTS\\vo1.wav".to_string(),
+            format!("{}.WAV", legacy_hex),
+        ];
+        for src in cases {
+            let proj = json!({
+                "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+                "scenes": [{
+                    "id": "s",
+                    "duration": "5s",
+                    "nodes": [{
+                        "tag": "narrator",
+                        "id": "vo",
+                        "attrs": {
+                            "text": "Hello world",
+                            "src": src
+                        }
+                    }]
+                }]
+            });
+            let rep = crate::validate_project_value(&proj);
+            assert!(
+                rep.warnings.iter().any(|w| {
+                    w.path == "/scenes/0/nodes/0/attrs/src"
+                        && w.message.contains("preview or generated TTS cache")
+                }),
+                "expected case-insensitive cache warning for '{}', got: {:?}",
+                src,
+                rep.warnings
+            );
+        }
     }
 }

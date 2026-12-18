@@ -543,7 +543,7 @@ impl TtsRegistry {
             .as_deref()
             .and_then(TtsConfig::split_model_value)
             .map(|(d_svc, d_model)| d_svc == service_id && d_model == model_name)
-            .unwrap_or(true);
+            .unwrap_or(false);
         if is_default_model {
             if let Some(v) = self.default_voice.as_deref() {
                 if !v.trim().is_empty() {
@@ -555,16 +555,9 @@ impl TtsRegistry {
                     return Ok(v.trim().to_string());
                 }
             }
-        } else {
-            if let Some(v) = model.default_voice.as_deref() {
-                if !v.trim().is_empty() {
-                    return Ok(v.trim().to_string());
-                }
-            }
-            if let Some(v) = self.default_voice.as_deref() {
-                if !v.trim().is_empty() {
-                    return Ok(v.trim().to_string());
-                }
+        } else if let Some(v) = model.default_voice.as_deref() {
+            if !v.trim().is_empty() {
+                return Ok(v.trim().to_string());
             }
         }
         Err(TtsError::NoVoice {
@@ -1218,5 +1211,53 @@ mod tests {
             })
             .expect("resolve");
         assert_eq!(resolved_voice_only.voice, "sabrina");
+    }
+
+    #[test]
+    fn resolve_voice_does_not_leak_global_default_voice_to_other_models() {
+        let mut custom = blank_svc();
+        custom.models.push(j2v_types::TtsModelDefinition {
+            name: "no-default".to_string(),
+            display_name: None,
+            default_voice: None,
+            languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
+            voices: Vec::new(),
+            audio_tags: Vec::new(),
+        });
+        custom.models.push(j2v_types::TtsModelDefinition {
+            name: "with-default".to_string(),
+            display_name: None,
+            default_voice: Some("model-voice".to_string()),
+            languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
+            voices: Vec::new(),
+            audio_tags: Vec::new(),
+        });
+
+        // Case 1: default_model points to supertonic-local, default_voice is "M1".
+        // Requesting `custom:no-default` without a voice must return NoVoice, not "M1".
+        let mut cfg = single_service_config("custom", custom.clone());
+        cfg.default_model = Some("supertonic-local:supertonic-3".to_string());
+        cfg.default_voice = Some("M1".to_string());
+        let reg = TtsRegistry::from_config(Some(&cfg));
+        let err = reg
+            .resolve_voice("custom", "no-default", None)
+            .expect_err("non-default model without default_voice must fail");
+        assert!(matches!(err, TtsError::NoVoice { .. }), "{err:?}");
+
+        // Case 2: default_model is unset (`None`) and default_voice is "M1".
+        // `is_default_model` must default to false so `custom:no-default` still fails,
+        // and `custom:with-default` uses its own `model.default_voice` instead of "M1".
+        let mut reg_no_default_model = TtsRegistry::from_config(Some(&cfg));
+        reg_no_default_model.default_model = None;
+        let err = reg_no_default_model
+            .resolve_voice("custom", "no-default", None)
+            .expect_err("unset default_model must not treat model as default");
+        assert!(matches!(err, TtsError::NoVoice { .. }), "{err:?}");
+        assert_eq!(
+            reg_no_default_model
+                .resolve_voice("custom", "with-default", None)
+                .expect("model default_voice"),
+            "model-voice"
+        );
     }
 }
