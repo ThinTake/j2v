@@ -2759,14 +2759,18 @@ const word = "test"; // [!code word:test]"#;
     fn test_typing_autofit_uses_full_clean_code_for_stable_font_size() {
         let font_reg = FontRegistry::new();
         let rect = Rect::from_wh(320.0, 140.0);
-        let code = "let a = 1;\nlet very_long_line_that_forces_autofit_shrink = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\";";
+        // Blank line pushes line 3 below y=40 even at shrunk 8px font size so
+        // scanning y in 16..38 isolates line 1 in both early and full frames.
+        let code = "let a = 1;\n\nlet very_long_line_that_forces_autofit_shrink = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\";";
 
         let mut attrs = HashMap::new();
         attrs.insert("autoFit".to_string(), serde_json::json!(true));
         attrs.insert("typing".to_string(), serde_json::json!(true));
+        attrs.insert("caret".to_string(), serde_json::json!(false));
+        attrs.insert("humanize".to_string(), serde_json::json!(0.0));
         attrs.insert("typingDuration".to_string(), serde_json::json!(2.0));
 
-        // Measure at t=0.05s (only "let" typed) vs final state (t=INFINITY):
+        // Measure at t=0.15s (only part of line 1 typed) vs final state (t=INFINITY):
         // font size for line 1 must stay identical across typing frames.
         let dummy_resolved = ResolvedNode {
             id: None,
@@ -2784,8 +2788,8 @@ const word = "test"; // [!code word:test]"#;
         };
         let active_early = ActiveNodeState {
             node: &dummy_resolved,
-            local_time: 0.05,
-            progress: 0.01,
+            local_time: 0.15,
+            progress: 0.03,
             enter_progress: 1.0,
             exit_progress: 0.0,
         };
@@ -2814,14 +2818,14 @@ const word = "test"; // [!code word:test]"#;
             None,
         );
 
-        // Compare top row ink bounds in the first line region (y in 10..40, x in 60..140):
+        // Compare line 1 glyph vertical bounds in (x in 65..90, y in 16..38):
         // if font size jumped from 20px down to ~8px later, line 1 height/bounds would differ.
         let first_line_bounds = |surf: &mut skia_safe::Surface| -> (i32, i32) {
             let px = surf.peek_pixels().unwrap();
             let mut min_y = i32::MAX;
             let mut max_y = -1;
-            for y in 12..40 {
-                for x in 65..120 {
+            for y in 16..38 {
+                for x in 65..90 {
                     if px.get_color((x, y)).a() > 128 {
                         min_y = min_y.min(y);
                         max_y = max_y.max(y);
