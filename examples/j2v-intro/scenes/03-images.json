@@ -778,7 +778,7 @@
             "height": 392,
             "theme": "dark",
             "time": "9:41",
-            "island": true,
+            "island": false,
             "statusBar": true,
             "homeIndicator": true,
             "screenBg": "#0F172A"
@@ -789,8 +789,9 @@
               "slot": "screen",
               "style": {
                 "width": "100%",
-                "height": "100%",
-                "padding": "16px 14px",
+                "flex": "1 1 0%",
+                "minHeight": "0px",
+                "padding": "56px 16px 24px 16px",
                 "boxSizing": "border-box",
                 "background": "linear-gradient(160deg, #0F172A 0%, #312E81 52%, #EA580C 100%)",
                 "display": "flex",
@@ -806,22 +807,24 @@
                     "fontSize": "11px",
                     "fontWeight": 700,
                     "color": "#FDBA74",
-                    "letterSpacing": "1.4px"
+                    "letterSpacing": "1.4px",
+                    "whiteSpace": "nowrap"
                   }
                 },
                 {
                   "tag": "div",
-                  "style": { "display": "flex", "flexDirection": "column", "gap": "4px" },
+                  "style": { "display": "flex", "flexDirection": "column", "gap": "3px" },
                   "children": [
                     {
                       "tag": "span",
                       "content": "4.8M",
                       "style": {
                         "fontFamily": "Outfit",
-                        "fontSize": "52px",
+                        "fontSize": "48px",
                         "fontWeight": 900,
                         "lineHeight": "0.95",
-                        "color": "#FFFFFF"
+                        "color": "#FFFFFF",
+                        "whiteSpace": "nowrap"
                       }
                     },
                     {
@@ -831,20 +834,31 @@
                         "fontFamily": "JetBrains Mono",
                         "fontSize": "13px",
                         "fontWeight": 700,
-                        "color": "#6EE7B7"
+                        "color": "#6EE7B7",
+                        "whiteSpace": "nowrap"
                       }
                     }
                   ]
+                },
+                {
+                  "tag": "svg",
+                  "id": "images-phone-chart",
+                  "style": { "width": "100%", "height": "52px", "objectFit": "contain" },
+                  "content": "<svg viewBox='0 0 148 52' xmlns='http://www.w3.org/2000/svg'><g fill='rgba(255,255,255,0.28)'><rect x='0' y='30' width='14' height='22' rx='4'/><rect x='22' y='22' width='14' height='30' rx='4'/><rect x='44' y='36' width='14' height='16' rx='4'/><rect x='66' y='16' width='14' height='36' rx='4'/><rect x='88' y='28' width='14' height='24' rx='4'/></g><rect x='110' y='14' width='14' height='38' rx='4' fill='#93C5FD'/><rect x='132' y='4' width='16' height='48' rx='4' fill='#FDBA74'/></svg>"
                 },
                 {
                   "tag": "div",
                   "style": {
                     "padding": "8px 10px",
                     "borderRadius": "10px",
-                    "backgroundColor": "rgba(7,11,20,0.68)",
+                    "backgroundColor": "rgba(7,11,20,0.62)",
                     "borderWidth": "1px",
                     "borderStyle": "solid",
-                    "borderColor": "rgba(255,255,255,0.18)"
+                    "borderColor": "rgba(255,255,255,0.18)",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "justifyContent": "center"
                   },
                   "children": [
                     {
@@ -854,7 +868,9 @@
                         "fontFamily": "JetBrains Mono",
                         "fontSize": "10px",
                         "fontWeight": 700,
-                        "color": "#E2E8F0"
+                        "color": "#E2E8F0",
+                        "letterSpacing": "0.5px",
+                        "whiteSpace": "nowrap"
                       }
                     }
                   ]
