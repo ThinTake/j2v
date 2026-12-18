@@ -2173,7 +2173,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "j2v-animation"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "color",
  "glam",
@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-audio"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "audioadapter",
  "audioadapter-buffers",
@@ -2205,7 +2205,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-css"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "cssparser",
  "j2v-types",
@@ -2216,11 +2216,11 @@ dependencies = [
 
 [[package]]
 name = "j2v-icons"
-version = "0.1.21"
+version = "0.1.22"
 
 [[package]]
 name = "j2v-layout"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-types",
  "kurbo 0.11.3",
@@ -2231,7 +2231,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-live-core"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "cpal",
  "j2v-audio",
@@ -2257,7 +2257,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-render"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "base64 0.22.1",
  "dirs",
@@ -2288,7 +2288,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-template"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-audio",
  "j2v-timeline",
@@ -2301,7 +2301,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-timeline"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-css",
  "j2v-types",
@@ -2313,7 +2313,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-types"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "base64 0.22.1",
  "color",

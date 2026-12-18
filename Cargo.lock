@@ -2391,7 +2391,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "j2v-3d"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "glamx",
  "image",
@@ -2403,7 +2403,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-agent-script"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-template",
  "j2v-timeline",
@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-animation"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "color",
  "glam 0.29.3",
@@ -2430,7 +2430,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-audio"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "audioadapter",
  "audioadapter-buffers",
@@ -2451,7 +2451,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-cli"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "base64 0.22.1",
  "clap",
@@ -2483,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-css"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "cssparser",
  "j2v-types",
@@ -2495,11 +2495,11 @@ dependencies = [
 
 [[package]]
 name = "j2v-docs"
-version = "0.1.21"
+version = "0.1.22"
 
 [[package]]
 name = "j2v-encoder"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "image",
  "j2v-types",
@@ -2508,11 +2508,11 @@ dependencies = [
 
 [[package]]
 name = "j2v-icons"
-version = "0.1.21"
+version = "0.1.22"
 
 [[package]]
 name = "j2v-layout"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-types",
  "kurbo 0.11.3",
@@ -2523,7 +2523,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-live-core"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "cpal",
  "j2v-audio",
@@ -2538,7 +2538,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-math"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "ratex-font",
  "ratex-katex-fonts",
@@ -2551,7 +2551,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-render"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "ash",
  "base64 0.22.1",
@@ -2584,7 +2584,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-server"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2619,7 +2619,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-template"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-audio",
  "j2v-timeline",
@@ -2633,7 +2633,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-timeline"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "j2v-css",
  "j2v-types",
@@ -2645,7 +2645,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-types"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "base64 0.22.1",
  "color",
