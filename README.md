@@ -15,7 +15,9 @@ J2V is a single native **Rust + Google Skia** engine that turns declarative JSON
 
 ## Visual Showcase
 
-[![Watch the J2V demo](assets/promo/video-thumbnail.jpg)](https://www.youtube.com/watch?v=kq6Po9veMsY)
+[Watch the J2V demo](https://github.com/user-attachments/assets/0cf4d17c-52fd-4ec0-9da3-b4a2cd34b87c)
+
+[Watch On YouTube: https://youtu.be/kq6Po9veMsY](https://www.youtube.com/watch?v=kq6Po9veMsY)
 
 ---
 
