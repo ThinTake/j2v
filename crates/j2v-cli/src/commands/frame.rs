@@ -171,22 +171,8 @@ pub fn run_frame_command(args: FrameArgs) {
     let base_dir = j2v_types::project_base_dir(args.project_path);
     let shader_diags = j2v_render::validate_project_shaders(&loaded.project, base_dir);
     if !shader_diags.is_empty() {
-        if args.json {
-            println!(
-                "{}",
-                serde_json::json!({
-                    "success": false,
-                    "error": shader_diags[0].message,
-                })
-            );
-        } else {
-            for d in &shader_diags {
-                eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
-            }
-        }
-        std::process::exit(1);
+        crate::project_load::emit_shader_errors_and_exit(args.json, &shader_diags);
     }
-    j2v_render::clear_runtime_shader_errors();
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&loaded.project, base_dir);
@@ -248,6 +234,13 @@ pub fn run_frame_command(args: FrameArgs) {
         }
     };
 
+    let runtime_shader_errors = ctx.take_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let runtime_diags =
+            crate::project_load::runtime_shader_diagnostics(runtime_shader_errors);
+        crate::project_load::emit_shader_errors_and_exit(args.json, &runtime_diags);
+    }
+
     // Ensure parent dir exists
     if let Some(parent) = final_output.parent() {
         if !parent.as_os_str().is_empty() {
@@ -261,25 +254,6 @@ pub fn run_frame_command(args: FrameArgs) {
     }
 
     let file_bytes = encoded.len() as u64;
-    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
-    if !runtime_shader_errors.is_empty() {
-        let _ = fs::remove_file(final_output);
-        if args.json {
-            println!(
-                "{}",
-                serde_json::json!({
-                    "success": false,
-                    "error": runtime_shader_errors[0],
-                    "shaderErrors": runtime_shader_errors,
-                })
-            );
-        } else {
-            for err in &runtime_shader_errors {
-                eprintln!("\x1b[1;31m✕ {}\x1b[0m", err);
-            }
-        }
-        std::process::exit(1);
-    }
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
 
     let warnings: Vec<j2v_types::ValidationError> = pre_report

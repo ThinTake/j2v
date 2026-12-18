@@ -37,6 +37,8 @@ pub struct ResolvedProjectInput {
     pub project: Project,
     pub base_dir: PathBuf,
     pub source_file: Option<PathBuf>,
+    pub align_report: j2v_audio::AlignReport,
+    pub tts_synthesis_ok: bool,
 }
 
 fn tool_error(message: impl Into<String>) -> CallToolResult {
@@ -121,6 +123,22 @@ pub fn resolve_project_input_with_align(
     project_path: Option<&str>,
     align_mode: Option<&str>,
 ) -> Result<ResolvedProjectInput, String> {
+    resolve_project_input_inner(project, project_path, align_mode, false)
+}
+
+fn resolve_project_input_for_render(
+    project: Option<&serde_json::Value>,
+    project_path: Option<&str>,
+) -> Result<ResolvedProjectInput, String> {
+    resolve_project_input_inner(project, project_path, None, true)
+}
+
+fn resolve_project_input_inner(
+    project: Option<&serde_json::Value>,
+    project_path: Option<&str>,
+    align_mode: Option<&str>,
+    full_tts_synthesis: bool,
+) -> Result<ResolvedProjectInput, String> {
     let (raw_value, base_dir, source_file) = resolve_raw_value_and_dir(project, project_path)?;
     // Bundle external scene refs, then expand reusable node templates.
     let bundled = j2v_types::bundle_project_value(&raw_value, &base_dir)
@@ -138,22 +156,80 @@ pub fn resolve_project_input_with_align(
     if let Some(m) = align_mode {
         align.mode = Some(crate::project_load::normalize_align_mode(m)?);
     }
-    let tts = j2v_audio::TtsManager::with_config(&parsed_project, &base_dir, align.config_path.as_deref());
-    tts.inject_cached_durations(&mut parsed_project);
-    if j2v_timeline::project_uses_word_refs(&parsed_project)
-        || align.mode.as_deref() == Some("forced")
-    {
-        let _ = tts.synthesize_project(&mut parsed_project);
+    let mut tts = j2v_audio::TtsManager::with_config(
+        &parsed_project,
+        &base_dir,
+        align.config_path.as_deref(),
+    );
+    if source_file.is_none() {
+        let mut app_config = j2v_types::J2vConfig::load_resolved(
+            Some(&base_dir),
+            align.config_path.as_deref(),
+        );
+        if let Some(proj_tts) = parsed_project.get_tts_config() {
+            app_config.merge_tts(proj_tts);
+        }
+        let unscoped_cache_dir = j2v_audio::resolve_tts_cache_dir_unscoped(
+            app_config
+                .get_tts_config()
+                .and_then(|c| c.cache_dir.as_deref()),
+            &base_dir,
+        );
+        tts.cache = j2v_audio::TtsCache::new(&unscoped_cache_dir);
+        let target_tts = if let Some(t) = parsed_project.tts.as_mut() {
+            t
+        } else if let Some(t) = parsed_project.meta.tts.as_mut() {
+            t
+        } else {
+            parsed_project.tts.get_or_insert_with(Default::default)
+        };
+        if target_tts
+            .cache_dir
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_none()
+        {
+            target_tts.cache_dir = Some(unscoped_cache_dir.to_string_lossy().into_owned());
+        }
     }
-    if let Err(e) = j2v_audio::ensure_word_timings(&mut parsed_project, &base_dir, &align) {
-        return Err(format!("Word-timing alignment error: {}", e));
+    let offline_align = matches!(
+        align.mode.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref(),
+        Some("estimate" | "off" | "none")
+    );
+    let mut tts_synthesis_ok = true;
+    if full_tts_synthesis {
+        // Synthesize before inject_cached_durations so renamed cache hits
+        // materialize on disk via `ensure_node_path` before `src` is injected.
+        if let Err(e) = tts.synthesize_project(&mut parsed_project) {
+            eprintln!(
+                "[j2v-mcp] Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.",
+                e
+            );
+            tts_synthesis_ok = false;
+            tts.inject_cached_durations(&mut parsed_project);
+        }
+    } else {
+        tts.inject_cached_durations(&mut parsed_project);
+        if !offline_align
+            && (j2v_timeline::project_uses_word_refs(&parsed_project)
+                || matches!(align.mode.as_deref(), Some("forced" | "required")))
+        {
+            if tts.synthesize_project(&mut parsed_project).is_err() {
+                tts_synthesis_ok = false;
+            }
+        }
     }
+    let align_report = j2v_audio::ensure_word_timings(&mut parsed_project, &base_dir, &align)
+        .map_err(|e| format!("Word-timing alignment error: {}", e))?;
 
     Ok(ResolvedProjectInput {
         raw_value,
         project: parsed_project,
         base_dir,
         source_file,
+        align_report,
+        tts_synthesis_ok,
     })
 }
 
@@ -557,7 +633,6 @@ pub fn handle_inspect_layout(params: InspectLayoutParams) -> CallToolResult {
             shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
         ));
     }
-    j2v_render::clear_runtime_shader_errors();
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, &resolved_input.base_dir);
@@ -733,7 +808,6 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
             shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
         ));
     }
-    j2v_render::clear_runtime_shader_errors();
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
@@ -758,6 +832,11 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
         &audio_cache,
         &math_cache,
     );
+
+    let runtime_shader_errors = ctx.take_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        return tool_error(runtime_shader_errors.join("; "));
+    }
 
     let buffer_size = (resolved.width * resolved.height * 4) as usize;
     let mut rgba_buffer = vec![0u8; buffer_size];
@@ -803,12 +882,6 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
 
     if let Err(e) = save_res {
         return tool_error(format!("Failed to save captured frame to {:?}: {}", final_output, e));
-    }
-
-    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
-    if !runtime_shader_errors.is_empty() {
-        let _ = fs::remove_file(&final_output);
-        return tool_error(runtime_shader_errors.join("; "));
     }
 
     let file_size = fs::metadata(&final_output).map(|m| m.len() as usize).unwrap_or(0);
@@ -1010,6 +1083,14 @@ pub fn handle_render_images(params: RenderImagesParams) -> CallToolResult {
             Err(e) => return tool_error(e),
         };
 
+    let shader_diags = j2v_render::validate_image_jobs_shaders(&selected, &base_dir);
+    if !shader_diags.is_empty() {
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+
     let options = j2v_render::ImageRenderOptions {
         format_override,
         quality_override: params.quality,
@@ -1022,6 +1103,17 @@ pub fn handle_render_images(params: RenderImagesParams) -> CallToolResult {
         Ok(r) => r,
         Err(e) => return tool_error(e),
     };
+    let runtime_shader_errors: Vec<String> = {
+        let mut seen = std::collections::HashSet::new();
+        rendered
+            .iter()
+            .flat_map(|o| o.shader_errors.iter().cloned())
+            .filter(|e| seen.insert(e.clone()))
+            .collect()
+    };
+    if !runtime_shader_errors.is_empty() {
+        return tool_error(runtime_shader_errors.join("; "));
+    }
     if rendered.len() != plan.files.len() {
         return tool_error(
             "Internal error: rendered image count does not match planned output paths",
@@ -1198,6 +1290,14 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         params.label_style.as_deref().unwrap_or("bar"),
     );
 
+    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
+    if !shader_diags.is_empty() {
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+
     if params.scenes.is_some()
         || params.frames_per_scene.is_some()
         || params.scenes_per_sheet.is_some()
@@ -1328,14 +1428,6 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     };
 
     let base_dir = &resolved_input.base_dir;
-    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
-    if !shader_diags.is_empty() {
-        return tool_error(format!(
-            "Shader compilation failed: {}",
-            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
-        ));
-    }
-    j2v_render::clear_runtime_shader_errors();
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
@@ -1381,6 +1473,11 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         });
     }
 
+    let runtime_shader_errors = ctx.take_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        return tool_error(runtime_shader_errors.join("; "));
+    }
+
     let cols = params.columns.unwrap_or_else(|| {
         default_strip_columns(frame_items.len())
     });
@@ -1406,12 +1503,6 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
 
     if let Err(e) = fs::write(&final_output, &png_bytes) {
         return tool_error(format!("Failed to write contact sheet to {:?}: {}", final_output, e));
-    }
-
-    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
-    if !runtime_shader_errors.is_empty() {
-        let _ = fs::remove_file(&final_output);
-        return tool_error(runtime_shader_errors.join("; "));
     }
 
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
@@ -1519,33 +1610,25 @@ pub fn handle_patch_project(params: PatchProjectParams) -> CallToolResult {
 
 pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     let _three_d_guard = ThreeDCacheGuard;
-    let mut resolved_input = match resolve_project_input(
+    let (raw_val, _, _) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&raw_val);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let resolved_input = match resolve_project_input_for_render(
         params.project.as_ref(),
         params.project_path.as_deref(),
     ) {
         Ok(r) => r,
         Err(e) => return tool_error(e),
-    };
-
-    let validation = validate_project_value(&resolved_input.raw_value);
-    if !validation.success {
-        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
-    }
-
-    // Synthesize uncached narrator nodes before timeline resolution
-    let tts_manager = j2v_audio::TtsManager::new(&resolved_input.project, &resolved_input.base_dir);
-    if let Err(e) = tts_manager.synthesize_project(&mut resolved_input.project) {
-        eprintln!("[j2v-mcp] Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
-    }
-
-    // Word-level alignment (no-op scan when no `@word:` refs exist).
-    let align_report = match j2v_audio::ensure_word_timings(
-        &mut resolved_input.project,
-        &resolved_input.base_dir,
-        &j2v_audio::AlignOverrides::from_env(),
-    ) {
-        Ok(r) => r,
-        Err(e) => return tool_error(format!("Word-timing alignment error: {}", e)),
     };
 
     let mut resolved = match resolve_and_bake(&resolved_input) {
@@ -1766,6 +1849,17 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         j2v_encoder::ContainerMetadata::from_project_meta(&resolved_input.project.meta);
     container_meta.apply_to_cmd(&mut ffmpeg_cmd);
 
+    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
+    if !shader_diags.is_empty() {
+        if let Some(wav) = mix_wav {
+            let _ = std::fs::remove_file(&wav);
+        }
+        return tool_error(format!(
+            "Shader compilation failed: {}",
+            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
+        ));
+    }
+
     let (mut ffmpeg, mut ffmpeg_stdin) = match crate::spawn_with_large_stdin_pipe(
         ffmpeg_cmd
             .arg("-shortest")
@@ -1782,15 +1876,6 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         Ok(c) => c,
         Err(e) => return tool_error(format!("Failed to initialize render context: {}", e)),
     };
-
-    let shader_diags = j2v_render::validate_project_shaders(&resolved_input.project, &resolved_input.base_dir);
-    if !shader_diags.is_empty() {
-        return tool_error(format!(
-            "Shader compilation failed: {}",
-            shader_diags.iter().map(|d| d.message.as_str()).collect::<Vec<_>>().join("; ")
-        ));
-    }
-    j2v_render::clear_runtime_shader_errors();
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
@@ -1862,12 +1947,15 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     // Put the writer back so the pipe is closed exactly once.
     ffmpeg_stdin = ffmpeg_stdin_c;
 
-    if let Err(e) = render_result {
-        drop(ffmpeg_stdin);
-        let _ = ffmpeg.kill();
-        let _ = ffmpeg.wait();
-        return tool_error(format!("Render failed: {}", e));
-    }
+    let stats = match render_result {
+        Ok(s) => s,
+        Err(e) => {
+            drop(ffmpeg_stdin);
+            let _ = ffmpeg.kill();
+            let _ = ffmpeg.wait();
+            return tool_error(format!("Render failed: {}", e));
+        }
+    };
 
     drop(ffmpeg_stdin);
 
@@ -1876,13 +1964,12 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         Err(e) => return tool_error(format!("FFmpeg process wait error: {}", e)),
     };
 
-    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
-    if !runtime_shader_errors.is_empty() {
+    if !stats.shader_errors.is_empty() {
         let _ = fs::remove_file(&final_output);
         if let Some(wav) = mix_wav {
             let _ = std::fs::remove_file(&wav);
         }
-        return tool_error(runtime_shader_errors.join("; "));
+        return tool_error(stats.shader_errors.join("; "));
     }
 
     let total_elapsed = start.elapsed().as_secs_f64();
@@ -1892,10 +1979,21 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         let _ = std::fs::remove_file(&wav);
     }
 
-    let prune_stats = if status.success() {
+    let prune_stats = if status.success()
+        && resolved_input.tts_synthesis_ok
+        && resolved_input.source_file.is_some()
+    {
+        let tts_manager = j2v_audio::TtsManager::new(&resolved_input.project, &resolved_input.base_dir);
         let sidecar_keep: Option<std::collections::HashSet<PathBuf>> =
-            if align_report.sidecars_verified {
-                Some(align_report.active_sidecars.iter().cloned().collect())
+            if resolved_input.align_report.sidecars_verified {
+                Some(
+                    resolved_input
+                        .align_report
+                        .active_sidecars
+                        .iter()
+                        .cloned()
+                        .collect(),
+                )
             } else {
                 None
             };

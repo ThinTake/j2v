@@ -794,4 +794,116 @@ fn test_cli_bad_shader_fails_validate_and_frame() {
     assert!(!out_png.exists(), "failed shader render must not leave output frame");
 }
 
+#[test]
+fn test_cli_bad_shader_json_schema_normalized_across_frame_and_strip() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let proj_path = dir.path().join("bad-shader.json");
+    let out_png = dir.path().join("frame.png");
+    let out_strip = dir.path().join("strip.png");
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "bad-shader-json", "width": 320, "height": 180, "fps": 30 },
+        "scenes": [{
+            "id": "s1",
+            "duration": "2s",
+            "nodes": [{
+                "id": "bg-shader",
+                "tag": "shader",
+                "attrs": {
+                    "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }"
+                }
+            }]
+        }]
+    });
+    fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    for (args, artifact) in [
+        (
+            vec![
+                "frame",
+                proj_path.to_str().unwrap(),
+                "-t",
+                "0.5s",
+                "--no-validate",
+                "--json",
+                "-o",
+                out_png.to_str().unwrap(),
+            ],
+            &out_png,
+        ),
+        (
+            vec![
+                "strip",
+                proj_path.to_str().unwrap(),
+                "--no-validate",
+                "--json",
+                "-o",
+                out_strip.to_str().unwrap(),
+            ],
+            &out_strip,
+        ),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+            .args(&args)
+            .output()
+            .expect("execute j2v");
+        assert!(!out.status.success(), "bad shader must fail: {:?}", args);
+        assert!(!artifact.exists(), "must not leave artifact on shader failure");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let json_val: serde_json::Value =
+            serde_json::from_str(stdout.trim()).expect("stdout must be valid JSON");
+        assert_eq!(json_val["success"], false);
+        assert!(json_val["error"].as_str().is_some());
+        let shader_errors = json_val["shaderErrors"]
+            .as_array()
+            .expect("shaderErrors array must be present");
+        assert!(!shader_errors.is_empty());
+        assert_eq!(shader_errors[0]["path"], "/scenes/0/nodes/0/attrs/glsl");
+        assert_eq!(shader_errors[0]["nodeId"], "bg-shader");
+        assert_eq!(shader_errors[0]["scene"], "s1");
+        assert!(shader_errors[0]["message"].as_str().is_some());
+    }
+}
+
+#[test]
+fn test_cli_images_rejects_bad_shader_in_validate_and_images() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let proj_path = dir.path().join("bad-image-shader.json");
+    let out_dir = dir.path().join("out");
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "bad-img-shader", "width": 160, "height": 120, "format": "png" },
+        "images": [{
+            "id": "card-1",
+            "nodes": [{
+                "id": "bad-fx",
+                "tag": "shader",
+                "attrs": {
+                    "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }"
+                }
+            }]
+        }]
+    });
+    fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    let val_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["validate", proj_path.to_str().unwrap(), "--json"])
+        .output()
+        .expect("execute j2v validate");
+    assert!(!val_out.status.success(), "bad shader in images[] must fail validate");
+
+    let img_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "images",
+            proj_path.to_str().unwrap(),
+            "-o",
+            out_dir.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .expect("execute j2v images");
+    assert!(!img_out.status.success(), "bad shader in images[] must fail j2v images");
+    assert!(!out_dir.join("card-1.png").exists());
+}
+
 

@@ -1371,33 +1371,17 @@ fn main() {
             let base_dir = j2v_types::project_base_dir(&project);
             let shader_diags = j2v_render::validate_project_shaders(&proj, base_dir);
             if !shader_diags.is_empty() {
-                if json {
-                    println!(
-                        "{}",
-                        serde_json::json!({
-                            "success": false,
-                            "error": shader_diags[0].message,
-                            "shaderErrors": shader_diags.iter().map(|d| serde_json::json!({
-                                "path": d.path,
-                                "message": d.message,
-                                "scene": d.scene_id,
-                                "nodeId": d.node_id,
-                            })).collect::<Vec<_>>()
-                        })
-                    );
-                } else {
-                    for d in &shader_diags {
-                        eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
-                    }
-                }
-                std::process::exit(1);
+                crate::project_load::emit_shader_errors_and_exit(json, &shader_diags);
             }
-            j2v_render::clear_runtime_shader_errors();
 
             let tts_manager = j2v_audio::TtsManager::with_config(&proj, base_dir, cli.config.as_deref());
-            if let Err(e) = tts_manager.synthesize_project(&mut proj) {
-                eprintln!("Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
-            }
+            let tts_synthesis_ok = match tts_manager.synthesize_project(&mut proj) {
+                Ok(_) => true,
+                Err(e) => {
+                    eprintln!("Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
+                    false
+                }
+            };
 
             // Word-level alignment (no-op scan when no `@word:` refs exist):
             // sidecar cache → HTTP aligner → estimator, before the DAG
@@ -1894,27 +1878,14 @@ fn main() {
                 let _ = std::fs::remove_file(&wav);
             }
 
-            let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
-            if !runtime_shader_errors.is_empty() {
+            if !stats.shader_errors.is_empty() {
                 let _ = std::fs::remove_file(&output);
-                if json {
-                    println!(
-                        "{}",
-                        serde_json::json!({
-                            "success": false,
-                            "error": runtime_shader_errors[0],
-                            "shaderErrors": runtime_shader_errors,
-                        })
-                    );
-                } else {
-                    for err in &runtime_shader_errors {
-                        eprintln!("\x1b[1;31m✕ {}\x1b[0m", err);
-                    }
-                }
-                std::process::exit(1);
+                let runtime_diags =
+                    crate::project_load::runtime_shader_diagnostics(stats.shader_errors);
+                crate::project_load::emit_shader_errors_and_exit(json, &runtime_diags);
             }
 
-            let prune_stats = if status.success() {
+            let prune_stats = if status.success() && tts_synthesis_ok {
                 let sidecar_keep: Option<std::collections::HashSet<PathBuf>> =
                     if align_report.sidecars_verified {
                         Some(align_report.active_sidecars.iter().cloned().collect())

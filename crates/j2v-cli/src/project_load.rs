@@ -509,6 +509,69 @@ fn remap_sources(
         .collect()
 }
 
+/// Appends [`j2v_render::ShaderDiagnostic`] items as validation errors on `report`.
+fn push_shader_diagnostics(
+    report: &mut j2v_types::ValidationReport,
+    diags: Vec<j2v_render::ShaderDiagnostic>,
+) {
+    for diag in diags {
+        report.errors.push(j2v_types::ValidationError {
+            path: diag.path,
+            message: diag.message,
+            severity: j2v_types::ValidationSeverity::Error,
+            suggestion: Some(
+                "Fix the GLSL/SkSL shader syntax or uniform types before rendering.".to_string(),
+            ),
+            scene: diag.scene_id,
+            scene_index: diag.scene_index,
+            node_id: diag.node_id,
+            node_tag: diag.node_tag,
+            file: None,
+        });
+    }
+    report.success = report.errors.is_empty();
+}
+
+/// Normalizes pre-render and runtime [`j2v_render::ShaderDiagnostic`] items into the
+/// shared `--json` error payload (`{ success: false, error, shaderErrors }`).
+pub fn shader_error_payload(diags: &[j2v_render::ShaderDiagnostic]) -> serde_json::Value {
+    let primary = diags
+        .first()
+        .map(|d| d.message.as_str())
+        .unwrap_or("Shader compilation failed");
+    serde_json::json!({
+        "success": false,
+        "error": primary,
+        "shaderErrors": diags,
+    })
+}
+
+/// Converts raw runtime shader error messages (deduplicated) into [`j2v_render::ShaderDiagnostic`]s.
+pub fn runtime_shader_diagnostics(errors: Vec<String>) -> Vec<j2v_render::ShaderDiagnostic> {
+    let mut seen = std::collections::HashSet::new();
+    errors
+        .into_iter()
+        .filter(|e| seen.insert(e.clone()))
+        .map(j2v_render::ShaderDiagnostic::runtime)
+        .collect()
+}
+
+/// Emits normalized shader diagnostics to stdout (when `json`) or stderr and exits with code 1.
+pub fn emit_shader_errors_and_exit(json: bool, diags: &[j2v_render::ShaderDiagnostic]) -> ! {
+    if json {
+        println!("{}", shader_error_payload(diags));
+    } else {
+        for d in diags {
+            if d.path.is_empty() {
+                eprintln!("\x1b[1;31m✕ {}\x1b[0m", d.message);
+            } else {
+                eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
+            }
+        }
+    }
+    std::process::exit(1);
+}
+
 /// Leading `/scenes/N` or `/images/N` index of a JSON-pointer path, if present.
 fn scene_index_from_path(path: &str) -> Option<usize> {
     let rest = path
@@ -627,23 +690,10 @@ pub fn merge_validation_report(
             );
             validate_narrator_audio_tags(&project, &tts.registry, &mut report.warnings);
 
-            for diag in j2v_render::validate_project_shaders(&project, base_dir) {
-                report.errors.push(j2v_types::ValidationError {
-                    path: diag.path,
-                    message: diag.message,
-                    severity: j2v_types::ValidationSeverity::Error,
-                    suggestion: Some(
-                        "Fix the GLSL/SkSL shader syntax or uniform types before rendering."
-                            .to_string(),
-                    ),
-                    scene: diag.scene_id,
-                    scene_index: diag.scene_index,
-                    node_id: diag.node_id,
-                    node_tag: diag.node_tag,
-                    file: None,
-                });
-            }
-            report.success = report.errors.is_empty();
+            push_shader_diagnostics(
+                &mut report,
+                j2v_render::validate_project_shaders(&project, base_dir),
+            );
 
             let offline_align = matches!(
                 align.mode.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref(),
@@ -735,6 +785,16 @@ pub fn merge_validation_report(
                     }
                 }
             }
+        }
+    } else if let Ok(target_json) = serde_json::to_string(&tree.target) {
+        if let Ok(image_project) =
+            j2v_types::parse_image_project_json_with_base_dir(&target_json, base_dir)
+        {
+            let jobs = image_project.into_single_frame_projects();
+            push_shader_diagnostics(
+                &mut report,
+                j2v_render::validate_image_jobs_shaders(&jobs, base_dir),
+            );
         }
     }
 
@@ -927,6 +987,7 @@ fn check_resolved_narrator_overlaps(
     for (si, scene) in resolved.scenes.iter().enumerate() {
         let mut intervals = Vec::new();
         collect(&scene.nodes, &format!("/scenes/{}/nodes", si), &mut intervals);
+        intervals.sort_by(|a, b| a.start.total_cmp(&b.start).then_with(|| a.end.total_cmp(&b.end)));
         for i in 0..intervals.len() {
             for j in (i + 1)..intervals.len() {
                 let a = &intervals[i];
@@ -1414,4 +1475,80 @@ pub fn load_resolve_and_bake_with_align(
 /// Renders a [`j2v_template::TemplateError`] as a one-line actionable message.
 pub fn format_template_error(e: &j2v_template::TemplateError) -> String {
     format!("{}", e)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn check_resolved_narrator_overlaps_sorts_by_start_time() {
+        // Declare the chronologically later narrator FIRST in JSON order (`vo-late` at 0.5..2.0,
+        // `vo-early` at 0.0..1.5). The warning and `@end` suggestion must point to `vo-late`
+        // depending on `vo-early`, never the reverse.
+        let project: j2v_types::Project = serde_json::from_value(serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "overlap-order", "width": 640, "height": 360, "fps": 30 },
+            "scenes": [{
+                "id": "s1",
+                "duration": "3s",
+                "nodes": [
+                    { "id": "vo-late", "tag": "narrator", "start": "0.5s", "duration": "1.5s", "attrs": { "text": "late" } },
+                    { "id": "vo-early", "tag": "narrator", "start": "0s", "duration": "1.5s", "attrs": { "text": "early" } }
+                ]
+            }]
+        }))
+        .unwrap();
+        let resolved = j2v_timeline::resolve_project(&project).unwrap();
+
+        let mut warnings = Vec::new();
+        check_resolved_narrator_overlaps(&resolved, &mut warnings);
+        assert_eq!(warnings.len(), 1);
+        let w = &warnings[0];
+        assert_eq!(w.node_id.as_deref(), Some("vo-late"));
+        assert_eq!(w.path, "/scenes/0/nodes/0/start");
+        assert!(
+            w.suggestion
+                .as_deref()
+                .is_some_and(|s| s.contains("start: \"vo-early@end\"")),
+            "expected suggestion to reference vo-early@end, got {:?}",
+            w.suggestion
+        );
+    }
+
+    #[test]
+    fn merge_validation_report_validates_shaders_in_image_projects() {
+        let val = serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "img-shader", "width": 320, "height": 180 },
+            "images": [{
+                "id": "card-1",
+                "nodes": [{
+                    "id": "bad-fx",
+                    "tag": "shader",
+                    "attrs": {
+                        "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }"
+                    }
+                }]
+            }]
+        });
+        let (report, _) = validate_project_value_with_options(
+            &val,
+            Path::new("."),
+            Some("project.json"),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(!report.success, "bad shader in images[] must fail validation");
+        assert!(
+            report.errors.iter().any(|e| e.path == "/images/0/nodes/0/attrs/glsl"
+                && e.node_id.as_deref() == Some("bad-fx")
+                && e.scene.as_deref() == Some("card-1")
+                && e.scene_index == Some(0)),
+            "expected mapped image shader error, got {:?}",
+            report.errors
+        );
+    }
 }

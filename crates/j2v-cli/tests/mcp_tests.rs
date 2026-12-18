@@ -1418,5 +1418,267 @@ async fn test_mcp_list_audio_tags_and_narrator_tokens_stripping() {
     assert_eq!(words, vec!["Hello", "world!"]);
 }
 
+fn write_test_silent_wav(path: &std::path::Path, secs: f64) -> Vec<u8> {
+    let sr = 48_000u32;
+    let samples = (secs * sr as f64) as u32;
+    let data_bytes = samples * 2;
+    let mut buf = Vec::with_capacity(44 + data_bytes as usize);
+    buf.extend_from_slice(b"RIFF");
+    buf.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+    buf.extend_from_slice(b"WAVEfmt ");
+    buf.extend_from_slice(&16u32.to_le_bytes());
+    buf.extend_from_slice(&1u16.to_le_bytes());
+    buf.extend_from_slice(&1u16.to_le_bytes());
+    buf.extend_from_slice(&sr.to_le_bytes());
+    buf.extend_from_slice(&(sr * 2).to_le_bytes());
+    buf.extend_from_slice(&2u16.to_le_bytes());
+    buf.extend_from_slice(&16u16.to_le_bytes());
+    buf.extend_from_slice(b"data");
+    buf.extend_from_slice(&data_bytes.to_le_bytes());
+    buf.resize(44 + data_bytes as usize, 0);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).unwrap();
+    }
+    std::fs::write(path, &buf).unwrap();
+    buf
+}
+
+#[tokio::test]
+async fn test_mcp_render_video_preserves_word_align_sidecars() {
+    let dir = tempfile::tempdir().unwrap();
+    let tts_dir = dir.path().join("assets").join("tts");
+    let wav_path = tts_dir.join("vo.wav");
+    let wav_bytes = write_test_silent_wav(&wav_path, 1.0);
+
+    let endpoint = "http://127.0.0.1:1/unused";
+    let aligner_id = format!("http:{}", endpoint);
+    let key = j2v_audio::align::key_for_audio(&aligner_id, "en", "hello world", &wav_bytes);
+    let sidecar_file = j2v_audio::align::sidecar_path(&tts_dir, &key);
+    j2v_audio::align::write_sidecar(
+        &sidecar_file,
+        &j2v_audio::WordsSidecar {
+            version: j2v_audio::align::SIDECAR_VERSION,
+            aligner: aligner_id,
+            lang: "en".to_string(),
+            text: "hello world".to_string(),
+            words: vec![
+                j2v_types::WordTiming {
+                    text: "hello".to_string(),
+                    start: 0.0,
+                    end: 0.4,
+                    score: 1.0,
+                    estimated: false,
+                },
+                j2v_types::WordTiming {
+                    text: "world".to_string(),
+                    start: 0.4,
+                    end: 0.8,
+                    score: 1.0,
+                    estimated: false,
+                },
+            ],
+        },
+    )
+    .unwrap();
+    let stale_sidecar = tts_dir.join("align").join("stale.words.json");
+    std::fs::write(&stale_sidecar, "{}").unwrap();
+
+    let proj_path = dir.path().join("project.json");
+    let proj = json!({
+        "version": "1.0",
+        "meta": { "title": "p0-1-sidecar", "width": 160, "height": 120, "fps": 10 },
+        "tts": {
+            "align": { "mode": "auto", "endpoint": endpoint }
+        },
+        "scenes": [{
+            "id": "s1",
+            "duration": "1s",
+            "nodes": [
+                {
+                    "id": "vo",
+                    "tag": "narrator",
+                    "attrs": { "src": "assets/tts/vo.wav", "text": "hello world", "lang": "en" }
+                },
+                {
+                    "id": "cap",
+                    "tag": "text",
+                    "start": "vo@word:world",
+                    "duration": "0.4s",
+                    "attrs": { "text": "world" }
+                }
+            ]
+        }]
+    });
+    std::fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    let out_mp4 = dir.path().join("out.mp4");
+    let res = handle_render_video(RenderVideoParams {
+        project: None,
+        project_path: Some(proj_path.to_string_lossy().to_string()),
+        output_path: Some(out_mp4.to_string_lossy().to_string()),
+        alpha: Some(false),
+        fps: Some(10),
+        no_audio: Some(true),
+        audio_codec: None,
+        audio_bitrate: None,
+        audio_rate: None,
+        threads: Some(2),
+        preset: Some("ultrafast".to_string()),
+        crf: Some(23),
+        bitrate: None,
+        encoder: Some("software".to_string()),
+        encoder_preset: None,
+        hwaccel: Some("none".to_string()),
+    });
+
+    assert_eq!(res.is_error, Some(false), "render failed: {:?}", res.content);
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["success"], true);
+    assert!(
+        sidecar_file.exists(),
+        "active word-align sidecar {:?} must not be wiped during render",
+        sidecar_file
+    );
+    assert!(
+        !stale_sidecar.exists(),
+        "unreferenced stale sidecar should still be pruned"
+    );
+    assert_eq!(val["ttsPrunedSidecars"], 1);
+}
+
+#[tokio::test]
+async fn test_mcp_render_video_skips_prune_when_tts_synthesis_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    let tts_dir = dir.path().join("assets").join("tts");
+    std::fs::create_dir_all(&tts_dir).unwrap();
+    let pre_existing_wav = tts_dir.join("vo-hash_0123456789abcdef.wav");
+    write_test_silent_wav(&pre_existing_wav, 0.25);
+
+    let proj_path = dir.path().join("project.json");
+    let proj = json!({
+        "version": "1.0",
+        "meta": { "title": "p2-2-prune-guard", "width": 160, "height": 120, "fps": 10 },
+        "tts": {
+            "defaultModel": "sarvam:bulbul:v3",
+            "services": {
+                "sarvam": {
+                    "kind": "sarvam",
+                    "apiKeyEnv": "J2V_NONEXISTENT_KEY_FOR_P2_2_TEST",
+                    "models": [{
+                        "name": "bulbul:v3",
+                        "defaultVoice": "shubh",
+                        "languages": ["en"]
+                    }]
+                }
+            }
+        },
+        "scenes": [{
+            "id": "s1",
+            "duration": "0.5s",
+            "nodes": [{
+                "id": "vo",
+                "tag": "narrator",
+                "attrs": { "text": "Needs synthesis that fails offline", "voice": "shubh" }
+            }]
+        }]
+    });
+    std::fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    let out_mp4 = dir.path().join("out.mp4");
+    let res = handle_render_video(RenderVideoParams {
+        project: None,
+        project_path: Some(proj_path.to_string_lossy().to_string()),
+        output_path: Some(out_mp4.to_string_lossy().to_string()),
+        alpha: Some(false),
+        fps: Some(10),
+        no_audio: Some(true),
+        audio_codec: None,
+        audio_bitrate: None,
+        audio_rate: None,
+        threads: Some(2),
+        preset: Some("ultrafast".to_string()),
+        crf: Some(23),
+        bitrate: None,
+        encoder: Some("software".to_string()),
+        encoder_preset: None,
+        hwaccel: Some("none".to_string()),
+    });
+
+    assert_eq!(res.is_error, Some(false), "render failed: {:?}", res.content);
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["success"], true);
+    assert_eq!(val["ttsPrunedWavs"], 0);
+    assert!(
+        pre_existing_wav.exists(),
+        "prune_unused_for_project must be skipped when synthesize_project fails"
+    );
+}
+
+#[tokio::test]
+async fn test_mcp_capture_strip_estimate_skips_tts_synthesis() {
+    let dir = tempfile::tempdir().unwrap();
+    let proj_path = dir.path().join("project.json");
+    let proj = json!({
+        "version": "1.0",
+        "meta": { "title": "p2-1-offline-align", "width": 160, "height": 120, "fps": 10 },
+        "tts": {
+            "defaultModel": "sarvam:bulbul:v3",
+            "services": {
+                "sarvam": {
+                    "kind": "sarvam",
+                    "apiKeyEnv": "J2V_NONEXISTENT_KEY_FOR_P2_1_TEST",
+                    "models": [{
+                        "name": "bulbul:v3",
+                        "defaultVoice": "shubh",
+                        "languages": ["en"]
+                    }]
+                }
+            }
+        },
+        "scenes": [{
+            "id": "s1",
+            "duration": "2s",
+            "nodes": [
+                {
+                    "id": "vo",
+                    "tag": "narrator",
+                    "attrs": { "text": "Hello offline world", "voice": "shubh" }
+                },
+                {
+                    "id": "cap",
+                    "tag": "text",
+                    "start": "vo@word:world",
+                    "duration": "0.5s",
+                    "attrs": { "text": "world" }
+                }
+            ]
+        }]
+    });
+    std::fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    let resolved_input = resolve_project_input_with_align(
+        None,
+        Some(proj_path.to_str().unwrap()),
+        Some("estimate"),
+    )
+    .expect("estimate alignMode must succeed offline without TTS synthesis");
+    assert!(
+        !dir.path().join("assets").join("tts").exists(),
+        "estimate alignMode must not synthesize TTS into assets/tts"
+    );
+    assert!(
+        !resolved_input.project.scenes[0].nodes[0].words.is_empty(),
+        "estimate alignMode should populate estimated word timings"
+    );
+}
+
 
 

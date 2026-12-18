@@ -369,3 +369,38 @@ fn render_images_tool_schema_is_sanitized_for_mcp_clients() {
         );
     }
 }
+
+#[test]
+fn handle_render_images_rejects_bad_shader() {
+    let dir = scratch_dir();
+    let out_dir = dir.path().join("renders");
+    let bad_proj = json!({
+        "version": "1.0",
+        "meta": {
+            "title": "Bad Shader Image Test",
+            "width": 160,
+            "height": 120,
+            "format": "png"
+        },
+        "images": [{
+            "id": "broken",
+            "nodes": [{
+                "id": "bad-fx",
+                "tag": "shader",
+                "attrs": {
+                    "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { float x = fragCoord; fragColor = vec4(x); }"
+                }
+            }]
+        }]
+    });
+    let res = handle_render_images(params_inline(
+        bad_proj,
+        Some(&out_dir.to_string_lossy()),
+    ));
+    let err = mcp_error_text(&res);
+    assert!(
+        err.contains("Shader") || err.contains("shader"),
+        "expected shader error, got: {err}"
+    );
+    assert!(!out_dir.join("broken.png").exists());
+}

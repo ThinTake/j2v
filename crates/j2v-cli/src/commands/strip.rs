@@ -70,6 +70,11 @@ fn paginated_sheet_path(base: &Path, page_idx: usize, total_pages: usize) -> Pat
     parent.join(format!("{}-{:02}.{}", stem, page_idx + 1, ext))
 }
 
+enum BatchedStripError {
+    Message(String),
+    Shader(Vec<String>),
+}
+
 /// Renders batched multi-scene paginated QA contact sheets while reusing a single
 /// loaded/baked project, RenderContext, FontRegistry, and asset caches.
 #[allow(clippy::too_many_arguments)]
@@ -86,12 +91,47 @@ pub fn execute_batched_scene_strips(
     scenes_per_sheet: Option<usize>,
     output_base: &Path,
 ) -> Result<Vec<RenderedStripSheet>, String> {
+    execute_batched_scene_strips_inner(
+        resolved,
+        project,
+        base_dir,
+        scene_groups,
+        columns,
+        thumb_width,
+        gap,
+        pad,
+        label_style,
+        scenes_per_sheet,
+        output_base,
+    )
+    .map_err(|e| match e {
+        BatchedStripError::Message(msg) => msg,
+        BatchedStripError::Shader(errs) => errs.join("; "),
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_batched_scene_strips_inner(
+    resolved: &j2v_timeline::ResolvedProject,
+    project: &j2v_types::Project,
+    base_dir: &Path,
+    scene_groups: &[(usize, String, Vec<crate::time_selector::ResolvedTime>)],
+    columns: Option<usize>,
+    thumb_width: u32,
+    gap: u32,
+    pad: u32,
+    label_style: StripLabelStyle,
+    scenes_per_sheet: Option<usize>,
+    output_base: &Path,
+) -> Result<Vec<RenderedStripSheet>, BatchedStripError> {
     if scene_groups.is_empty() {
-        return Err("No scenes matched batched strip selection".to_string());
+        return Err(BatchedStripError::Message(
+            "No scenes matched batched strip selection".to_string(),
+        ));
     }
 
     let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
-        .map_err(|e| format!("Failed to initialize render context: {}", e))?;
+        .map_err(|e| BatchedStripError::Message(format!("Failed to initialize render context: {}", e)))?;
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(project, base_dir);
@@ -134,10 +174,10 @@ pub fn execute_batched_scene_strips(
                 );
                 let mut rgba = vec![0u8; buffer_size];
                 ctx.extract_pixels(&mut rgba).map_err(|e| {
-                    format!(
+                    BatchedStripError::Message(format!(
                         "Failed to extract pixels for scene '{}' at {:.2}s: {}",
                         sc_id, st.seconds, e
-                    )
+                    ))
                 })?;
                 let card_idx = sheet_items.len();
                 sheet_items.push(StripFrameItem {
@@ -152,6 +192,14 @@ pub fn execute_batched_scene_strips(
             }
         }
 
+        let runtime_shader_errors = ctx.take_shader_errors();
+        if !runtime_shader_errors.is_empty() {
+            for prev in &sheets {
+                let _ = fs::remove_file(&prev.output_path);
+            }
+            return Err(BatchedStripError::Shader(runtime_shader_errors));
+        }
+
         let cols = columns.unwrap_or(max_per_scene).max(1);
         let rows = (sheet_items.len() + cols - 1) / cols;
         let opts = StripOptions {
@@ -161,16 +209,18 @@ pub fn execute_batched_scene_strips(
             pad,
             label_style,
         };
-        let png_bytes = compose_contact_sheet(&sheet_items, &opts)
-            .map_err(|e| format!("Failed to compose QA sheet {}: {}", page_idx + 1, e))?;
+        let png_bytes = compose_contact_sheet(&sheet_items, &opts).map_err(|e| {
+            BatchedStripError::Message(format!("Failed to compose QA sheet {}: {}", page_idx + 1, e))
+        })?;
         let out_path = paginated_sheet_path(output_base, page_idx, total_pages);
         if let Some(parent) = out_path.parent() {
             if !parent.as_os_str().is_empty() {
                 let _ = fs::create_dir_all(parent);
             }
         }
-        fs::write(&out_path, &png_bytes)
-            .map_err(|e| format!("Failed to write QA sheet {:?}: {}", out_path, e))?;
+        fs::write(&out_path, &png_bytes).map_err(|e| {
+            BatchedStripError::Message(format!("Failed to write QA sheet {:?}: {}", out_path, e))
+        })?;
 
         sheets.push(RenderedStripSheet {
             output_path: out_path,
@@ -303,22 +353,8 @@ pub fn run_strip_command(args: StripArgs) {
     let base_dir = j2v_types::project_base_dir(args.project_path);
     let shader_diags = j2v_render::validate_project_shaders(&loaded.project, base_dir);
     if !shader_diags.is_empty() {
-        if args.json {
-            println!(
-                "{}",
-                serde_json::json!({
-                    "success": false,
-                    "error": shader_diags[0].message,
-                })
-            );
-        } else {
-            for d in &shader_diags {
-                eprintln!("\x1b[1;31m✕ [{}] {}\x1b[0m", d.path, d.message);
-            }
-        }
-        std::process::exit(1);
+        crate::project_load::emit_shader_errors_and_exit(args.json, &shader_diags);
     }
-    j2v_render::clear_runtime_shader_errors();
     let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
     let thumb_w = args.thumb_width.unwrap_or(default_thumb_w);
     let style = parse_label_style(args.label_style);
@@ -347,7 +383,7 @@ pub fn run_strip_command(args: StripArgs) {
                 std::process::exit(1);
             }
         };
-        let sheets = match execute_batched_scene_strips(
+        let sheets = match execute_batched_scene_strips_inner(
             &resolved,
             &loaded.project,
             base_dir,
@@ -361,7 +397,11 @@ pub fn run_strip_command(args: StripArgs) {
             final_output,
         ) {
             Ok(s) => s,
-            Err(e) => {
+            Err(BatchedStripError::Shader(errs)) => {
+                let runtime_diags = crate::project_load::runtime_shader_diagnostics(errs);
+                crate::project_load::emit_shader_errors_and_exit(args.json, &runtime_diags);
+            }
+            Err(BatchedStripError::Message(e)) => {
                 if args.json {
                     println!("{}", serde_json::json!({ "success": false, "error": e }));
                 } else {
@@ -520,6 +560,13 @@ pub fn run_strip_command(args: StripArgs) {
         }
     };
 
+    let runtime_shader_errors = ctx.take_shader_errors();
+    if !runtime_shader_errors.is_empty() {
+        let runtime_diags =
+            crate::project_load::runtime_shader_diagnostics(runtime_shader_errors);
+        crate::project_load::emit_shader_errors_and_exit(args.json, &runtime_diags);
+    }
+
     // Ensure parent dir exists
     if let Some(parent) = final_output.parent() {
         let _ = fs::create_dir_all(parent);
@@ -527,26 +574,6 @@ pub fn run_strip_command(args: StripArgs) {
 
     if let Err(e) = fs::write(final_output, &png_bytes) {
         eprintln!("Failed to write contact sheet {:?}: {}", final_output, e);
-        std::process::exit(1);
-    }
-
-    let runtime_shader_errors = j2v_render::take_runtime_shader_errors();
-    if !runtime_shader_errors.is_empty() {
-        let _ = fs::remove_file(final_output);
-        if args.json {
-            println!(
-                "{}",
-                serde_json::json!({
-                    "success": false,
-                    "error": runtime_shader_errors[0],
-                    "shaderErrors": runtime_shader_errors,
-                })
-            );
-        } else {
-            for err in &runtime_shader_errors {
-                eprintln!("\x1b[1;31m✕ {}\x1b[0m", err);
-            }
-        }
         std::process::exit(1);
     }
 

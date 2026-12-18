@@ -333,6 +333,11 @@ pub fn run_images_command(args: ImagesArgs) {
         Err(e) => emit_failure(args.json, &e),
     };
 
+    let shader_diags = j2v_render::validate_image_jobs_shaders(&selected, base_dir);
+    if !shader_diags.is_empty() {
+        crate::project_load::emit_shader_errors_and_exit(args.json, &shader_diags);
+    }
+
     let options = j2v_render::ImageRenderOptions {
         format_override,
         quality_override: args.quality,
@@ -344,6 +349,15 @@ pub fn run_images_command(args: ImagesArgs) {
         Ok(r) => r,
         Err(e) => emit_failure(args.json, &e),
     };
+    let runtime_shader_errors: Vec<String> = rendered
+        .iter()
+        .flat_map(|output| output.shader_errors.iter().cloned())
+        .collect();
+    if !runtime_shader_errors.is_empty() {
+        let runtime_diags =
+            crate::project_load::runtime_shader_diagnostics(runtime_shader_errors);
+        crate::project_load::emit_shader_errors_and_exit(args.json, &runtime_diags);
+    }
     if rendered.len() != plan.files.len() {
         emit_failure(
             args.json,
