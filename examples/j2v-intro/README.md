@@ -17,6 +17,7 @@ j2v frame "$PWD\project.json" -t "scene-3d@85%" -o preview.png
 j2v render "$PWD\project.json" -o ..\..\brag-output\j2v-intro.mp4 --fps 30 --crf 18
 j2v images "$PWD\poster-images.json" -o ..\..\brag-output
 j2v images "$PWD\thumbnails-images.json" -o ..\..\brag-output
+j2v images "$PWD\repo-open-graph.json" -o ..\..\assets\promo
 ```
 
 ## Structure
@@ -24,6 +25,7 @@ j2v images "$PWD\thumbnails-images.json" -o ..\..\brag-output
 - `project.json` — palette variables, fonts, pinned TTS config (`heygen/heygen-voice-1-turbo:free` · `sabrina`), music bed + ducking, styles, global progress overlay, template registration, 11 scene `$ref`s
 - `poster-images.json` — companion `images[]` pack that batch-renders the README video thumbnail (`brag.jpg`, 1280×720 JPEG) and social Open Graph card (`og-card.png`, 1200×630 PNG) with zero FFmpeg
 - `thumbnails-images.json` — 3-variant YouTube thumbnail pack (`thumb-01-no-browser.jpg`, `thumb-02-split-vs.jpg`, `thumb-03-editorial-light.jpg`; 1280×720 JPEG) with the ThinTake Labs branding
+- `repo-open-graph.json` — light, flat-first 1280×640 GitHub repository Open Graph card (`assets/promo/og-image.png`) following ThinTake brand v1.2 and GitHub's 80px safe-area template, with the `ThinTake | LABS · thintake.org` lockup
 - `scenes/` — Hook, Meet J2V, JSON-to-Image (`03-images.json`), Built-in Nodes & CSS Bento (`04-rich-nodes.json`), Native Speed, Word-Synced Timeline, Agent-Native, Multilingual (EN / हिन्दी / ES), Templates + Rhai, Real 3D, Outro
 - `templates/pulse-card.json` + `pulse-card.rhai` + `hooks/bar_pulse.rhai` — typed props, slots, `fragment()` loop, load-time `{{ }}`, stateful Rhai `onFrame` spring hook
 - `assets/agy/` — generated key art (`hero_portal.png`, `engine_city.png`, `play_core.png`)
