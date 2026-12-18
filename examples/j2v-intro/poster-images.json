@@ -2,7 +2,7 @@
   "version": "1.0",
   "meta": {
     "title": "J2V Intro — README Thumbnail & Social OG Pack",
-    "author": "ThinTake.in",
+    "author": "ThinTake Labs",
     "description": "Batch-rendered README video thumbnail (brag.jpg) and social OG card (og-card.png) generated natively via J2V images[] with zero FFmpeg.",
     "width": 1280,
     "height": 720,
@@ -142,7 +142,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "WATCH 53s DEMO",
+                      "content": "WATCH 59s DEMO",
                       "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 700, "color": "#FFFFFF", "letterSpacing": "1.6px" }
                     }
                   ]
@@ -230,10 +230,14 @@
                 },
                 {
                   "tag": "div",
-                  "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+                  "style": { "display": "flex", "flexDirection": "row", "alignItems": "center" },
                   "children": [
-                    { "tag": "span", "content": "BY", "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 700, "color": "#94A3B8", "letterSpacing": "2px" } },
-                    { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "148px", "height": "32px", "objectFit": "contain" } }
+                    { "tag": "span", "content": "BY", "style": { "fontFamily": "JetBrains Mono", "fontSize": "13px", "fontWeight": 500, "color": "#94A3B8", "letterSpacing": "1.8px", "marginRight": "20px" } },
+                    { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "132px", "height": "28px", "objectFit": "contain", "marginRight": "20px" } },
+                    { "tag": "div", "style": { "width": "1px", "height": "20px", "backgroundColor": "#1E293B", "marginRight": "12px", "flexShrink": 0 } },
+                    { "tag": "span", "content": "LABS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "13px", "fontWeight": 500, "color": "#94A3B8", "letterSpacing": "1px", "marginRight": "16px" } },
+                    { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "22px", "fontWeight": 800, "color": "#64748B", "marginRight": "16px" } },
+                    { "tag": "span", "content": "thintake.org", "style": { "fontFamily": "Outfit", "fontSize": "22px", "fontWeight": 800, "color": "#FDBA74", "letterSpacing": "0.2px" } }
                   ]
                 }
               ]
@@ -487,9 +491,15 @@
                   "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "1.2px" }
                 },
                 {
-                  "tag": "img",
-                  "attrs": { "src": "assets/brand/thintake-logo-dark.svg" },
-                  "style": { "width": "132px", "height": "28px", "objectFit": "contain" }
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "alignItems": "center" },
+                  "children": [
+                    { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "118px", "height": "25px", "objectFit": "contain", "marginRight": "18px" } },
+                    { "tag": "div", "style": { "width": "1px", "height": "18px", "backgroundColor": "#1E293B", "marginRight": "10px", "flexShrink": 0 } },
+                    { "tag": "span", "content": "LABS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "12px", "fontWeight": 500, "color": "#94A3B8", "letterSpacing": "0.96px", "marginRight": "14px" } },
+                    { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "20px", "fontWeight": 800, "color": "#64748B", "marginRight": "14px" } },
+                    { "tag": "span", "content": "thintake.org", "style": { "fontFamily": "Outfit", "fontSize": "20px", "fontWeight": 800, "color": "#FDBA74", "letterSpacing": "0.2px" } }
+                  ]
                 }
               ]
             }
