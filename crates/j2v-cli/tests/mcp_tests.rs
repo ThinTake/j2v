@@ -1563,14 +1563,15 @@ fn test_mcp_render_video_skips_prune_when_tts_synthesis_fails() {
         "version": "1.0",
         "meta": { "title": "p2-2-prune-guard", "width": 160, "height": 120, "fps": 10 },
         "tts": {
-            "defaultModel": "sarvam:bulbul:v3",
+            "defaultModel": "offline-test-tts:m1",
             "services": {
-                "sarvam": {
-                    "kind": "sarvam",
+                "offline-test-tts": {
+                    "kind": "openaiCompatible",
+                    "baseUrl": "http://127.0.0.1:1/v1/audio/speech",
                     "apiKeyEnv": "J2V_NONEXISTENT_KEY_FOR_P2_2_TEST",
                     "models": [{
-                        "name": "bulbul:v3",
-                        "defaultVoice": "shubh",
+                        "name": "m1",
+                        "defaultVoice": "v1",
                         "languages": ["en"]
                     }]
                 }
@@ -1582,7 +1583,11 @@ fn test_mcp_render_video_skips_prune_when_tts_synthesis_fails() {
             "nodes": [{
                 "id": "vo",
                 "tag": "narrator",
-                "attrs": { "text": "Needs synthesis that fails offline", "voice": "shubh" }
+                "attrs": {
+                    "text": "Needs synthesis that fails offline",
+                    "model": "offline-test-tts:m1",
+                    "voice": "v1"
+                }
             }]
         }]
     });
