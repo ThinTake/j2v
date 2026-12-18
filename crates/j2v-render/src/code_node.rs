@@ -1234,8 +1234,9 @@ fn render_steps_mode(
     );
 
     let line_height = font_size * line_height_mult;
+    let gutter_lines = fit_lines.max(max_lines);
     let gutter_w = if show_line_numbers {
-        gutter_width_for(max_lines, font_size)
+        gutter_width_for(gutter_lines, font_size)
     } else {
         20.0
     };
@@ -1401,7 +1402,7 @@ fn render_steps_mode(
     }
 
     // Line numbers + highlight bands from the target rows.
-    let digits = max_lines.to_string().len();
+    let digits = gutter_lines.to_string().len();
     let mut prev_line = usize::MAX;
     for (r, &line_idx) in to_rows.iter().enumerate() {
         let y = start_y + row_top(r) - skip_px;
@@ -2887,6 +2888,74 @@ const word = "test"; // [!code word:test]"#;
         assert!(
             diff_count(&mut base_surf, &mut tall_surf) > 20,
             "steps mode must honor lineHeight multiplier"
+        );
+    }
+
+    #[test]
+    fn test_steps_mode_gutter_width_stays_stable_across_digit_boundary() {
+        let font_reg = FontRegistry::new();
+        let rect = Rect::from_wh(400.0, 260.0);
+        // Step 0 has 2 lines (1 digit); Step 1 has 12 lines (2 digits).
+        // Line 1 is identical in both steps, so its code x-position must not shift.
+        let step0 = "const alpha = 1;\nconst beta = 2;";
+        let step1 = "const alpha = 1;\nconst l2 = 2;\nconst l3 = 3;\nconst l4 = 4;\nconst l5 = 5;\nconst l6 = 6;\nconst l7 = 7;\nconst l8 = 8;\nconst l9 = 9;\nconst l10 = 10;\nconst l11 = 11;\nconst l12 = 12;";
+
+        let mut attrs = HashMap::new();
+        attrs.insert("codeSteps".to_string(), serde_json::json!([step0, step1]));
+        attrs.insert("stepDuration".to_string(), serde_json::json!(1.0));
+        attrs.insert("showLineNumbers".to_string(), serde_json::json!(true));
+
+        let dummy_resolved = ResolvedNode {
+            id: None,
+            tag: "rich-code".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "rich-code".to_string(),
+                attrs: attrs.clone(),
+                ..Default::default()
+            },
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let render_at = |t: f64| {
+            let state = ActiveNodeState {
+                node: &dummy_resolved,
+                local_time: t,
+                progress: 0.0,
+                enter_progress: 1.0,
+                exit_progress: 0.0,
+            };
+            let mut surf = skia_safe::surfaces::raster_n32_premul((400, 260)).unwrap();
+            render_code_node(
+                surf.canvas(),
+                rect,
+                "",
+                &attrs,
+                None,
+                &font_reg,
+                Some(&state),
+                None,
+            );
+            // Find leftmost high-alpha pixel in the code area (x >= 55) on line 1 (y in 16..46).
+            let px = surf.peek_pixels().unwrap();
+            let mut min_x = i32::MAX;
+            for y in 16..46 {
+                for x in 55..200 {
+                    if px.get_color((x, y)).a() > 160 {
+                        min_x = min_x.min(x);
+                    }
+                }
+            }
+            min_x
+        };
+
+        let x_step0 = render_at(0.0);
+        let x_step1 = render_at(5.0);
+        assert!(x_step0 < 200, "expected visible line-1 code glyph at step 0");
+        assert_eq!(
+            x_step0, x_step1,
+            "code_x must stay identical when codeSteps crosses 9->10 lines (step0={x_step0}, step1={x_step1})"
         );
     }
 }

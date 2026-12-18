@@ -1234,14 +1234,21 @@ fn weight_variation_typeface(
 }
 
 /// Builds (and caches) a collection whose family matching returns the
-/// variation clone `tf`. MUST be called under `fonts::font_lock()`.
+/// variation clone `tf` ahead of the registry's custom, bundled, and system
+/// fallback fonts. MUST be called under `fonts::font_lock()`.
 fn variation_collection(
     tf: &skia_safe::Typeface,
     families: &[&str],
     axes_key: &str,
+    font_registry: &FontRegistry,
 ) -> skia_safe::textlayout::FontCollection {
     let primary = families.first().copied().unwrap_or("");
-    let key = format!("{}|{primary}|{axes_key}", tf.family_name());
+    let (reg_id, reg_gen) = font_registry.identity_key();
+    let key = format!(
+        "{:?}|{}|{primary}|{axes_key}|{reg_id}|{reg_gen}",
+        tf.unique_id(),
+        tf.family_name()
+    );
     VARIATION_COLLECTION_CACHE.with(|c| {
         if let Some(coll) = c.borrow().get(&key) {
             return coll.clone();
@@ -1253,7 +1260,16 @@ fn variation_collection(
             provider.register_typeface(tf.clone(), Some(primary));
         }
         let mut coll = skia_safe::textlayout::FontCollection::new();
-        coll.set_asset_font_manager(Some(provider.into()));
+        // SkParagraph searches dynamic -> asset -> test -> default:
+        // 1. dynamic: the variation-instantiated typeface `tf`
+        // 2. asset:   project/custom registered fonts
+        // 3. test:    bundled asset fonts (Emoji, Devanagari, CJK, etc.)
+        // 4. default: OS system font manager
+        coll.set_dynamic_font_manager(Some(provider.into()));
+        coll.set_asset_font_manager(Some(font_registry.font_provider.clone().into()));
+        if let Some(ref bundled) = font_registry.bundled_provider {
+            coll.set_test_font_manager(Some(bundled.clone().into()));
+        }
         coll.set_default_font_manager(skia_safe::FontMgr::default(), Some("Google Sans"));
         let mut store = c.borrow_mut();
         if store.len() >= 64 {
@@ -1456,7 +1472,7 @@ pub fn create_rich_paragraph(
             vs,
         ) {
             base_text_style.set_typeface(tf.clone());
-            variation_coll = Some(variation_collection(&tf, &families, vs));
+            variation_coll = Some(variation_collection(&tf, &families, vs, font_registry));
         }
     } else {
         if let Some(tf) = weight_variation_typeface(
@@ -1467,7 +1483,7 @@ pub fn create_rich_paragraph(
         ) {
             base_text_style.set_typeface(tf.clone());
             let w_key = format!("wght={}", params.font_weight);
-            variation_coll = Some(variation_collection(&tf, &families, &w_key));
+            variation_coll = Some(variation_collection(&tf, &families, &w_key, font_registry));
         }
     }
 
@@ -1596,7 +1612,7 @@ pub fn create_rich_paragraph(
     let variation_registry;
     let effective_registry = match &variation_coll {
         Some(coll) => {
-            variation_registry = FontRegistry::from_collection(coll.clone());
+            variation_registry = font_registry.with_collection(coll.clone());
             &variation_registry
         }
         None => font_registry,
@@ -4722,5 +4738,46 @@ mod tests {
                 assert_eq!(*instantiated.font_style().weight(), 400);
             }
         }
+    }
+
+    #[test]
+    fn test_variation_collection_preserves_bundled_fallback_glyphs() {
+        let Some(fonts_dir) = crate::asset_fonts::resolve_bundled_fonts_dir() else {
+            return;
+        };
+        let var_ttf = fonts_dir.join("Google_Sans/GoogleSans-VariableFont_GRAD,opsz,wght.ttf");
+        assert!(var_ttf.exists());
+
+        // Use FontRegistry::new() (which populates `bundled_provider` with Noto Color Emoji
+        // and registers variable Google Sans) and force the `variation_collection` path via
+        // `font_variation_settings`.
+        let reg = FontRegistry::new();
+        let params = TextRenderParams {
+            text: "Hi 🚀",
+            font_family: "Google Sans",
+            font_size: 40.0,
+            font_weight: 700,
+            font_variation_settings: Some("'wght' 750"),
+            color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
+        let rich = create_rich_paragraph(&params, &reg, 300.0);
+
+        let mut surface = skia_safe::surfaces::raster_n32_premul((200, 120)).expect("surface");
+        let canvas = surface.canvas();
+        canvas.clear(skia_safe::Color::TRANSPARENT);
+        rich.paragraph.paint(canvas, Point::new(10.0, 10.0));
+
+        let mut pixels = vec![0u8; 200 * 120 * 4];
+        let info = skia_safe::ImageInfo::new_n32_premul((200, 120), None);
+        assert!(surface.read_pixels(&info, &mut pixels, 200 * 4, (0, 0)));
+        let chromatic_pixels = pixels
+            .chunks_exact(4)
+            .filter(|px| px[3] > 0 && (px[2].abs_diff(px[1]) > 10 || px[1].abs_diff(px[0]) > 10))
+            .count();
+        assert!(
+            chromatic_pixels > 20,
+            "variation_collection must keep bundled fallback fonts (Noto Color Emoji) alive; got {chromatic_pixels} chromatic pixels"
+        );
     }
 }

@@ -1108,10 +1108,10 @@ fn compute_scene_layout_impl(
 ) -> ComputedSceneLayout {
     let mut node_id_to_key = HashMap::new();
 
-    let font_collection = font_registry.collection.clone();
+    let font_registry_measure = font_registry.clone();
     // Retained for IFC item building / post-pass shaping below (the measure
-    // closure above owns `font_collection`).
-    let font_collection_post = font_collection.clone();
+    // closure above owns `font_registry_measure`).
+    let font_registry_post = font_registry.clone();
 
     // The tree owns its `CalcArena`: converted styles mint calc handles
     // against it while nodes are built below, and layout resolves them
@@ -1201,9 +1201,7 @@ fn compute_scene_layout_impl(
                         annotation_default: None,
                     };
 
-                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
-
-                    let para = create_paragraph(&params, &dummy_reg, if max_w.is_infinite() { 100_000.0 } else { max_w.max(1.0) });
+                    let para = create_paragraph(&params, &font_registry_measure, if max_w.is_infinite() { 100_000.0 } else { max_w.max(1.0) });
 
                     let measured_w = match known_dims.width {
                         Some(w) => w,
@@ -1234,10 +1232,9 @@ fn compute_scene_layout_impl(
                             tf::AvailableSpace::MaxContent => f32::INFINITY,
                         },
                     };
-                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
                     let para = create_inline_paragraph(
                         &run.items,
-                        &dummy_reg,
+                        &font_registry_measure,
                         max_w,
                         run.text_align,
                         run.direction,
@@ -1265,7 +1262,6 @@ fn compute_scene_layout_impl(
                 }
 
                 if let Some(ref dynamic) = context.dynamic_node {
-                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
                     let avail_w = match available_space.width {
                         tf::AvailableSpace::Definite(w) => Some(w),
                         tf::AvailableSpace::MinContent => None,
@@ -1288,7 +1284,7 @@ fn compute_scene_layout_impl(
                             n,
                             known_dims.width,
                             known_dims.height,
-                            &dummy_reg,
+                            &font_registry_measure,
                         ),
                         DynamicMeasure::Progress(n) => crate::auto_size::measure_progress(
                             n,
@@ -1353,7 +1349,6 @@ fn compute_scene_layout_impl(
                 // CSS table layout: the box is whatever the table algorithm
                 // computes for the width the parent offers.
                 if let Some(ref table) = context.table_node {
-                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
                     let style = table.node.style.clone();
                     let width_hint = match known_dims.width {
                         Some(w) => w,
@@ -1363,7 +1358,7 @@ fn compute_scene_layout_impl(
                             tf::AvailableSpace::MaxContent => f32::INFINITY,
                         },
                     };
-                    let (mut w, h) = crate::table_node::measure_table(table, style.as_ref(), width_hint, &dummy_reg);
+                    let (mut w, h) = crate::table_node::measure_table(table, style.as_ref(), width_hint, &font_registry_measure);
                     if let Some(known) = known_dims.width {
                         w = known;
                     }
@@ -1402,7 +1397,7 @@ fn compute_scene_layout_impl(
             animated_at,
             Some(root_ctx),
             &mut fixed_nodes,
-            &font_collection_post,
+            &font_registry_post,
             &mut inline_records,
         );
         root_children.extend(child_tfs);
@@ -1471,10 +1466,9 @@ fn compute_scene_layout_impl(
         let right = border_w(borders.right) + padding[1];
         let content_w = ((container_abs.width() as f32) - left - right).max(1.0);
 
-        let dummy_reg = FontRegistry::from_collection(font_collection_post.clone());
         let paragraph = create_inline_paragraph(
             &record.items,
-            &dummy_reg,
+            &font_registry_post,
             content_w,
             text_align_of(&record.style),
             record.style.direction,
@@ -1583,7 +1577,7 @@ fn build_taffy_node<F>(
     animated_at: Option<(f64, u32)>,
     parent_ctx: Option<ParentLayoutContext>,
     fixed_nodes: &mut Vec<tf::NodeId>,
-    font_collection: &skia_safe::textlayout::FontCollection,
+    font_registry: &FontRegistry,
     inline_records: &mut Vec<InlineContainerRecord>,
 ) -> Vec<tf::NodeId>
 where
@@ -1605,7 +1599,7 @@ where
         false,
         None,
         fixed_nodes,
-        font_collection,
+        font_registry,
         inline_records,
     )
 }
@@ -1620,7 +1614,7 @@ fn build_taffy_node_inner<F>(
     force_absolute: bool,
     legend_straddle_offset: Option<f32>,
     fixed_nodes: &mut Vec<tf::NodeId>,
-    font_collection: &skia_safe::textlayout::FontCollection,
+    font_registry: &FontRegistry,
     inline_records: &mut Vec<InlineContainerRecord>,
 ) -> Vec<tf::NodeId> {
     let node = &resolved.node;
@@ -2033,8 +2027,7 @@ fn build_taffy_node_inner<F>(
             .map(|v| length_auto_px(v, 0.0))
             .filter(|w| *w > 0.0)
             .unwrap_or(f32::INFINITY);
-        let dummy_reg = FontRegistry::from_collection(font_collection.clone());
-        let items = build_inline_run_items(resolved, &style, &dummy_reg, available_width);
+        let items = build_inline_run_items(resolved, &style, font_registry, available_width);
         if !items.is_empty() {
             ifc_items = Some(items);
         }
@@ -2156,7 +2149,7 @@ fn build_taffy_node_inner<F>(
                 children_overlay,
                 child_straddle,
                 fixed_nodes,
-                font_collection,
+                font_registry,
                 inline_records,
             ));
         }

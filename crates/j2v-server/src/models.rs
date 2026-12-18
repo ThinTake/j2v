@@ -29,6 +29,14 @@ pub struct RenderJobParams {
     pub timeout_seconds: Option<u64>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct StagedTtsSnapshot {
+    pub assets_tts_wavs: std::collections::HashSet<std::ffi::OsString>,
+    pub assets_tts_sidecars: std::collections::HashSet<std::ffi::OsString>,
+    pub dot_j2v_wavs: std::collections::HashSet<std::ffi::OsString>,
+    pub dot_j2v_sidecars: std::collections::HashSet<std::ffi::OsString>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobRecord {
@@ -59,6 +67,8 @@ pub struct JobRecord {
     pub output_filename: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_dir: Option<PathBuf>,
+    #[serde(skip)]
+    pub staged_tts_snapshot: Option<StagedTtsSnapshot>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -562,6 +562,7 @@ fn parse_weight_num(val: &serde_json::Value) -> Option<u16> {
 pub struct FontRegistry {
     pub collection: FontCollection,
     pub font_provider: TypefaceFontProvider,
+    pub(crate) bundled_provider: Option<TypefaceFontProvider>,
     pub loaded_families: HashSet<String>,
     generation: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
@@ -687,12 +688,13 @@ impl FontRegistry {
         let font_provider = TypefaceFontProvider::new();
         let mut collection = FontCollection::new();
         collection.set_dynamic_font_manager(Some(font_provider.clone().into()));
-        collection.set_asset_font_manager(Some(bundled_provider.into()));
+        collection.set_asset_font_manager(Some(bundled_provider.clone().into()));
         collection.set_default_font_manager(FontMgr::default(), Some("Google Sans"));
 
         Self {
             collection,
             font_provider,
+            bundled_provider: Some(bundled_provider),
             loaded_families,
             generation: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1)),
         }
@@ -702,9 +704,32 @@ impl FontRegistry {
         Self {
             collection,
             font_provider: TypefaceFontProvider::new(),
+            bundled_provider: None,
             loaded_families: HashSet::new(),
             generation: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1)),
         }
+    }
+
+    /// Returns a cloned registry view sharing the same custom and bundled
+    /// providers while substituting `collection` (used for variable-font
+    /// variation shaping without losing fallback font layers).
+    pub(crate) fn with_collection(&self, collection: FontCollection) -> Self {
+        Self {
+            collection,
+            font_provider: self.font_provider.clone(),
+            bundled_provider: self.bundled_provider.clone(),
+            loaded_families: self.loaded_families.clone(),
+            generation: std::sync::Arc::clone(&self.generation),
+        }
+    }
+
+    /// Stable `(registry_ptr, generation)` pair used to key thread-local
+    /// variation `FontCollection` caches per registry instance and version.
+    pub(crate) fn identity_key(&self) -> (usize, u64) {
+        (
+            std::sync::Arc::as_ptr(&self.generation) as usize,
+            self.generation(),
+        )
     }
 
     /// Monotonically increasing generation number, incremented whenever fonts are loaded/registered.

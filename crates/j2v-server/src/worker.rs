@@ -85,11 +85,76 @@ fn is_managed_align_sidecar(file_name: &str) -> bool {
     file_name.to_ascii_lowercase().ends_with(".words.json")
 }
 
+/// Captures the set of J2V-managed TTS WAVs and alignment sidecars present in
+/// `dir` (and `dir/align`) at job-staging time so post-render sync only deletes
+/// files that this job saw and pruned — never files created concurrently.
+fn snapshot_tts_cache_dir(
+    dir: &Path,
+) -> (
+    std::collections::HashSet<std::ffi::OsString>,
+    std::collections::HashSet<std::ffi::OsString>,
+) {
+    let mut wavs = std::collections::HashSet::new();
+    let mut sidecars = std::collections::HashSet::new();
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            if path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(is_managed_tts_wav)
+            {
+                wavs.insert(entry.file_name());
+            }
+        }
+    }
+    let align_dir = dir.join("align");
+    if let Ok(entries) = std::fs::read_dir(&align_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            if path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(is_managed_align_sidecar)
+            {
+                sidecars.insert(entry.file_name());
+            }
+        }
+    }
+    (wavs, sidecars)
+}
+
+/// Snapshots all J2V-managed TTS WAVs and alignment sidecars staged in `job_dir`.
+pub(crate) fn snapshot_job_tts_caches(job_dir: &Path) -> crate::models::StagedTtsSnapshot {
+    let (assets_tts_wavs, assets_tts_sidecars) =
+        snapshot_tts_cache_dir(&job_dir.join("assets").join("tts"));
+    let (dot_j2v_wavs, dot_j2v_sidecars) =
+        snapshot_tts_cache_dir(&job_dir.join(".j2v").join("cache"));
+    crate::models::StagedTtsSnapshot {
+        assets_tts_wavs,
+        assets_tts_sidecars,
+        dot_j2v_wavs,
+        dot_j2v_sidecars,
+    }
+}
+
 /// Syncs a TTS/aligner cache directory (`assets/tts` or `.j2v/cache`) from `src_dir`
 /// (ephemeral `job_dir`) back to `dest_dir` (`proj_dir`): copies newly generated WAVs
 /// and `align/*.words.json`, and deletes J2V-managed files in `dest_dir` that were
-/// pruned from `src_dir`, while leaving non-J2V user files untouched.
-fn sync_tts_cache_dir(src_dir: &Path, dest_dir: &Path) {
+/// present in `staged_wavs`/`staged_sidecars` (if provided) and pruned from `src_dir`,
+/// while leaving non-J2V user files and concurrently created files untouched.
+fn sync_tts_cache_dir(
+    src_dir: &Path,
+    dest_dir: &Path,
+    staged_wavs: Option<&std::collections::HashSet<std::ffi::OsString>>,
+    staged_sidecars: Option<&std::collections::HashSet<std::ffi::OsString>>,
+) {
     if !src_dir.is_dir() {
         return;
     }
@@ -112,7 +177,9 @@ fn sync_tts_cache_dir(src_dir: &Path, dest_dir: &Path) {
             let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
-            if is_managed_tts_wav(name) && !src_dir.join(entry.file_name()).is_file() {
+            let fname = entry.file_name();
+            let was_staged = staged_wavs.map_or(true, |set| set.contains(&fname));
+            if is_managed_tts_wav(name) && was_staged && !src_dir.join(&fname).is_file() {
                 let _ = std::fs::remove_file(&path);
             }
         }
@@ -130,7 +197,9 @@ fn sync_tts_cache_dir(src_dir: &Path, dest_dir: &Path) {
                 let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
                     continue;
                 };
-                if is_managed_align_sidecar(name) && !src_align.join(entry.file_name()).is_file() {
+                let fname = entry.file_name();
+                let was_staged = staged_sidecars.map_or(true, |set| set.contains(&fname));
+                if is_managed_align_sidecar(name) && was_staged && !src_align.join(&fname).is_file() {
                     let _ = std::fs::remove_file(&path);
                 }
             }
@@ -140,14 +209,29 @@ fn sync_tts_cache_dir(src_dir: &Path, dest_dir: &Path) {
 
 /// Syncs generated/pruned TTS audio and word-alignment sidecars from `job_dir`
 /// back to `proj_dir` after a successful render job.
+#[cfg(test)]
 fn sync_job_caches_to_project(job_dir: &Path, proj_dir: &Path) {
+    sync_job_caches_to_project_with_snapshot(job_dir, proj_dir, None);
+}
+
+/// Snapshot-aware sync of generated/pruned TTS audio and word-alignment sidecars
+/// from `job_dir` back to `proj_dir` after a successful render job.
+fn sync_job_caches_to_project_with_snapshot(
+    job_dir: &Path,
+    proj_dir: &Path,
+    snapshot: Option<&crate::models::StagedTtsSnapshot>,
+) {
     sync_tts_cache_dir(
         &job_dir.join(".j2v").join("cache"),
         &proj_dir.join(".j2v").join("cache"),
+        snapshot.map(|s| &s.dot_j2v_wavs),
+        snapshot.map(|s| &s.dot_j2v_sidecars),
     );
     sync_tts_cache_dir(
         &job_dir.join("assets").join("tts"),
         &proj_dir.join("assets").join("tts"),
+        snapshot.map(|s| &s.assets_tts_wavs),
+        snapshot.map(|s| &s.assets_tts_sidecars),
     );
 }
 
@@ -477,13 +561,68 @@ mod tests {
         assert_eq!(plain.error, "FFmpeg crashed");
         assert!(plain.shader_errors.is_none());
     }
+
+    #[test]
+    fn test_snapshot_sync_preserves_concurrently_created_tts_files() {
+        let temp = tempfile::Builder::new()
+            .prefix("j2v-worker-tts-concurrent-")
+            .tempdir()
+            .unwrap();
+        let proj_dir = temp.path().join("project");
+        let job_dir = temp.path().join("job");
+
+        let proj_tts = proj_dir.join("assets").join("tts");
+        let proj_align = proj_tts.join("align");
+        std::fs::create_dir_all(&proj_align).unwrap();
+
+        // Pre-existing stale files present when the job was staged.
+        let stale_wav = proj_tts.join("vo-old-hash_1111111111111111.wav");
+        let stale_sidecar = proj_align.join("old_key.words.json");
+        std::fs::write(&stale_wav, b"stale").unwrap();
+        std::fs::write(&stale_sidecar, br#"{"words":[]}"#).unwrap();
+
+        // Stage into job_dir and capture the pre-render snapshot.
+        let job_tts = job_dir.join("assets").join("tts");
+        crate::queue::copy_dir_all(&proj_tts, &job_tts).unwrap();
+        let snapshot = snapshot_job_tts_caches(&job_dir);
+
+        // Simulate a concurrent job or `preview_voice` writing new managed files
+        // directly into proj_dir/assets/tts/ AFTER this job was staged.
+        let concurrent_wav = proj_tts.join("vo-concurrent-hash_3333333333333333.wav");
+        let concurrent_sidecar = proj_align.join("concurrent_key.words.json");
+        std::fs::write(&concurrent_wav, b"concurrent-wav").unwrap();
+        std::fs::write(&concurrent_sidecar, br#"{"words":[{"text":"hi"}]}"#).unwrap();
+
+        // Simulate this job pruning stale files and generating its own fresh file.
+        std::fs::remove_file(job_tts.join("vo-old-hash_1111111111111111.wav")).unwrap();
+        std::fs::remove_file(job_tts.join("align").join("old_key.words.json")).unwrap();
+        std::fs::write(job_tts.join("vo-fresh-hash_2222222222222222.wav"), b"fresh-wav").unwrap();
+
+        sync_job_caches_to_project_with_snapshot(&job_dir, &proj_dir, Some(&snapshot));
+
+        assert!(!stale_wav.exists(), "staged stale WAV removed by render must be deleted");
+        assert!(!stale_sidecar.exists(), "staged stale sidecar removed by render must be deleted");
+        assert_eq!(
+            std::fs::read(proj_tts.join("vo-fresh-hash_2222222222222222.wav")).unwrap(),
+            b"fresh-wav"
+        );
+        assert_eq!(
+            std::fs::read(&concurrent_wav).unwrap(),
+            b"concurrent-wav",
+            "concurrently created WAV not in snapshot must be preserved"
+        );
+        assert!(
+            concurrent_sidecar.is_file(),
+            "concurrently created sidecar not in snapshot must be preserved"
+        );
+    }
 }
 
 async fn run_render_job(queue: JobQueue, job_id: String) {
     queue.active_renders.fetch_add(1, Ordering::SeqCst);
 
     // Update job to Rendering
-    let (job_dir, output_file, params, output_filename, project_dir) = {
+    let (job_dir, output_file, params, output_filename, project_dir, staged_tts_snapshot) = {
         let mut jobs = queue.jobs.write().await;
         let Some(job) = jobs.get_mut(&job_id) else {
             queue.active_renders.fetch_sub(1, Ordering::SeqCst);
@@ -507,7 +646,14 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
         std::fs::create_dir_all(&job_dir).ok();
         let output_file = job_dir.join(&job.output_filename);
 
-        (job_dir, output_file, job.params.clone(), job.output_filename.clone(), job.project_dir.clone())
+        (
+            job_dir,
+            output_file,
+            job.params.clone(),
+            job.output_filename.clone(),
+            job.project_dir.clone(),
+            job.staged_tts_snapshot.clone(),
+        )
     };
 
     // Setup cancellation channel
@@ -672,6 +818,35 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
 
     let elapsed = start_instant.elapsed().as_secs_f64();
 
+    let stdout_str = String::from_utf8_lossy(&stdout_bytes);
+    let stderr_str = String::from_utf8_lossy(&stderr_bytes);
+    let stdout_json = parse_cli_json_output(&stdout_str);
+    let json_reported_failure = stdout_json
+        .as_ref()
+        .and_then(|v| v.get("success"))
+        .and_then(|v| v.as_bool())
+        == Some(false);
+    let render_succeeded = !killed
+        && !timeout_occurred
+        && matches!(wait_result, Some(Ok(exit_status)) if exit_status.success())
+        && output_file.exists()
+        && !json_reported_failure;
+
+    // Sync newly generated TTS audio and word sidecar cache back to project workspace
+    // under the per-project mutex BEFORE marking the job Completed so callers see
+    // updated caches immediately and concurrent jobs never race or delete each other's files.
+    if render_succeeded {
+        if let Some(ref proj_dir) = project_dir {
+            let sync_lock = queue.project_sync_lock(proj_dir).await;
+            let _sync_guard = sync_lock.lock().await;
+            sync_job_caches_to_project_with_snapshot(
+                &job_dir,
+                proj_dir,
+                staged_tts_snapshot.as_ref(),
+            );
+        }
+    }
+
     // Update job status in database
     {
         let mut jobs = queue.jobs.write().await;
@@ -686,16 +861,6 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
                 j.status = JobStatus::Failed;
                 j.error = Some(format!("Watchdog timeout: render exceeded limit of {} seconds", timeout_secs));
             } else if let Some(Ok(exit_status)) = wait_result {
-                let stdout_str = String::from_utf8_lossy(&stdout_bytes);
-                let stderr_str = String::from_utf8_lossy(&stderr_bytes);
-
-                let stdout_json = parse_cli_json_output(&stdout_str);
-                let json_reported_failure = stdout_json
-                    .as_ref()
-                    .and_then(|v| v.get("success"))
-                    .and_then(|v| v.as_bool())
-                    == Some(false);
-
                 if exit_status.success() && output_file.exists() && !json_reported_failure {
                     let file_size = std::fs::metadata(&output_file).map(|m| m.len()).unwrap_or(0);
                     j.status = JobStatus::Completed;
@@ -716,11 +881,6 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
                     }
 
                     info!("Job '{}' completed successfully in {:.2}s ({:.1} fps)", job_id, elapsed, j.fps);
-
-                    // Sync newly generated TTS audio and word sidecar cache back to project workspace
-                    if let Some(ref proj_dir) = project_dir {
-                        sync_job_caches_to_project(&job_dir, proj_dir);
-                    }
                 } else {
                     if json_reported_failure && output_file.exists() {
                         let _ = std::fs::remove_file(&output_file);

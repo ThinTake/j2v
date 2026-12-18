@@ -39,6 +39,7 @@ pub struct ResolvedProjectInput {
     pub source_file: Option<PathBuf>,
     pub align_report: j2v_audio::AlignReport,
     pub tts_synthesis_ok: bool,
+    pub config_path: Option<PathBuf>,
 }
 
 fn tool_error(message: impl Into<String>) -> CallToolResult {
@@ -230,6 +231,7 @@ fn resolve_project_input_inner(
         source_file,
         align_report,
         tts_synthesis_ok,
+        config_path: align.config_path,
     })
 }
 
@@ -1983,7 +1985,11 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         && resolved_input.tts_synthesis_ok
         && resolved_input.source_file.is_some()
     {
-        let tts_manager = j2v_audio::TtsManager::new(&resolved_input.project, &resolved_input.base_dir);
+        let tts_manager = j2v_audio::TtsManager::with_config(
+            &resolved_input.project,
+            &resolved_input.base_dir,
+            resolved_input.config_path.as_deref(),
+        );
         let sidecar_keep: Option<std::collections::HashSet<PathBuf>> =
             if resolved_input.align_report.sidecars_verified {
                 Some(

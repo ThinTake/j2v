@@ -17,6 +17,7 @@ pub struct JobQueue {
     pub order: Arc<RwLock<Vec<String>>>,
     pub pending: Arc<Mutex<VecDeque<String>>>,
     pub cancel_senders: Arc<RwLock<HashMap<String, tokio::sync::oneshot::Sender<()>>>>,
+    pub project_sync_locks: Arc<RwLock<HashMap<PathBuf, Arc<Mutex<()>>>>>,
     pub active_renders: Arc<AtomicUsize>,
     pub max_concurrency: usize,
     pub artifacts_dir: PathBuf,
@@ -71,6 +72,7 @@ impl JobQueue {
             order: Arc::new(RwLock::new(Vec::new())),
             pending: Arc::new(Mutex::new(VecDeque::new())),
             cancel_senders: Arc::new(RwLock::new(HashMap::new())),
+            project_sync_locks: Arc::new(RwLock::new(HashMap::new())),
             active_renders: Arc::new(AtomicUsize::new(0)),
             max_concurrency: max_concurrency.max(1),
             artifacts_dir: artifacts_path,
@@ -89,6 +91,20 @@ impl JobQueue {
     pub fn with_render_timeout(mut self, timeout: u64) -> Self {
         self.default_render_timeout = timeout.max(10);
         self
+    }
+
+    /// Returns a per-project mutex used to serialize staging and post-render
+    /// TTS cache syncs targeting the same project workspace directory.
+    pub async fn project_sync_lock(&self, project_dir: &Path) -> Arc<Mutex<()>> {
+        let key = std::fs::canonicalize(project_dir).unwrap_or_else(|_| project_dir.to_path_buf());
+        {
+            let locks = self.project_sync_locks.read().await;
+            if let Some(lock) = locks.get(&key) {
+                return Arc::clone(lock);
+            }
+        }
+        let mut locks = self.project_sync_locks.write().await;
+        Arc::clone(locks.entry(key).or_insert_with(|| Arc::new(Mutex::new(()))))
     }
 
     /// Cancel all currently rendering jobs (e.g. during server shutdown).
@@ -195,21 +211,51 @@ impl JobQueue {
         std::fs::write(&project_json_path, json_str)
             .map_err(|e| format!("Failed to write project JSON: {}", e))?;
 
-        // 4. Additionally stage project subdirectories into job_dir if present
-        for sub in &["templates", "scenes", "scripts", "assets", "shaders"] {
-            let src = base_dir.join(sub);
-            if src.is_dir() {
-                let dst = job_dir.join(sub);
-                let _ = copy_dir_all(&src, &dst);
-            }
-        }
+        let project_dir_opt = if (req.project_id.is_some() || req.project_path.is_some())
+            && base_dir.is_dir()
+        {
+            Some(base_dir.clone())
+        } else {
+            None
+        };
 
-        // 4b. Stage project audio/TTS & aligner cache into job_dir if present
-        let project_cache = base_dir.join(".j2v").join("cache");
-        if project_cache.is_dir() {
-            let dst_cache = job_dir.join(".j2v").join("cache");
-            let _ = copy_dir_all(&project_cache, &dst_cache);
-        }
+        // 4. Additionally stage project subdirectories into job_dir if present,
+        // serialized per project_dir so concurrent jobs/syncs see a consistent TTS snapshot.
+        let staged_tts_snapshot = if let Some(ref proj_dir) = project_dir_opt {
+            let sync_lock = self.project_sync_lock(proj_dir).await;
+            let _sync_guard = sync_lock.lock().await;
+            for sub in &["templates", "scenes", "scripts", "assets", "shaders"] {
+                let src = base_dir.join(sub);
+                if src.is_dir() {
+                    let dst = job_dir.join(sub);
+                    let _ = copy_dir_all(&src, &dst);
+                }
+            }
+
+            // 4b. Stage project audio/TTS & aligner cache into job_dir if present
+            let project_cache = base_dir.join(".j2v").join("cache");
+            if project_cache.is_dir() {
+                let dst_cache = job_dir.join(".j2v").join("cache");
+                let _ = copy_dir_all(&project_cache, &dst_cache);
+            }
+            Some(crate::worker::snapshot_job_tts_caches(&job_dir))
+        } else {
+            for sub in &["templates", "scenes", "scripts", "assets", "shaders"] {
+                let src = base_dir.join(sub);
+                if src.is_dir() {
+                    let dst = job_dir.join(sub);
+                    let _ = copy_dir_all(&src, &dst);
+                }
+            }
+
+            // 4b. Stage project audio/TTS & aligner cache into job_dir if present
+            let project_cache = base_dir.join(".j2v").join("cache");
+            if project_cache.is_dir() {
+                let dst_cache = job_dir.join(".j2v").join("cache");
+                let _ = copy_dir_all(&project_cache, &dst_cache);
+            }
+            None
+        };
 
         // 5. If global assets_dir exists, stage any assets into job_dir/assets that aren't already present
         if self.assets_dir.is_dir() {
@@ -224,14 +270,6 @@ impl JobQueue {
                 }
             }
         }
-
-        let project_dir_opt = if (req.project_id.is_some() || req.project_path.is_some())
-            && base_dir.is_dir()
-        {
-            Some(base_dir.clone())
-        } else {
-            None
-        };
 
         let record = JobRecord {
             id: job_id.clone(),
@@ -253,6 +291,7 @@ impl JobQueue {
             params: req.params,
             output_filename,
             project_dir: project_dir_opt,
+            staged_tts_snapshot,
         };
 
         // Insert into storage

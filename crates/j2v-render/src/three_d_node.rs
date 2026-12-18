@@ -28,46 +28,9 @@ fn is_model_asset_path(s: &str) -> bool {
     lower.ends_with(".glb") || lower.ends_with(".gltf") || lower.ends_with(".obj")
 }
 
-fn normalize_lexical(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for comp in path.components() {
-        match comp {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if matches!(out.components().next_back(), Some(Component::Normal(_))) {
-                    out.pop();
-                } else if !out.has_root() {
-                    out.push(comp);
-                }
-            }
-            _ => out.push(comp),
-        }
-    }
-    out
-}
-
-fn is_contained_on_disk(candidate: &Path, base: &Path) -> bool {
-    let Ok(canon_base) = std::fs::canonicalize(base) else {
-        return true;
-    };
-    if let Ok(canon_cand) = std::fs::canonicalize(candidate) {
-        return canon_cand.starts_with(&canon_base);
-    }
-    // Check the nearest existing ancestor so symlinks cannot escape `base`
-    // even when the leaf asset file does not exist yet.
-    let mut cur = candidate.parent();
-    while let Some(anc) = cur {
-        if let Ok(canon_anc) = std::fs::canonicalize(anc) {
-            return canon_anc.starts_with(&canon_base);
-        }
-        cur = anc.parent();
-    }
-    true
-}
-
 fn resolve_three_d_src(raw: &str, base_dir: Option<&Path>) -> Option<String> {
     let trimmed = raw.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || trimmed.contains('\0') {
         return None;
     }
     if trimmed.starts_with("http://")
@@ -84,21 +47,23 @@ fn resolve_three_d_src(raw: &str, base_dir: Option<&Path>) -> Option<String> {
 
     if has_root_or_prefix {
         if let Some(base) = base_dir {
-            if let (Ok(canon_base), Ok(canon_p)) = (std::fs::canonicalize(base), std::fs::canonicalize(p)) {
+            let effective_base = if base.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                base
+            };
+            if let (Ok(canon_base), Ok(canon_p)) =
+                (std::fs::canonicalize(effective_base), std::fs::canonicalize(p))
+            {
                 return canon_p
                     .starts_with(&canon_base)
                     .then(|| canon_p.to_string_lossy().into_owned());
             }
-            let abs_base = if base.is_absolute() {
-                normalize_lexical(base)
-            } else if let Ok(cwd) = std::env::current_dir() {
-                normalize_lexical(&cwd.join(base))
-            } else {
-                normalize_lexical(base)
-            };
-            let norm_p = normalize_lexical(p);
-            if norm_p.starts_with(&abs_base) && is_contained_on_disk(&norm_p, base) {
-                return Some(norm_p.to_string_lossy().into_owned());
+            if p.components().any(|c| matches!(c, Component::ParentDir)) {
+                return None;
+            }
+            if j2v_types::is_contained_path(effective_base, p) {
+                return Some(p.to_string_lossy().into_owned());
             }
             return None;
         }
@@ -120,8 +85,13 @@ fn resolve_three_d_src(raw: &str, base_dir: Option<&Path>) -> Option<String> {
     }
 
     if let Some(base) = base_dir {
-        let candidate = base.join(&clean_rel);
-        if !is_contained_on_disk(&candidate, base) {
+        let effective_base = if base.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            base
+        };
+        let candidate = effective_base.join(&clean_rel);
+        if !j2v_types::is_contained_path(effective_base, &candidate) {
             return None;
         }
         return Some(candidate.to_string_lossy().into_owned());
@@ -138,8 +108,16 @@ fn resolve_scene_value_srcs(val: &mut serde_json::Value, base_dir: Option<&Path>
         .get("src")
         .and_then(|v| v.as_str())
         .is_some_and(|s| !s.trim().is_empty());
-    let gltf_val = obj.remove("gltf");
-    let model_val = obj.remove("model");
+    let gltf_val = if obj.get("gltf").is_some_and(|v| v.is_string() || v.is_null()) {
+        obj.remove("gltf")
+    } else {
+        None
+    };
+    let model_val = if obj.get("model").is_some_and(|v| v.is_string() || v.is_null()) {
+        obj.remove("model")
+    } else {
+        None
+    };
     if !has_non_empty_src {
         let alias_src = gltf_val
             .as_ref()
@@ -648,5 +626,67 @@ mod tests {
         assert!(resolve_three_d_src("../secret.glb", Some(base)).is_none());
         let outside_abs = std::env::temp_dir().join("outside_j2v_model.glb");
         assert!(resolve_three_d_src(&outside_abs.to_string_lossy(), Some(base)).is_none());
+    }
+
+    #[test]
+    fn test_three_d_src_fails_closed_on_missing_base_broken_symlink_and_preserves_object_aliases() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let base = temp.path().join("proj");
+        std::fs::create_dir_all(base.join("models")).expect("mkdir");
+
+        // 1. Non-existent base_dir must fail closed (never return Some).
+        let missing_base = temp.path().join("does-not-exist");
+        assert!(
+            resolve_three_d_src("models/hero.glb", Some(&missing_base)).is_none(),
+            "missing base_dir must fail closed"
+        );
+
+        // 2. Non-existent absolute path containing `..` must fail closed.
+        let tricky_abs = base.join("nonexistent").join("..").join("..").join("outside.glb");
+        assert!(
+            resolve_three_d_src(&tricky_abs.to_string_lossy(), Some(&base)).is_none(),
+            "non-existent absolute path with `..` must be rejected"
+        );
+
+        // 3. Broken symlink inside base_dir pointing outside must fail closed.
+        #[cfg(unix)]
+        {
+            let broken_target = temp.path().join("outside-missing.glb");
+            let broken_link = base.join("models").join("broken.glb");
+            std::os::unix::fs::symlink(&broken_target, &broken_link).expect("create broken symlink");
+            assert!(
+                resolve_three_d_src("models/broken.glb", Some(&base)).is_none(),
+                "broken symlink pointing outside base_dir must fail closed"
+            );
+        }
+
+        // 4. Structured (non-string, non-null) `model` / `gltf` fields are preserved untouched.
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "objects".to_string(),
+            serde_json::json!([
+                {
+                    "model": { "preset": "cube", "size": 2 },
+                    "gltf": { "extensions": ["KHR_draco"] }
+                }
+            ]),
+        );
+        let node = ResolvedNode {
+            id: Some("3d-structured".to_string()),
+            tag: "3d".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 1.0,
+            node: j2v_types::Node {
+                tag: "3d".to_string(),
+                attrs,
+                ..Default::default()
+            },
+            children: Vec::new(),
+            resolved_attr_times: Default::default(),
+        };
+        let parsed: serde_json::Value =
+            serde_json::from_str(&build_scene_descriptor_json(&node, Some(&base))).unwrap();
+        assert_eq!(parsed["objects"][0]["model"]["preset"], "cube");
+        assert_eq!(parsed["objects"][0]["gltf"]["extensions"][0], "KHR_draco");
     }
 }
