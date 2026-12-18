@@ -2,7 +2,7 @@
   "version": "1.0",
   "meta": {
     "title": "J2V Intro — 3 YouTube Thumbnail Variants",
-    "author": "ThinTake.in",
+    "author": "ThinTake Labs",
     "description": "Three distinct 1280x720 YouTube thumbnail concepts for the J2V intro video, rendered natively via J2V images[] with zero FFmpeg.",
     "width": 1280,
     "height": 720,
@@ -192,7 +192,7 @@
                   },
                   "children": [
                     { "tag": "icon", "attrs": { "set": "lucide", "name": "play", "size": 18, "color": "#FFFFFF" } },
-                    { "tag": "span", "content": "53s DEMO", "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": "1.6px" } }
+                    { "tag": "span", "content": "59s DEMO", "style": { "fontFamily": "JetBrains Mono", "fontSize": "15px", "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": "1.6px" } }
                   ]
                 }
               ]
@@ -347,7 +347,17 @@
                   "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
                   "children": [
                     { "tag": "span", "attrs": { "class": "badge-dark-green" }, "content": "GLTF 3D · LATEX · MCP" },
-                    { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "136px", "height": "29px", "objectFit": "contain" } }
+                    {
+                      "tag": "div",
+                      "style": { "display": "flex", "flexDirection": "row", "alignItems": "center" },
+                      "children": [
+                        { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "120px", "height": "26px", "objectFit": "contain", "marginRight": "20px" } },
+                        { "tag": "div", "style": { "width": "1px", "height": "19px", "backgroundColor": "#1E293B", "marginRight": "12px", "flexShrink": 0 } },
+                        { "tag": "span", "content": "LABS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "12px", "fontWeight": 500, "color": "#94A3B8", "letterSpacing": "1px", "marginRight": "12px" } },
+                        { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "20px", "fontWeight": 800, "color": "#64748B", "marginRight": "12px" } },
+                        { "tag": "span", "content": "thintake.org", "style": { "fontFamily": "Outfit", "fontSize": "20px", "fontWeight": 800, "color": "#FDBA74", "letterSpacing": "0.2px" } }
+                      ]
+                    }
                   ]
                 }
               ]
@@ -744,6 +754,25 @@
                   }
                 }
               ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "668px",
+                "width": "1168px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "flex-end"
+              },
+              "children": [
+                { "tag": "img", "attrs": { "src": "assets/brand/thintake-icon-transparent-white.svg" }, "style": { "width": "18px", "height": "18px", "objectFit": "contain", "marginRight": "8px" } },
+                { "tag": "span", "content": "A ThinTake Labs Project", "style": { "fontFamily": "JetBrains Mono", "fontSize": "12px", "fontWeight": 500, "color": "#94A3B8", "letterSpacing": "0.5px", "marginRight": "12px" } },
+                { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "18px", "fontWeight": 800, "color": "#64748B", "marginRight": "12px" } },
+                { "tag": "span", "content": "thintake.org", "style": { "fontFamily": "Outfit", "fontSize": "18px", "fontWeight": 800, "color": "#FDBA74", "letterSpacing": "0.2px" } }
+              ]
             }
           ]
         }
@@ -1045,11 +1074,31 @@
                       },
                       "children": [
                         { "tag": "icon", "attrs": { "set": "lucide", "name": "play", "size": 14, "color": "#FFFFFF" } },
-                        { "tag": "span", "content": "53s INTRO", "style": { "fontFamily": "JetBrains Mono", "fontSize": "13px", "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": "1px" } }
+                        { "tag": "span", "content": "59s INTRO", "style": { "fontFamily": "JetBrains Mono", "fontSize": "13px", "fontWeight": 800, "color": "#FFFFFF", "letterSpacing": "1px" } }
                       ]
                     }
                   ]
                 }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "678px",
+                "width": "1168px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "flex-end"
+              },
+              "children": [
+                { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-light.svg" }, "style": { "width": "112px", "height": "24px", "objectFit": "contain", "marginRight": "18px" } },
+                { "tag": "div", "style": { "width": "1px", "height": "18px", "backgroundColor": "#CBD5E1", "marginRight": "12px", "flexShrink": 0 } },
+                { "tag": "span", "content": "LABS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "12px", "fontWeight": 500, "color": "#475569", "letterSpacing": "1px", "marginRight": "12px" } },
+                { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "18px", "fontWeight": 800, "color": "#64748B", "marginRight": "12px" } },
+                { "tag": "span", "content": "thintake.org", "style": { "fontFamily": "Outfit", "fontSize": "18px", "fontWeight": 800, "color": "#2563EB", "letterSpacing": "0.2px" } }
               ]
             }
           ]
