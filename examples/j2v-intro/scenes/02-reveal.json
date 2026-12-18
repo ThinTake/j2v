@@ -268,7 +268,7 @@
         { "tag": "span", "content": "BUILT BY", "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 600, "color": "#94A3B8", "letterSpacing": "2px", "whiteSpace": "nowrap", "marginRight": "24px" } },
         { "tag": "img", "attrs": { "src": "assets/brand/thintake-logo-dark.svg" }, "style": { "width": "160px", "height": "34px", "objectFit": "contain", "marginRight": "24px" } },
         { "tag": "div", "style": { "width": "1px", "height": "26px", "backgroundColor": "#1E293B", "marginRight": "14px", "flexShrink": 0 } },
-        { "tag": "span", "content": "LABS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "14px", "fontWeight": 500, "color": "#94A3B8", "letterSpacing": "1.1px", "whiteSpace": "nowrap", "marginRight": "18px" } },
+        { "tag": "span", "content": "LABS", "style": { "fontFamily": "JetBrains Mono", "fontSize": "19px", "fontWeight": 600, "color": "#CBD5E1", "letterSpacing": "1.5px", "whiteSpace": "nowrap", "marginRight": "18px" } },
         { "tag": "span", "content": "·", "style": { "fontFamily": "Outfit", "fontSize": "26px", "fontWeight": 800, "color": "#64748B", "marginRight": "18px" } },
         { "tag": "span", "content": "thintake.org", "style": { "fontFamily": "Outfit", "fontSize": "26px", "fontWeight": 800, "color": "#FDBA74", "letterSpacing": "0.2px", "whiteSpace": "nowrap" } }
       ]
