@@ -1,0 +1,1394 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Runtime Clock, Bounds & CSS Helpers Verification",
+    "width": 1280,
+    "height": 720,
+    "fps": 60,
+    "background": "#0b1120",
+    "rootFontSize": 16,
+    "rootColor": "#f8fafc"
+  },
+  "styles": [
+    "@keyframes sharedPulse { 0% { transform: scaleX(calc(el('shared_box', 'width') / 200)); opacity: 0.55; } 100% { transform: scaleX(calc(el('shared_box', 'width') / 100)); opacity: 1; } }",
+    "@keyframes dynCssClock { 0% { opacity: 0.4; } 100% { opacity: calc(0.4 + var(--j2v-progress) * 0.6); } }",
+    ".scene-shell { position: relative; width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; }",
+    ".hdr-band { position: absolute; left: 28px; top: 16px; width: 836px; height: 48px; display: flex; flex-direction: row; align-items: center; gap: 12px; }",
+    ".hdr-pill { padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; white-space: nowrap; flex-shrink: 0; align-self: center; }",
+    ".hdr-title { font-size: 21px; font-weight: 700; color: #f8fafc; white-space: nowrap; }",
+    ".panel { position: absolute; background-color: #111c33; border: 1px solid #24324d; border-radius: 12px; box-sizing: border-box; }",
+    ".panel-label { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #94a3b8; white-space: nowrap; }",
+    ".mono { font-family: monospace; font-size: 13px; color: #e2e8f0; }",
+    ".badge { display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 12px; font-weight: 700; white-space: nowrap; box-sizing: border-box; }",
+    ".shared-anim-s1 { animation: sharedPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }",
+    ".shared-anim-s2 { animation: sharedPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }"
+  ],
+  "overlays": [
+    {
+      "tag": "div",
+      "id": "ov_anchor",
+      "style": {
+        "position": "absolute",
+        "left": "876px",
+        "top": "18px",
+        "width": "12px",
+        "height": "42px",
+        "borderRadius": "6px",
+        "backgroundColor": "#22d3ee"
+      }
+    },
+    {
+      "tag": "div",
+      "id": "global_overlay_hud",
+      "style": {
+        "position": "absolute",
+        "left": "896px",
+        "top": "14px",
+        "width": "358px",
+        "height": "50px",
+        "padding": "6px 12px",
+        "boxSizing": "border-box",
+        "backgroundColor": "rgba(15, 23, 42, 0.92)",
+        "border": "1px solid #334155",
+        "borderRadius": "10px",
+        "display": "flex",
+        "flexDirection": "column",
+        "justifyContent": "center",
+        "fontSize": "12px",
+        "whiteSpace": "nowrap"
+      },
+      "onFrame": "let ov = bounds(\"#ov_anchor\"); let sc = if global_time() < 3.0 { bounds(\"#card\") } else if global_time() < 6.0 { bounds(\"#card2\") } else if global_time() < 9.0 { bounds(\"#rev_driver\") } else { bounds(\"#dyn_child\") }; let sc_txt = if sc == () { \"none\" } else { `x=${round(sc.x)} w=${round(sc.width)}` }; let ov_txt = if ov == () { \"none\" } else { `ov=${round(ov.x)}` }; let gt = round(global_time() * 100.0) / 100.0; #{ content: `G ${gt}s F${global_frame()}/${total_frames()} · ${ov_txt} · ${sc_txt}` }"
+    },
+    {
+      "tag": "div",
+      "id": "global_progress_track",
+      "style": {
+        "position": "absolute",
+        "left": "0px",
+        "top": "714px",
+        "width": "1280px",
+        "height": "6px",
+        "backgroundColor": "#1e293b"
+      }
+    },
+    {
+      "tag": "div",
+      "id": "global_progress_fill",
+      "style": {
+        "position": "absolute",
+        "left": "0px",
+        "top": "714px",
+        "width": "calc(var(--j2v-global-time) / var(--j2v-total-duration) * 1280px)",
+        "height": "6px",
+        "backgroundColor": "#22d3ee"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s1_rhai_clock_bounds",
+      "duration": "3s",
+      "background": "#0b1120",
+      "nodes": [
+        {
+          "tag": "div",
+          "attrs": { "class": "scene-shell" },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "class": "hdr-band" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "SCENE 1 · 60FPS",
+                  "attrs": { "class": "hdr-pill" },
+                  "style": { "backgroundColor": "rgba(245, 158, 11, 0.18)", "border": "1px solid #f59e0b", "color": "#fcd34d" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Rhai Clock, Bounds, Subtarget & Synthetic IDs",
+                  "attrs": { "class": "hdr-title" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "78px", "width": "600px", "height": "280px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "1A · LAYOUT, TRANSFORMED ANCESTOR & ONFRAME VISUAL_BOUNDS",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "card",
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "46px",
+                    "width": "180px",
+                    "height": "78px",
+                    "backgroundColor": "#1e293b",
+                    "border": "2px solid #f59e0b",
+                    "borderRadius": "10px",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "#card (180×78)", "style": { "fontSize": "14px", "fontWeight": 700, "color": "#fde68a" } }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "card_pin",
+                  "style": {
+                    "position": "absolute",
+                    "left": "212px",
+                    "top": "46px",
+                    "width": "152px",
+                    "height": "78px",
+                    "backgroundColor": "rgba(245, 158, 11, 0.14)",
+                    "border": "1px dashed #f59e0b",
+                    "borderRadius": "8px",
+                    "color": "#fde68a",
+                    "padding": "10px 8px",
+                    "boxSizing": "border-box",
+                    "fontSize": "12px",
+                    "fontWeight": 700,
+                    "fontFamily": "monospace",
+                    "lineHeight": "1.5",
+                    "textAlign": "center"
+                  },
+                  "onFrame": "let b = bounds(\"#card\"); #{ content: `cx=${round(b.cx)} cy=${round(b.cy)}\nR=${round(b.right)} B=${round(b.bottom)}\nlx=${round(b.local_x)} ly=${round(b.local_y)}` }"
+                },
+                {
+                  "tag": "div",
+                  "id": "parent_xform",
+                  "style": {
+                    "position": "absolute",
+                    "left": "388px",
+                    "top": "46px",
+                    "width": "180px",
+                    "height": "96px",
+                    "backgroundColor": "rgba(167, 139, 250, 0.14)",
+                    "border": "2px solid #a78bfa",
+                    "borderRadius": "10px",
+                    "transform": "translateX(8px) rotate(-10deg)"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "id": "nested_box",
+                      "attrs": { "class": "badge" },
+                      "style": {
+                        "position": "absolute",
+                        "left": "26px",
+                        "top": "24px",
+                        "width": "128px",
+                        "height": "46px",
+                        "backgroundColor": "#4c1d95",
+                        "border": "2px solid #c4b5fd",
+                        "color": "#f5f3ff"
+                      },
+                      "content": "#nested_box"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "nested_aabb_ghost",
+                  "style": {
+                    "position": "absolute",
+                    "left": "0px",
+                    "top": "0px",
+                    "width": "10px",
+                    "height": "10px",
+                    "border": "2px dashed #22d3ee",
+                    "borderRadius": "4px",
+                    "boxSizing": "border-box"
+                  },
+                  "onFrame": "let v = visual_bounds(\"#nested_box\"); let px = 28.0; let py = 78.0; if v != () { #{ style: #{ left: `${v.x - px}px`, top: `${v.y - py}px`, width: `${v.width}px`, height: `${v.height}px` } } } else { #{} }"
+                },
+                {
+                  "tag": "div",
+                  "id": "mover",
+                  "start": "0.5s",
+                  "duration": "2.5s",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "182px",
+                    "width": "132px",
+                    "height": "58px",
+                    "backgroundColor": "#9f1239",
+                    "border": "2px solid #fb7185",
+                    "color": "#fff1f2"
+                  },
+                  "onFrame": "let dx = node_time() * 90.0; let nt = round(node_time() * 100.0) / 100.0; #{ content: `#mover ${nt}s`, style: #{ transform: `translateX(${dx}px)` } }"
+                },
+                {
+                  "tag": "div",
+                  "id": "mover_follower",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "182px",
+                    "width": "138px",
+                    "height": "58px",
+                    "backgroundColor": "rgba(34, 211, 238, 0.16)",
+                    "border": "2px solid #22d3ee",
+                    "color": "#cffafe"
+                  },
+                  "onFrame": "let v = visual_bounds(\"#mover\"); let fb = bounds_or(\"#missing\", #{ right: -7.0 }); if v != () { #{ content: `R=${round(v.right)} fb=${fb.right}`, style: #{ left: `${v.right - 28.0 + 12.0}px`, opacity: \"1\" } } } else { #{ content: `waiting fb=${fb.right}`, style: #{ left: \"20px\", opacity: \"0.65\" } } }"
+                },
+                {
+                  "tag": "span",
+                  "content": "Cyan dashed AABB hugs rotated #nested_box; badge tracks #mover right + 12px.",
+                  "style": { "position": "absolute", "left": "20px", "top": "250px", "fontSize": "12px", "color": "#94a3b8", "whiteSpace": "nowrap" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "648px", "top": "78px", "width": "604px", "height": "280px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "1B · SCRIPT FN HELPER, ALL CLOCK() FIELDS & #ID:SUBTARGET",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "clock_probe",
+                  "start": "0.5s",
+                  "duration": "2.5s",
+                  "script": "fn clock_report() { let c = clock(); let ok = current_time() == global_time() && current_frame() == global_frame() && bounds(\"#missing\") == (); let dt_ms = round(dt() * 10000.0) / 100.0; `cur=${round(current_time()*100)/100}s F${current_frame()} | node=${round(node_time()*100)/100}s F${node_frame()}\nscene=${round(scene_time()*100)/100}s F${scene_frame()}/${round(scene_duration())}s | total=${round(total_duration())}s F${total_frames()}\nfps=${round(fps())} dt=${dt_ms}ms prog=${round(progress()*100)/100} dur=${round(duration()*100)/100}s\nclock().ok=${ok} clock().global_f=${c.global_frame} missing_is_unit=${bounds(\"#nope\") == ()}` }",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "38px",
+                    "width": "572px",
+                    "height": "106px",
+                    "padding": "8px 12px",
+                    "boxSizing": "border-box",
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #334155",
+                    "borderRadius": "8px",
+                    "fontFamily": "monospace",
+                    "fontSize": "12px",
+                    "lineHeight": "1.42",
+                    "color": "#a5f3fc"
+                  },
+                  "onFrame": "#{ content: clock_report() + ` | scope: st=${round(scene_time*100)/100} sf=${scene_frame} sd=${round(scene_duration)} td=${round(total_duration)} tf=${total_frames}` }"
+                },
+                {
+                  "tag": "rich-code",
+                  "id": "code_box",
+                  "attrs": { "showFrame": false, "language": "rust" },
+                  "content": "let layout = bounds(\"#card\");\nlet line2  = bounds(\"#code_box:line(2)\");\nlet safe   = bounds_or(\"#none\", fallback);",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "154px",
+                    "width": "456px",
+                    "height": "114px"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "id": "line2_marker",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "482px",
+                    "top": "180px",
+                    "width": "106px",
+                    "height": "26px",
+                    "backgroundColor": "#0e7490",
+                    "border": "1px solid #22d3ee",
+                    "color": "#ecfeff"
+                  },
+                  "onFrame": "let l = bounds(\"#code_box:line(2)\"); if l != () { #{ content: `line(2) y=${round(l.y)}`, style: #{ top: `${l.cy - 78.0 - 13.0}px` } } } else { #{ content: \"no subtarget\" } }"
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "376px", "width": "600px", "height": "312px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "1C · ID-LESS SELF_BOUNDS() & PARENT_BOUNDS() (SYNTHETIC __J2V_N*)",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "48px",
+                    "width": "560px",
+                    "height": "144px",
+                    "padding": "18px",
+                    "boxSizing": "border-box",
+                    "backgroundColor": "rgba(16, 185, 129, 0.10)",
+                    "border": "2px solid #10b981",
+                    "borderRadius": "10px",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "space-between"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "320px",
+                        "height": "88px",
+                        "backgroundColor": "#064e3b",
+                        "border": "2px solid #34d399",
+                        "borderRadius": "8px",
+                        "padding": "10px 14px",
+                        "boxSizing": "border-box",
+                        "fontFamily": "monospace",
+                        "fontSize": "13px",
+                        "lineHeight": "1.5",
+                        "color": "#d1fae5"
+                      },
+                      "onFrame": "let s = self_bounds(); let p = parent_bounds(); if s != () && p != () { #{ content: `id-less child OK\nself:   ${round(s.width)}×${round(s.height)} @ (${round(s.x)},${round(s.y)})\nparent: ${round(p.width)}×${round(p.height)} @ (${round(p.x)},${round(p.y)})` } } else { #{ content: \"ERROR: null self/parent bounds\" } }"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "180px",
+                        "height": "88px",
+                        "backgroundColor": "#0f172a",
+                        "border": "1px solid #10b981",
+                        "borderRadius": "8px",
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#6ee7b7"
+                      },
+                      "content": "No id attrs on either!"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "shared_box",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "216px",
+                    "width": "320px",
+                    "height": "32px",
+                    "backgroundColor": "#1e293b",
+                    "border": "1px solid #475569",
+                    "borderRadius": "6px",
+                    "color": "#cbd5e1"
+                  },
+                  "content": "#shared_box S1 target = 320px"
+                },
+                {
+                  "tag": "div",
+                  "id": "shared_pulse_s1",
+                  "attrs": { "class": "shared-anim-s1" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "256px",
+                    "width": "100px",
+                    "height": "28px",
+                    "borderRadius": "6px",
+                    "backgroundColor": "#10b981",
+                    "transformOrigin": "left center"
+                  }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "648px", "top": "376px", "width": "604px", "height": "312px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "1D · SAME-ID CROSS-SCENE CHECK & NUMERIC STRING Z-INDEX / ORDER",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "48px",
+                    "width": "260px",
+                    "height": "116px",
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #334155",
+                    "borderRadius": "8px",
+                    "padding": "12px",
+                    "boxSizing": "border-box"
+                  },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "badge" }, "style": { "position": "absolute", "left": "12px", "top": "14px", "width": "146px", "height": "60px", "zIndex": "2", "backgroundColor": "#7f1d1d", "border": "2px solid #f87171", "color": "#fee2e2" }, "content": "zIndex: \"2\" (back)" },
+                    { "tag": "div", "attrs": { "class": "badge" }, "style": { "position": "absolute", "left": "90px", "top": "46px", "width": "156px", "height": "58px", "zIndex": "10", "backgroundColor": "#065f46", "border": "2px solid #34d399", "color": "#ecfdf5" }, "content": "zIndex: \"10\" (front)" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "left": "300px",
+                    "top": "48px",
+                    "width": "284px",
+                    "height": "116px",
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #334155",
+                    "borderRadius": "8px",
+                    "padding": "12px",
+                    "boxSizing": "border-box",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "badge" }, "style": { "order": "2", "width": "122px", "height": "72px", "backgroundColor": "#1d4ed8", "color": "#eff6ff" }, "content": "JSON #1 · ord:\"2\"" },
+                    { "tag": "div", "attrs": { "class": "badge" }, "style": { "order": "1", "width": "122px", "height": "72px", "backgroundColor": "#7e22ce", "color": "#faf5ff" }, "content": "JSON #2 · ord:\"1\"" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "184px",
+                    "width": "564px",
+                    "height": "108px",
+                    "padding": "14px 16px",
+                    "boxSizing": "border-box",
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #334155",
+                    "borderRadius": "8px",
+                    "fontSize": "14px",
+                    "lineHeight": "1.6",
+                    "color": "#cbd5e1"
+                  },
+                  "content": "Cross-scene isolation check:\n• Both Scene 1 and Scene 2 define #shared_box and use @keyframes sharedPulse.\n• Scene 1 target width = 320px; Scene 2 target width = 180px.\n• Static @keyframes specialize per scene with cubic-bezier commas preserved."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "s2_css_vars_el_shader",
+      "duration": "3s",
+      "background": "#0b1120",
+      "nodes": [
+        {
+          "tag": "div",
+          "attrs": { "class": "scene-shell" },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "class": "hdr-band" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "SCENE 2 · G=3..6s",
+                  "attrs": { "class": "hdr-pill" },
+                  "style": { "backgroundColor": "rgba(167, 139, 250, 0.18)", "border": "1px solid #a78bfa", "color": "#ddd6fe" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "CSS var(--j2v-*), el(), Scale, Table & Shader",
+                  "attrs": { "class": "hdr-title" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "78px", "width": "600px", "height": "280px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "2A · STATIC 3-HOP EL() + EM BASE + LOGICAL PROPS + SCALE()",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "card2",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "46px",
+                    "width": "120px",
+                    "height": "58px",
+                    "backgroundColor": "#78350f",
+                    "border": "2px solid #f59e0b",
+                    "color": "#fef3c7"
+                  },
+                  "content": "#card2 (120px)"
+                },
+                {
+                  "tag": "div",
+                  "id": "hop1",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "fontSize": "20px",
+                    "insetInlineStart": "calc(el('card2', 'right') - 28px + 1em)",
+                    "top": "46px",
+                    "width": "110px",
+                    "height": "58px",
+                    "backgroundColor": "#0c4a6e",
+                    "border": "2px solid #38bdf8",
+                    "color": "#e0f2fe"
+                  },
+                  "content": "hop1 +1em"
+                },
+                {
+                  "tag": "div",
+                  "id": "hop2",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "fontSize": "20px",
+                    "left": "calc(el(hop1, right) - 28px + 1em)",
+                    "top": "46px",
+                    "width": "110px",
+                    "height": "58px",
+                    "backgroundColor": "#14532d",
+                    "border": "2px solid #34d399",
+                    "color": "#d1fae5"
+                  },
+                  "content": "hop2 unq"
+                },
+                {
+                  "tag": "div",
+                  "id": "hop3",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "fontSize": "20px",
+                    "left": "calc(el('hop2', 'right') - 28px + 1em)",
+                    "top": "46px",
+                    "width": "110px",
+                    "height": "58px",
+                    "backgroundColor": "#4c1d95",
+                    "border": "2px solid #a78bfa",
+                    "color": "#f3e8ff"
+                  },
+                  "content": "hop3 3rd"
+                },
+                {
+                  "tag": "div",
+                  "id": "scale_fn_box",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "28px",
+                    "top": "126px",
+                    "width": "96px",
+                    "height": "38px",
+                    "transformOrigin": "left center",
+                    "transform": "scale(calc(el('card2', 'w') / 96))",
+                    "backgroundColor": "#0e7490",
+                    "border": "2px solid #22d3ee",
+                    "color": "#ecfeff"
+                  },
+                  "content": "scale(1.25)"
+                },
+                {
+                  "tag": "div",
+                  "id": "scale_prop_box",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "210px",
+                    "top": "126px",
+                    "width": "96px",
+                    "height": "38px",
+                    "transformOrigin": "left center",
+                    "scale": "calc(el('card2', 'w') / 96)",
+                    "backgroundColor": "#6d28d9",
+                    "border": "2px solid #c4b5fd",
+                    "color": "#f5f3ff"
+                  },
+                  "content": "scale prop"
+                },
+                {
+                  "tag": "div",
+                  "id": "shared_box",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "384px",
+                    "top": "122px",
+                    "width": "180px",
+                    "height": "24px",
+                    "backgroundColor": "#1e293b",
+                    "border": "1px solid #475569",
+                    "borderRadius": "4px",
+                    "color": "#cbd5e1",
+                    "fontSize": "11px"
+                  },
+                  "content": "sharedPulse S2 = 180px"
+                },
+                {
+                  "tag": "div",
+                  "id": "shared_pulse_s2",
+                  "attrs": { "class": "shared-anim-s2" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "384px",
+                    "top": "150px",
+                    "width": "100px",
+                    "height": "22px",
+                    "borderRadius": "4px",
+                    "backgroundColor": "#f59e0b",
+                    "transformOrigin": "left center"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "id": "nested_fb_static",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "190px",
+                    "width": "el('missing', 'width', el('card2', 'w'))",
+                    "height": "32px",
+                    "backgroundColor": "#166534",
+                    "border": "1px solid #4ade80",
+                    "color": "#dcfce7"
+                  },
+                  "content": "el fallback = 120"
+                },
+                {
+                  "tag": "div",
+                  "id": "nested_fb_time",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "234px",
+                    "width": "el('missing', 'width', calc(var(--j2v-scene-time) * 180px))",
+                    "height": "32px",
+                    "backgroundColor": "#0369a1",
+                    "border": "1px solid #38bdf8",
+                    "color": "#e0f2fe"
+                  },
+                  "content": "fb: scene-time"
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "648px", "top": "78px", "width": "604px", "height": "280px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "2B · VAR(--J2V-*), INDIRECT CUSTOM PROP & DYNAMIC @KEYFRAMES",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "indirect_var_box",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "46px",
+                    "width": "136px",
+                    "height": "44px",
+                    "--dx": "calc(var(--j2v-scene-time) * 140px)",
+                    "transform": "translateX(var(--dx))",
+                    "backgroundColor": "#7c3aed",
+                    "border": "2px solid #c4b5fd",
+                    "color": "#f5f3ff"
+                  },
+                  "content": "--dx: scene-time"
+                },
+                {
+                  "tag": "div",
+                  "id": "nested_var_fb",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "104px",
+                    "width": "260px",
+                    "height": "40px",
+                    "opacity": "var(--unset-alpha, var(--j2v-progress))",
+                    "backgroundColor": "#be185d",
+                    "border": "2px solid #f472b6",
+                    "color": "#fdf2f8"
+                  },
+                  "content": "var(--unset, var(--j2v-progress))"
+                },
+                {
+                  "tag": "div",
+                  "id": "kf_clock_badge",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "296px",
+                    "top": "104px",
+                    "width": "288px",
+                    "height": "40px",
+                    "animation": "dynCssClock 3s linear forwards",
+                    "backgroundColor": "#0f766e",
+                    "border": "2px solid #2dd4bf",
+                    "color": "#ccfbf1"
+                  },
+                  "content": "@keyframes dynCssClock"
+                },
+                {
+                  "tag": "div",
+                  "id": "css_vars_readout",
+                  "start": "0.5s",
+                  "duration": "2.5s",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "158px",
+                    "width": "568px",
+                    "height": "106px",
+                    "padding": "10px 14px",
+                    "boxSizing": "border-box",
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #334155",
+                    "borderRadius": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": { "fontSize": "12px", "color": "#cbd5e1", "marginBottom": "8px" },
+                      "content": "CSS bar widths: top=var(--j2v-scene-time), mid=var(--j2v-node-time) [0.5s delay], bot=var(--j2v-global-time)/6"
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "width": "calc(var(--j2v-scene-time) / var(--j2v-scene-duration) * 536px)", "height": "16px", "backgroundColor": "#a78bfa", "borderRadius": "4px", "marginBottom": "8px" }
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "width": "calc(var(--j2v-node-time) / var(--j2v-duration) * 536px)", "height": "16px", "backgroundColor": "#22d3ee", "borderRadius": "4px", "marginBottom": "8px" }
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "width": "calc(var(--j2v-global-time) / 6 * 536px)", "height": "16px", "backgroundColor": "#f59e0b", "borderRadius": "4px" }
+                    }
+                  ]
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "376px", "width": "600px", "height": "312px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "2C · TABLE CELL CHILD PAINTING (SCENE_START = 3.0S THREADED)",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "table",
+                  "id": "clock_table",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "46px",
+                    "width": "568px",
+                    "borderCollapse": "collapse",
+                    "backgroundColor": "#0f172a",
+                    "borderRadius": "8px",
+                    "overflow": "hidden"
+                  },
+                  "children": [
+                    {
+                      "tag": "thead",
+                      "children": [
+                        {
+                          "tag": "tr",
+                          "style": { "backgroundColor": "#1e3a8a" },
+                          "children": [
+                            { "tag": "th", "content": "Table Child Check", "style": { "padding": "10px 14px", "fontSize": "14px", "color": "#f8fafc", "textAlign": "left" } },
+                            { "tag": "th", "content": "Live Visual / Value", "style": { "padding": "10px 14px", "fontSize": "14px", "color": "#f8fafc", "textAlign": "left" } }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "tbody",
+                      "children": [
+                        {
+                          "tag": "tr",
+                          "children": [
+                            { "tag": "td", "content": "var(--j2v-scene-time)", "style": { "padding": "12px 14px", "fontSize": "13px", "color": "#cbd5e1", "borderBottom": "1px solid #1e293b" } },
+                            {
+                              "tag": "td",
+                              "style": { "padding": "12px 14px", "borderBottom": "1px solid #1e293b" },
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "style": { "width": "calc(var(--j2v-scene-time) * 80px)", "height": "22px", "backgroundColor": "#22d3ee", "borderRadius": "4px" }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "tr",
+                          "children": [
+                            { "tag": "td", "content": "var(--j2v-global-time)", "style": { "padding": "12px 14px", "fontSize": "13px", "color": "#cbd5e1", "borderBottom": "1px solid #1e293b" } },
+                            {
+                              "tag": "td",
+                              "style": { "padding": "12px 14px", "borderBottom": "1px solid #1e293b" },
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "style": { "width": "calc(var(--j2v-global-time) * 40px)", "height": "22px", "backgroundColor": "#f59e0b", "borderRadius": "4px" }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "tr",
+                          "children": [
+                            { "tag": "td", "content": "onFrame scene vs global", "style": { "padding": "12px 14px", "fontSize": "13px", "color": "#cbd5e1" } },
+                            {
+                              "tag": "td",
+                              "style": { "padding": "12px 14px" },
+                              "children": [
+                                {
+                                  "tag": "div",
+                                  "style": { "fontFamily": "monospace", "fontSize": "13px", "color": "#6ee7b7" },
+                                  "onFrame": "#{ content: `S=${round(scene_time()*100)/100}s F${scene_frame()} | G=${round(global_time()*100)/100}s F${global_frame()}` }"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "Both bars match at 100% end-of-scene (3s×80=240px, 6s×40=240px) — proves scene_start=3s reached table children.",
+                  "style": { "position": "absolute", "left": "16px", "top": "268px", "fontSize": "11px", "color": "#94a3b8" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "648px", "top": "376px", "width": "604px", "height": "312px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "2D · SHADER CLOCK UNIFORMS SELF-TEST (60FPS, SCENE_START = 3.0S)",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "shader",
+                  "id": "shader_clock_test",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "46px",
+                    "width": "572px",
+                    "height": "192px",
+                    "borderRadius": "8px"
+                  },
+                  "attrs": {
+                    "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = fragCoord / iResolution.xy;\n  float row = floor(uv.y * 6.0);\n  float ly = fract(uv.y * 6.0);\n  vec3 bg = vec3(0.06, 0.09, 0.16);\n  vec3 col = bg;\n  if (ly > 0.16 && ly < 0.84) {\n    if (row < 1.0) {\n      // Row 0 (bottom): iTime / 3.0 (node-local 0..3s)\n      col = uv.x < (iTime / 3.0) ? vec3(0.96, 0.35, 0.42) : bg;\n    } else if (row < 2.0) {\n      // Row 1: (u_global_time - 3.0) / 3.0 (must match Row 0!)\n      col = uv.x < ((u_global_time - 3.0) / 3.0) ? vec3(0.20, 0.83, 0.60) : bg;\n    } else if (row < 3.0) {\n      // Row 2: float(iFrame) / 180.0 (60fps local frames 0..180)\n      col = uv.x < (float(iFrame) / 180.0) ? vec3(0.22, 0.74, 0.97) : bg;\n    } else if (row < 4.0) {\n      // Row 3: u_frame / 180.0 (must match Row 2!)\n      col = uv.x < (u_frame / 180.0) ? vec3(0.38, 0.65, 0.98) : bg;\n    } else if (row < 5.0) {\n      // Row 4: (u_global_frame - 180.0) / 180.0 (must match Row 2 & 3!)\n      col = uv.x < ((u_global_frame - 180.0) / 180.0) ? vec3(0.98, 0.75, 0.14) : bg;\n    } else {\n      // Row 5 (top): iTimeDelta == 1/60 (100% magenta) + parity error check on right 10%\n      float fpsRatio = clamp(1.0 / (iTimeDelta * 60.0), 0.0, 1.0);\n      float err = abs(float(iFrame) - u_frame) + abs((u_global_frame - float(iFrame)) - 180.0);\n      if (uv.x > 0.90) {\n        col = err < 0.01 ? vec3(0.06, 0.73, 0.51) : vec3(1.0, 0.0, 0.0);\n      } else {\n        col = (uv.x / 0.88) < fpsRatio ? vec3(0.75, 0.42, 0.99) : bg;\n      }\n    }\n  }\n  fragColor = vec4(col, 1.0);\n}"
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "Top->Bot: [60fps delta=full purple | green=0 err] · [u_global_frame-180] · [u_frame] · [iFrame] · [u_global_time-3] · [iTime]. All 5 bars match!",
+                  "style": { "position": "absolute", "left": "16px", "top": "250px", "width": "572px", "fontSize": "11px", "lineHeight": "1.5", "color": "#cbd5e1" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "s3_deps_reverse_transitive",
+      "duration": "3s",
+      "background": "#0b1120",
+      "nodes": [
+        {
+          "tag": "div",
+          "attrs": { "class": "scene-shell" },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "class": "hdr-band" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "SCENE 3 · G=6..9s",
+                  "attrs": { "class": "hdr-pill" },
+                  "style": { "backgroundColor": "rgba(34, 211, 238, 0.16)", "border": "1px solid #22d3ee", "color": "#a5f3fc" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Reverse Order, Chains & Dynamic Anim",
+                  "attrs": { "class": "hdr-title" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "78px", "width": "1224px", "height": "144px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "3A · REVERSE-ORDER CONSUMER (FOLLOWER DECLARED BEFORE ONFRAME DRIVER IN JSON)",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "rev_follower",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el-visual('rev_driver', 'right') - 28px + 20px)",
+                    "top": "calc(el-visual('rev_driver', 'top') - 78px)",
+                    "width": "188px",
+                    "height": "58px",
+                    "backgroundColor": "#0e7490",
+                    "border": "2px solid #22d3ee",
+                    "color": "#ecfeff"
+                  },
+                  "content": "#rev_follower (JSON #1)"
+                },
+                {
+                  "tag": "div",
+                  "id": "rev_driver",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "52px",
+                    "width": "178px",
+                    "height": "58px",
+                    "backgroundColor": "#9f1239",
+                    "border": "2px solid #fb7185",
+                    "color": "#fff1f2"
+                  },
+                  "onFrame": "let x = scene_time() * 240.0; #{ content: `#rev_driver (JSON #2) +${round(x)}`, style: #{ transform: `translateX(${x}px)` } }"
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "240px", "width": "1224px", "height": "164px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "3B · TRANSITIVE 3-NODE DYNAMIC CHAIN (A -> B -> C, +18PX GAPS, SIN WAVE)",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "chain_c",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el-visual('chain_b', 'right') - 28px + 18px)",
+                    "top": "calc(el-visual('chain_b', 'top') - 240px)",
+                    "width": "140px",
+                    "height": "54px",
+                    "backgroundColor": "#065f46",
+                    "border": "2px solid #34d399",
+                    "color": "#ecfdf5"
+                  },
+                  "content": "#chain_c (reads B)"
+                },
+                {
+                  "tag": "div",
+                  "id": "chain_b",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el-visual('chain_a', 'right') - 28px + 18px)",
+                    "top": "68px",
+                    "width": "140px",
+                    "height": "54px",
+                    "transform": "translateY(calc(sin(var(--j2v-scene-time) * 4) * 22px))",
+                    "backgroundColor": "#4c1d95",
+                    "border": "2px solid #a78bfa",
+                    "color": "#f5f3ff"
+                  },
+                  "content": "#chain_b (reads A)"
+                },
+                {
+                  "tag": "div",
+                  "id": "chain_a",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "68px",
+                    "width": "140px",
+                    "height": "54px",
+                    "transform": "translateX(calc(var(--j2v-scene-time) * 210px))",
+                    "backgroundColor": "#9a3412",
+                    "border": "2px solid #fb923c",
+                    "color": "#fff7ed"
+                  },
+                  "content": "#chain_a (CSS)"
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "422px", "width": "604px", "height": "266px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "3C · NO DOUBLE-APPLIED TRANSFORM IN EL-VISUAL()",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "dbl_target",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "20px",
+                    "top": "52px",
+                    "width": "140px",
+                    "height": "54px",
+                    "backgroundColor": "#1d4ed8",
+                    "border": "2px solid #60a5fa",
+                    "color": "#eff6ff"
+                  },
+                  "animations": [
+                    {
+                      "start": "0s",
+                      "duration": "3s",
+                      "properties": {
+                        "transform": { "from": "translateX(0px)", "to": "translateX(300px)" }
+                      }
+                    }
+                  ],
+                  "content": "#dbl_target"
+                },
+                {
+                  "tag": "div",
+                  "id": "dbl_hairline",
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el-visual('dbl_target', 'right') - 28px)",
+                    "top": "42px",
+                    "width": "3px",
+                    "height": "76px",
+                    "backgroundColor": "#facc15"
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "Yellow hairline MUST touch #dbl_target right edge exactly (no double transform).",
+                  "style": { "position": "absolute", "left": "20px", "top": "128px", "fontSize": "12px", "color": "#cbd5e1" }
+                },
+                {
+                  "tag": "div",
+                  "id": "anim_start",
+                  "attrs": { "class": "badge" },
+                  "style": { "position": "absolute", "left": "20px", "top": "176px", "width": "84px", "height": "52px", "backgroundColor": "#065f46", "border": "2px solid #34d399", "color": "#ecfdf5" },
+                  "content": "START"
+                },
+                {
+                  "tag": "div",
+                  "id": "anim_end",
+                  "attrs": { "class": "badge" },
+                  "style": { "position": "absolute", "left": "492px", "top": "176px", "width": "84px", "height": "52px", "backgroundColor": "#9f1239", "border": "2px solid #fb7185", "color": "#fff1f2" },
+                  "content": "END"
+                },
+                {
+                  "tag": "div",
+                  "id": "dyn_anim_box",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "120px",
+                    "top": "182px",
+                    "width": "96px",
+                    "height": "40px",
+                    "backgroundColor": "#0e7490",
+                    "border": "2px solid #22d3ee",
+                    "color": "#ecfeff"
+                  },
+                  "animations": [
+                    {
+                      "start": "0s",
+                      "duration": "3s",
+                      "properties": {
+                        "left": { "from": "calc(el('anim_start', 'right') - 28px + 6px)", "to": "calc(el('anim_end', 'left') - 28px - 102px)" }
+                      }
+                    }
+                  ],
+                  "content": "anim el()"
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "650px", "top": "422px", "width": "602px", "height": "266px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "3D · CSS EL('#CODE3:LINE(2)', ...) SUBTARGET ALIGNMENT",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "rich-code",
+                  "id": "code3",
+                  "attrs": { "showFrame": true, "language": "json", "title": "subtarget.json" },
+                  "content": "left: el-visual('rev', 'right') + 20px\ntop:  el('#code3:line(2)', 'cy')\nscale: calc(el('card2', 'w') / 96)",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "46px",
+                    "width": "442px",
+                    "height": "196px"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "id": "code3_css_marker",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el('#code3:line(2)', 'right') - 650px + 12px)",
+                    "top": "calc(el('#code3:line(2)', 'cy') - 422px - 14px)",
+                    "width": "120px",
+                    "height": "28px",
+                    "backgroundColor": "#b45309",
+                    "border": "2px solid #fbbf24",
+                    "color": "#fef3c7"
+                  },
+                  "content": "CSS line(2)!"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "s4_ancestor_overlay_matrix",
+      "duration": "3s",
+      "background": "#0b1120",
+      "nodes": [
+        {
+          "tag": "div",
+          "attrs": { "class": "scene-shell" },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "class": "hdr-band" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "SCENE 4 · G=9..12s",
+                  "attrs": { "class": "hdr-pill" },
+                  "style": { "backgroundColor": "rgba(16, 185, 129, 0.18)", "border": "1px solid #10b981", "color": "#6ee7b7" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Dynamic Ancestor, Overlays & Matrix",
+                  "attrs": { "class": "hdr-title" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "78px", "width": "1224px", "height": "230px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "4A · TRANSITIVE DYNAMIC ANCESTOR (#DYN_PARENT MOVES -> #DYN_CHILD INHERITS DYNAMIC VISUAL BOUNDS)",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "dyn_parent",
+                  "style": {
+                    "position": "absolute",
+                    "left": "24px",
+                    "top": "52px",
+                    "width": "280px",
+                    "height": "120px",
+                    "backgroundColor": "rgba(139, 92, 246, 0.16)",
+                    "border": "2px solid #a78bfa",
+                    "borderRadius": "12px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "transform": "translateX(calc(var(--j2v-scene-time) * 200px))"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "#dyn_parent (CSS translateX)", "style": { "fontSize": "12px", "color": "#ddd6fe", "fontWeight": 700 } },
+                    {
+                      "tag": "div",
+                      "id": "dyn_child",
+                      "attrs": { "class": "badge" },
+                      "style": {
+                        "width": "188px",
+                        "height": "52px",
+                        "backgroundColor": "#065f46",
+                        "border": "2px solid #34d399",
+                        "color": "#ecfdf5"
+                      },
+                      "content": "#dyn_child (no anim!)"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "parent_tracker",
+                  "attrs": { "class": "badge" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el-visual('dyn_child', 'right') - 28px + 66px)",
+                    "top": "calc(el-visual('dyn_child', 'top') - 78px)",
+                    "width": "196px",
+                    "height": "52px",
+                    "backgroundColor": "#0e7490",
+                    "border": "2px solid #22d3ee",
+                    "color": "#ecfeff"
+                  },
+                  "content": "tracks #dyn_child!"
+                },
+                {
+                  "tag": "div",
+                  "id": "parent_tracker_hairline",
+                  "style": {
+                    "position": "absolute",
+                    "left": "calc(el-visual('dyn_child', 'right') - 28px)",
+                    "top": "calc(el-visual('dyn_child', 'top') - 78px)",
+                    "width": "3px",
+                    "height": "52px",
+                    "backgroundColor": "#22d3ee"
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "Look at top-right HUD overlay too: it queries #ov_anchor (overlay layout) AND active scene #dyn_child (overlay -> scene fallback)!",
+                  "style": { "position": "absolute", "left": "24px", "top": "192px", "fontSize": "13px", "color": "#cbd5e1" }
+                }
+              ]
+            },
+
+            {
+              "tag": "div",
+              "attrs": { "class": "panel" },
+              "style": { "left": "28px", "top": "328px", "width": "1224px", "height": "360px" },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "4B · LIVE FEATURE COVERAGE SUMMARY",
+                  "attrs": { "class": "panel-label" },
+                  "style": { "position": "absolute", "left": "16px", "top": "12px" }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "left": "16px",
+                    "top": "46px",
+                    "width": "1192px",
+                    "height": "294px",
+                    "display": "grid",
+                    "gridTemplateColumns": "repeat(3, 1fr)",
+                    "gap": "14px"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": { "backgroundColor": "#0f172a", "border": "1px solid #334155", "borderRadius": "10px", "padding": "16px", "boxSizing": "border-box" },
+                      "content": "RHAI CLOCK & BOUNDS (S1)\n• current_time / current_frame (global)\n• node_time / node_frame (delayed 0.5s)\n• scene_time / frame / duration\n• global_time / frame / total_*\n• fps() / dt() / progress() / duration()\n• clock() map + direct scope vars\n• bounds / visual_bounds / bounds_or\n• self_bounds / parent_bounds (id-less)\n• #code_box:line(2) subtarget"
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "backgroundColor": "#0f172a", "border": "1px solid #334155", "borderRadius": "10px", "padding": "16px", "boxSizing": "border-box" },
+                      "content": "CSS VAR(--J2V-*), EL() & SHADER (S2)\n• 3-hop static el() + 1em + logical prop\n• unquoted el(hop1, right)\n• scale(calc(el(...))) + scale prop\n• nested el() & var() fallbacks\n• indirect --dx var referencing --j2v-*\n• static & dynamic @keyframes isolation\n• numeric string zIndex & order\n• table cell child scene_start=3s\n• 60fps shader uniforms + delta check"
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "backgroundColor": "#0f172a", "border": "1px solid #334155", "borderRadius": "10px", "padding": "16px", "boxSizing": "border-box" },
+                      "content": "DEPS, SYNC & OVERLAYS (S3 & S4)\n• reverse-order JSON baking (follower #1)\n• transitive A -> B -> C dynamic chain\n• no double-applied transform el-visual\n• dynamic animations[] from/to el()\n• CSS el('#code3:line(2)') subtarget\n• dynamic ancestor -> child propagation\n• overlay -> active scene fallback HUD\n• bottom global progress bar (var calc)\n• settled & @keyframes image export"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

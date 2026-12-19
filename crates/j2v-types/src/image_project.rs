@@ -85,6 +85,8 @@ pub struct ImageMeta {
     pub quality: u8,
     #[serde(default = "default_image_scale")]
     pub scale: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
     #[serde(
         default,
         deserialize_with = "crate::project::deserialize_root_font_size_opt",
@@ -109,6 +111,7 @@ impl Default for ImageMeta {
             format: ImageOutputFormat::default(),
             quality: default_image_quality(),
             scale: default_image_scale(),
+            fps: None,
             root_font_size: None,
             root_color: None,
             author: None,
@@ -393,7 +396,7 @@ impl ImageProject {
                     )
                 }
                 Some(selector) => {
-                    let job_fps = fps.unwrap_or(30).max(1);
+                    let job_fps = fps.or(meta.fps).unwrap_or(30).max(1);
                     let dur = duration.unwrap_or_else(|| "5s".to_string());
                     let hint = parse_duration_secs_hint(&dur, job_fps);
                     let ov = if include_overlays {
@@ -465,5 +468,27 @@ impl ImageProject {
             });
         }
         jobs
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn at_sampled_image_inherits_meta_fps_and_allows_override() {
+        let raw = serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "fps", "width": 320, "height": 180, "fps": 60 },
+            "images": [
+                { "id": "inherit", "at": "50%", "duration": "2s", "nodes": [] },
+                { "id": "override", "at": "50%", "duration": "2s", "fps": 24, "nodes": [] },
+                { "id": "settled", "nodes": [] }
+            ]
+        })
+        .to_string();
+        let proj = crate::parse_image_project_json(&raw).expect("parses");
+        let jobs = proj.into_single_frame_projects();
+        assert_eq!(jobs[0].project.meta.fps, 60);
+        assert_eq!(jobs[1].project.meta.fps, 24);
+        assert_eq!(jobs[2].project.meta.fps, 1);
     }
 }

@@ -270,5 +270,21 @@ mod tests {
         let empty = BakedNodeFrames::default();
         assert!(empty.for_progress(0.5).is_none());
         assert!(empty.is_empty());
+
+        // Exact frame indexing across f32-rounded progress (60fps, 12s = 720 frames).
+        let frames_720: Vec<FrameOverride> = (0..720)
+            .map(|i| FrameOverride {
+                content: Some(format!("f{i}")),
+                ..Default::default()
+            })
+            .collect();
+        let baked_720 = BakedNodeFrames {
+            start_frame: 0,
+            frames: frames_720,
+            affects_layout: false,
+        };
+        assert_eq!(baked_720.for_progress((495.0f64 / 720.0) as f32 as f64).unwrap().content.as_deref(), Some("f495"));
+        assert_eq!(baked_720.for_progress((684.0f64 / 720.0) as f32 as f64).unwrap().content.as_deref(), Some("f684"));
+        assert_eq!(baked_720.for_progress((683.0f64 / 720.0) as f32 as f64).unwrap().content.as_deref(), Some("f683"));
     }
 }

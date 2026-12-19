@@ -1,0 +1,203 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Runtime Clock & Bounds — Image Export Pack",
+    "width": 960,
+    "height": 540,
+    "fps": 60,
+    "background": "#0b1120",
+    "format": "png",
+    "quality": 95,
+    "rootFontSize": 16,
+    "rootColor": "#f8fafc"
+  },
+  "styles": [
+    "@keyframes pulseBar { 0% { transform: scaleX(calc(el('hero_card', 'width') / 1300)); } 100% { transform: scaleX(calc(el('hero_card', 'width') / 520)); } }",
+    ".badge { display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 16px; font-weight: 700; white-space: nowrap; box-sizing: border-box; }"
+  ],
+  "images": [
+    {
+      "id": "settled-el-card",
+      "output": "settled-el-card.png",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": { "position": "relative", "width": "100%", "height": "100%", "boxSizing": "border-box" },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Settled Image Export — Static el(), Logical Props & Scale",
+              "style": { "position": "absolute", "left": "40px", "top": "32px", "fontSize": "28px", "color": "#f8fafc" }
+            },
+            {
+              "tag": "div",
+              "id": "img_anchor",
+              "attrs": { "class": "badge" },
+              "style": {
+                "position": "absolute",
+                "left": "40px",
+                "top": "120px",
+                "width": "220px",
+                "height": "120px",
+                "backgroundColor": "#78350f",
+                "border": "3px solid #f59e0b",
+                "color": "#fef3c7"
+              },
+              "content": "#img_anchor 220×120"
+            },
+            {
+              "tag": "div",
+              "id": "img_snap1",
+              "attrs": { "class": "badge" },
+              "style": {
+                "position": "absolute",
+                "fontSize": "24px",
+                "insetInlineStart": "calc(el('img_anchor', 'right') + 1em)",
+                "top": "el('img_anchor', 'top')",
+                "width": "220px",
+                "height": "el('img_anchor', 'h')",
+                "backgroundColor": "#0e7490",
+                "border": "3px solid #22d3ee",
+                "color": "#ecfeff"
+              },
+              "content": "inset +1em (24px)"
+            },
+            {
+              "tag": "div",
+              "id": "img_snap2",
+              "attrs": { "class": "badge" },
+              "style": {
+                "position": "absolute",
+                "left": "calc(el('img_snap1', 'right') + 24px)",
+                "top": "el('img_anchor', 'y')",
+                "width": "el('missing', 'w', el('img_anchor', 'w'))",
+                "height": "120px",
+                "backgroundColor": "#065f46",
+                "border": "3px solid #34d399",
+                "color": "#ecfdf5"
+              },
+              "content": "nested el() fallback"
+            },
+            {
+              "tag": "div",
+              "id": "img_scale",
+              "attrs": { "class": "badge" },
+              "style": {
+                "position": "absolute",
+                "left": "40px",
+                "top": "320px",
+                "width": "200px",
+                "height": "80px",
+                "transformOrigin": "left center",
+                "scale": "calc(el('img_anchor', 'w') / 110)",
+                "backgroundColor": "#4c1d95",
+                "border": "3px solid #a78bfa",
+                "color": "#f5f3ff"
+              },
+              "content": "scale = 2.0 (400px)"
+            },
+            {
+              "tag": "p",
+              "content": "Settled images bake static el(...) layouts automatically with zero video timeline.",
+              "style": { "position": "absolute", "left": "40px", "top": "460px", "fontSize": "18px", "color": "#94a3b8" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "at-keyframes-clock",
+      "output": "at-keyframes-clock.png",
+      "duration": "2s",
+      "at": "50%",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": { "position": "relative", "width": "100%", "height": "100%", "boxSizing": "border-box" },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "at: 50% — @keyframes el(), var(--j2v-time) & 60fps Shader",
+              "style": { "position": "absolute", "left": "40px", "top": "32px", "fontSize": "26px", "color": "#f8fafc" }
+            },
+            {
+              "tag": "div",
+              "id": "hero_card",
+              "attrs": { "class": "badge" },
+              "style": {
+                "position": "absolute",
+                "left": "40px",
+                "top": "116px",
+                "width": "520px",
+                "height": "54px",
+                "backgroundColor": "#1e293b",
+                "border": "2px solid #475569",
+                "color": "#cbd5e1"
+              },
+              "content": "#hero_card target = 520px"
+            },
+            {
+              "tag": "div",
+              "id": "kf_bar",
+              "style": {
+                "position": "absolute",
+                "left": "40px",
+                "top": "188px",
+                "width": "520px",
+                "height": "54px",
+                "borderRadius": "10px",
+                "backgroundColor": "#10b981",
+                "transformOrigin": "left center",
+                "animation": "pulseBar 2s linear forwards"
+              }
+            },
+            {
+              "tag": "span",
+              "content": "pulseBar scaleX @ 50% = 0.7 (364px)",
+              "style": {
+                "position": "absolute",
+                "left": "56px",
+                "top": "205px",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "color": "#0b1120",
+                "whiteSpace": "nowrap"
+              }
+            },
+            {
+              "tag": "div",
+              "id": "time_bar",
+              "attrs": { "class": "badge" },
+              "style": {
+                "position": "absolute",
+                "left": "40px",
+                "top": "268px",
+                "width": "calc(var(--j2v-time) * 260px)",
+                "height": "54px",
+                "backgroundColor": "#0369a1",
+                "border": "2px solid #38bdf8",
+                "color": "#e0f2fe"
+              },
+              "content": "var(--j2v-time) = 1s -> 260px"
+            },
+            {
+              "tag": "shader",
+              "id": "img_shader",
+              "style": {
+                "position": "absolute",
+                "left": "40px",
+                "top": "350px",
+                "width": "880px",
+                "height": "110px",
+                "borderRadius": "10px"
+              },
+              "attrs": {
+                "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n  vec2 uv = fragCoord / iResolution.xy;\n  vec3 bg = vec3(0.06, 0.09, 0.16);\n  float err = abs(float(iFrame) - u_frame) + abs(u_global_frame - float(iFrame));\n  if (uv.y > 0.5) {\n    vec3 c = uv.x < (iTime / 2.0) ? vec3(0.22, 0.74, 0.97) : bg;\n    fragColor = vec4(c, 1.0);\n  } else {\n    vec3 c = uv.x < (u_frame / 120.0) ? (err < 0.01 ? vec3(0.16, 0.84, 0.56) : vec3(1.0, 0.0, 0.0)) : bg;\n    fragColor = vec4(c, 1.0);\n  }\n}"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

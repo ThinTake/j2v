@@ -759,6 +759,24 @@ pub fn merge_validation_report(
                             });
                         }
 
+                        if let Err(err) = j2v_render::check_layout_el_cycles(&resolved) {
+                            report.errors.push(j2v_types::ValidationError {
+                                path: "/scenes".to_string(),
+                                message: err.to_string(),
+                                severity: j2v_types::ValidationSeverity::Error,
+                                suggestion: Some(
+                                    "Break the cyclic el(...) layout dependency so each referenced element resolves without depending on itself."
+                                        .to_string(),
+                                ),
+                                scene: None,
+                                scene_index: None,
+                                node_id: None,
+                                node_tag: None,
+                                file: None,
+                            });
+                            report.success = false;
+                        }
+
                         // Check for element video boundary overflow warnings
                         let font_registry = j2v_render::FontRegistry::new();
                         let layout_cache = j2v_render::SceneLayoutCache::new();

@@ -85,7 +85,10 @@ impl BakedNodeFrames {
             return None;
         }
         let len = self.frames.len();
-        let idx = (progress.clamp(0.0, 1.0) * (len.saturating_sub(1) as f64)).round() as usize;
+        // Map `progress = frame_idx / len` onto `0..len` (with a small
+        // tolerance for `f32` progress rounding so exact frame boundaries
+        // don't floor one frame early).
+        let idx = ((progress.clamp(0.0, 1.0) * len as f64) + 1e-3).floor() as usize;
         self.frames.get(idx.min(len.saturating_sub(1)))
     }
 }

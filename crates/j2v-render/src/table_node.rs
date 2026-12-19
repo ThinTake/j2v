@@ -631,7 +631,18 @@ fn block_own_text_height(
     effective: &Style,
     fonts: &FontRegistry,
 ) -> f32 {
-    match node.node.content.as_deref() {
+    let text = node
+        .node
+        .content
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            node.node
+                .baked_frames
+                .as_ref()
+                .and_then(|b| b.frames.iter().find_map(|f| f.content.as_deref()))
+        });
+    match text {
         Some(text) if is_text_bearing(&node.tag, &node.node) => {
             measure_text(&sanitize_content(text), effective, fonts, Some(content_w)).height
         }
@@ -3808,5 +3819,26 @@ mod tests {
         assert!(table_cell_rect(&table, rect, 2, Some(3)).is_none());
         assert!(table_cell_rect(&table, rect, 2, Some(0)).is_none());
         assert!(table_cell_rect(&table, rect, 9, None).is_none());
+    }
+
+    #[test]
+    fn test_layout_block_children_measures_baked_content_without_static_text() {
+        let mut cell = node(serde_json::json!({
+            "tag": "td",
+            "children": [
+                { "tag": "div", "style": { "fontSize": "14px" } }
+            ]
+        }));
+        cell.children[0].node.baked_frames = Some(j2v_types::BakedNodeFrames {
+            start_frame: 0,
+            frames: vec![j2v_types::FrameOverride {
+                content: Some("S=2.4s F144 | G=5.4s F324".to_string()),
+                ..Default::default()
+            }],
+            affects_layout: false,
+        });
+        let boxes = layout_block_children(&cell, 300.0, &Style::default(), &fonts(), 0);
+        assert_eq!(boxes.len(), 1);
+        assert!(boxes[0].height > 0.0, "expected baked content to reserve height, got {}", boxes[0].height);
     }
 }
