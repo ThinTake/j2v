@@ -218,8 +218,8 @@ pub fn shader_clock_uniforms(local_time: f64, global_time: f64, fps: f32) -> Sha
     let fps = if fps.is_finite() && fps > 0.0 { fps } else { 30.0 };
     let local = if local_time.is_finite() { local_time } else { 0.0 };
     let global = if global_time.is_finite() { global_time } else { 0.0 };
-    let local_frame = (local * fps as f64).floor() as f32;
-    let global_frame = (global * fps as f64).floor() as f32;
+    let local_frame = (local * fps as f64 + 1e-6).floor() as f32;
+    let global_frame = (global * fps as f64 + 1e-6).floor() as f32;
     ShaderClockUniforms {
         i_time: local as f32,
         i_time_delta: 1.0 / fps,

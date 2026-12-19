@@ -1744,6 +1744,7 @@ pub fn render_table_node(
     math_cache: &MathCache,
     keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
     fps: f32,
+    scene_start: f64,
 ) {
     let w = rect.width();
     let h = rect.height();
@@ -1988,6 +1989,7 @@ pub fn render_table_node(
                 math_cache,
                 keyframes,
                 fps,
+                scene_start,
             );
         }
     }
@@ -2034,6 +2036,7 @@ fn paint_cell(
     math_cache: &MathCache,
     keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
     fps: f32,
+    scene_start: f64,
 ) {
     let rect = cell.rect;
     if rect.width() <= 0.0 || rect.height() <= 0.0 {
@@ -2163,6 +2166,7 @@ fn paint_cell(
             math_cache,
             keyframes,
             fps,
+            scene_start,
             0,
         );
     }
@@ -2193,6 +2197,7 @@ fn paint_block_children(
     math_cache: &MathCache,
     keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
     fps: f32,
+    scene_start: f64,
     depth: usize,
 ) {
     if depth > MAX_BLOCK_DEPTH || area.width() <= 0.5 {
@@ -2239,10 +2244,11 @@ fn paint_block_children(
                 math_cache,
                 keyframes,
                 fps,
+                scene_start,
             );
             continue;
         }
-        crate::painter::paint_node_with_keyframes(
+        crate::painter::paint_node_with_keyframes_and_errors(
             canvas,
             child,
             state,
@@ -2266,6 +2272,8 @@ fn paint_block_children(
             keyframes,
             fps,
             None,
+            None,
+            scene_start,
         );
         // Nested blocks continue below this block's own text.
         if !child.children.is_empty() && !child.tag.eq_ignore_ascii_case("table") {
@@ -2303,6 +2311,7 @@ fn paint_block_children(
                 math_cache,
                 keyframes,
                 fps,
+                scene_start,
                 depth + 1,
             );
         }

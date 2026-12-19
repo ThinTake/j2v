@@ -36,8 +36,8 @@ pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
 pub use runtime_ctx::{
-    clock_var_value, contains_el_fn, contains_time_var, extract_el_refs, BoundsLookup,
-    ElementBounds, FrameClock, BUILTIN_TIME_VARS,
+    clock_var_value, contains_el_fn, contains_time_var, extract_el_refs, split_top_level_args,
+    BoundsLookup, ElementBounds, FrameClock, BUILTIN_TIME_VARS,
 };
 pub use style_string::norm_key;
 pub use project::{AlignConfig, AlignMode, AudioTracks, AutoSfxConfig, AutoSfxStyle, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};

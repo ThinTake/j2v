@@ -263,7 +263,7 @@ fn runtime_unitless_prop(prop: Option<&str>) -> bool {
     let norm = crate::style_string::norm_key(stripped);
     matches!(
         norm.as_str(),
-        "opacity" | "zindex" | "fontweight" | "flexgrow" | "flexshrink" | "order"
+        "opacity" | "zindex" | "fontweight" | "flexgrow" | "flexshrink" | "order" | "scale"
     )
 }
 
@@ -344,6 +344,15 @@ pub struct CompiledRuntimeExpr {
 }
 
 #[derive(Debug, Clone)]
+enum ElFallback {
+    Static(String),
+    Expr {
+        compiled: Box<CompiledRuntimeExpr>,
+        unitless: bool,
+    },
+}
+
+#[derive(Debug, Clone)]
 enum RuntimePart {
     Lit(String),
     TimeVar {
@@ -354,7 +363,7 @@ enum RuntimePart {
         id: String,
         field: String,
         visual: bool,
-        fallback: Option<String>,
+        fallback: Option<ElFallback>,
         unitless: bool,
     },
 }
@@ -416,6 +425,10 @@ pub fn compile_runtime_css_expr(input: &str, prop: Option<&str>) -> Option<Compi
                             .map(str::trim)
                             .filter(|s| !s.is_empty())
                             .and_then(|fb| compile_runtime_css_expr(fb, prop));
+                        if let Some(ref fb) = fallback {
+                            has_el |= fb.has_el;
+                            has_time |= fb.has_time;
+                        }
                         parts.push(RuntimePart::TimeVar {
                             name: name.to_string(),
                             fallback,
@@ -462,7 +475,24 @@ pub fn compile_runtime_css_expr(input: &str, prop: Option<&str>) -> Option<Compi
                 }
                 has_el = true;
                 let unitless = prop_unitless || enclosing_is_scale_fn(&func_stack);
-                let fallback = args.get(2).map(|fb| runtime_format_fallback(fb, unitless));
+                let fallback = match args.get(2) {
+                    Some(fb) => {
+                        if crate::runtime_ctx::contains_el_fn(fb)
+                            || crate::runtime_ctx::contains_time_var(fb)
+                        {
+                            let compiled_fb = compile_runtime_css_expr(fb.trim(), prop)?;
+                            has_el |= compiled_fb.has_el;
+                            has_time |= compiled_fb.has_time;
+                            Some(ElFallback::Expr {
+                                compiled: Box::new(compiled_fb),
+                                unitless,
+                            })
+                        } else {
+                            Some(ElFallback::Static(runtime_format_fallback(fb, unitless)))
+                        }
+                    }
+                    None => None,
+                };
                 parts.push(RuntimePart::El {
                     id: id.to_string(),
                     field: field.to_string(),
@@ -582,7 +612,11 @@ impl CompiledRuntimeExpr {
                     match value {
                         Some(v) => push_runtime_bound(out, v, *unitless),
                         None => match fallback {
-                            Some(fb) => out.push_str(fb),
+                            Some(ElFallback::Static(fb)) => out.push_str(fb),
+                            Some(ElFallback::Expr { compiled, unitless }) => {
+                                let evaluated = compiled.evaluate(clock, bounds, ctx, em_base)?;
+                                out.push_str(&runtime_format_fallback(&evaluated, *unitless));
+                            }
                             None => return None,
                         },
                     }
@@ -2127,5 +2161,28 @@ mod runtime_expr_tests {
             compiled.evaluate(None, Some(&b), &ctx, 16.0).as_deref(),
             Some("translateX(320px)")
         );
+        // Individual `scale` CSS property formats el() unitlessly.
+        assert_eq!(
+            resolve_runtime_css_expr_with_prop("calc(el('card', 'width') / 100)", None, Some(&b), &ctx, 16.0, Some("scale")).as_deref(),
+            Some("2")
+        );
+        // Nested runtime fallback inside el(...) evaluates cleanly.
+        assert_eq!(
+            resolve_runtime_css_expr("el('missing', 'width', el('card', 'width'))", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("200px")
+        );
+        let nested_time = compile_runtime_css_expr("el('missing', 'width', calc(var(--j2v-time) * 10px))", Some("left"))
+            .expect("compiles");
+        assert!(nested_time.has_el && nested_time.has_time);
+        assert_eq!(
+            nested_time.evaluate(Some(&c), Some(&b), &ctx, 16.0).as_deref(),
+            Some("25px")
+        );
+        // Integer style fields accept baked numeric strings.
+        let patched: crate::style::Style =
+            serde_json::from_value(serde_json::json!({ "zIndex": "7", "order": "-2" }))
+                .expect("integer string patches deserialize");
+        assert_eq!(patched.z_index, Some(7));
+        assert_eq!(patched.order, Some(-2));
     }
 }

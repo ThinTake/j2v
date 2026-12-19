@@ -136,44 +136,54 @@ pub fn clock_var_value(name: &str, clock: &FrameClock) -> Option<String> {
     Some(format_clock_number(v))
 }
 
-/// Scans a CSS value for top-level `var(...)` calls, invoking `f(name)` for
-/// each variable name (trimmed). Quotes are respected.
+/// Scans a CSS value for `var(...)` calls (including nested fallbacks),
+/// invoking `f(name)` for each variable name (trimmed). Quotes are respected.
 pub(crate) fn for_each_var_name(s: &str, mut f: impl FnMut(&str)) {
-    let bytes = s.as_bytes();
-    let mut i = 0usize;
-    let mut quote: Option<u8> = None;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if let Some(q) = quote {
-            if b == q {
-                quote = None;
+    fn inner(s: &str, f: &mut impl FnMut(&str)) {
+        let bytes = s.as_bytes();
+        let mut i = 0usize;
+        let mut quote: Option<u8> = None;
+        while i < bytes.len() {
+            let b = bytes[i];
+            if let Some(q) = quote {
+                if b == q {
+                    quote = None;
+                }
+                i += 1;
+                continue;
             }
-            i += 1;
-            continue;
-        }
-        if b == b'\'' || b == b'"' {
-            quote = Some(b);
-            i += 1;
-            continue;
-        }
-        if i + 4 <= bytes.len() && bytes[i..i + 4].eq_ignore_ascii_case(b"var(") {
-            let prev_ident = i > 0
-                && (bytes[i - 1].is_ascii_alphanumeric()
-                    || bytes[i - 1] == b'-'
-                    || bytes[i - 1] == b'_');
-            if !prev_ident {
-                let open = i + 3; // '('
-                if let Some(close) = find_matching_paren(s, open) {
-                    let interior = &s[open + 1..close];
-                    let name = interior.split(',').next().unwrap_or("").trim();
-                    f(name);
-                    i = close + 1;
-                    continue;
+            if b == b'\'' || b == b'"' {
+                quote = Some(b);
+                i += 1;
+                continue;
+            }
+            if i + 4 <= bytes.len() && bytes[i..i + 4].eq_ignore_ascii_case(b"var(") {
+                let prev_ident = i > 0
+                    && (bytes[i - 1].is_ascii_alphanumeric()
+                        || bytes[i - 1] == b'-'
+                        || bytes[i - 1] == b'_');
+                if !prev_ident {
+                    let open = i + 3; // '('
+                    if let Some(close) = find_matching_paren(s, open) {
+                        let interior = &s[open + 1..close];
+                        let parts = split_top_level_args(interior);
+                        let name = parts.first().copied().unwrap_or("").trim();
+                        f(name);
+                        if parts.len() > 1 {
+                            let fb_start = parts[0].len() + 1;
+                            if fb_start < interior.len() {
+                                inner(&interior[fb_start..], f);
+                            }
+                        }
+                        i = close + 1;
+                        continue;
+                    }
                 }
             }
+            i += 1;
         }
-        i += 1;
     }
+    inner(s, &mut f);
 }
 
 /// Returns true when a CSS value references any built-in `var(--j2v-*)` clock var.
@@ -220,7 +230,7 @@ pub(crate) fn find_matching_paren(s: &str, open_idx: usize) -> Option<usize> {
 }
 
 /// Splits `s` on top-level commas (respecting quotes and nested parens).
-pub(crate) fn split_top_level_args(s: &str) -> Vec<&str> {
+pub fn split_top_level_args(s: &str) -> Vec<&str> {
     let bytes = s.as_bytes();
     let mut out = Vec::new();
     let mut start = 0usize;
@@ -261,63 +271,71 @@ pub(crate) fn strip_css_quotes(s: &str) -> &str {
     t
 }
 
-/// Enumerates `el(...)` / `el-visual(...)` function calls in `s` outside quotes.
+/// Enumerates `el(...)` / `el-visual(...)` function calls in `s` outside quotes
+/// (including nested calls inside fallback arguments).
 /// Calls `f(visual, args)` where `args` is the raw argument text inside the parens.
 pub(crate) fn for_each_el_call(s: &str, mut f: impl FnMut(bool, &str)) {
-    let bytes = s.as_bytes();
-    let mut i = 0usize;
-    let mut quote: Option<u8> = None;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if let Some(q) = quote {
-            if b == q {
-                quote = None;
-            }
-            i += 1;
-            continue;
-        }
-        if b == b'\'' || b == b'"' {
-            quote = Some(b);
-            i += 1;
-            continue;
-        }
-        if b.is_ascii_alphabetic() || b == b'_' {
-            let start = i;
-            let prev_ident = start > 0
-                && (bytes[start - 1].is_ascii_alphanumeric()
-                    || bytes[start - 1] == b'-'
-                    || bytes[start - 1] == b'_');
-            while i < bytes.len()
-                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-' || bytes[i] == b'_')
-            {
+    fn inner(s: &str, f: &mut impl FnMut(bool, &str)) {
+        let bytes = s.as_bytes();
+        let mut i = 0usize;
+        let mut quote: Option<u8> = None;
+        while i < bytes.len() {
+            let b = bytes[i];
+            if let Some(q) = quote {
+                if b == q {
+                    quote = None;
+                }
                 i += 1;
+                continue;
             }
-            if !prev_ident {
-                let ident = &s[start..i];
-                let lower = ident.to_ascii_lowercase();
-                let visual = match lower.as_str() {
-                    "el" => Some(false),
-                    "el-visual" => Some(true),
-                    _ => None,
-                };
-                if let Some(visual) = visual {
-                    let mut j = i;
-                    while j < bytes.len() && bytes[j].is_ascii_whitespace() {
-                        j += 1;
-                    }
-                    if bytes.get(j) == Some(&b'(') {
-                        if let Some(close) = find_matching_paren(s, j) {
-                            f(visual, &s[j + 1..close]);
-                            i = close + 1;
-                            continue;
+            if b == b'\'' || b == b'"' {
+                quote = Some(b);
+                i += 1;
+                continue;
+            }
+            if b.is_ascii_alphabetic() || b == b'_' {
+                let start = i;
+                let prev_ident = start > 0
+                    && (bytes[start - 1].is_ascii_alphanumeric()
+                        || bytes[start - 1] == b'-'
+                        || bytes[start - 1] == b'_');
+                while i < bytes.len()
+                    && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-' || bytes[i] == b'_')
+                {
+                    i += 1;
+                }
+                if !prev_ident {
+                    let ident = &s[start..i];
+                    let lower = ident.to_ascii_lowercase();
+                    let visual = match lower.as_str() {
+                        "el" => Some(false),
+                        "el-visual" => Some(true),
+                        _ => None,
+                    };
+                    if let Some(visual) = visual {
+                        let mut j = i;
+                        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                            j += 1;
+                        }
+                        if bytes.get(j) == Some(&b'(') {
+                            if let Some(close) = find_matching_paren(s, j) {
+                                let args = &s[j + 1..close];
+                                f(visual, args);
+                                for fb in split_top_level_args(args).into_iter().skip(2) {
+                                    inner(fb, f);
+                                }
+                                i = close + 1;
+                                continue;
+                            }
                         }
                     }
                 }
+                continue;
             }
-            continue;
+            i += 1;
         }
-        i += 1;
     }
+    inner(s, &mut f);
 }
 
 /// Returns true when a CSS value calls `el(...)` or `el-visual(...)`.
@@ -418,6 +436,13 @@ mod tests {
         assert!(!contains_el_fn("label(\"x\")"));
         assert_eq!(extract_el_refs("calc(el('card', 'right') + el(\"target:line(2)\", \"x\"))"),
             vec!["card".to_string(), "target:line(2)".to_string()]);
+        // Nested fallbacks inside var(...) and el(...).
+        assert!(contains_time_var("var(--custom, var(--j2v-time))"));
+        assert!(contains_el_fn("el('a', 'width', el('b', 'width'))"));
+        assert_eq!(
+            extract_el_refs("el('a', 'width', el('b', 'width'))"),
+            vec!["a".to_string(), "b".to_string()]
+        );
         let _ = MockBounds;
     }
 }

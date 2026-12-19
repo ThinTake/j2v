@@ -2881,6 +2881,7 @@ pub fn paint_node_with_keyframes_and_errors(
                 math_cache,
                 keyframes,
                 fps,
+                scene_start,
             );
             if has_mask {
                 crate::mask::render_mask(canvas, local_rect, style, image_cache);

@@ -20,6 +20,48 @@ where
     }
 }
 
+pub fn deserialize_i32_opt<'de, D>(deserializer: D) -> Result<Option<i32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(n)) => {
+            if let Some(i) = n.as_i64() {
+                i32::try_from(i)
+                    .map(Some)
+                    .map_err(|_| D::Error::custom("integer out of range"))
+            } else if let Some(f) = n.as_f64().filter(|f| f.is_finite()) {
+                Ok(Some(f.round() as i32))
+            } else {
+                Err(D::Error::custom("expected finite integer or numeric value"))
+            }
+        }
+        Some(serde_json::Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty()
+                || trimmed.starts_with("${")
+                || (trimmed.starts_with('$') && trimmed.len() > 1)
+            {
+                Ok(None)
+            } else if let Ok(i) = trimmed.parse::<i32>() {
+                Ok(Some(i))
+            } else if let Ok(f) = trimmed.parse::<f64>() {
+                if f.is_finite() {
+                    Ok(Some(f.round() as i32))
+                } else {
+                    Err(D::Error::custom("expected finite integer"))
+                }
+            } else {
+                Err(D::Error::custom(format!("invalid integer '{trimmed}'")))
+            }
+        }
+        _ => Err(D::Error::custom("expected integer or numeric string")),
+    }
+}
+
 pub fn deserialize_f32_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -463,7 +505,7 @@ pub struct Style {
     pub flex_basis: Option<LengthPercentageAuto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flex: Option<serde_json::Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_i32_opt", skip_serializing_if = "Option::is_none")]
     pub order: Option<i32>,
 
     // --- Grid Layout ---
@@ -572,7 +614,7 @@ pub struct Style {
     pub x: Option<LengthPercentageAuto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub y: Option<LengthPercentageAuto>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_i32_opt", skip_serializing_if = "Option::is_none")]
     pub z_index: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visibility: Option<Visibility>,

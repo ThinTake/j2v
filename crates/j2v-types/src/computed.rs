@@ -265,15 +265,14 @@ impl StyleContext {
         let raw_decls = std::mem::take(&mut style.raw_css_decls);
         let mut kept_runtime = std::collections::BTreeMap::new();
         for (prop, raw_val) in raw_decls {
-            if crate::runtime_ctx::contains_time_var(&raw_val)
-                || crate::runtime_ctx::contains_el_fn(&raw_val)
-            {
-                let kept = crate::css_math::resolve_css_vars_preserving_time(&raw_val, root_vars)
-                    .unwrap_or(raw_val);
-                kept_runtime.insert(prop, kept);
-                continue;
-            }
-            if let Some(sub) = crate::css_math::resolve_css_vars(&raw_val, root_vars) {
+            let sub = crate::css_math::resolve_css_vars_preserving_time(&raw_val, root_vars);
+            if let Some(sub) = sub {
+                if crate::runtime_ctx::contains_time_var(&sub)
+                    || crate::runtime_ctx::contains_el_fn(&sub)
+                {
+                    kept_runtime.insert(prop, sub);
+                    continue;
+                }
                 let evaluated = crate::css_math::eval_css_math_in_str(&sub, self, em_base);
                 // Phase 7: clamp negative calc() results on the
                 // border-image box lists before re-validation.
@@ -286,6 +285,10 @@ impl StyleContext {
                     evaluated
                 };
                 crate::style_string::apply_declaration(style, &prop, &evaluated);
+            } else if crate::runtime_ctx::contains_time_var(&raw_val)
+                || crate::runtime_ctx::contains_el_fn(&raw_val)
+            {
+                kept_runtime.insert(prop, raw_val);
             }
         }
         style.raw_css_decls.extend(kept_runtime);
@@ -1610,12 +1613,17 @@ fn compute_one_node(
                 own_vars.insert(k.clone(), v.clone());
             }
             for (k, raw) in &raw_customs {
-                if let Some(resolved) = crate::css_math::resolve_css_vars(raw, &own_vars) {
+                if let Some(resolved) =
+                    crate::css_math::resolve_css_vars_preserving_time(raw, &own_vars)
+                {
+                    let is_runtime = crate::runtime_ctx::contains_time_var(&resolved)
+                        || crate::runtime_ctx::contains_el_fn(&resolved);
                     // A value failing the registered syntax is invalid at
                     // computed-value time: fall back to inherited/initial.
-                    let invalid = registered_props
-                        .get(k)
-                        .is_some_and(|reg| !reg.is_valid_value(&resolved));
+                    let invalid = !is_runtime
+                        && registered_props
+                            .get(k)
+                            .is_some_and(|reg| !reg.is_valid_value(&resolved));
                     if invalid {
                         match base_vars.get(k) {
                             Some(v) => {
@@ -1631,46 +1639,41 @@ fn compute_one_node(
                 }
             }
         }
-        // Resolve ordinary static custom properties nested inside runtime CSS
-        // declarations (`var(--j2v-*)` / `el(...)`), keeping the runtime
-        // references themselves for post-layout / pre-bake resolution.
-        for raw_val in style.raw_css_decls.values_mut() {
-            if crate::runtime_ctx::contains_time_var(raw_val)
-                || crate::runtime_ctx::contains_el_fn(raw_val)
-            {
-                if let Some(resolved) =
-                    crate::css_math::resolve_css_vars_preserving_time(raw_val, &own_vars)
-                {
-                    *raw_val = resolved;
-                }
-            }
-        }
         // Stage A: font-size first, so `em` units elsewhere on this node use
         // the resolved size (em base = parent size for font-size itself).
         let font_key = style
             .raw_css_decls
-            .iter()
-            .find(|(k, v)| {
-                crate::style_string::norm_key(k) == "fontsize"
-                    && !crate::runtime_ctx::contains_time_var(v)
-                    && !crate::runtime_ctx::contains_el_fn(v)
-            })
-            .map(|(k, _)| k.clone());
+            .keys()
+            .find(|k| crate::style_string::norm_key(k) == "fontsize")
+            .cloned();
         if let Some(fk) = font_key {
             if let Some(raw) = style.raw_css_decls.remove(&fk) {
-                if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
-                    let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, parent.font_size);
-                    // Evaluated `calc()` may go negative (literal negatives
-                    // were rejected on the authored text); clamp to 0.
-                    let num_part = evaluated
-                        .trim()
-                        .trim_end_matches("px")
-                        .trim_end_matches('%');
-                    let evaluated = match num_part.parse::<f32>() {
-                        Ok(n) if n < 0.0 => "0px".to_string(),
-                        _ => evaluated,
-                    };
-                    crate::style_string::apply_declaration(style, "font-size", &evaluated);
+                if let Some(sub) =
+                    crate::css_math::resolve_css_vars_preserving_time(&raw, &own_vars)
+                {
+                    if crate::runtime_ctx::contains_time_var(&sub)
+                        || crate::runtime_ctx::contains_el_fn(&sub)
+                    {
+                        style.raw_css_decls.insert(fk, sub);
+                    } else {
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, parent.font_size);
+                        // Evaluated `calc()` may go negative (literal negatives
+                        // were rejected on the authored text); clamp to 0.
+                        let num_part = evaluated
+                            .trim()
+                            .trim_end_matches("px")
+                            .trim_end_matches('%');
+                        let evaluated = match num_part.parse::<f32>() {
+                            Ok(n) if n < 0.0 => "0px".to_string(),
+                            _ => evaluated,
+                        };
+                        crate::style_string::apply_declaration(style, "font-size", &evaluated);
+                    }
+                } else if crate::runtime_ctx::contains_time_var(&raw)
+                    || crate::runtime_ctx::contains_el_fn(&raw)
+                {
+                    style.raw_css_decls.insert(fk, raw);
                 }
             }
         }
@@ -1735,18 +1738,27 @@ fn compute_one_node(
         // properties and `text-align: start|end` resolve against it.
         let dir_key = style
             .raw_css_decls
-            .iter()
-            .find(|(k, v)| {
-                crate::style_string::norm_key(k) == "direction"
-                    && !crate::runtime_ctx::contains_time_var(v)
-                    && !crate::runtime_ctx::contains_el_fn(v)
-            })
-            .map(|(k, _)| k.clone());
+            .keys()
+            .find(|k| crate::style_string::norm_key(k) == "direction")
+            .cloned();
         if let Some(dk) = dir_key {
             if let Some(raw) = style.raw_css_decls.remove(&dk) {
-                if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
-                    let evaluated = crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
-                    crate::style_string::apply_declaration(style, "direction", &evaluated);
+                if let Some(sub) =
+                    crate::css_math::resolve_css_vars_preserving_time(&raw, &own_vars)
+                {
+                    if crate::runtime_ctx::contains_time_var(&sub)
+                        || crate::runtime_ctx::contains_el_fn(&sub)
+                    {
+                        style.raw_css_decls.insert(dk, sub);
+                    } else {
+                        let evaluated =
+                            crate::css_math::eval_css_math_in_str(&sub, ctx, own_font_size);
+                        crate::style_string::apply_declaration(style, "direction", &evaluated);
+                    }
+                } else if crate::runtime_ctx::contains_time_var(&raw)
+                    || crate::runtime_ctx::contains_el_fn(&raw)
+                {
+                    style.raw_css_decls.insert(dk, raw);
                 }
             }
         }
@@ -1755,20 +1767,26 @@ fn compute_one_node(
             let raw_decls = std::mem::take(&mut style.raw_css_decls);
             let mut kept_runtime = std::collections::BTreeMap::new();
             for (prop, raw_val) in &raw_decls {
-                if crate::runtime_ctx::contains_time_var(raw_val)
-                    || crate::runtime_ctx::contains_el_fn(raw_val)
+                let sub =
+                    crate::css_math::resolve_css_vars_preserving_time(raw_val, &own_vars);
+                let Some(sub) = sub else {
+                    if crate::runtime_ctx::contains_time_var(raw_val)
+                        || crate::runtime_ctx::contains_el_fn(raw_val)
+                    {
+                        kept_runtime.insert(prop.clone(), raw_val.clone());
+                    }
+                    continue;
+                };
+                if crate::runtime_ctx::contains_time_var(&sub)
+                    || crate::runtime_ctx::contains_el_fn(&sub)
                 {
-                    let resolved = crate::css_math::resolve_css_vars_preserving_time(
-                        raw_val, &own_vars,
-                    )
-                    .unwrap_or_else(|| raw_val.clone());
-                    kept_runtime.insert(prop.clone(), resolved);
+                    kept_runtime.insert(prop.clone(), sub);
                     continue;
                 }
                 if crate::style_string::norm_key(prop) == "fontsize" {
                     continue;
                 }
-                if let Some(sub) = crate::css_math::resolve_css_vars(raw_val, &own_vars) {
+                {
                     // `z-index` integer math needs `clamp(none, …)` bound
                     // handling the generic evaluator cannot express;
                     // invalid forms drop to no value.
@@ -6396,5 +6414,26 @@ mod runtime_css_tests {
         );
         assert!(style.transform.is_none());
         assert!(style.opacity.is_none());
+    }
+
+    #[test]
+    fn indirect_custom_property_containing_time_var_survives_computed_pass() {
+        let mut nodes = vec![
+            serde_json::from_value::<Node>(serde_json::json!({
+                "tag": "div",
+                "style": {
+                    "--dx": "calc(var(--j2v-time) * 100px)",
+                    "transform": "translateX(var(--dx))"
+                }
+            }))
+            .expect("node parses"),
+        ];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(
+            style.raw_css_decls.get("transform").map(String::as_str),
+            Some("translateX(calc(var(--j2v-time) * 100px))")
+        );
+        assert!(style.transform.is_none());
     }
 }

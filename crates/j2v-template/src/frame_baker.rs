@@ -66,14 +66,21 @@ pub trait FrameBakeLayout {
     /// per-frame evaluation (rather than a one-time post-layout value).
     fn target_is_dynamic(&self, scene_id: Option<&str>, selector: &str) -> bool;
 
+    /// Optional topological bake order for nodes in `scene_id` (`None` = overlays).
+    /// Each entry is a tree index path `[root_idx, child_idx, ...]`. When
+    /// returned, targets bake before consumers regardless of JSON document order.
+    fn bake_order(&self, _scene_id: Option<&str>) -> Option<Vec<Vec<usize>>> {
+        None
+    }
+
     /// Called after a node finishes baking so later nodes in the same bake
-    /// pass observe its updated `baked_frames` (e.g. `visual_bounds()` /
-    /// dynamic layout queries) instead of a stale pre-bake snapshot.
+    /// pass observe its updated `baked_frames`, stripped dynamic `animations`,
+    /// and updated `style` instead of a stale pre-bake snapshot.
     fn on_node_baked(
         &self,
         _scene_id: Option<&str>,
         _node_key: &str,
-        _baked: Option<&j2v_types::BakedNodeFrames>,
+        _node: &ResolvedNode,
     ) {
     }
 }
@@ -199,21 +206,19 @@ pub fn bake_resolved_project_up_to(
         let scene_id = project.scenes[si].id.clone();
         let scene_start = project.scenes[si].start_time;
         let scene_duration = project.scenes[si].duration;
-        bake_node_list(
+        bake_scope_nodes(
             &mut project.scenes[si].nodes,
             Some(scene_id.as_str()),
             scene_start,
             scene_duration,
-            None,
             &mut scope,
         )?;
     }
-    bake_node_list(
+    bake_scope_nodes(
         &mut project.overlays,
         None,
         0.0,
         total_duration,
-        None,
         &mut scope,
     )?;
     Ok(stats)
@@ -375,6 +380,62 @@ fn node_key_like_render(node: &ResolvedNode) -> String {
         .unwrap_or_else(|| format!("{}_{:p}", node.tag, node))
 }
 
+fn node_at_path<'a>(nodes: &'a [ResolvedNode], path: &[usize]) -> Option<&'a ResolvedNode> {
+    let (&first, rest) = path.split_first()?;
+    let mut cur = nodes.get(first)?;
+    for &idx in rest {
+        cur = cur.children.get(idx)?;
+    }
+    Some(cur)
+}
+
+fn node_at_path_mut<'a>(
+    nodes: &'a mut [ResolvedNode],
+    path: &[usize],
+) -> Option<&'a mut ResolvedNode> {
+    let (&first, rest) = path.split_first()?;
+    let mut cur = nodes.get_mut(first)?;
+    for &idx in rest {
+        cur = cur.children.get_mut(idx)?;
+    }
+    Some(cur)
+}
+
+fn bake_scope_nodes(
+    nodes: &mut [ResolvedNode],
+    scene_id: Option<&str>,
+    scene_start: f64,
+    scene_duration: f64,
+    ctx: &mut BakeScope<'_>,
+) -> TemplateResult<()> {
+    if let Some(order) = ctx.layout.and_then(|l| l.bake_order(scene_id)) {
+        for path in order {
+            if path.is_empty() {
+                continue;
+            }
+            let parent_key = if path.len() > 1 {
+                node_at_path(nodes, &path[..path.len() - 1]).map(node_key_like_render)
+            } else {
+                None
+            };
+            if let Some(node) = node_at_path_mut(nodes, &path) {
+                let key = node_key_like_render(node);
+                bake_one_node(
+                    node,
+                    scene_id,
+                    scene_start,
+                    scene_duration,
+                    parent_key.as_deref(),
+                    Some(key.as_str()),
+                    ctx,
+                )?;
+            }
+        }
+        return Ok(());
+    }
+    bake_node_list(nodes, scene_id, scene_start, scene_duration, None, ctx)
+}
+
 fn bake_node_list(
     nodes: &mut [ResolvedNode],
     scene_id: Option<&str>,
@@ -440,8 +501,9 @@ fn bake_one_node(
                     })
                     .unwrap_or(false))
     };
-    let mut runtime_css_decls: Vec<(String, bool, j2v_types::css_math::CompiledRuntimeExpr)> =
+    let mut runtime_css_decls: Vec<(String, String, bool, j2v_types::css_math::CompiledRuntimeExpr)> =
         Vec::new();
+    let mut baked_raw_css_keys: Vec<String> = Vec::new();
     if let Some(s) = node.node.style.as_ref() {
         for (prop, v) in &s.raw_css_decls {
             if !value_is_dynamic(v) {
@@ -450,7 +512,8 @@ fn bake_one_node(
             if let Some(compiled) = j2v_types::css_math::compile_runtime_css_expr(v, Some(prop)) {
                 let key = normalize_baked_style_key(prop, &label, &at_label)?;
                 let affects = j2v_types::is_layout_affecting_style_prop(&key);
-                runtime_css_decls.push((key, affects, compiled));
+                runtime_css_decls.push((prop.clone(), key, affects, compiled));
+                baked_raw_css_keys.push(prop.clone());
             }
         }
     }
@@ -736,11 +799,15 @@ fn bake_one_node(
 
     let has_rhai = !sites.is_empty() || hook_ast.is_some();
     let needs_bounds_lookup = has_rhai
-        || runtime_css_decls.iter().any(|(_, _, c)| c.has_el)
+        || runtime_css_decls.iter().any(|(_, _, _, c)| c.has_el)
         || compiled_anim_exprs.iter().any(|(_, _, _, c)| c.has_el)
         || compiled_kf_rules
             .iter()
             .any(|r| r.exprs.iter().any(|(_, _, c)| c.has_el));
+    let is_rtl = matches!(
+        node.node.style.as_ref().and_then(|s| s.direction),
+        Some(j2v_types::style::Direction::Rtl)
+    );
 
     // ---- static scope parts (skipped for pure-CSS dynamic nodes) ----
     let props_map = if has_rhai {
@@ -1053,7 +1120,7 @@ fn bake_one_node(
         }
 
         // 0b. Deferred runtime CSS declarations (clock vars / dynamic el()).
-        for (key, affects, compiled) in &runtime_css_decls {
+        for (raw_prop, key, affects, compiled) in &runtime_css_decls {
             if let Some(resolved) = compiled.evaluate_into(
                 Some(&clock),
                 bounds_ref,
@@ -1061,10 +1128,25 @@ fn bake_one_node(
                 em_base,
                 &mut expr_buf,
             ) {
-                if *affects {
-                    affects_layout = true;
+                let raw_norm = j2v_types::norm_key(raw_prop);
+                if let Some(expanded) = j2v_types::style_string::expand_logical_declaration(
+                    &raw_norm,
+                    &resolved,
+                    is_rtl,
+                ) {
+                    for (phys, val) in expanded {
+                        let phys_key = j2v_types::style::normalize_style_patch_key(&phys);
+                        if j2v_types::is_layout_affecting_style_prop(&phys_key) {
+                            affects_layout = true;
+                        }
+                        style_patches.insert(phys_key, Value::String(val));
+                    }
+                } else {
+                    if *affects {
+                        affects_layout = true;
+                    }
+                    style_patches.insert(key.clone(), Value::String(resolved));
                 }
-                style_patches.insert(key.clone(), Value::String(resolved));
             }
         }
 
@@ -1174,6 +1256,13 @@ fn bake_one_node(
             style.animation_name = None;
         }
     }
+    if !baked_raw_css_keys.is_empty() {
+        if let Some(style) = node.node.style.as_mut() {
+            for k in &baked_raw_css_keys {
+                style.raw_css_decls.remove(k);
+            }
+        }
+    }
     // Keep full active-window length for progress-indexed lookups; frames
     // past the bake horizon reuse the last deterministic override.
     if bake_count < count {
@@ -1187,7 +1276,7 @@ fn bake_one_node(
         affects_layout,
     });
     if let Some(l) = layout {
-        l.on_node_baked(scene_id, &node_key, node.node.baked_frames.as_ref());
+        l.on_node_baked(scene_id, &node_key, node);
     }
     ctx.stats.nodes_baked += 1;
     ctx.stats.frames_baked += bake_count as u64;

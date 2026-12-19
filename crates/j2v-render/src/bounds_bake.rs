@@ -9,7 +9,7 @@
 //! execute zero Rhai and zero CSS expression parsing.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -22,13 +22,13 @@ use crate::painter::eval_node_anim_with_keyframes;
 use crate::svg::SvgCache;
 use crate::target::{parse_target_selector, resolve_target_rect, SubTarget, TargetResolveContext};
 use j2v_template::FrameBakeLayout;
-use j2v_timeline::query::{collect_active_nodes, ActiveNodeState};
+use j2v_timeline::query::ActiveNodeState;
 use j2v_timeline::types::{ResolvedNode, ResolvedProject};
 use j2v_types::animation::PropertyAnimation;
 use j2v_types::computed::DEFAULT_ROOT_FONT_SIZE;
 use j2v_types::{
     apply_declaration, contains_el_fn, contains_time_var, extract_el_refs,
-    is_layout_affecting_style_prop, norm_key, BakedNodeFrames, BoundsLookup, ElementBounds,
+    is_layout_affecting_style_prop, norm_key, split_top_level_args, BoundsLookup, ElementBounds,
     StyleContext,
 };
 
@@ -189,7 +189,11 @@ fn collect_layout_el_graph(nodes: &[ResolvedNode], graph: &mut BTreeMap<String, 
             if let Some(style) = &node.node.style {
                 for (prop, raw) in &style.raw_css_decls {
                     if is_layout_affecting_style_prop(prop) && contains_el_fn(raw) {
-                        refs.extend(extract_el_refs(raw));
+                        refs.extend(
+                            extract_el_refs(raw)
+                                .into_iter()
+                                .map(|r| parse_target_selector(&r).node_id),
+                        );
                     }
                 }
             }
@@ -201,7 +205,11 @@ fn collect_layout_el_graph(nodes: &[ResolvedNode], graph: &mut BTreeMap<String, 
                     for val in [kf.from.as_ref(), Some(&kf.to)].into_iter().flatten() {
                         if let Some(s) = val.as_str() {
                             if contains_el_fn(s) {
-                                refs.extend(extract_el_refs(s));
+                                refs.extend(
+                                    extract_el_refs(s)
+                                        .into_iter()
+                                        .map(|r| parse_target_selector(&r).node_id),
+                                );
                             }
                         }
                     }
@@ -308,6 +316,7 @@ struct ScopeSnapshot {
     duration: f64,
     nodes: RefCell<Arc<Vec<ResolvedNode>>>,
     id_paths: HashMap<String, Vec<usize>>,
+    bake_order: Vec<Vec<usize>>,
     static_layout: RefCell<Arc<ComputedSceneLayout>>,
 }
 
@@ -317,6 +326,7 @@ impl ScopeSnapshot {
         start_time: f64,
         duration: f64,
         nodes: Vec<ResolvedNode>,
+        bake_order: Vec<Vec<usize>>,
         static_layout: Arc<ComputedSceneLayout>,
     ) -> Self {
         let mut id_paths = HashMap::new();
@@ -328,6 +338,7 @@ impl ScopeSnapshot {
             duration,
             nodes: RefCell::new(Arc::new(nodes)),
             id_paths,
+            bake_order,
             static_layout: RefCell::new(static_layout),
         }
     }
@@ -338,6 +349,70 @@ impl ScopeSnapshot {
 
     fn static_layout_arc(&self) -> Arc<ComputedSceneLayout> {
         Arc::clone(&self.static_layout.borrow())
+    }
+}
+
+fn single_node_active_state<'a>(
+    node: &'a ResolvedNode,
+    scene_time: f64,
+    fps: u32,
+) -> ActiveNodeState<'a> {
+    let local_time = (scene_time - node.resolved_start).max(0.0);
+    let lifespan = (node.resolved_end - node.resolved_start).max(0.001);
+    let progress = (local_time / lifespan).clamp(0.0, 1.0) as f32;
+
+    let parse_secs = |s: &str, default_rel: f64| -> f64 {
+        j2v_timeline::parse_time_value(s)
+            .ok()
+            .map(|tv| match tv {
+                j2v_timeline::TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
+                _ => default_rel,
+            })
+            .unwrap_or(0.0)
+    };
+
+    let enter_dur = node
+        .node
+        .animation_in
+        .as_ref()
+        .map(|a| parse_secs(&a.duration, 0.6))
+        .unwrap_or(0.0);
+    let enter_delay = node
+        .node
+        .animation_in
+        .as_ref()
+        .and_then(|a| a.delay.as_deref())
+        .map(|d| parse_secs(d, 0.0))
+        .unwrap_or(0.0);
+    let enter_progress = if enter_dur > 0.0 {
+        if local_time < enter_delay {
+            0.0
+        } else {
+            ((local_time - enter_delay) / enter_dur).clamp(0.0, 1.0) as f32
+        }
+    } else {
+        1.0
+    };
+
+    let exit_dur = node
+        .node
+        .animation_out
+        .as_ref()
+        .map(|a| parse_secs(&a.duration, 0.6))
+        .unwrap_or(0.0);
+    let time_until_end = node.resolved_end - scene_time;
+    let exit_progress = if exit_dur > 0.0 {
+        (1.0 - (time_until_end / exit_dur)).clamp(0.0, 1.0) as f32
+    } else {
+        0.0
+    };
+
+    ActiveNodeState {
+        node,
+        local_time,
+        progress,
+        enter_progress,
+        exit_progress,
     }
 }
 
@@ -594,11 +669,17 @@ impl BoundsCtx {
                 let w = rect.width() as f32;
                 let h = rect.height() as f32;
                 if w > 0.0 && h > 0.0 {
-                    let mat = self.eval_visual_matrix(scope, node, &node_key, local_time, layout);
+                    let mat = self.eval_composed_visual_transform(
+                        scope,
+                        &nodes,
+                        path,
+                        local_time,
+                        layout,
+                    );
                     return Some(transform_rect_aabb(
                         mat,
-                        rect.x0,
-                        rect.y0,
+                        0.0,
+                        0.0,
                         0.0,
                         0.0,
                         w,
@@ -614,11 +695,17 @@ impl BoundsCtx {
                 if w <= 0.0 || h <= 0.0 {
                     return None;
                 }
-                let mat = self.eval_visual_matrix(scope, node, &node_key, local_time, layout);
+                let mat = self.eval_composed_visual_transform(
+                    scope,
+                    &nodes,
+                    path,
+                    local_time,
+                    layout,
+                );
                 return Some(transform_rect_aabb(
                     mat,
-                    node_abs.x0,
-                    node_abs.y0,
+                    0.0,
+                    0.0,
                     (rect.x0 - node_abs.x0) as f32,
                     (rect.y0 - node_abs.y0) as f32,
                     rect.width() as f32,
@@ -638,7 +725,73 @@ impl BoundsCtx {
         })
     }
 
-    fn eval_visual_matrix(
+    fn eval_composed_visual_transform(
+        &self,
+        scope: &ScopeSnapshot,
+        nodes: &[ResolvedNode],
+        path: &[usize],
+        local_time: f64,
+        layout: &ComputedSceneLayout,
+    ) -> glam::Mat4 {
+        let mut acc = glam::Mat4::IDENTITY;
+        let mut prev_abs = (0.0_f64, 0.0_f64);
+        let mut has_boxed_ancestor = false;
+        for len in 1..=path.len() {
+            let Some(cur) = node_at_path(nodes, &path[..len]) else {
+                break;
+            };
+            if matches!(
+                cur.node.style.as_ref().and_then(|s| s.display),
+                Some(j2v_types::style::Display::Contents)
+            ) {
+                continue;
+            }
+            let cur_key = get_node_key(cur);
+            let cur_abs = layout
+                .abs_node_bounds
+                .get(&cur_key)
+                .or_else(|| {
+                    cur.id
+                        .as_deref()
+                        .and_then(|id| layout.abs_node_bounds.get(id))
+                })
+                .copied();
+            let is_fixed = matches!(
+                cur.node.style.as_ref().and_then(|s| s.position),
+                Some(j2v_types::style::Position::Fixed)
+            );
+            let (dx, dy) = if !has_boxed_ancestor {
+                cur_abs
+                    .or_else(|| layout.node_bounds.get(&cur_key).copied())
+                    .map(|b| (b.x0, b.y0))
+                    .unwrap_or((0.0, 0.0))
+            } else if is_fixed {
+                cur_abs
+                    .or_else(|| layout.node_bounds.get(&cur_key).copied())
+                    .map(|b| (b.x0 - prev_abs.0, b.y0 - prev_abs.1))
+                    .unwrap_or((0.0, 0.0))
+            } else if let Some(b) = layout.node_bounds.get(&cur_key) {
+                (b.x0, b.y0)
+            } else if let Some(b) = cur_abs {
+                (b.x0 - prev_abs.0, b.y0 - prev_abs.1)
+            } else {
+                (0.0, 0.0)
+            };
+            let local_mat = self.eval_local_visual_matrix(scope, cur, &cur_key, local_time, layout);
+            acc = acc
+                * glam::Mat4::from_translation(glam::Vec3::new(dx as f32, dy as f32, 0.0))
+                * local_mat;
+            if let Some(b) = cur_abs {
+                prev_abs = (b.x0, b.y0);
+            } else {
+                prev_abs = (prev_abs.0 + dx, prev_abs.1 + dy);
+            }
+            has_boxed_ancestor = true;
+        }
+        acc
+    }
+
+    fn eval_local_visual_matrix(
         &self,
         scope: &ScopeSnapshot,
         node: &ResolvedNode,
@@ -651,24 +804,7 @@ impl BoundsCtx {
         if let Some(&mat) = self.visual_matrix_cache.borrow().get(&cache_key) {
             return mat;
         }
-        // Single-node slice avoids walking the entire scene tree while reusing
-        // exact enter/exit timing math from `j2v-timeline`.
-        let active_states = collect_active_nodes(std::slice::from_ref(node), local_time, self.fps);
-        let node_local_time = (local_time - node.resolved_start).max(0.0);
-        let lifespan = (node.resolved_end - node.resolved_start).max(0.0);
-        let progress = if lifespan > 0.0 {
-            (node_local_time / lifespan).clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
-        let fallback_state = ActiveNodeState {
-            node,
-            local_time: node_local_time,
-            progress: progress as f32,
-            enter_progress: 1.0,
-            exit_progress: 0.0,
-        };
-        let state = active_states.first().unwrap_or(&fallback_state);
+        let state = single_node_active_state(node, local_time, self.fps);
         let mut style = node.node.style.clone().unwrap_or_default();
         let mut attrs = node.node.attrs.clone();
         if !node.node.animations.is_empty() {
@@ -695,7 +831,7 @@ impl BoundsCtx {
         let (_, mat) = eval_node_anim_with_keyframes(
             &node.node,
             Some(&style),
-            state,
+            &state,
             w,
             h,
             Some(&self.keyframes),
@@ -862,12 +998,29 @@ impl RenderBakeLayout {
     ) -> Self {
         let width = project.width as f32;
         let height = project.height as f32;
+        let fps = project.fps.max(1);
         let fonts = Arc::new(fonts.clone());
         let svgs = Arc::new(svgs.clone());
         let mut scenes = Vec::with_capacity(project.scenes.len());
         let mut dynamic_ids = HashMap::new();
+        let mut any_scene_dynamic: HashSet<String> = HashSet::new();
         for scene in &project.scenes {
-            collect_dynamic_ids(&scene.nodes, &scene.id, &mut dynamic_ids);
+            let mut scope_deps: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            collect_scope_deps(
+                &scene.nodes,
+                &project.keyframes,
+                fps,
+                &mut scope_deps,
+            );
+            let mut scope_dyn: HashMap<String, bool> = HashMap::new();
+            compute_scope_dynamic_ids(&scene.nodes, &scope_deps, None, &mut scope_dyn);
+            for (id, is_dyn) in scope_dyn {
+                if is_dyn {
+                    any_scene_dynamic.insert(id.clone());
+                }
+                dynamic_ids.insert((scene.id.clone(), id), is_dyn);
+            }
+            let bake_order = compute_bake_order(&scene.nodes, &scope_deps);
             let static_layout = layouts
                 .scenes
                 .get(&scene.id)
@@ -881,21 +1034,40 @@ impl RenderBakeLayout {
                 scene.start_time,
                 scene.duration,
                 scene.nodes.clone(),
+                bake_order,
                 static_layout,
             )));
         }
-        collect_dynamic_ids(&project.overlays, OVERLAYS_LAYOUT_KEY, &mut dynamic_ids);
+        let mut overlay_deps: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        collect_scope_deps(
+            &project.overlays,
+            &project.keyframes,
+            fps,
+            &mut overlay_deps,
+        );
+        let mut overlay_dyn: HashMap<String, bool> = HashMap::new();
+        compute_scope_dynamic_ids(
+            &project.overlays,
+            &overlay_deps,
+            Some(&any_scene_dynamic),
+            &mut overlay_dyn,
+        );
+        for (id, is_dyn) in overlay_dyn {
+            dynamic_ids.insert((OVERLAYS_LAYOUT_KEY.to_string(), id), is_dyn);
+        }
+        let overlay_bake_order = compute_bake_order(&project.overlays, &overlay_deps);
         let overlays = Some(Arc::new(ScopeSnapshot::new(
             OVERLAYS_LAYOUT_KEY.to_string(),
             0.0,
             project.total_duration,
             project.overlays.clone(),
+            overlay_bake_order,
             Arc::clone(&layouts.overlays),
         )));
         Self {
             width,
             height,
-            fps: project.fps.max(1),
+            fps,
             fonts,
             svgs,
             keyframes: RefCell::new(Arc::new(project.keyframes.clone())),
@@ -1076,11 +1248,16 @@ impl j2v_template::FrameBakeLayout for RenderBakeLayout {
         })
     }
 
+    fn bake_order(&self, scene_id: Option<&str>) -> Option<Vec<Vec<usize>>> {
+        let scope = self.scope_by_id(scene_id)?;
+        Some(scope.bake_order.clone())
+    }
+
     fn on_node_baked(
         &self,
         scene_id: Option<&str>,
         node_key: &str,
-        baked: Option<&BakedNodeFrames>,
+        baked_node: &ResolvedNode,
     ) {
         let Some(scope) = self.scope_by_id(scene_id) else {
             return;
@@ -1092,24 +1269,332 @@ impl j2v_template::FrameBakeLayout for RenderBakeLayout {
             let mut arc = scope.nodes.borrow_mut();
             let vec = Arc::make_mut(&mut *arc);
             if let Some(node) = node_at_path_mut(vec, path) {
-                node.node.baked_frames = baked.cloned();
+                node.node.baked_frames = baked_node.node.baked_frames.clone();
+                node.node.animations = baked_node.node.animations.clone();
+                node.node.style = baked_node.node.style.clone();
             }
         }
         self.invalidate_scope_caches(&scope.key);
     }
 }
 
-fn collect_dynamic_ids(
-    nodes: &[ResolvedNode],
-    scope_key: &str,
-    out: &mut HashMap<(String, String), bool>,
-) {
-    for node in nodes {
-        if let Some(id) = node.id.clone().or_else(|| node.node.id.clone()) {
-            out.insert((scope_key.to_string(), id), node_is_dynamic_for_bake(node));
+fn extract_script_bounds_refs(src: &str) -> Vec<String> {
+    let bytes = src.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == b'\\' && i + 1 < bytes.len() {
+                i += 2;
+                continue;
+            }
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
         }
-        collect_dynamic_ids(&node.children, scope_key, out);
+        if b == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if b == b'"' || b == b'\'' || b == b'`' {
+            quote = Some(b);
+            i += 1;
+            continue;
+        }
+        if b.is_ascii_alphabetic() || b == b'_' {
+            let start = i;
+            let prev_ident = start > 0
+                && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
+            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            if !prev_ident {
+                let ident = &src[start..i];
+                if matches!(ident, "bounds" | "visual_bounds" | "bounds_or") {
+                    let mut j = i;
+                    while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                        j += 1;
+                    }
+                    if bytes.get(j) == Some(&b'(') {
+                        j += 1;
+                        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                            j += 1;
+                        }
+                        if let Some(&q) = bytes.get(j) {
+                            if q == b'"' || q == b'\'' {
+                                j += 1;
+                                let lit_start = j;
+                                while j < bytes.len() && bytes[j] != q {
+                                    if bytes[j] == b'\\' && j + 1 < bytes.len() {
+                                        j += 2;
+                                        continue;
+                                    }
+                                    j += 1;
+                                }
+                                if j < bytes.len() {
+                                    let sel = parse_target_selector(&src[lit_start..j]);
+                                    if !sel.node_id.is_empty() {
+                                        out.push(sel.node_id);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        i += 1;
     }
+    out
+}
+
+fn collect_scope_deps(
+    nodes: &[ResolvedNode],
+    keyframes: &BTreeMap<String, j2v_types::animation::KeyframesRule>,
+    fps: u32,
+    out: &mut BTreeMap<String, Vec<String>>,
+) {
+    fn walk(
+        nodes: &[ResolvedNode],
+        parent_key: Option<&str>,
+        keyframes: &BTreeMap<String, j2v_types::animation::KeyframesRule>,
+        fps: u32,
+        out: &mut BTreeMap<String, Vec<String>>,
+    ) {
+        for node in nodes {
+            let key = get_node_key(node);
+            let mut refs: Vec<String> = Vec::new();
+            if let Some(style) = &node.node.style {
+                for raw in style.raw_css_decls.values() {
+                    if contains_el_fn(raw) {
+                        refs.extend(
+                            extract_el_refs(raw)
+                                .into_iter()
+                                .map(|r| parse_target_selector(&r).node_id),
+                        );
+                    }
+                }
+                for sp in j2v_animation::parse_animation_specs(style, fps as f32) {
+                    if let Some(rule) = keyframes.get(&sp.name) {
+                        for stop in &rule.stops {
+                            for raw in stop.style.raw_css_decls.values() {
+                                if contains_el_fn(raw) {
+                                    refs.extend(
+                                        extract_el_refs(raw)
+                                            .into_iter()
+                                            .map(|r| parse_target_selector(&r).node_id),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for anim in &node.node.animations {
+                for kf in anim.properties.values() {
+                    for val in [kf.from.as_ref(), Some(&kf.to)].into_iter().flatten() {
+                        if let Some(s) = val.as_str() {
+                            if contains_el_fn(s) {
+                                refs.extend(
+                                    extract_el_refs(s)
+                                        .into_iter()
+                                        .map(|r| parse_target_selector(&r).node_id),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            let mut uses_parent_bounds = false;
+            for src in node
+                .node
+                .on_frame
+                .as_deref()
+                .into_iter()
+                .chain(node.node.script.as_deref())
+                .chain(node.node.frame_exprs.values().map(String::as_str))
+            {
+                if src.contains("parent_bounds(") {
+                    uses_parent_bounds = true;
+                }
+                refs.extend(extract_script_bounds_refs(src));
+            }
+            if uses_parent_bounds {
+                if let Some(pk) = parent_key {
+                    refs.push(pk.to_string());
+                }
+            }
+            refs.retain(|r| !r.is_empty() && r != &key);
+            refs.sort();
+            refs.dedup();
+            if !refs.is_empty() {
+                out.entry(key.clone()).or_default().extend(refs);
+            }
+            walk(&node.children, Some(key.as_str()), keyframes, fps, out);
+        }
+    }
+    walk(nodes, None, keyframes, fps, out);
+}
+
+fn propagate_dynamic_to_children(
+    nodes: &[ResolvedNode],
+    parent_dynamic: bool,
+    dyn_map: &mut HashMap<String, bool>,
+) -> bool {
+    let mut changed = false;
+    for node in nodes {
+        let key = get_node_key(node);
+        let cur = dyn_map.get(&key).copied().unwrap_or(false);
+        let next = cur || parent_dynamic;
+        if next && !cur {
+            dyn_map.insert(key.clone(), true);
+            changed = true;
+        }
+        if let Some(id) = node.node.id.as_deref() {
+            if id != key {
+                let id_cur = dyn_map.get(id).copied().unwrap_or(false);
+                if next && !id_cur {
+                    dyn_map.insert(id.to_string(), true);
+                    changed = true;
+                }
+            }
+        }
+        changed |= propagate_dynamic_to_children(&node.children, next, dyn_map);
+    }
+    changed
+}
+
+fn compute_scope_dynamic_ids(
+    nodes: &[ResolvedNode],
+    scope_deps: &BTreeMap<String, Vec<String>>,
+    extra_dynamic: Option<&HashSet<String>>,
+    out: &mut HashMap<String, bool>,
+) {
+    fn seed(nodes: &[ResolvedNode], parent_dyn: bool, out: &mut HashMap<String, bool>) {
+        for node in nodes {
+            let key = get_node_key(node);
+            let is_dyn = parent_dyn || node_is_dynamic_for_bake(node);
+            out.insert(key.clone(), is_dyn);
+            if let Some(id) = node.node.id.as_deref() {
+                if id != key {
+                    out.insert(id.to_string(), is_dyn);
+                }
+            }
+            seed(&node.children, is_dyn, out);
+        }
+    }
+    seed(nodes, false, out);
+
+    // Transitive fixed point: a node referencing a dynamic target (or sitting
+    // inside a dynamic ancestor) is itself dynamic for downstream consumers.
+    loop {
+        let mut changed = false;
+        for (consumer, targets) in scope_deps {
+            if out.get(consumer).copied().unwrap_or(false) {
+                continue;
+            }
+            let dep_is_dynamic = targets.iter().any(|t| {
+                out.get(t).copied().unwrap_or(false)
+                    || extra_dynamic.is_some_and(|ex| ex.contains(t))
+            });
+            if dep_is_dynamic {
+                out.insert(consumer.clone(), true);
+                changed = true;
+            }
+        }
+        if propagate_dynamic_to_children(nodes, false, out) {
+            changed = true;
+        }
+        if !changed {
+            break;
+        }
+    }
+}
+
+fn compute_bake_order(
+    nodes: &[ResolvedNode],
+    scope_deps: &BTreeMap<String, Vec<String>>,
+) -> Vec<Vec<usize>> {
+    fn collect_paths(
+        nodes: &[ResolvedNode],
+        prefix: &mut Vec<usize>,
+        entries: &mut Vec<(String, Vec<usize>)>,
+        id_to_idx: &mut HashMap<String, usize>,
+    ) {
+        for (i, node) in nodes.iter().enumerate() {
+            prefix.push(i);
+            let idx = entries.len();
+            let key = get_node_key(node);
+            id_to_idx.entry(key.clone()).or_insert(idx);
+            if let Some(id) = node.node.id.as_deref() {
+                id_to_idx.entry(id.to_string()).or_insert(idx);
+            }
+            entries.push((key, prefix.clone()));
+            collect_paths(&node.children, prefix, entries, id_to_idx);
+            prefix.pop();
+        }
+    }
+    let mut entries = Vec::new();
+    let mut id_to_idx = HashMap::new();
+    let mut prefix = Vec::new();
+    collect_paths(nodes, &mut prefix, &mut entries, &mut id_to_idx);
+    let n = entries.len();
+    if n <= 1 || scope_deps.is_empty() {
+        return entries.into_iter().map(|(_, p)| p).collect();
+    }
+
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut in_deg: Vec<usize> = vec![0; n];
+    let mut seen_edges: HashSet<(usize, usize)> = HashSet::new();
+    for (consumer_id, targets) in scope_deps {
+        let Some(&c_idx) = id_to_idx.get(consumer_id) else {
+            continue;
+        };
+        for target_id in targets {
+            let Some(&t_idx) = id_to_idx.get(target_id) else {
+                continue;
+            };
+            if t_idx != c_idx && seen_edges.insert((t_idx, c_idx)) {
+                adj[t_idx].push(c_idx);
+                in_deg[c_idx] += 1;
+            }
+        }
+    }
+
+    // Kahn's topological sort with document-order tie-breaking.
+    let mut ready: BTreeSet<usize> = (0..n).filter(|&i| in_deg[i] == 0).collect();
+    let mut ordered: Vec<usize> = Vec::with_capacity(n);
+    let mut emitted = vec![false; n];
+    while let Some(u) = ready.pop_first() {
+        ordered.push(u);
+        emitted[u] = true;
+        for &v in &adj[u] {
+            in_deg[v] -= 1;
+            if in_deg[v] == 0 {
+                ready.insert(v);
+            }
+        }
+    }
+    // Any remaining nodes (e.g. mutual non-layout `el-visual` cycle) keep
+    // deterministic document order.
+    if ordered.len() < n {
+        for i in 0..n {
+            if !emitted[i] {
+                ordered.push(i);
+            }
+        }
+    }
+    ordered
+        .into_iter()
+        .map(|i| entries[i].1.clone())
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -1123,8 +1608,78 @@ struct StaticExpr {
     parent_key: Option<String>,
     prop: String,
     compiled: j2v_types::css_math::CompiledRuntimeExpr,
+    em_base: f32,
+    is_rtl: bool,
+    deps: Vec<String>,
     layout_affecting: bool,
     last: Option<String>,
+}
+
+fn apply_static_declaration(
+    style: &mut j2v_types::style::Style,
+    prop: &str,
+    val: &str,
+    is_rtl: bool,
+) {
+    let nk = norm_key(prop);
+    if let Some(expanded) = j2v_types::style_string::expand_logical_declaration(&nk, val, is_rtl) {
+        for (phys, token) in expanded {
+            apply_declaration(style, &phys, &token);
+        }
+    } else {
+        apply_declaration(style, prop, val);
+    }
+}
+
+fn topo_sort_static_exprs(exprs: Vec<StaticExpr>) -> Vec<StaticExpr> {
+    let n = exprs.len();
+    if n <= 1 {
+        return exprs;
+    }
+    let mut producers: HashMap<(Option<usize>, String), Vec<usize>> = HashMap::new();
+    for (i, e) in exprs.iter().enumerate() {
+        producers
+            .entry((e.scope, e.node_key.clone()))
+            .or_default()
+            .push(i);
+    }
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut in_deg: Vec<usize> = vec![0; n];
+    let mut seen: HashSet<(usize, usize)> = HashSet::new();
+    for (i, e) in exprs.iter().enumerate() {
+        for dep in &e.deps {
+            if let Some(prods) = producers.get(&(e.scope, dep.clone())) {
+                for &p in prods {
+                    if p != i && seen.insert((p, i)) {
+                        adj[p].push(i);
+                        in_deg[i] += 1;
+                    }
+                }
+            }
+        }
+    }
+    let mut ready: BTreeSet<usize> = (0..n).filter(|&i| in_deg[i] == 0).collect();
+    let mut order: Vec<usize> = Vec::with_capacity(n);
+    let mut emitted = vec![false; n];
+    while let Some(u) = ready.pop_first() {
+        order.push(u);
+        emitted[u] = true;
+        for &v in &adj[u] {
+            in_deg[v] -= 1;
+            if in_deg[v] == 0 {
+                ready.insert(v);
+            }
+        }
+    }
+    if order.len() < n {
+        for i in 0..n {
+            if !emitted[i] {
+                order.push(i);
+            }
+        }
+    }
+    let mut slots: Vec<Option<StaticExpr>> = exprs.into_iter().map(Some).collect();
+    order.into_iter().filter_map(|i| slots[i].take()).collect()
 }
 
 fn collect_static_exprs(
@@ -1139,6 +1694,11 @@ fn collect_static_exprs(
     for (idx, node) in nodes.iter().enumerate() {
         prefix.push(idx);
         let key = get_node_key(node);
+        let em_base = node_em_base(node);
+        let is_rtl = matches!(
+            node.node.style.as_ref().and_then(|s| s.direction),
+            Some(j2v_types::style::Direction::Rtl)
+        );
         if let Some(style) = &node.node.style {
             for (prop, raw) in &style.raw_css_decls {
                 if !contains_el_fn(raw) || contains_time_var(raw) {
@@ -1151,6 +1711,11 @@ fn collect_static_exprs(
                 if let Some(compiled) =
                     j2v_types::css_math::compile_runtime_css_expr(raw, Some(prop))
                 {
+                    let deps: Vec<String> = refs
+                        .into_iter()
+                        .map(|r| parse_target_selector(&r).node_id)
+                        .filter(|id| !id.is_empty() && id != &key)
+                        .collect();
                     out.push(StaticExpr {
                         scope,
                         path: prefix.clone(),
@@ -1158,6 +1723,9 @@ fn collect_static_exprs(
                         parent_key: parent_key.map(|s| s.to_string()),
                         prop: prop.clone(),
                         compiled,
+                        em_base,
+                        is_rtl,
+                        deps,
                         layout_affecting: is_layout_affecting_style_prop(prop),
                         last: None,
                     });
@@ -1302,8 +1870,8 @@ fn keyframe_is_static_el(
 }
 
 fn replace_anim_name_in_shorthand(shorthand: &str, old_name: &str, new_name: &str) -> String {
-    shorthand
-        .split(',')
+    split_top_level_args(shorthand)
+        .into_iter()
         .map(|part| {
             let mut tokens: Vec<String> = part.split_whitespace().map(str::to_string).collect();
             for tok in tokens.iter_mut().rev() {
@@ -1381,7 +1949,8 @@ fn specialize_static_keyframes_in(
                     }
                 }
             }
-            let spec_name = format!("__j2v_kf_{}_{}", sp.name, key);
+            let scope_tag = scope_id.unwrap_or(OVERLAYS_LAYOUT_KEY);
+            let spec_name = format!("__j2v_kf_{}_{}_{}", scope_tag, sp.name, key);
             resolved_rule.name = spec_name.clone();
             keyframes.insert(spec_name.clone(), resolved_rule);
             renames.push((sp.name.clone(), spec_name));
@@ -1473,7 +2042,9 @@ fn bake_with_layout_inner(
     );
 
     if !pending.is_empty() {
-        for pass in 0..3 {
+        let mut pending = topo_sort_static_exprs(pending);
+        let max_passes = (pending.len() + 1).clamp(3, 16);
+        for _pass in 0..max_passes {
             let mut layout_changed = false;
             for expr in pending.iter_mut() {
                 let scene_id = expr
@@ -1488,7 +2059,7 @@ fn bake_with_layout_inner(
                     None,
                     Some(&*lookup),
                     &style_ctx,
-                    DEFAULT_ROOT_FONT_SIZE,
+                    expr.em_base,
                 );
                 if let Some(res) = &resolved {
                     if expr.layout_affecting && expr.last.as_deref() != Some(res.as_str()) {
@@ -1510,13 +2081,13 @@ fn bake_with_layout_inner(
                             .raw_css_decls
                             .retain(|k, _| norm_key(k) != target_norm);
                         if let Some(val) = resolved.as_deref() {
-                            apply_declaration(style, &expr.prop, val);
+                            apply_static_declaration(style, &expr.prop, val, expr.is_rtl);
                         }
                     }
                     layout.sync_node_style(expr.scope, &expr.path, node);
                 }
             }
-            if layout_changed && pass < 2 {
+            if layout_changed {
                 let updated = compute_all_layouts(project, fonts);
                 layout.sync_layouts(&updated);
             } else {
@@ -1998,9 +2569,263 @@ mod tests {
             .as_ref()
             .and_then(|s| s.animation_name.as_deref())
             .expect("specialized animationName");
-        assert!(spec_name.starts_with("__j2v_kf_slideStatic_"), "spec_name={spec_name}");
+        assert!(spec_name.starts_with("__j2v_kf_s_slideStatic_"), "spec_name={spec_name}");
         let spec_rule = resolved.keyframes.get(spec_name).expect("specialized rule exists");
         assert_eq!(spec_rule.stops[1].style.transform.as_deref(), Some("translateX(200px)"));
+    }
+
+    #[test]
+    fn static_keyframes_isolated_across_scenes_and_cubic_bezier_preserved() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "kf-scenes", "width": 800, "height": 600, "fps": 30 },
+            "keyframes": {
+                "slideStatic": {
+                    "name": "slideStatic",
+                    "stops": [
+                        { "offset": 0.0, "style": { "transform": "translateX(0px)" } },
+                        { "offset": 1.0, "style": { "transform": "translateX(el('card', 'right'))" } }
+                    ]
+                }
+            },
+            "scenes": [
+                {
+                    "id": "s1", "duration": "1s",
+                    "nodes": [
+                        { "tag": "div", "id": "card", "style": { "position": "absolute", "left": "0px", "top": "0px", "width": "100px", "height": "40px" } },
+                        {
+                            "tag": "div", "id": "title",
+                            "style": {
+                                "position": "absolute", "left": "0px", "top": "60px", "width": "80px", "height": "30px",
+                                "animation": "2s cubic-bezier(0.4, 0, 0.2, 1) slideStatic"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "s2", "duration": "1s",
+                    "nodes": [
+                        { "tag": "div", "id": "card", "style": { "position": "absolute", "left": "0px", "top": "0px", "width": "250px", "height": "40px" } },
+                        {
+                            "tag": "div", "id": "title",
+                            "style": {
+                                "position": "absolute", "left": "0px", "top": "60px", "width": "80px", "height": "30px",
+                                "animation": "2s cubic-bezier(0.4, 0, 0.2, 1) slideStatic"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }));
+        bake(&mut resolved);
+        let sh1 = resolved.scenes[0].nodes[1].node.style.as_ref().unwrap().animation.as_deref().unwrap();
+        let sh2 = resolved.scenes[1].nodes[1].node.style.as_ref().unwrap().animation.as_deref().unwrap();
+        assert!(sh1.contains("cubic-bezier(0.4, 0, 0.2, 1)"), "sh1={sh1}");
+        assert!(sh2.contains("cubic-bezier(0.4, 0, 0.2, 1)"), "sh2={sh2}");
+        assert!(sh1.contains("__j2v_kf_s1_slideStatic_title"), "sh1={sh1}");
+        assert!(sh2.contains("__j2v_kf_s2_slideStatic_title"), "sh2={sh2}");
+        assert_eq!(
+            resolved.keyframes["__j2v_kf_s1_slideStatic_title"].stops[1].style.transform.as_deref(),
+            Some("translateX(100px)")
+        );
+        assert_eq!(
+            resolved.keyframes["__j2v_kf_s2_slideStatic_title"].stops[1].style.transform.as_deref(),
+            Some("translateX(250px)")
+        );
+    }
+
+    #[test]
+    fn baked_dynamic_anim_is_not_double_applied_in_el_visual() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "no-double", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "s", "duration": "2s",
+                "nodes": [
+                    {
+                        "tag": "div", "id": "mover",
+                        "style": { "position": "absolute", "left": "10px", "top": "10px", "width": "100px", "height": "40px" },
+                        "animations": [{
+                            "trigger": "0s", "duration": "2s", "easing": "linear",
+                            "properties": {
+                                "transform": {
+                                    "from": "translateX(0px)",
+                                    "to": "translateX(calc(var(--j2v-progress) * 100px))"
+                                }
+                            }
+                        }]
+                    },
+                    {
+                        "tag": "div", "id": "follower",
+                        "style": { "position": "absolute", "left": "el-visual('mover', 'right')", "top": "10px", "width": "20px", "height": "20px" }
+                    }
+                ]
+            }]
+        }));
+        bake(&mut resolved);
+        // At frame 30 (t = 1s, progress = 0.5): `to` resolves to translateX(50px),
+        // linear lerp at 0.5 produces translateX(25px), so visual right is 10 + 100 + 25 = 135px
+        // (double-application would yield 160px).
+        let follower = resolved.scenes[0].nodes[1]
+            .node
+            .baked_frames
+            .as_ref()
+            .expect("follower baked");
+        let v30: f64 = follower.frames[30].style_patches["left"]
+            .as_str()
+            .unwrap()
+            .trim_end_matches("px")
+            .parse()
+            .unwrap();
+        assert!((v30 - 135.0).abs() < 1.5, "v30={v30}");
+        // Baked runtime decls are removed from raw_css_decls so renderers don't keep them around.
+        assert!(
+            !resolved.scenes[0].nodes[1]
+                .node
+                .style
+                .as_ref()
+                .unwrap()
+                .raw_css_decls
+                .contains_key("left")
+        );
+    }
+
+    #[test]
+    fn reverse_order_and_transitive_dynamic_el_bake_in_dependency_order() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "topo-dyn", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "s", "duration": "1s",
+                "nodes": [
+                    {
+                        "tag": "div", "id": "tail",
+                        "style": { "position": "absolute", "left": "el('mid', 'right')", "top": "10px", "width": "20px", "height": "20px" }
+                    },
+                    {
+                        "tag": "div", "id": "mid",
+                        "style": { "position": "absolute", "left": "el-visual('mover', 'right')", "top": "10px", "width": "30px", "height": "20px" }
+                    },
+                    {
+                        "tag": "div", "id": "mover",
+                        "style": { "position": "absolute", "left": "10px", "top": "10px", "width": "100px", "height": "40px" },
+                        "onFrame": r#"#{ style: #{ transform: `translateX(${round(frame * 2, 0)}px)` } }"#
+                    }
+                ]
+            }]
+        }));
+        bake(&mut resolved);
+        let mid_baked = resolved.scenes[0].nodes[1]
+            .node
+            .baked_frames
+            .as_ref()
+            .expect("mid baked dynamically");
+        let tail_baked = resolved.scenes[0].nodes[0]
+            .node
+            .baked_frames
+            .as_ref()
+            .expect("tail baked transitively");
+        assert_eq!(mid_baked.frames[10].style_patches["left"], json!("130px"));
+        assert_eq!(tail_baked.frames[10].style_patches["left"], json!("160px"));
+    }
+
+    #[test]
+    fn el_visual_includes_ancestor_transforms() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "ancestor-tf", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "s", "duration": "1s",
+                "nodes": [
+                    {
+                        "tag": "div", "id": "parent",
+                        "style": {
+                            "position": "absolute", "left": "100px", "top": "50px",
+                            "width": "200px", "height": "100px",
+                            "transform": "translateX(40px)"
+                        },
+                        "children": [{
+                            "tag": "div", "id": "child",
+                            "style": {
+                                "position": "absolute", "left": "10px", "top": "20px",
+                                "width": "50px", "height": "30px",
+                                "transform": "translateY(15px)"
+                            }
+                        }]
+                    },
+                    {
+                        "tag": "div", "id": "probe",
+                        "style": {
+                            "position": "absolute",
+                            "left": "el-visual('child', 'left')",
+                            "top": "el-visual('child', 'top')",
+                            "width": "10px", "height": "10px"
+                        }
+                    }
+                ]
+            }]
+        }));
+        bake(&mut resolved);
+        let probe = resolved.scenes[0].nodes[1].node.style.as_ref().unwrap();
+        // parent(100 + 40) + child(10) = 150px; parent(50) + child(20 + 15) = 85px
+        assert_eq!(probe.left, Some(LengthPercentageAuto::Points(150.0)));
+        assert_eq!(probe.top, Some(LengthPercentageAuto::Points(85.0)));
+    }
+
+    #[test]
+    fn static_el_respects_em_base_3hop_chain_and_logical_props() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "static-edge", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "s", "duration": "1s",
+                "nodes": [
+                    { "tag": "div", "id": "card", "style": { "position": "absolute", "left": "10px", "top": "10px", "width": "100px", "height": "40px" } },
+                    { "tag": "div", "id": "hop1", "style": { "position": "absolute", "left": "el('card', 'right')", "top": "10px", "width": "50px", "height": "40px" } },
+                    { "tag": "div", "id": "hop2", "style": { "position": "absolute", "left": "el('hop1', 'right')", "top": "10px", "width": "50px", "height": "40px" } },
+                    { "tag": "div", "id": "hop3", "style": { "position": "absolute", "left": "el('hop2', 'right')", "top": "10px", "width": "50px", "height": "40px" } },
+                    {
+                        "tag": "div", "id": "anim-consumer",
+                        "style": { "position": "absolute", "left": "0px", "top": "100px", "width": "20px", "height": "20px" },
+                        "animations": [{
+                            "trigger": "0s", "duration": "1s",
+                            "properties": { "transform": { "from": "translateX(0px)", "to": "translateX(el('hop3', 'right'))" } }
+                        }]
+                    },
+                    {
+                        "tag": "div", "id": "em-node",
+                        "style": {
+                            "position": "absolute", "fontSize": "30px",
+                            "left": "calc(el('card', 'right') + 2em)",
+                            "top": "200px", "width": "20px", "height": "20px"
+                        }
+                    },
+                    {
+                        "tag": "div", "id": "rtl-logical",
+                        "style": {
+                            "direction": "rtl",
+                            "margin-inline-start": "el('card', 'width')",
+                            "width": "20px", "height": "20px"
+                        }
+                    }
+                ]
+            }]
+        }));
+        bake(&mut resolved);
+        // hop1: 110..160, hop2: 160..210, hop3: 210..260 -> anim-consumer sees hop3.right = 260px
+        assert_eq!(
+            resolved.scenes[0].nodes[4].node.animations[0].properties["transform"].to,
+            json!("translateX(260px)")
+        );
+        // em-node: 110px + 2 * 30px = 170px
+        assert_eq!(
+            resolved.scenes[0].nodes[5].node.style.as_ref().unwrap().left,
+            Some(LengthPercentageAuto::Points(170.0))
+        );
+        // rtl-logical: margin-inline-start in RTL expands to margin-right = 100px
+        let rtl_style = resolved.scenes[0].nodes[6].node.style.as_ref().unwrap();
+        assert_eq!(rtl_style.margin_right, Some(LengthPercentageAuto::Points(100.0)));
+        assert!(rtl_style.raw_css_decls.is_empty());
     }
 
     #[test]
@@ -2040,5 +2865,14 @@ mod tests {
         assert_eq!(u.u_frame, 30.0);
         assert!((u.u_global_time - 2.5).abs() < 1e-6);
         assert_eq!(u.u_global_frame, 150.0);
+        // No periodic frame stutters at 30fps or 60fps from IEEE-754 floor drift.
+        for fps in [30.0_f32, 60.0_f32] {
+            for f in 0..600 {
+                let t = f as f64 / fps as f64;
+                let cu = crate::shader_node::shader_clock_uniforms(t, t, fps);
+                assert_eq!(cu.i_frame, f as f32, "fps={fps} f={f}");
+                assert_eq!(cu.u_global_frame, f as f32, "fps={fps} f={f}");
+            }
+        }
     }
 }

@@ -123,7 +123,23 @@ pub fn render_image_jobs(
             .map_err(|e| format!("Failed to resolve image '{}': {}", job.id, e))?;
 
         let sample_time = match &job.sample_at {
-            ImageSampleSpec::Settled => (resolved.total_duration - 0.01).max(0.0),
+            ImageSampleSpec::Settled => {
+                let settled = (resolved.total_duration - 0.01).max(0.0);
+                if crate::bounds_bake::project_needs_layout_for_bake(&resolved) {
+                    let target_frame = (settled * resolved.fps.max(1) as f64).round() as u64;
+                    crate::bounds_bake::bake_resolved_project_with_layout_up_to(
+                        &mut resolved,
+                        &caches.audios,
+                        &fonts,
+                        &caches.svgs,
+                        target_frame,
+                    )
+                    .map_err(|e| {
+                        format!("Frame pre-bake failed for image '{}': {}", job.id, e)
+                    })?;
+                }
+                settled
+            }
             ImageSampleSpec::At { selector, .. } => {
                 let parsed = resolve_image_at_selector(selector, &resolved)
                     .map_err(|e| format!("Invalid 'at' selector for image '{}': {}", job.id, e))?;
@@ -343,10 +359,11 @@ fn node_needs_frame_bake(node: &ResolvedNode) -> bool {
 }
 
 fn resolved_needs_frame_bake(project: &ResolvedProject) -> bool {
-    project
-        .scenes
-        .iter()
-        .any(|scene| scene.nodes.iter().any(node_needs_frame_bake))
+    crate::bounds_bake::project_needs_layout_for_bake(project)
+        || project
+            .scenes
+            .iter()
+            .any(|scene| scene.nodes.iter().any(node_needs_frame_bake))
         || project.overlays.iter().any(node_needs_frame_bake)
 }
 
@@ -476,5 +493,66 @@ mod tests {
         approx("end", 4.0);
         assert!(resolve_image_at_selector("5s", &resolved).is_err());
         assert!(resolve_image_at_selector("", &resolved).is_err());
+    }
+
+    #[test]
+    fn settled_image_bakes_static_el_and_at_detects_keyframes() {
+        let project = j2v_types::parse_project_json(
+            &serde_json::json!({
+                "version": "1.0",
+                "meta": { "title": "img-el", "width": 400, "height": 200, "fps": 30 },
+                "scenes": [{
+                    "id": "s", "duration": "1s",
+                    "nodes": [
+                        { "tag": "div", "id": "card", "style": { "position": "absolute", "left": "20px", "top": "10px", "width": "100px", "height": "40px" } },
+                        { "tag": "div", "id": "badge", "style": { "position": "absolute", "left": "calc(el('card', 'right') + 15px)", "top": "10px", "width": "30px", "height": "20px" } }
+                    ]
+                }]
+            })
+            .to_string(),
+        )
+        .expect("parse project");
+        let job = LoweredImageJob {
+            id: "poster".to_string(),
+            index: 0,
+            project,
+            format: ImageOutputFormat::Png,
+            quality: 90,
+            scale: 1.0,
+            sample_at: ImageSampleSpec::Settled,
+            output_override: None,
+        };
+        let opts = ImageRenderOptions {
+            inspect_overlay: true,
+            ..Default::default()
+        };
+        let outs = render_image_jobs(vec![job], &opts, Path::new(".")).expect("render image");
+        let inspect = outs[0].inspect.as_ref().expect("inspect report");
+        let badge = inspect
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("badge"))
+            .expect("badge inspected");
+        assert!((badge.bounds[0] - 135.0).abs() < 1.0, "badge={badge:?}");
+
+        // `resolved_needs_frame_bake` also detects runtime expressions in @keyframes.
+        let kf_project = j2v_types::parse_project_json(
+            &serde_json::json!({
+                "version": "1.0",
+                "meta": { "title": "img-kf", "width": 200, "height": 200, "fps": 30 },
+                "styles": ["@keyframes fade { from { opacity: 0; } to { opacity: var(--j2v-progress); } }"],
+                "scenes": [{
+                    "id": "s", "duration": "1s",
+                    "nodes": [{
+                        "tag": "div", "id": "box",
+                        "style": { "width": "50px", "height": "50px", "animationName": "fade", "animationDuration": "1s" }
+                    }]
+                }]
+            })
+            .to_string(),
+        )
+        .expect("parse kf project");
+        let kf_resolved = j2v_timeline::resolve_project(&kf_project).expect("resolve");
+        assert!(resolved_needs_frame_bake(&kf_resolved));
     }
 }
