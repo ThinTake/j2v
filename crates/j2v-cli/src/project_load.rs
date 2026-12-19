@@ -1459,15 +1459,19 @@ pub fn load_resolve_and_bake_with_align(
     let mut loaded = load_and_resolve_with_align(path, fps_override, json, align)?;
 
     let audio_cache = AudioCache::with_base_dir(base_dir);
-    let mut fonts = j2v_render::FontRegistry::new();
-    fonts.load_project_fonts(&loaded.project, base_dir);
-    let svgs = j2v_render::SvgCache::with_base_dir(base_dir);
-    let bake_stats = j2v_render::bake_resolved_project_with_layout(
-        &mut loaded.resolved,
-        &audio_cache,
-        &fonts,
-        &svgs,
-    )
+    let bake_stats = if j2v_render::project_needs_layout_for_bake(&loaded.resolved) {
+        let mut fonts = j2v_render::FontRegistry::new();
+        fonts.load_project_fonts(&loaded.project, base_dir);
+        let svgs = j2v_render::SvgCache::with_base_dir(base_dir);
+        j2v_render::bake_resolved_project_with_layout(
+            &mut loaded.resolved,
+            &audio_cache,
+            &fonts,
+            &svgs,
+        )
+    } else {
+        j2v_template::bake_resolved_project(&mut loaded.resolved, &audio_cache, None)
+    }
     .map_err(|e| format_template_error(&e))?;
     if !json && bake_stats.nodes_baked > 0 {
         eprintln!(

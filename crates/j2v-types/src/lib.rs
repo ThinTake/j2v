@@ -39,6 +39,7 @@ pub use runtime_ctx::{
     clock_var_value, contains_el_fn, contains_time_var, extract_el_refs, BoundsLookup,
     ElementBounds, FrameClock, BUILTIN_TIME_VARS,
 };
+pub use style_string::norm_key;
 pub use project::{AlignConfig, AlignMode, AudioTracks, AutoSfxConfig, AutoSfxStyle, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
 pub use image_project::*;
 pub use theme::{ForbiddenPair, Guardrails, Theme, ThemeReference, ThemeSource};

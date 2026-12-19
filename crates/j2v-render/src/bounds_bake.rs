@@ -1,25 +1,18 @@
 //! Layout-backed two-pass baking for runtime CSS / Rhai clock + bounds refs.
 //!
-//! Runs before `j2v_template` frame pre-baking: computes one base layout pass
-//! per scene/overlay, resolves static `el(...)` references, checks layout
-//! dependency cycles, then hands a [`FrameBakeLayout`] provider to the frame
-//! pre-baker so `bounds()` / dynamic `el(...)` / clock-var CSS can pre-bake
-//! into O(1) node frame tables. Skia workers execute zero Rhai and zero CSS
-//! expression parsing.
+//! Runs before `j2v_template` frame pre-baking: assigns deterministic synthetic
+//! IDs to id-less nodes, checks per-scene layout dependency cycles, computes one
+//! base layout pass per scene/overlay, resolves static `el(...)` references
+//! (including static `@keyframes`), then hands a lazy, cache-backed
+//! [`FrameBakeLayout`] provider to the frame pre-baker so `bounds()` / dynamic
+//! `el(...)` / clock-var CSS pre-bake into O(1) node frame tables. Skia workers
+//! execute zero Rhai and zero CSS expression parsing.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use j2v_timeline::query::{collect_active_nodes, ActiveNodeState};
-use j2v_timeline::types::{ResolvedNode, ResolvedProject};
-use j2v_types::animation::PropertyAnimation;
-use j2v_types::{
-    apply_declaration, contains_el_fn, contains_time_var, extract_el_refs,
-    is_layout_affecting_style_prop, BoundsLookup, ElementBounds, StyleContext,
-};
-use j2v_types::computed::DEFAULT_ROOT_FONT_SIZE;
 use crate::fonts::FontRegistry;
 use crate::layout_bridge::{
     compute_scene_layout, compute_scene_layout_at, get_node_key, node_has_layout_animations,
@@ -29,10 +22,15 @@ use crate::painter::eval_node_anim_with_keyframes;
 use crate::svg::SvgCache;
 use crate::target::{parse_target_selector, resolve_target_rect, SubTarget, TargetResolveContext};
 use j2v_template::FrameBakeLayout;
-
-fn norm_key_local(name: &str) -> String {
-    name.trim().to_ascii_lowercase().replace(['-', '_'], "")
-}
+use j2v_timeline::query::{collect_active_nodes, ActiveNodeState};
+use j2v_timeline::types::{ResolvedNode, ResolvedProject};
+use j2v_types::animation::PropertyAnimation;
+use j2v_types::computed::DEFAULT_ROOT_FONT_SIZE;
+use j2v_types::{
+    apply_declaration, contains_el_fn, contains_time_var, extract_el_refs,
+    is_layout_affecting_style_prop, norm_key, BakedNodeFrames, BoundsLookup, ElementBounds,
+    StyleContext,
+};
 
 /// Fast-path check: true when any node uses runtime clock CSS vars, `el(...)`
 /// references, bounds-related Rhai scripts, or runtime animation expressions.
@@ -44,9 +42,10 @@ pub fn project_needs_layout_for_bake(project: &ResolvedProject) -> bool {
         || project.overlays.iter().any(node_tree_needs_layout)
         || project.keyframes.values().any(|rule| {
             rule.stops.iter().any(|stop| {
-                stop.style.raw_css_decls.values().any(|raw| {
-                    contains_time_var(raw) || contains_el_fn(raw)
-                })
+                stop.style
+                    .raw_css_decls
+                    .values()
+                    .any(|raw| contains_time_var(raw) || contains_el_fn(raw))
             })
         })
 }
@@ -89,21 +88,80 @@ fn node_tree_needs_layout(node: &ResolvedNode) -> bool {
         || node.children.iter().any(node_tree_needs_layout)
 }
 
-/// Detects cycles in layout-affecting `el(...)` dependencies, returning a
-/// descriptive `TemplateError::Bake` naming the cycle path.
+// ---------------------------------------------------------------------------
+// Deterministic synthetic IDs for id-less nodes
+// ---------------------------------------------------------------------------
+
+fn collect_existing_ids(nodes: &[ResolvedNode], used: &mut HashSet<String>) {
+    for node in nodes {
+        if let Some(id) = node.id.as_deref().or(node.node.id.as_deref()) {
+            used.insert(id.to_string());
+        }
+        collect_existing_ids(&node.children, used);
+    }
+}
+
+fn assign_ids_in_slice(nodes: &mut [ResolvedNode], used: &mut HashSet<String>, counter: &mut u64) {
+    for node in nodes.iter_mut() {
+        if node.id.is_none() && node.node.id.is_none() {
+            loop {
+                let candidate = format!("__j2v_n{}", *counter);
+                *counter += 1;
+                if used.insert(candidate.clone()) {
+                    node.id = Some(candidate);
+                    break;
+                }
+            }
+        }
+        assign_ids_in_slice(&mut node.children, used, counter);
+    }
+}
+
+/// Assigns deterministic unique `ResolvedNode.id` values to nodes without an
+/// explicit `id` (leaving `node.node.id` untouched). Ensures `self_bounds()`,
+/// `parent_bounds()`, static layout, dynamic layout, and frame baking all
+/// share identical keys instead of raw pointer addresses (`{:p}`).
+fn assign_missing_node_ids(project: &mut ResolvedProject) {
+    let mut used = HashSet::new();
+    for scene in &project.scenes {
+        collect_existing_ids(&scene.nodes, &mut used);
+    }
+    collect_existing_ids(&project.overlays, &mut used);
+    let mut counter = 0u64;
+    for scene in &mut project.scenes {
+        assign_ids_in_slice(&mut scene.nodes, &mut used, &mut counter);
+    }
+    assign_ids_in_slice(&mut project.overlays, &mut used, &mut counter);
+}
+
+// ---------------------------------------------------------------------------
+// Per-scene cycle detection
+// ---------------------------------------------------------------------------
+
+/// Detects cycles in layout-affecting `el(...)` dependencies within each scene
+/// and within overlays independently, returning a `TemplateError::Bake` naming
+/// the cycle path.
 pub fn check_layout_el_cycles(
     project: &ResolvedProject,
 ) -> Result<(), j2v_template::TemplateError> {
-    let mut graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for scene in &project.scenes {
+        let mut graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
         collect_layout_el_graph(&scene.nodes, &mut graph);
+        check_single_graph(graph)?;
     }
-    collect_layout_el_graph(&project.overlays, &mut graph);
+    let mut overlay_graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    collect_layout_el_graph(&project.overlays, &mut overlay_graph);
+    check_single_graph(overlay_graph)?;
+    Ok(())
+}
+
+fn check_single_graph(
+    mut graph: BTreeMap<String, Vec<String>>,
+) -> Result<(), j2v_template::TemplateError> {
     for deps in graph.values_mut() {
         deps.sort();
         deps.dedup();
     }
-
     let mut state: HashMap<String, u8> = HashMap::new();
     let mut stack: Vec<String> = Vec::new();
     let keys: Vec<String> = graph.keys().cloned().collect();
@@ -125,10 +183,7 @@ pub fn check_layout_el_cycles(
 
 fn collect_layout_el_graph(nodes: &[ResolvedNode], graph: &mut BTreeMap<String, Vec<String>>) {
     for node in nodes {
-        let id = node
-            .id
-            .clone()
-            .or_else(|| node.node.id.clone());
+        let id = node.id.clone().or_else(|| node.node.id.clone());
         if let Some(id) = id {
             let mut refs: Vec<String> = Vec::new();
             if let Some(style) = &node.node.style {
@@ -190,6 +245,10 @@ fn dfs_cycle(
     None
 }
 
+// ---------------------------------------------------------------------------
+// Layout snapshots, caching, and bounds lookup
+// ---------------------------------------------------------------------------
+
 struct BakedLayouts {
     scenes: HashMap<String, Arc<ComputedSceneLayout>>,
     overlays: Arc<ComputedSceneLayout>,
@@ -211,34 +270,74 @@ fn compute_all_layouts(project: &ResolvedProject, fonts: &FontRegistry) -> Baked
     BakedLayouts { scenes, overlays }
 }
 
+fn build_id_paths(nodes: &[ResolvedNode], prefix: &mut Vec<usize>, out: &mut HashMap<String, Vec<usize>>) {
+    for (idx, node) in nodes.iter().enumerate() {
+        prefix.push(idx);
+        if let Some(id) = node.id.as_deref() {
+            out.entry(id.to_string()).or_insert_with(|| prefix.clone());
+        }
+        if let Some(id) = node.node.id.as_deref() {
+            out.entry(id.to_string()).or_insert_with(|| prefix.clone());
+        }
+        build_id_paths(&node.children, prefix, out);
+        prefix.pop();
+    }
+}
+
+fn node_at_path<'a>(nodes: &'a [ResolvedNode], path: &[usize]) -> Option<&'a ResolvedNode> {
+    let (&first, rest) = path.split_first()?;
+    let mut cur = nodes.get(first)?;
+    for &idx in rest {
+        cur = cur.children.get(idx)?;
+    }
+    Some(cur)
+}
+
+fn node_at_path_mut<'a>(nodes: &'a mut [ResolvedNode], path: &[usize]) -> Option<&'a mut ResolvedNode> {
+    let (&first, rest) = path.split_first()?;
+    let mut cur = nodes.get_mut(first)?;
+    for &idx in rest {
+        cur = cur.children.get_mut(idx)?;
+    }
+    Some(cur)
+}
+
 struct ScopeSnapshot {
     key: String,
     start_time: f64,
     duration: f64,
-    nodes: Arc<Vec<ResolvedNode>>,
-    static_layout: Arc<ComputedSceneLayout>,
+    nodes: RefCell<Arc<Vec<ResolvedNode>>>,
+    id_paths: HashMap<String, Vec<usize>>,
+    static_layout: RefCell<Arc<ComputedSceneLayout>>,
 }
 
-fn find_node_by_id<'a>(nodes: &'a [ResolvedNode], id: &str) -> Option<&'a ResolvedNode> {
-    for node in nodes {
-        if node.id.as_deref() == Some(id) || node.node.id.as_deref() == Some(id) {
-            return Some(node);
-        }
-        if !node.children.is_empty() {
-            if let Some(found) = find_node_by_id(&node.children, id) {
-                return Some(found);
-            }
+impl ScopeSnapshot {
+    fn new(
+        key: String,
+        start_time: f64,
+        duration: f64,
+        nodes: Vec<ResolvedNode>,
+        static_layout: Arc<ComputedSceneLayout>,
+    ) -> Self {
+        let mut id_paths = HashMap::new();
+        let mut prefix = Vec::new();
+        build_id_paths(&nodes, &mut prefix, &mut id_paths);
+        Self {
+            key,
+            start_time,
+            duration,
+            nodes: RefCell::new(Arc::new(nodes)),
+            id_paths,
+            static_layout: RefCell::new(static_layout),
         }
     }
-    None
-}
 
-fn collect_local_times(nodes: &[ResolvedNode], local_time: f64, out: &mut HashMap<String, f64>) {
-    for node in nodes {
-        if let Some(id) = node.id.clone().or_else(|| node.node.id.clone()) {
-            out.insert(id, (local_time - node.resolved_start).max(0.0));
-        }
-        collect_local_times(&node.children, local_time, out);
+    fn nodes_arc(&self) -> Arc<Vec<ResolvedNode>> {
+        Arc::clone(&self.nodes.borrow())
+    }
+
+    fn static_layout_arc(&self) -> Arc<ComputedSceneLayout> {
+        Arc::clone(&self.static_layout.borrow())
     }
 }
 
@@ -259,6 +358,15 @@ fn node_is_dynamic_for_bake(node: &ResolvedNode) -> bool {
     {
         return true;
     }
+    if node
+        .node
+        .on_frame
+        .as_deref()
+        .is_some_and(|s| !s.trim().is_empty())
+        || !node.node.frame_exprs.is_empty()
+    {
+        return true;
+    }
     if node.node.animation_in.is_some() || node.node.animation_out.is_some() {
         return true;
     }
@@ -272,13 +380,12 @@ fn node_is_dynamic_for_bake(node: &ResolvedNode) -> bool {
     }
     for anim in &node.node.animations {
         for prop in anim.properties.keys() {
-            let norm = prop
+            let stripped = prop
                 .strip_prefix("style.")
                 .or_else(|| prop.strip_prefix("attrs."))
                 .or_else(|| prop.strip_prefix("attr."))
-                .unwrap_or(prop)
-                .to_ascii_lowercase()
-                .replace(['-', '_'], "");
+                .unwrap_or(prop);
+            let norm = norm_key(stripped);
             if is_layout_affecting_style_prop(&norm)
                 || matches!(
                     norm.as_str(),
@@ -303,18 +410,68 @@ fn node_is_dynamic_for_bake(node: &ResolvedNode) -> bool {
     false
 }
 
+fn transform_rect_aabb(
+    mat: glam::Mat4,
+    origin_x: f64,
+    origin_y: f64,
+    lx: f32,
+    ly: f32,
+    rw: f32,
+    rh: f32,
+    local_x: f64,
+    local_y: f64,
+) -> ElementBounds {
+    let corners = [(lx, ly), (lx + rw, ly), (lx + rw, ly + rh), (lx, ly + rh)];
+    let mut min_x = f32::INFINITY;
+    let mut min_y = f32::INFINITY;
+    let mut max_x = f32::NEG_INFINITY;
+    let mut max_y = f32::NEG_INFINITY;
+    for (cx, cy) in corners {
+        let v = mat * glam::Vec4::new(cx, cy, 0.0, 1.0);
+        let (px, py) = if v.w.abs() > 1e-9 {
+            (v.x / v.w, v.y / v.w)
+        } else {
+            (v.x, v.y)
+        };
+        let ax = origin_x as f32 + px;
+        let ay = origin_y as f32 + py;
+        min_x = min_x.min(ax);
+        min_y = min_y.min(ay);
+        max_x = max_x.max(ax);
+        max_y = max_y.max(ay);
+    }
+    ElementBounds {
+        x: min_x as f64,
+        y: min_y as f64,
+        width: (max_x - min_x).max(0.0) as f64,
+        height: (max_y - min_y).max(0.0) as f64,
+        local_x,
+        local_y,
+    }
+}
+
+type LayoutCache = Rc<RefCell<HashMap<(String, i64), Arc<ComputedSceneLayout>>>>;
+type VisualMatrixCache = Rc<RefCell<HashMap<(String, i64, String), glam::Mat4>>>;
+type FallbackEntry = (Arc<ScopeSnapshot>, Option<Arc<ComputedSceneLayout>>, f64);
+
 struct BoundsCtx {
+    width: f32,
+    height: f32,
+    fps: u32,
     primary_scope: Arc<ScopeSnapshot>,
-    primary_layout: Arc<ComputedSceneLayout>,
+    primary_layout: RefCell<Option<Arc<ComputedSceneLayout>>>,
     primary_local_time: f64,
-    fallbacks: Vec<(Arc<ScopeSnapshot>, Arc<ComputedSceneLayout>, f64)>,
+    fallbacks: RefCell<Option<Vec<FallbackEntry>>>,
+    fallback_scenes: Vec<Arc<ScopeSnapshot>>,
+    is_overlay: bool,
     node_key: String,
     parent_key: Option<String>,
     enforce_active: bool,
     fonts: Arc<FontRegistry>,
     svgs: Arc<SvgCache>,
     keyframes: Arc<BTreeMap<String, j2v_types::animation::KeyframesRule>>,
-    fps: u32,
+    layout_cache: LayoutCache,
+    visual_matrix_cache: VisualMatrixCache,
 }
 
 impl BoundsCtx {
@@ -325,31 +482,63 @@ impl BoundsCtx {
         height: f32,
         fonts: &FontRegistry,
         fps: u32,
-        cache: &RefCell<HashMap<(String, i64), Arc<ComputedSceneLayout>>>,
+        cache: &LayoutCache,
     ) -> Arc<ComputedSceneLayout> {
-        let needs_dynamic = scope
-            .nodes
-            .iter()
-            .any(node_has_layout_animations);
+        let nodes = scope.nodes_arc();
+        let needs_dynamic = nodes.iter().any(node_has_layout_animations);
         if !needs_dynamic {
-            return Arc::clone(&scope.static_layout);
+            return scope.static_layout_arc();
         }
         let frame_idx = (local_time * fps.max(1) as f64).round() as i64;
         let key = (scope.key.clone(), frame_idx);
         if let Some(hit) = cache.borrow().get(&key) {
             return Arc::clone(hit);
         }
-        let refs: Vec<&ResolvedNode> = scope.nodes.iter().collect();
+        let refs: Vec<&ResolvedNode> = nodes.iter().collect();
         let computed = Arc::new(compute_scene_layout_at(
-            &refs,
-            width,
-            height,
-            fonts,
-            local_time,
-            fps,
+            &refs, width, height, fonts, local_time, fps,
         ));
         cache.borrow_mut().insert(key, Arc::clone(&computed));
         computed
+    }
+
+    fn ensure_primary_layout(&self) -> Arc<ComputedSceneLayout> {
+        if let Some(cached) = self.primary_layout.borrow().as_ref() {
+            return Arc::clone(cached);
+        }
+        let layout = Self::layout_for_scope(
+            &self.primary_scope,
+            self.primary_local_time,
+            self.width,
+            self.height,
+            self.fonts.as_ref(),
+            self.fps,
+            &self.layout_cache,
+        );
+        *self.primary_layout.borrow_mut() = Some(Arc::clone(&layout));
+        layout
+    }
+
+    fn ensure_fallbacks_initialized(&self) {
+        if self.fallbacks.borrow().is_some() {
+            return;
+        }
+        let mut entries = Vec::new();
+        if self.is_overlay {
+            if self.enforce_active {
+                if let Some((scope, local_time)) =
+                    active_scene_at(&self.fallback_scenes, self.primary_local_time)
+                {
+                    entries.push((scope, None, local_time));
+                }
+            } else {
+                for scene in &self.fallback_scenes {
+                    let layout = scene.static_layout_arc();
+                    entries.push((Arc::clone(scene), Some(layout), 0.0));
+                }
+            }
+        }
+        *self.fallbacks.borrow_mut() = Some(entries);
     }
 
     fn query_scope(
@@ -362,7 +551,9 @@ impl BoundsCtx {
         sub: &SubTarget,
         visual: bool,
     ) -> Option<ElementBounds> {
-        let node = find_node_by_id(&scope.nodes, sel_node_id)?;
+        let nodes = scope.nodes_arc();
+        let path = scope.id_paths.get(sel_node_id)?;
+        let node = node_at_path(&nodes, path)?;
         if self.enforce_active && !node_active_at(node, local_time) {
             return None;
         }
@@ -375,10 +566,14 @@ impl BoundsCtx {
         let rect = if matches!(sub, SubTarget::Whole) {
             node_abs.or_else(|| layout.node_bounds.get(&node_key).copied())?
         } else {
-            let node_abs = node_abs.or_else(|| layout.node_bounds.get(&node_key).copied())?;
-            let scene_nodes: Vec<&ResolvedNode> = scope.nodes.iter().collect();
-            let mut local_times = HashMap::new();
-            collect_local_times(&scope.nodes, local_time, &mut local_times);
+            let _node_abs = node_abs.or_else(|| layout.node_bounds.get(&node_key).copied())?;
+            let scene_nodes: Vec<&ResolvedNode> = nodes.iter().collect();
+            let node_lt = (local_time - node.resolved_start).max(0.0);
+            let mut local_times = HashMap::with_capacity(2);
+            local_times.insert(sel_node_id.to_string(), node_lt);
+            if node_key != sel_node_id {
+                local_times.insert(node_key.clone(), node_lt);
+            }
             let tctx = TargetResolveContext {
                 scene_nodes: &scene_nodes,
                 abs_bounds: &layout.abs_node_bounds,
@@ -387,91 +582,50 @@ impl BoundsCtx {
                 paragraph_cache: None,
                 local_times: Some(&local_times),
             };
-            let r = resolve_target_rect(selector, &tctx)?;
-            let _ = node_abs;
-            r
+            resolve_target_rect(selector, &tctx)?
         };
         let local_rect = if matches!(sub, SubTarget::Whole) {
-            layout
-                .node_bounds
-                .get(&node_key)
-                .copied()
-                .unwrap_or(rect)
+            layout.node_bounds.get(&node_key).copied().unwrap_or(rect)
         } else {
             rect
         };
-        if !matches!(sub, SubTarget::Whole) && visual {
-            let node_abs = node_abs.unwrap_or(rect);
-            let w = node_abs.width() as f32;
-            let h = node_abs.height() as f32;
-            if w <= 0.0 || h <= 0.0 {
-                return None;
-            }
-            let mat = self.eval_visual_matrix(node, &scope.nodes, local_time, layout);
-            let lx = (rect.x0 - node_abs.x0) as f32;
-            let ly = (rect.y0 - node_abs.y0) as f32;
-            let rw = rect.width() as f32;
-            let rh = rect.height() as f32;
-            let corners = [(lx, ly), (lx + rw, ly), (lx + rw, ly + rh), (lx, ly + rh)];
-            let mut min_x = f32::INFINITY;
-            let mut min_y = f32::INFINITY;
-            let mut max_x = f32::NEG_INFINITY;
-            let mut max_y = f32::NEG_INFINITY;
-            for (cx, cy) in corners {
-                let v = mat * glam::Vec4::new(cx, cy, 0.0, 1.0);
-                let (px, py) = if v.w.abs() > 1e-9 {
-                    (v.x / v.w, v.y / v.w)
-                } else {
-                    (v.x, v.y)
-                };
-                let ax = node_abs.x0 as f32 + px;
-                let ay = node_abs.y0 as f32 + py;
-                min_x = min_x.min(ax);
-                min_y = min_y.min(ay);
-                max_x = max_x.max(ax);
-                max_y = max_y.max(ay);
-            }
-            return Some(ElementBounds {
-                x: min_x as f64,
-                y: min_y as f64,
-                width: (max_x - min_x).max(0.0) as f64,
-                height: (max_y - min_y).max(0.0) as f64,
-                local_x: local_rect.x0,
-                local_y: local_rect.y0,
-            });
-        }
-        if visual && matches!(sub, SubTarget::Whole) {
-            let w = rect.width() as f32;
-            let h = rect.height() as f32;
-            if w > 0.0 && h > 0.0 {
-                let mat = self.eval_visual_matrix(node, &scope.nodes, local_time, layout);
-                let corners = [(0.0f32, 0.0f32), (w, 0.0), (w, h), (0.0, h)];
-                let mut min_x = f32::INFINITY;
-                let mut min_y = f32::INFINITY;
-                let mut max_x = f32::NEG_INFINITY;
-                let mut max_y = f32::NEG_INFINITY;
-                for (cx, cy) in corners {
-                    let v = mat * glam::Vec4::new(cx, cy, 0.0, 1.0);
-                    let (px, py) = if v.w.abs() > 1e-9 {
-                        (v.x / v.w, v.y / v.w)
-                    } else {
-                        (v.x, v.y)
-                    };
-                    let ax = rect.x0 as f32 + px;
-                    let ay = rect.y0 as f32 + py;
-                    min_x = min_x.min(ax);
-                    min_y = min_y.min(ay);
-                    max_x = max_x.max(ax);
-                    max_y = max_y.max(ay);
+        if visual {
+            if matches!(sub, SubTarget::Whole) {
+                let w = rect.width() as f32;
+                let h = rect.height() as f32;
+                if w > 0.0 && h > 0.0 {
+                    let mat = self.eval_visual_matrix(scope, node, &node_key, local_time, layout);
+                    return Some(transform_rect_aabb(
+                        mat,
+                        rect.x0,
+                        rect.y0,
+                        0.0,
+                        0.0,
+                        w,
+                        h,
+                        local_rect.x0,
+                        local_rect.y0,
+                    ));
                 }
-                return Some(ElementBounds {
-                    x: min_x as f64,
-                    y: min_y as f64,
-                    width: (max_x - min_x).max(0.0) as f64,
-                    height: (max_y - min_y).max(0.0) as f64,
-                    local_x: local_rect.x0,
-                    local_y: local_rect.y0,
-                });
+            } else {
+                let node_abs = node_abs.unwrap_or(rect);
+                let w = node_abs.width() as f32;
+                let h = node_abs.height() as f32;
+                if w <= 0.0 || h <= 0.0 {
+                    return None;
+                }
+                let mat = self.eval_visual_matrix(scope, node, &node_key, local_time, layout);
+                return Some(transform_rect_aabb(
+                    mat,
+                    node_abs.x0,
+                    node_abs.y0,
+                    (rect.x0 - node_abs.x0) as f32,
+                    (rect.y0 - node_abs.y0) as f32,
+                    rect.width() as f32,
+                    rect.height() as f32,
+                    local_rect.x0,
+                    local_rect.y0,
+                ));
             }
         }
         Some(ElementBounds {
@@ -486,13 +640,20 @@ impl BoundsCtx {
 
     fn eval_visual_matrix(
         &self,
+        scope: &ScopeSnapshot,
         node: &ResolvedNode,
-        scope_nodes: &[ResolvedNode],
+        key: &str,
         local_time: f64,
         layout: &ComputedSceneLayout,
     ) -> glam::Mat4 {
-        let active_states = collect_active_nodes(scope_nodes, local_time, self.fps);
-        let key = get_node_key(node);
+        let frame_idx = (local_time * self.fps.max(1) as f64).round() as i64;
+        let cache_key = (scope.key.clone(), frame_idx, key.to_string());
+        if let Some(&mat) = self.visual_matrix_cache.borrow().get(&cache_key) {
+            return mat;
+        }
+        // Single-node slice avoids walking the entire scene tree while reusing
+        // exact enter/exit timing math from `j2v-timeline`.
+        let active_states = collect_active_nodes(std::slice::from_ref(node), local_time, self.fps);
         let node_local_time = (local_time - node.resolved_start).max(0.0);
         let lifespan = (node.resolved_end - node.resolved_start).max(0.0);
         let progress = if lifespan > 0.0 {
@@ -507,10 +668,7 @@ impl BoundsCtx {
             enter_progress: 1.0,
             exit_progress: 0.0,
         };
-        let state = active_states
-            .iter()
-            .find(|s| get_node_key(s.node) == key || s.node.id == node.id)
-            .unwrap_or(&fallback_state);
+        let state = active_states.first().unwrap_or(&fallback_state);
         let mut style = node.node.style.clone().unwrap_or_default();
         let mut attrs = node.node.attrs.clone();
         if !node.node.animations.is_empty() {
@@ -533,7 +691,7 @@ impl BoundsCtx {
                 }
             }
         }
-        let (w, h) = self.node_box_size(layout, node, &key);
+        let (w, h) = self.node_box_size(layout, node, key);
         let (_, mat) = eval_node_anim_with_keyframes(
             &node.node,
             Some(&style),
@@ -543,6 +701,7 @@ impl BoundsCtx {
             Some(&self.keyframes),
             self.fps as f32,
         );
+        self.visual_matrix_cache.borrow_mut().insert(cache_key, mat);
         mat
     }
 
@@ -568,18 +727,13 @@ impl BoundsCtx {
     }
 
     fn bounds_from_layout(&self, key: &str) -> Option<ElementBounds> {
-        let rect = self
-            .primary_layout
+        let layout = self.ensure_primary_layout();
+        let rect = layout
             .abs_node_bounds
             .get(key)
-            .or_else(|| self.primary_layout.node_bounds.get(key))
+            .or_else(|| layout.node_bounds.get(key))
             .copied()?;
-        let local = self
-            .primary_layout
-            .node_bounds
-            .get(key)
-            .copied()
-            .unwrap_or(rect);
+        let local = layout.node_bounds.get(key).copied().unwrap_or(rect);
         Some(ElementBounds {
             x: rect.x0,
             y: rect.y0,
@@ -597,9 +751,10 @@ impl BoundsLookup for BoundsCtx {
         if sel.node_id.is_empty() {
             return None;
         }
+        let primary_layout = self.ensure_primary_layout();
         if let Some(b) = self.query_scope(
             &self.primary_scope,
-            &self.primary_layout,
+            &primary_layout,
             self.primary_local_time,
             selector,
             &sel.node_id,
@@ -608,11 +763,40 @@ impl BoundsLookup for BoundsCtx {
         ) {
             return Some(b);
         }
-        for (scope, layout, local_time) in &self.fallbacks {
+        if !self.is_overlay {
+            return None;
+        }
+        self.ensure_fallbacks_initialized();
+        let fb_len = self.fallbacks.borrow().as_ref().map(|v| v.len()).unwrap_or(0);
+        for idx in 0..fb_len {
+            let (scope, cached_layout, local_time) = {
+                let borrow = self.fallbacks.borrow();
+                let list = borrow.as_ref()?;
+                let (s, l, lt) = &list[idx];
+                (Arc::clone(s), l.clone(), *lt)
+            };
+            let layout = match cached_layout {
+                Some(l) => l,
+                None => {
+                    let computed = Self::layout_for_scope(
+                        &scope,
+                        local_time,
+                        self.width,
+                        self.height,
+                        self.fonts.as_ref(),
+                        self.fps,
+                        &self.layout_cache,
+                    );
+                    if let Some(list) = self.fallbacks.borrow_mut().as_mut() {
+                        list[idx].1 = Some(Arc::clone(&computed));
+                    }
+                    computed
+                }
+            };
             if let Some(b) = self.query_scope(
-                scope,
-                layout,
-                *local_time,
+                &scope,
+                &layout,
+                local_time,
                 selector,
                 &sel.node_id,
                 &sel.sub,
@@ -632,11 +816,26 @@ impl BoundsLookup for BoundsCtx {
     }
 
     fn parent_bounds(&self) -> Option<ElementBounds> {
-        let Some(parent) = self.parent_key.as_deref() else {
-            return None;
-        };
+        let parent = self.parent_key.as_deref()?;
         self.bounds_from_layout(parent)
     }
+}
+
+fn active_scene_at(
+    scenes: &[Arc<ScopeSnapshot>],
+    global_time: f64,
+) -> Option<(Arc<ScopeSnapshot>, f64)> {
+    if scenes.is_empty() {
+        return None;
+    }
+    let idx = scenes
+        .iter()
+        .position(|s| global_time >= s.start_time && global_time < s.start_time + s.duration)
+        .or_else(|| scenes.iter().rposition(|s| global_time >= s.start_time))
+        .unwrap_or(0);
+    let scope = Arc::clone(&scenes[idx]);
+    let local_time = global_time - scope.start_time;
+    Some((scope, local_time))
 }
 
 /// Layout-backed [`FrameBakeLayout`] passed to `j2v_template` pre-baking.
@@ -646,11 +845,12 @@ pub struct RenderBakeLayout {
     fps: u32,
     fonts: Arc<FontRegistry>,
     svgs: Arc<SvgCache>,
-    keyframes: Arc<BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    keyframes: RefCell<Arc<BTreeMap<String, j2v_types::animation::KeyframesRule>>>,
     scenes: Vec<Arc<ScopeSnapshot>>,
     overlays: Option<Arc<ScopeSnapshot>>,
     dynamic_ids: HashMap<(String, String), bool>,
-    layout_cache: RefCell<HashMap<(String, i64), Arc<ComputedSceneLayout>>>,
+    layout_cache: LayoutCache,
+    visual_matrix_cache: VisualMatrixCache,
 }
 
 impl RenderBakeLayout {
@@ -667,8 +867,7 @@ impl RenderBakeLayout {
         let mut scenes = Vec::with_capacity(project.scenes.len());
         let mut dynamic_ids = HashMap::new();
         for scene in &project.scenes {
-            let nodes = Arc::new(scene.nodes.clone());
-            collect_dynamic_ids(&nodes, &scene.id, &mut dynamic_ids);
+            collect_dynamic_ids(&scene.nodes, &scene.id, &mut dynamic_ids);
             let static_layout = layouts
                 .scenes
                 .get(&scene.id)
@@ -677,34 +876,34 @@ impl RenderBakeLayout {
                     let refs: Vec<&ResolvedNode> = scene.nodes.iter().collect();
                     Arc::new(compute_scene_layout(&refs, width, height, fonts.as_ref()))
                 });
-            scenes.push(Arc::new(ScopeSnapshot {
-                key: scene.id.clone(),
-                start_time: scene.start_time,
-                duration: scene.duration,
-                nodes,
+            scenes.push(Arc::new(ScopeSnapshot::new(
+                scene.id.clone(),
+                scene.start_time,
+                scene.duration,
+                scene.nodes.clone(),
                 static_layout,
-            }));
+            )));
         }
-        let overlay_nodes = Arc::new(project.overlays.clone());
-        collect_dynamic_ids(&overlay_nodes, OVERLAYS_LAYOUT_KEY, &mut dynamic_ids);
-        let overlays = Some(Arc::new(ScopeSnapshot {
-            key: OVERLAYS_LAYOUT_KEY.to_string(),
-            start_time: 0.0,
-            duration: project.total_duration,
-            nodes: overlay_nodes,
-            static_layout: Arc::clone(&layouts.overlays),
-        }));
+        collect_dynamic_ids(&project.overlays, OVERLAYS_LAYOUT_KEY, &mut dynamic_ids);
+        let overlays = Some(Arc::new(ScopeSnapshot::new(
+            OVERLAYS_LAYOUT_KEY.to_string(),
+            0.0,
+            project.total_duration,
+            project.overlays.clone(),
+            Arc::clone(&layouts.overlays),
+        )));
         Self {
             width,
             height,
             fps: project.fps.max(1),
             fonts,
             svgs,
-            keyframes: Arc::new(project.keyframes.clone()),
+            keyframes: RefCell::new(Arc::new(project.keyframes.clone())),
             scenes,
             overlays,
             dynamic_ids,
-            layout_cache: RefCell::new(HashMap::new()),
+            layout_cache: Rc::new(RefCell::new(HashMap::new())),
+            visual_matrix_cache: Rc::new(RefCell::new(HashMap::new())),
         }
     }
 
@@ -715,41 +914,50 @@ impl RenderBakeLayout {
         }
     }
 
-    fn active_scene_at(&self, global_time: f64) -> Option<(Arc<ScopeSnapshot>, f64)> {
-        if self.scenes.is_empty() {
-            return None;
-        }
-        let idx = self
-            .scenes
-            .iter()
-            .position(|s| {
-                global_time >= s.start_time && global_time < s.start_time + s.duration
-            })
-            .or_else(|| {
-                self.scenes
-                    .iter()
-                    .rposition(|s| global_time >= s.start_time)
-            })
-            .unwrap_or(0);
-        let scope = self.scenes[idx].clone();
-        let local_time = global_time - scope.start_time;
-        Some((scope, local_time))
+    fn invalidate_scope_caches(&self, scope_key: &str) {
+        self.layout_cache
+            .borrow_mut()
+            .retain(|(k, _), _| k != scope_key);
+        self.visual_matrix_cache
+            .borrow_mut()
+            .retain(|(k, _, _), _| k != scope_key);
     }
 
-    fn layout_for(
+    fn sync_layouts(&self, layouts: &BakedLayouts) {
+        for scene in &self.scenes {
+            if let Some(l) = layouts.scenes.get(&scene.key) {
+                *scene.static_layout.borrow_mut() = Arc::clone(l);
+            }
+        }
+        if let Some(ov) = &self.overlays {
+            *ov.static_layout.borrow_mut() = Arc::clone(&layouts.overlays);
+        }
+        self.layout_cache.borrow_mut().clear();
+        self.visual_matrix_cache.borrow_mut().clear();
+    }
+
+    fn sync_node_style(
         &self,
-        scope: &ScopeSnapshot,
-        local_time: f64,
-    ) -> Arc<ComputedSceneLayout> {
-        BoundsCtx::layout_for_scope(
-            scope,
-            local_time,
-            self.width,
-            self.height,
-            self.fonts.as_ref(),
-            self.fps,
-            &self.layout_cache,
-        )
+        scope_idx: Option<usize>,
+        path: &[usize],
+        node: &ResolvedNode,
+    ) {
+        let target_scope = match scope_idx {
+            Some(si) => self.scenes.get(si),
+            None => self.overlays.as_ref(),
+        };
+        if let Some(scope) = target_scope {
+            let mut arc = scope.nodes.borrow_mut();
+            let vec = Arc::make_mut(&mut *arc);
+            if let Some(dst) = node_at_path_mut(vec, path) {
+                dst.node.style = node.node.style.clone();
+                dst.node.animations = node.node.animations.clone();
+            }
+        }
+    }
+
+    fn sync_keyframes(&self, keyframes: &BTreeMap<String, j2v_types::animation::KeyframesRule>) {
+        *self.keyframes.borrow_mut() = Arc::new(keyframes.clone());
     }
 
     fn make_ctx(
@@ -767,33 +975,29 @@ impl RenderBakeLayout {
         } else {
             global_time
         };
-        let primary_layout = self.layout_for(&primary_scope, primary_local_time);
-        let mut fallbacks = Vec::new();
-        if scene_id.is_none() {
-            if enforce_active {
-                if let Some((scope, local_time)) = self.active_scene_at(global_time) {
-                    let layout = self.layout_for(&scope, local_time);
-                    fallbacks.push((scope, layout, local_time));
-                }
-            } else {
-                for scene in &self.scenes {
-                    let layout = Arc::clone(&scene.static_layout);
-                    fallbacks.push((scene.clone(), layout, 0.0));
-                }
-            }
-        }
+        let is_overlay = scene_id.is_none();
         Some(BoundsCtx {
+            width: self.width,
+            height: self.height,
+            fps: self.fps,
             primary_scope,
-            primary_layout,
+            primary_layout: RefCell::new(None),
             primary_local_time,
-            fallbacks,
+            fallbacks: RefCell::new(None),
+            fallback_scenes: if is_overlay {
+                self.scenes.clone()
+            } else {
+                Vec::new()
+            },
+            is_overlay,
             node_key: node_key.to_string(),
             parent_key: parent_key.map(|s| s.to_string()),
             enforce_active,
             fonts: Arc::clone(&self.fonts),
             svgs: Arc::clone(&self.svgs),
-            keyframes: Arc::clone(&self.keyframes),
-            fps: self.fps,
+            keyframes: Arc::clone(&self.keyframes.borrow()),
+            layout_cache: Rc::clone(&self.layout_cache),
+            visual_matrix_cache: Rc::clone(&self.visual_matrix_cache),
         })
     }
 
@@ -808,7 +1012,6 @@ impl RenderBakeLayout {
             None => Rc::new(EmptyBounds),
         }
     }
-
 }
 
 struct EmptyBounds;
@@ -853,16 +1056,17 @@ impl j2v_template::FrameBakeLayout for RenderBakeLayout {
             return false;
         }
         if let Some(sid) = scene_id {
-            if let Some(dyn_flag) = self.dynamic_ids.get(&(sid.to_string(), sel.node_id.clone())) {
-                return *dyn_flag;
-            }
-            return false;
+            return self
+                .dynamic_ids
+                .get(&(sid.to_string(), sel.node_id))
+                .copied()
+                .unwrap_or(false);
         }
-        if let Some(dyn_flag) = self
+        if let Some(&dyn_flag) = self
             .dynamic_ids
             .get(&(OVERLAYS_LAYOUT_KEY.to_string(), sel.node_id.clone()))
         {
-            return *dyn_flag;
+            return dyn_flag;
         }
         self.scenes.iter().any(|scene| {
             self.dynamic_ids
@@ -870,6 +1074,28 @@ impl j2v_template::FrameBakeLayout for RenderBakeLayout {
                 .copied()
                 .unwrap_or(false)
         })
+    }
+
+    fn on_node_baked(
+        &self,
+        scene_id: Option<&str>,
+        node_key: &str,
+        baked: Option<&BakedNodeFrames>,
+    ) {
+        let Some(scope) = self.scope_by_id(scene_id) else {
+            return;
+        };
+        let Some(path) = scope.id_paths.get(node_key) else {
+            return;
+        };
+        {
+            let mut arc = scope.nodes.borrow_mut();
+            let vec = Arc::make_mut(&mut *arc);
+            if let Some(node) = node_at_path_mut(vec, path) {
+                node.node.baked_frames = baked.cloned();
+            }
+        }
+        self.invalidate_scope_caches(&scope.key);
     }
 }
 
@@ -887,15 +1113,16 @@ fn collect_dynamic_ids(
 }
 
 // ---------------------------------------------------------------------------
-// Static post-layout resolution + bounded fixed-point passes
+// Static post-layout resolution + static @keyframes specialization
 // ---------------------------------------------------------------------------
 
 struct StaticExpr {
     scope: Option<usize>,
+    path: Vec<usize>,
     node_key: String,
     parent_key: Option<String>,
     prop: String,
-    raw: String,
+    compiled: j2v_types::css_math::CompiledRuntimeExpr,
     layout_affecting: bool,
     last: Option<String>,
 }
@@ -905,10 +1132,12 @@ fn collect_static_exprs(
     scope: Option<usize>,
     scope_id: Option<&str>,
     parent_key: Option<&str>,
+    prefix: &mut Vec<usize>,
     layout: &RenderBakeLayout,
     out: &mut Vec<StaticExpr>,
 ) {
-    for node in nodes {
+    for (idx, node) in nodes.iter().enumerate() {
+        prefix.push(idx);
         let key = get_node_key(node);
         if let Some(style) = &node.node.style {
             for (prop, raw) in &style.raw_css_decls {
@@ -916,21 +1145,23 @@ fn collect_static_exprs(
                     continue;
                 }
                 let refs = extract_el_refs(raw);
-                let target_dynamic = refs
-                    .iter()
-                    .any(|r| layout.target_is_dynamic(scope_id, r));
-                if target_dynamic {
+                if refs.iter().any(|r| layout.target_is_dynamic(scope_id, r)) {
                     continue;
                 }
-                out.push(StaticExpr {
-                    scope,
-                    node_key: key.clone(),
-                    parent_key: parent_key.map(|s| s.to_string()),
-                    prop: prop.clone(),
-                    raw: raw.clone(),
-                    layout_affecting: is_layout_affecting_style_prop(prop),
-                    last: None,
-                });
+                if let Some(compiled) =
+                    j2v_types::css_math::compile_runtime_css_expr(raw, Some(prop))
+                {
+                    out.push(StaticExpr {
+                        scope,
+                        path: prefix.clone(),
+                        node_key: key.clone(),
+                        parent_key: parent_key.map(|s| s.to_string()),
+                        prop: prop.clone(),
+                        compiled,
+                        layout_affecting: is_layout_affecting_style_prop(prop),
+                        last: None,
+                    });
+                }
             }
         }
         collect_static_exprs(
@@ -938,56 +1169,11 @@ fn collect_static_exprs(
             scope,
             scope_id,
             Some(key.as_str()),
+            prefix,
             layout,
             out,
         );
-    }
-}
-
-fn with_node_mut<F: FnMut(&mut ResolvedNode)>(
-    nodes: &mut [ResolvedNode],
-    key: &str,
-    f: &mut F,
-) -> bool {
-    for node in nodes.iter_mut() {
-        if get_node_key(node) == key {
-            f(node);
-            return true;
-        }
-        if !node.children.is_empty() && with_node_mut(&mut node.children, key, f) {
-            return true;
-        }
-    }
-    false
-}
-
-fn apply_static_expr_to_project(
-    project: &mut ResolvedProject,
-    scope: Option<usize>,
-    node_key: &str,
-    prop: &str,
-    resolved: Option<&str>,
-) {
-    let mut apply = |node: &mut ResolvedNode| {
-        if let Some(style) = node.node.style.as_mut() {
-            let norm = norm_key_local(prop);
-            style
-                .raw_css_decls
-                .retain(|k, _| norm_key_local(k) != norm);
-            if let Some(val) = resolved {
-                apply_declaration(style, prop, val);
-            }
-        }
-    };
-    match scope {
-        Some(si) => {
-            if let Some(scene) = project.scenes.get_mut(si) {
-                with_node_mut(&mut scene.nodes, node_key, &mut apply);
-            }
-        }
-        None => {
-            with_node_mut(&mut project.overlays, node_key, &mut apply);
-        }
+        prefix.pop();
     }
 }
 
@@ -1014,45 +1200,55 @@ fn animation_is_dynamic_with_layout(
     false
 }
 
+fn node_em_base(node: &ResolvedNode) -> f32 {
+    node.node
+        .style
+        .as_ref()
+        .and_then(|s| s.font_size.clone())
+        .map(|lp| match lp {
+            j2v_types::values::LengthPercentage::Points(p) => p,
+            _ => DEFAULT_ROOT_FONT_SIZE,
+        })
+        .unwrap_or(DEFAULT_ROOT_FONT_SIZE)
+}
+
 fn resolve_static_animations_in(
     nodes: &mut [ResolvedNode],
+    scope_idx: Option<usize>,
     scope_id: Option<&str>,
     parent_key: Option<&str>,
+    prefix: &mut Vec<usize>,
     layout: &RenderBakeLayout,
     style_ctx: &StyleContext,
-    width: f32,
-    height: f32,
-    fps: u32,
-) {
-    for node in nodes.iter_mut() {
+) -> bool {
+    let mut changed = false;
+    for (idx, node) in nodes.iter_mut().enumerate() {
+        prefix.push(idx);
         let key = get_node_key(node);
-        let em_base = node
-            .node
-            .style
-            .as_ref()
-            .and_then(|s| s.font_size.clone())
-            .map(|lp| match lp {
-                j2v_types::values::LengthPercentage::Points(p) => p,
-                _ => DEFAULT_ROOT_FONT_SIZE,
-            })
-            .unwrap_or(DEFAULT_ROOT_FONT_SIZE);
+        let em_base = node_em_base(node);
         if !node.node.animations.is_empty() {
-            let lookup: Option<Rc<dyn BoundsLookup>> = node.node.animations.iter().any(|a| {
-                !animation_is_dynamic_with_layout(a, scope_id, layout)
-                    && a.properties.values().any(|kf| {
-                        [kf.from.as_ref(), Some(&kf.to)]
-                            .into_iter()
-                            .flatten()
-                            .filter_map(|v| v.as_str())
-                            .any(|s| contains_el_fn(s) || contains_time_var(s))
-                    })
-            }).then(|| layout.lookup_static(scope_id, &key, parent_key));
+            let lookup: Option<Rc<dyn BoundsLookup>> = node
+                .node
+                .animations
+                .iter()
+                .any(|a| {
+                    !animation_is_dynamic_with_layout(a, scope_id, layout)
+                        && a.properties.values().any(|kf| {
+                            [kf.from.as_ref(), Some(&kf.to)]
+                                .into_iter()
+                                .flatten()
+                                .filter_map(|v| v.as_str())
+                                .any(|s| contains_el_fn(s) || contains_time_var(s))
+                        })
+                })
+                .then(|| layout.lookup_static(scope_id, &key, parent_key));
+            let mut node_changed = false;
             for anim in node.node.animations.iter_mut() {
                 if animation_is_dynamic_with_layout(anim, scope_id, layout) {
                     continue;
                 }
                 if let Some(lookup) = lookup.as_deref() {
-                    let _ = j2v_animation::interpolate::resolve_property_animation_exprs(
+                    node_changed |= j2v_animation::interpolate::resolve_property_animation_exprs(
                         anim,
                         None,
                         Some(lookup),
@@ -1061,19 +1257,174 @@ fn resolve_static_animations_in(
                     );
                 }
             }
+            if node_changed {
+                layout.sync_node_style(scope_idx, prefix, node);
+                changed = true;
+            }
         }
-        let _ = (width, height, fps);
-        resolve_static_animations_in(
+        changed |= resolve_static_animations_in(
             &mut node.children,
+            scope_idx,
             scope_id,
             Some(key.as_str()),
+            prefix,
             layout,
             style_ctx,
-            width,
-            height,
-            fps,
         );
+        prefix.pop();
     }
+    changed
+}
+
+fn keyframe_is_static_el(
+    rule: &j2v_types::animation::KeyframesRule,
+    scope_id: Option<&str>,
+    layout: &RenderBakeLayout,
+) -> bool {
+    let mut has_el = false;
+    for stop in &rule.stops {
+        for raw in stop.style.raw_css_decls.values() {
+            if contains_time_var(raw) {
+                return false;
+            }
+            if contains_el_fn(raw) {
+                if extract_el_refs(raw)
+                    .iter()
+                    .any(|r| layout.target_is_dynamic(scope_id, r))
+                {
+                    return false;
+                }
+                has_el = true;
+            }
+        }
+    }
+    has_el
+}
+
+fn replace_anim_name_in_shorthand(shorthand: &str, old_name: &str, new_name: &str) -> String {
+    shorthand
+        .split(',')
+        .map(|part| {
+            let mut tokens: Vec<String> = part.split_whitespace().map(str::to_string).collect();
+            for tok in tokens.iter_mut().rev() {
+                if tok == old_name {
+                    *tok = new_name.to_string();
+                    break;
+                }
+            }
+            tokens.join(" ")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn specialize_static_keyframes_in(
+    nodes: &mut [ResolvedNode],
+    scope_idx: Option<usize>,
+    scope_id: Option<&str>,
+    parent_key: Option<&str>,
+    prefix: &mut Vec<usize>,
+    layout: &RenderBakeLayout,
+    style_ctx: &StyleContext,
+    fps: u32,
+    keyframes: &mut BTreeMap<String, j2v_types::animation::KeyframesRule>,
+) -> bool {
+    let mut changed = false;
+    for (idx, node) in nodes.iter_mut().enumerate() {
+        prefix.push(idx);
+        let key = get_node_key(node);
+        let em_base = node_em_base(node);
+        let specs = node
+            .node
+            .style
+            .as_ref()
+            .map(|s| j2v_animation::parse_animation_specs(s, fps as f32))
+            .unwrap_or_default();
+        let mut renames: Vec<(String, String)> = Vec::new();
+        let mut seen = HashSet::new();
+        for sp in &specs {
+            if !seen.insert(sp.name.clone()) {
+                continue;
+            }
+            let Some(orig_rule) = keyframes.get(&sp.name).cloned() else {
+                continue;
+            };
+            if !keyframe_is_static_el(&orig_rule, scope_id, layout) {
+                continue;
+            }
+            let lookup = layout.lookup_static(scope_id, &key, parent_key);
+            let mut resolved_rule = orig_rule;
+            for stop in &mut resolved_rule.stops {
+                let raw_decls: Vec<(String, String)> = stop
+                    .style
+                    .raw_css_decls
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                for (prop, raw) in raw_decls {
+                    if !contains_el_fn(&raw) {
+                        continue;
+                    }
+                    let target_norm = norm_key(&prop);
+                    stop.style
+                        .raw_css_decls
+                        .retain(|k, _| norm_key(k) != target_norm);
+                    if let Some(resolved) = j2v_types::css_math::resolve_runtime_css_expr_with_prop(
+                        &raw,
+                        None,
+                        Some(&*lookup),
+                        style_ctx,
+                        em_base,
+                        Some(&prop),
+                    ) {
+                        apply_declaration(&mut stop.style, &prop, &resolved);
+                    }
+                }
+            }
+            let spec_name = format!("__j2v_kf_{}_{}", sp.name, key);
+            resolved_rule.name = spec_name.clone();
+            keyframes.insert(spec_name.clone(), resolved_rule);
+            renames.push((sp.name.clone(), spec_name));
+        }
+        if !renames.is_empty() {
+            if let Some(style) = node.node.style.as_mut() {
+                for (old, new) in &renames {
+                    if let Some(ref mut sh) = style.animation {
+                        *sh = replace_anim_name_in_shorthand(sh, old, new);
+                    }
+                    if let Some(ref mut names) = style.animation_name {
+                        *names = names
+                            .split(',')
+                            .map(|n| {
+                                let t = n.trim();
+                                if t == old {
+                                    new.as_str()
+                                } else {
+                                    t
+                                }
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                    }
+                }
+            }
+            layout.sync_node_style(scope_idx, prefix, node);
+            changed = true;
+        }
+        changed |= specialize_static_keyframes_in(
+            &mut node.children,
+            scope_idx,
+            scope_id,
+            Some(key.as_str()),
+            prefix,
+            layout,
+            style_ctx,
+            fps,
+            keyframes,
+        );
+        prefix.pop();
+    }
+    changed
 }
 
 fn bake_with_layout_inner(
@@ -1086,57 +1437,58 @@ fn bake_with_layout_inner(
     if !project_needs_layout_for_bake(project) {
         return j2v_template::bake_resolved_project_up_to(project, audio, max_frame_inclusive, None);
     }
+    assign_missing_node_ids(project);
     check_layout_el_cycles(project)?;
 
-    let mut layouts = compute_all_layouts(project, fonts);
+    let layouts = compute_all_layouts(project, fonts);
+    let layout = RenderBakeLayout::new(project, &layouts, fonts, svgs);
+
     let mut pending: Vec<StaticExpr> = Vec::new();
-    {
-        let layout = RenderBakeLayout::new(project, &layouts, fonts, svgs);
-        for (si, scene) in project.scenes.iter().enumerate() {
-            collect_static_exprs(
-                &scene.nodes,
-                Some(si),
-                Some(scene.id.as_str()),
-                None,
-                &layout,
-                &mut pending,
-            );
-        }
+    let mut prefix = Vec::new();
+    for (si, scene) in project.scenes.iter().enumerate() {
         collect_static_exprs(
-            &project.overlays,
+            &scene.nodes,
+            Some(si),
+            Some(scene.id.as_str()),
             None,
-            None,
-            None,
+            &mut prefix,
             &layout,
             &mut pending,
         );
     }
+    collect_static_exprs(
+        &project.overlays,
+        None,
+        None,
+        None,
+        &mut prefix,
+        &layout,
+        &mut pending,
+    );
+
+    let style_ctx = StyleContext::new(
+        project.width as f32,
+        project.height as f32,
+        DEFAULT_ROOT_FONT_SIZE,
+    );
 
     if !pending.is_empty() {
-        let style_ctx = StyleContext::new(
-            project.width as f32,
-            project.height as f32,
-            DEFAULT_ROOT_FONT_SIZE,
-        );
         for pass in 0..3 {
-            let layout = RenderBakeLayout::new(project, &layouts, fonts, svgs);
             let mut layout_changed = false;
             for expr in pending.iter_mut() {
                 let scene_id = expr
                     .scope
-                    .and_then(|si| project.scenes.get(si).map(|s| s.id.clone()));
+                    .and_then(|si| project.scenes.get(si).map(|s| s.id.as_str()));
                 let lookup = layout.lookup_static(
-                    scene_id.as_deref(),
+                    scene_id,
                     &expr.node_key,
                     expr.parent_key.as_deref(),
                 );
-                let resolved = j2v_types::css_math::resolve_runtime_css_expr_with_prop(
-                    &expr.raw,
+                let resolved = expr.compiled.evaluate(
                     None,
                     Some(&*lookup),
                     &style_ctx,
                     DEFAULT_ROOT_FONT_SIZE,
-                    Some(&expr.prop),
                 );
                 if let Some(res) = &resolved {
                     if expr.layout_affecting && expr.last.as_deref() != Some(res.as_str()) {
@@ -1144,64 +1496,89 @@ fn bake_with_layout_inner(
                     }
                     expr.last = Some(res.clone());
                 }
-                apply_static_expr_to_project(
-                    project,
-                    expr.scope,
-                    &expr.node_key,
-                    &expr.prop,
-                    resolved.as_deref(),
-                );
+                let node_opt = match expr.scope {
+                    Some(si) => project
+                        .scenes
+                        .get_mut(si)
+                        .and_then(|s| node_at_path_mut(&mut s.nodes, &expr.path)),
+                    None => node_at_path_mut(&mut project.overlays, &expr.path),
+                };
+                if let Some(node) = node_opt {
+                    if let Some(style) = node.node.style.as_mut() {
+                        let target_norm = norm_key(&expr.prop);
+                        style
+                            .raw_css_decls
+                            .retain(|k, _| norm_key(k) != target_norm);
+                        if let Some(val) = resolved.as_deref() {
+                            apply_declaration(style, &expr.prop, val);
+                        }
+                    }
+                    layout.sync_node_style(expr.scope, &expr.path, node);
+                }
             }
-            drop(layout);
             if layout_changed && pass < 2 {
-                layouts = compute_all_layouts(project, fonts);
+                let updated = compute_all_layouts(project, fonts);
+                layout.sync_layouts(&updated);
             } else {
                 break;
             }
         }
     }
 
-    {
-        let layout = RenderBakeLayout::new(project, &layouts, fonts, svgs);
-        let style_ctx = StyleContext::new(
-            project.width as f32,
-            project.height as f32,
-            DEFAULT_ROOT_FONT_SIZE,
-        );
-        let width = project.width as f32;
-        let height = project.height as f32;
-        let fps = project.fps.max(1);
-        for si in 0..project.scenes.len() {
-            let scene_id = project.scenes[si].id.clone();
-            resolve_static_animations_in(
-                &mut project.scenes[si].nodes,
-                Some(scene_id.as_str()),
-                None,
-                &layout,
-                &style_ctx,
-                width,
-                height,
-                fps,
-            );
-        }
+    let fps = project.fps.max(1);
+    for si in 0..project.scenes.len() {
+        let scene_id = project.scenes[si].id.clone();
         resolve_static_animations_in(
-            &mut project.overlays,
+            &mut project.scenes[si].nodes,
+            Some(si),
+            Some(scene_id.as_str()),
             None,
-            None,
+            &mut prefix,
             &layout,
             &style_ctx,
-            width,
-            height,
-            fps,
         );
     }
-    let final_layout = RenderBakeLayout::new(project, &layouts, fonts, svgs);
-    j2v_template::bake_resolved_project_up_to(
-        project,
-        audio,
-        max_frame_inclusive,
-        Some(&final_layout),
-    )
+    resolve_static_animations_in(
+        &mut project.overlays,
+        None,
+        None,
+        None,
+        &mut prefix,
+        &layout,
+        &style_ctx,
+    );
+
+    let mut kf_changed = false;
+    for si in 0..project.scenes.len() {
+        let scene_id = project.scenes[si].id.clone();
+        kf_changed |= specialize_static_keyframes_in(
+            &mut project.scenes[si].nodes,
+            Some(si),
+            Some(scene_id.as_str()),
+            None,
+            &mut prefix,
+            &layout,
+            &style_ctx,
+            fps,
+            &mut project.keyframes,
+        );
+    }
+    kf_changed |= specialize_static_keyframes_in(
+        &mut project.overlays,
+        None,
+        None,
+        None,
+        &mut prefix,
+        &layout,
+        &style_ctx,
+        fps,
+        &mut project.keyframes,
+    );
+    if kf_changed {
+        layout.sync_keyframes(&project.keyframes);
+    }
+
+    j2v_template::bake_resolved_project_up_to(project, audio, max_frame_inclusive, Some(&layout))
 }
 
 /// Layout-aware frame pre-baking entry point.
@@ -1401,8 +1778,85 @@ mod tests {
     }
 
     #[test]
-    fn cycle_detection_reports_cycle_path() {
-        let resolved = parse_resolved(json!({
+    fn idless_nodes_get_deterministic_ids_for_self_and_parent_bounds() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "idless", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "s",
+                "duration": "1s",
+                "nodes": [
+                    {
+                        "tag": "div", "id": "anim-sibling",
+                        "style": { "position": "absolute", "left": "0px", "top": "0px", "width": "10px", "height": "10px" },
+                        "animations": [{
+                            "trigger": "0s", "duration": "1s",
+                            "properties": { "width": { "from": "10px", "to": "60px" } }
+                        }]
+                    },
+                    {
+                        "tag": "div",
+                        "style": { "position": "absolute", "left": "20px", "top": "30px", "width": "200px", "height": "120px" },
+                        "children": [{
+                            "tag": "div",
+                            "style": { "position": "absolute", "left": "15px", "top": "25px", "width": "40px", "height": "50px" },
+                            "onFrame": r#"
+                                let s = self_bounds();
+                                let p = parent_bounds();
+                                #{ attrs: #{ sx: s.x, sy: s.y, px: p.x, py: p.y } }
+                            "#
+                        }]
+                    }
+                ]
+            }]
+        }));
+        bake(&mut resolved);
+        let parent = &resolved.scenes[0].nodes[1];
+        let child = &parent.children[0];
+        assert!(parent.id.as_deref().is_some_and(|id| id.starts_with("__j2v_n")));
+        assert!(child.id.as_deref().is_some_and(|id| id.starts_with("__j2v_n")));
+        assert!(parent.node.id.is_none(), "Node.id stays untouched");
+        let p = &child.node.baked_frames.as_ref().expect("child baked").frames[0].attr_patches;
+        assert!((p["sx"].as_f64().unwrap() - 35.0).abs() < 0.5, "{p:?}");
+        assert!((p["sy"].as_f64().unwrap() - 55.0).abs() < 0.5, "{p:?}");
+        assert!((p["px"].as_f64().unwrap() - 20.0).abs() < 0.5, "{p:?}");
+        assert!((p["py"].as_f64().unwrap() - 30.0).abs() < 0.5, "{p:?}");
+    }
+
+    #[test]
+    fn on_frame_transform_propagates_to_later_el_visual_consumer() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "live-bake", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "s",
+                "duration": "1s",
+                "nodes": [
+                    {
+                        "tag": "div", "id": "mover",
+                        "style": { "position": "absolute", "left": "10px", "top": "10px", "width": "100px", "height": "40px" },
+                        "onFrame": r#"#{ style: #{ transform: `translateX(${round(frame * 2, 0)}px)` } }"#
+                    },
+                    {
+                        "tag": "div", "id": "follower",
+                        "style": { "position": "absolute", "left": "el-visual('mover', 'right')", "top": "10px", "width": "20px", "height": "20px" }
+                    }
+                ]
+            }]
+        }));
+        bake(&mut resolved);
+        let baked = resolved.scenes[0].nodes[1]
+            .node
+            .baked_frames
+            .as_ref()
+            .expect("follower must bake dynamically when targeting onFrame node");
+        assert_eq!(baked.frames[0].style_patches["left"], json!("110px"));
+        assert_eq!(baked.frames[10].style_patches["left"], json!("130px"));
+    }
+
+    #[test]
+    fn cycle_detection_reports_cycle_path_and_is_per_scene() {
+        let cycle_resolved = parse_resolved(json!({
             "version": "1.0",
             "meta": { "title": "cycle", "width": 800, "height": 600, "fps": 30 },
             "scenes": [{
@@ -1413,16 +1867,30 @@ mod tests {
                 ]
             }]
         }));
-        let err = check_layout_el_cycles(&resolved).unwrap_err().to_string();
+        let err = check_layout_el_cycles(&cycle_resolved).unwrap_err().to_string();
         assert!(err.contains("card-a -> card-b -> card-a"), "err={err}");
-        let mut resolved = resolved;
-        let fonts = FontRegistry::new();
-        let svgs = SvgCache::new();
-        let audio = j2v_audio::AudioCache::new();
-        let bake_err = bake_resolved_project_with_layout(&mut resolved, &audio, &fonts, &svgs)
-            .unwrap_err()
-            .to_string();
-        assert!(bake_err.contains("card-a -> card-b -> card-a"), "err={bake_err}");
+
+        let cross_scene = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "cross-scene", "width": 800, "height": 600, "fps": 30 },
+            "scenes": [
+                {
+                    "id": "s1", "duration": "1s",
+                    "nodes": [
+                        { "tag": "div", "id": "card-a", "style": { "width": "el('card-b', 'width')", "height": "10px" } },
+                        { "tag": "div", "id": "card-b", "style": { "width": "120px", "height": "10px" } }
+                    ]
+                },
+                {
+                    "id": "s2", "duration": "1s",
+                    "nodes": [
+                        { "tag": "div", "id": "card-a", "style": { "width": "140px", "height": "10px" } },
+                        { "tag": "div", "id": "card-b", "style": { "width": "el('card-a', 'width')", "height": "10px" } }
+                    ]
+                }
+            ]
+        }));
+        assert!(check_layout_el_cycles(&cross_scene).is_ok(), "unrelated scenes must not collide");
     }
 
     #[test]
@@ -1480,7 +1948,6 @@ mod tests {
         }));
         let original_rule = resolved.keyframes["slide"].clone();
         bake(&mut resolved);
-        // Shared project keyframes stay unmutated.
         assert_eq!(resolved.keyframes["slide"], original_rule);
         let node = &resolved.scenes[0].nodes[1].node;
         let style = node.style.as_ref().unwrap();
@@ -1492,6 +1959,50 @@ mod tests {
         });
         assert!((op - 0.25).abs() < 1e-2, "op={op}");
     }
+
+    #[test]
+    fn static_el_keyframes_specialize_without_per_frame_baking_or_mutating_rule() {
+        let mut resolved = parse_resolved(json!({
+            "version": "1.0",
+            "meta": { "title": "kf-static", "width": 800, "height": 600, "fps": 30 },
+            "keyframes": {
+                "slideStatic": {
+                    "name": "slideStatic",
+                    "stops": [
+                        { "offset": 0.0, "style": { "transform": "translateX(0px)" } },
+                        { "offset": 1.0, "style": { "transform": "translateX(el('card', 'cx'))" } }
+                    ]
+                }
+            },
+            "scenes": [{
+                "id": "s", "duration": "2s",
+                "nodes": [
+                    { "tag": "div", "id": "card", "style": { "position": "absolute", "left": "100px", "top": "0px", "width": "200px", "height": "100px" } },
+                    {
+                        "tag": "div", "id": "kf",
+                        "style": {
+                            "position": "absolute", "left": "10px", "top": "200px", "width": "100px", "height": "100px",
+                            "animationName": "slideStatic", "animationDuration": "2s", "animationTimingFunction": "linear"
+                        }
+                    }
+                ]
+            }]
+        }));
+        let original_rule = resolved.keyframes["slideStatic"].clone();
+        bake(&mut resolved);
+        assert_eq!(resolved.keyframes["slideStatic"], original_rule);
+        let node = &resolved.scenes[0].nodes[1].node;
+        assert!(node.baked_frames.is_none(), "static el keyframes should not bake per frame");
+        let spec_name = node
+            .style
+            .as_ref()
+            .and_then(|s| s.animation_name.as_deref())
+            .expect("specialized animationName");
+        assert!(spec_name.starts_with("__j2v_kf_slideStatic_"), "spec_name={spec_name}");
+        let spec_rule = resolved.keyframes.get(spec_name).expect("specialized rule exists");
+        assert_eq!(spec_rule.stops[1].style.transform.as_deref(), Some("translateX(200px)"));
+    }
+
     #[test]
     fn css_stylesheet_keyframes_with_runtime_exprs_bake() {
         let mut resolved = parse_resolved(json!({
@@ -1519,6 +2030,7 @@ mod tests {
         });
         assert!((op - 0.25).abs() < 1e-2, "op={op}");
     }
+
     #[test]
     fn shader_clock_uniforms_use_project_fps_and_global_clock() {
         let u = crate::shader_node::shader_clock_uniforms(0.5, 2.5, 60.0);

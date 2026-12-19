@@ -102,7 +102,7 @@ pub fn is_builtin_time_var_name(name: &str) -> bool {
         .any(|v| v.eq_ignore_ascii_case(name.trim()))
 }
 
-fn format_clock_number(v: f64) -> String {
+pub(crate) fn format_clock_number(v: f64) -> String {
     let v = if v.is_finite() { v } else { 0.0 };
     let rounded = (v * 10_000.0).round() / 10_000.0;
     if (rounded - rounded.round()).abs() < 1e-6 {
@@ -178,12 +178,11 @@ pub(crate) fn for_each_var_name(s: &str, mut f: impl FnMut(&str)) {
 
 /// Returns true when a CSS value references any built-in `var(--j2v-*)` clock var.
 pub fn contains_time_var(s: &str) -> bool {
-    let lower = s.to_ascii_lowercase();
-    if !lower.contains("var(") {
+    if s.len() < 12 || !s.as_bytes().windows(4).any(|w| w.eq_ignore_ascii_case(b"var(")) {
         return false;
     }
     let mut found = false;
-    for_each_var_name(&lower, |name| {
+    for_each_var_name(s, |name| {
         if is_builtin_time_var_name(name) {
             found = true;
         }
@@ -249,7 +248,7 @@ pub(crate) fn split_top_level_args(s: &str) -> Vec<&str> {
     out
 }
 
-fn strip_css_quotes(s: &str) -> &str {
+pub(crate) fn strip_css_quotes(s: &str) -> &str {
     let t = s.trim();
     if t.len() >= 2 {
         let b = t.as_bytes();
@@ -323,8 +322,7 @@ pub(crate) fn for_each_el_call(s: &str, mut f: impl FnMut(bool, &str)) {
 
 /// Returns true when a CSS value calls `el(...)` or `el-visual(...)`.
 pub fn contains_el_fn(s: &str) -> bool {
-    let lower = s.to_ascii_lowercase();
-    if !lower.contains("el") {
+    if s.len() < 4 || !s.as_bytes().windows(2).any(|w| w.eq_ignore_ascii_case(b"el")) {
         return false;
     }
     let mut found = false;

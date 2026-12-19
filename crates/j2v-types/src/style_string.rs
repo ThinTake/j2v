@@ -227,7 +227,7 @@ pub(crate) fn split_declaration(decl: &str) -> Option<(&str, &str)> {
     None
 }
 
-pub(crate) fn norm_key(name: &str) -> String {
+pub fn norm_key(name: &str) -> String {
     let raw = name.trim().to_lowercase().replace(['-', '_'], "");
     match raw.as_str() {
         "webkittextstroke" => "textstroke".to_string(),

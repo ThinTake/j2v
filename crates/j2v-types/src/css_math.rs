@@ -250,49 +250,67 @@ fn split_first_top_level_comma(s: &str) -> (&str, Option<&str>) {
 // `el-visual()` element bounds helpers.
 // ---------------------------------------------------------------------------
 
-fn runtime_strip_quotes(s: &str) -> &str {
-    let t = s.trim();
-    if t.len() >= 2 {
-        let b = t.as_bytes();
-        if (b[0] == b'\'' && b[t.len() - 1] == b'\'')
-            || (b[0] == b'"' && b[t.len() - 1] == b'"')
-        {
-            return &t[1..t.len() - 1];
-        }
-    }
-    t
-}
-
 fn runtime_unitless_prop(prop: Option<&str>) -> bool {
     let Some(p) = prop else {
         return false;
     };
-    let stripped = p
-        .trim()
+    let trimmed = p.trim();
+    let stripped = trimmed
         .strip_prefix("style.")
-        .or_else(|| p.trim().strip_prefix("attrs."))
-        .or_else(|| p.trim().strip_prefix("attr."))
-        .unwrap_or(p.trim());
-    let norm = stripped
-        .to_ascii_lowercase()
-        .replace(['-', '_'], "");
+        .or_else(|| trimmed.strip_prefix("attrs."))
+        .or_else(|| trimmed.strip_prefix("attr."))
+        .unwrap_or(trimmed);
+    let norm = crate::style_string::norm_key(stripped);
     matches!(
         norm.as_str(),
         "opacity" | "zindex" | "fontweight" | "flexgrow" | "flexshrink" | "order"
     )
 }
 
-fn runtime_format_num(v: f64) -> String {
-    let v = if v.is_finite() { v as f32 } else { 0.0 };
-    format_number(v)
+fn is_css_math_fn(name: &str) -> bool {
+    matches!(
+        name,
+        "calc"
+            | "min"
+            | "max"
+            | "clamp"
+            | "abs"
+            | "sign"
+            | "round"
+            | "mod"
+            | "rem"
+            | "sin"
+            | "cos"
+            | "tan"
+            | "asin"
+            | "acos"
+            | "atan"
+            | "atan2"
+            | "pow"
+            | "sqrt"
+            | "hypot"
+            | "log"
+            | "exp"
+    )
 }
 
-fn runtime_format_bound(v: f64, unitless: bool) -> String {
-    let num = runtime_format_num(v);
-    if unitless {
-        num
-    } else {
-        format!("{num}px")
+fn enclosing_is_scale_fn(func_stack: &[Option<String>]) -> bool {
+    func_stack
+        .iter()
+        .rev()
+        .filter_map(|f| f.as_deref())
+        .find(|f| !is_css_math_fn(f))
+        .is_some_and(|f| matches!(f, "scale" | "scalex" | "scaley" | "scalez" | "scale3d"))
+}
+
+fn runtime_format_num(v: f64) -> String {
+    crate::runtime_ctx::format_clock_number(v)
+}
+
+fn push_runtime_bound(out: &mut String, v: f64, unitless: bool) {
+    out.push_str(&runtime_format_num(v));
+    if !unitless {
+        out.push_str("px");
     }
 }
 
@@ -303,35 +321,72 @@ fn runtime_format_fallback(fallback: &str, unitless: bool) -> String {
     }
     if unitless {
         if let Some(px) = t.strip_suffix("px") {
-            if px.trim().parse::<f32>().is_ok() {
+            if px.trim().parse::<f64>().is_ok() {
                 return px.trim().to_string();
             }
         }
         t.to_string()
-    } else if t.parse::<f64>().is_ok() {
-        format!("{}px", runtime_format_num(t.parse::<f64>().unwrap_or(0.0)))
+    } else if let Ok(n) = t.parse::<f64>() {
+        format!("{}px", runtime_format_num(n))
     } else {
         t.to_string()
     }
 }
 
-fn substitute_runtime_css_values(
-    input: &str,
-    clock: Option<&crate::runtime_ctx::FrameClock>,
-    bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
-    prop: Option<&str>,
-) -> Option<String> {
+/// Pre-parsed runtime CSS expression (`var(--j2v-*)` / `el(...)` /
+/// `el-visual(...)`) so frame baking avoids re-scanning syntax every frame.
+#[derive(Debug, Clone)]
+pub struct CompiledRuntimeExpr {
+    parts: Vec<RuntimePart>,
+    has_math: bool,
+    pub has_el: bool,
+    pub has_time: bool,
+}
+
+#[derive(Debug, Clone)]
+enum RuntimePart {
+    Lit(String),
+    TimeVar {
+        name: String,
+        fallback: Option<CompiledRuntimeExpr>,
+    },
+    El {
+        id: String,
+        field: String,
+        visual: bool,
+        fallback: Option<String>,
+        unitless: bool,
+    },
+}
+
+fn push_lit(parts: &mut Vec<RuntimePart>, s: &str) {
+    if s.is_empty() {
+        return;
+    }
+    if let Some(RuntimePart::Lit(prev)) = parts.last_mut() {
+        prev.push_str(s);
+    } else {
+        parts.push(RuntimePart::Lit(s.to_string()));
+    }
+}
+
+/// Compiles a runtime CSS expression once for repeated per-frame evaluation.
+/// Returns `None` if an `el(...)` call is syntactically invalid.
+pub fn compile_runtime_css_expr(input: &str, prop: Option<&str>) -> Option<CompiledRuntimeExpr> {
     let bytes = input.as_bytes();
-    let mut out = String::with_capacity(input.len() + 16);
+    let mut parts: Vec<RuntimePart> = Vec::new();
     let mut i = 0usize;
     let mut quote: Option<u8> = None;
     let mut func_stack: Vec<Option<String>> = Vec::new();
+    let prop_unitless = runtime_unitless_prop(prop);
+    let mut has_el = false;
+    let mut has_time = false;
 
     while i < bytes.len() {
         let b = bytes[i];
         let ch_len = input[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
         if let Some(q) = quote {
-            out.push_str(&input[i..i + ch_len]);
+            push_lit(&mut parts, &input[i..i + ch_len]);
             if b == q {
                 quote = None;
             }
@@ -340,11 +395,11 @@ fn substitute_runtime_css_values(
         }
         if b == b'\'' || b == b'"' {
             quote = Some(b);
-            out.push_str(&input[i..i + ch_len]);
+            push_lit(&mut parts, &input[i..i + ch_len]);
             i += ch_len;
             continue;
         }
-        // `var(...)`: substitute built-in clock vars, preserve static refs.
+        // `var(...)`: compile built-in clock vars, preserve static refs verbatim.
         if i + 4 <= bytes.len() && bytes[i..i + 4].eq_ignore_ascii_case(b"var(") {
             let prev_ident = i > 0
                 && (bytes[i - 1].is_ascii_alphanumeric()
@@ -353,22 +408,30 @@ fn substitute_runtime_css_values(
             if !prev_ident {
                 if let Some(close) = crate::runtime_ctx::find_matching_paren(input, i + 3) {
                     let interior = &input[i + 4..close];
-                    let (name_raw, _) = split_first_top_level_comma(interior);
+                    let (name_raw, fb_raw) = split_first_top_level_comma(interior);
                     let name = name_raw.trim();
                     if crate::runtime_ctx::is_builtin_time_var_name(name) {
-                        match clock.and_then(|c| crate::runtime_ctx::clock_var_value(name, c)) {
-                            Some(v) => out.push_str(&v),
-                            None => return None,
-                        }
+                        has_time = true;
+                        let fallback = fb_raw
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .and_then(|fb| compile_runtime_css_expr(fb, prop));
+                        parts.push(RuntimePart::TimeVar {
+                            name: name.to_string(),
+                            fallback,
+                        });
                     } else {
-                        out.push_str(&input[i..=close]);
+                        push_lit(&mut parts, &input[i..=close]);
                     }
                     i = close + 1;
                     continue;
                 }
             }
         }
-        if b.is_ascii_alphabetic() || b == b'_' || (b == b'-' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_alphabetic()) {
+        if b.is_ascii_alphabetic()
+            || b == b'_'
+            || (b == b'-' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_alphabetic())
+        {
             let start = i;
             let prev_ident = start > 0
                 && (bytes[start - 1].is_ascii_alphanumeric()
@@ -392,39 +455,27 @@ fn substitute_runtime_css_values(
                 if args.len() < 2 {
                     return None;
                 }
-                let id = runtime_strip_quotes(args[0]);
-                let field = runtime_strip_quotes(args[1]);
+                let id = crate::runtime_ctx::strip_css_quotes(args[0]);
+                let field = crate::runtime_ctx::strip_css_quotes(args[1]);
                 if id.is_empty() || id.to_ascii_lowercase().starts_with("var(") {
                     return None;
                 }
-                let visual = lower == "el-visual";
-                let stack_unitless = func_stack
-                    .last()
-                    .and_then(|f| f.as_deref())
-                    .is_some_and(|f| {
-                        matches!(
-                            f,
-                            "scale" | "scalex" | "scaley" | "scalez" | "scale3d"
-                        )
-                    });
-                let unitless = stack_unitless || runtime_unitless_prop(prop);
-                let value = bounds
-                    .and_then(|b| b.get_bounds(id, visual))
-                    .and_then(|b| b.field(field));
-                let replacement = match value {
-                    Some(v) => runtime_format_bound(v, unitless),
-                    None => match args.get(2) {
-                        Some(fb) => runtime_format_fallback(fb, unitless),
-                        None => return None,
-                    },
-                };
-                out.push_str(&replacement);
+                has_el = true;
+                let unitless = prop_unitless || enclosing_is_scale_fn(&func_stack);
+                let fallback = args.get(2).map(|fb| runtime_format_fallback(fb, unitless));
+                parts.push(RuntimePart::El {
+                    id: id.to_string(),
+                    field: field.to_string(),
+                    visual: lower == "el-visual",
+                    fallback,
+                    unitless,
+                });
                 i = close + 1;
                 continue;
             }
-            out.push_str(ident);
+            push_lit(&mut parts, ident);
             if is_call {
-                out.push_str(&input[i..=j]);
+                push_lit(&mut parts, &input[i..=j]);
                 func_stack.push(Some(lower));
                 i = j + 1;
             }
@@ -432,20 +483,114 @@ fn substitute_runtime_css_values(
         }
         if b == b'(' {
             func_stack.push(None);
-            out.push('(');
+            push_lit(&mut parts, "(");
             i += 1;
             continue;
         }
         if b == b')' {
             func_stack.pop();
-            out.push(')');
+            push_lit(&mut parts, ")");
             i += 1;
             continue;
         }
-        out.push_str(&input[i..i + ch_len]);
+        push_lit(&mut parts, &input[i..i + ch_len]);
         i += ch_len;
     }
-    Some(out)
+
+    let lower = input.to_ascii_lowercase();
+    let has_math = crate::values::MATH_FN_PREFIXES
+        .iter()
+        .any(|f| lower.contains(f));
+    Some(CompiledRuntimeExpr {
+        parts,
+        has_math,
+        has_el,
+        has_time,
+    })
+}
+
+impl CompiledRuntimeExpr {
+    /// Evaluates the compiled expression against the supplied clock and bounds.
+    pub fn evaluate(
+        &self,
+        clock: Option<&crate::runtime_ctx::FrameClock>,
+        bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
+        ctx: &StyleContext,
+        em_base: f32,
+    ) -> Option<String> {
+        let mut out = String::new();
+        self.write_substituted(clock, bounds, ctx, em_base, &mut out)?;
+        if self.has_math {
+            Some(eval_css_math_in_str(&out, ctx, em_base))
+        } else {
+            Some(out)
+        }
+    }
+
+    /// Evaluates using a caller-owned scratch buffer to avoid allocations on
+    /// hot frame-baking loops when no CSS math evaluation is required.
+    pub fn evaluate_into(
+        &self,
+        clock: Option<&crate::runtime_ctx::FrameClock>,
+        bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
+        ctx: &StyleContext,
+        em_base: f32,
+        buf: &mut String,
+    ) -> Option<String> {
+        buf.clear();
+        self.write_substituted(clock, bounds, ctx, em_base, buf)?;
+        if self.has_math {
+            Some(eval_css_math_in_str(buf, ctx, em_base))
+        } else {
+            Some(buf.clone())
+        }
+    }
+
+    fn write_substituted(
+        &self,
+        clock: Option<&crate::runtime_ctx::FrameClock>,
+        bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
+        ctx: &StyleContext,
+        em_base: f32,
+        out: &mut String,
+    ) -> Option<()> {
+        for part in &self.parts {
+            match part {
+                RuntimePart::Lit(s) => out.push_str(s),
+                RuntimePart::TimeVar { name, fallback } => {
+                    match clock.and_then(|c| crate::runtime_ctx::clock_var_value(name, c)) {
+                        Some(v) => out.push_str(&v),
+                        None => match fallback {
+                            Some(fb) => {
+                                let evaluated = fb.evaluate(clock, bounds, ctx, em_base)?;
+                                out.push_str(&evaluated);
+                            }
+                            None => return None,
+                        },
+                    }
+                }
+                RuntimePart::El {
+                    id,
+                    field,
+                    visual,
+                    fallback,
+                    unitless,
+                } => {
+                    let value = bounds
+                        .and_then(|b| b.get_bounds(id, *visual))
+                        .and_then(|b| b.field(field));
+                    match value {
+                        Some(v) => push_runtime_bound(out, v, *unitless),
+                        None => match fallback {
+                            Some(fb) => out.push_str(fb),
+                            None => return None,
+                        },
+                    }
+                }
+            }
+        }
+        Some(())
+    }
 }
 
 /// Substitutes built-in `var(--j2v-*)` clock references and `el()` /
@@ -472,8 +617,7 @@ pub fn resolve_runtime_css_expr_with_prop(
     em_base: f32,
     prop: Option<&str>,
 ) -> Option<String> {
-    let substituted = substitute_runtime_css_values(input, clock, bounds, prop)?;
-    Some(eval_css_math_in_str(&substituted, ctx, em_base))
+    compile_runtime_css_expr(input, prop)?.evaluate(clock, bounds, ctx, em_base)
 }
 
 // ---------------------------------------------------------------------------
@@ -1964,6 +2108,24 @@ mod runtime_expr_tests {
         assert_eq!(
             resolve_css_vars_preserving_time("calc(var(--gap) + var(--j2v-time))", &vars).as_deref(),
             Some("calc(8px + var(--j2v-time))")
+        );
+        // `scale(calc(el(...)))` preserves unitless formatting through math wrappers.
+        assert_eq!(
+            resolve_runtime_css_expr("scale(calc(el('card', 'width') / 100))", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("scale(2)")
+        );
+        // Fallback on built-in time var when clock is unavailable.
+        assert_eq!(
+            resolve_runtime_css_expr("var(--j2v-time, 1.5)", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("1.5")
+        );
+        // Compiled expression reuses parsed parts cleanly.
+        let compiled = compile_runtime_css_expr("translateX(calc(el('card', 'right') + 20px))", Some("transform"))
+            .expect("compiles");
+        assert!(compiled.has_el && !compiled.has_time);
+        assert_eq!(
+            compiled.evaluate(None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("translateX(320px)")
         );
     }
 }
