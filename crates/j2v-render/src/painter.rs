@@ -884,6 +884,7 @@ pub fn paint_node(
         30.0,
         None,
         None,
+        0.0,
     )
 }
 
@@ -926,6 +927,7 @@ pub fn paint_node_with_shader_errors(
         30.0,
         None,
         shader_errors,
+        0.0,
     )
 }
 
@@ -972,6 +974,7 @@ pub fn paint_node_with_skip(
         fps,
         skip_morph_ids,
         None,
+        0.0,
     )
 }
 
@@ -1015,6 +1018,7 @@ pub fn paint_node_with_keyframes(
         fps,
         skip_morph_ids,
         None,
+        0.0,
     )
 }
 
@@ -1038,6 +1042,7 @@ pub fn paint_node_with_keyframes_and_errors(
     fps: f32,
     skip_morph_ids: Option<&std::collections::HashSet<String>>,
     shader_errors: Option<&crate::shader_node::ShaderErrorCollector>,
+    scene_start: f64,
 ) {
     // Magic Move base passes skip matched morphId nodes so they aren't
     // double-drawn beneath the interpolated element.
@@ -1198,6 +1203,7 @@ pub fn paint_node_with_keyframes_and_errors(
                             fps,
                             skip_morph_ids,
                             shader_errors,
+                            scene_start,
                         );
                     }
                 }
@@ -2462,6 +2468,7 @@ pub fn paint_node_with_keyframes_and_errors(
         }
 
         "shader" => {
+            let global_time = scene_start + resolved.resolved_start + active_state.local_time;
             crate::shader_node::render_shader_node(
                 canvas,
                 resolved,
@@ -2473,6 +2480,8 @@ pub fn paint_node_with_keyframes_and_errors(
                 None,
                 image_cache,
                 shader_errors,
+                fps,
+                global_time,
             );
         }
 
@@ -2788,6 +2797,7 @@ pub fn paint_node_with_keyframes_and_errors(
                             fps,
                             skip_morph_ids,
                             shader_errors,
+                            scene_start,
                         );
                         canvas.restore();
                     }
@@ -2826,6 +2836,7 @@ pub fn paint_node_with_keyframes_and_errors(
                             fps,
                             skip_morph_ids,
                             shader_errors,
+                            scene_start,
                         );
                         canvas.restore();
                     }
@@ -3082,6 +3093,7 @@ pub fn paint_node_with_keyframes_and_errors(
                                 fps,
                                 skip_morph_ids,
                                 shader_errors,
+                                scene_start,
                             );
                         }
                     }
@@ -3176,6 +3188,7 @@ pub fn paint_node_with_keyframes_and_errors(
                         fps,
                         skip_morph_ids,
                         shader_errors,
+                        scene_start,
                     );
                 }
             }

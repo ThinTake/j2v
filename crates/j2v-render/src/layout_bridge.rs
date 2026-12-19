@@ -1045,7 +1045,7 @@ fn is_layout_affecting_property(prop: &str) -> bool {
     )
 }
 
-fn node_has_layout_animations(node: &ResolvedNode) -> bool {
+pub(crate) fn node_has_layout_animations(node: &ResolvedNode) -> bool {
     let animated = node
         .node
         .animations

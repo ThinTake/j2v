@@ -23,6 +23,7 @@ pub use easing::Easing;
 pub use interpolate::{
     evaluate_property_animations, lerp_box_shadow, lerp_box_shadow_with_opts, lerp_css_string,
     lerp_css_string_with_opts, lerp_property, lerp_property_with_opts, parse_time_secs,
+    resolve_property_animation_exprs,
 };
 pub use presets::{evaluate_preset_in, evaluate_preset_out, AnimatedTransformState};
 pub use transform::{

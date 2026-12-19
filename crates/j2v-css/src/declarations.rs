@@ -1640,6 +1640,38 @@ mod tests {
     use super::{strip_duplicate_list_item_display, style_from_declaration_str};
 
     #[test]
+    fn preserves_runtime_time_vars_and_el_helpers() {
+        let (style, warnings) = style_from_declaration_str(
+            "transform: translateX(calc(var(--j2v-time) * 100px)); \
+             opacity: var(--j2v-progress); \
+             width: calc(el('card', 'width') * 0.5); \
+             left: el(\"card\", \"right\");",
+        );
+        assert!(warnings.is_empty(), "unexpected warnings: {warnings:?}");
+        let transform = style.raw_css_decls.get("transform").map(String::as_str).unwrap_or("");
+        assert!(transform.contains("var(--j2v-time)"), "transform: {transform}");
+        assert!(transform.contains("100px"), "transform: {transform}");
+        let opacity = style.raw_css_decls.get("opacity").map(String::as_str).unwrap_or("");
+        assert!(opacity.contains("var(--j2v-progress)"), "opacity: {opacity}");
+        let width = style.raw_css_decls.get("width").map(String::as_str).unwrap_or("");
+        assert!(width.contains("el(") && width.contains("card") && width.contains("width"), "width: {width}");
+        let left = style.raw_css_decls.get("left").map(String::as_str).unwrap_or("");
+        assert!(left.contains("el(") && left.contains("card") && left.contains("right"), "left: {left}");
+        let mut node = j2v_types::node::Node {
+            tag: "div".to_string(),
+            style: Some(style),
+            ..Default::default()
+        };
+        let ctx = j2v_types::computed::StyleContext::new(800.0, 600.0, 16.0);
+        j2v_types::computed::compute_node_styles(std::slice::from_mut(&mut node), &ctx);
+        let computed = node.style.as_ref().unwrap();
+        assert!(computed.raw_css_decls.contains_key("transform"));
+        assert!(computed.raw_css_decls.contains_key("opacity"));
+        assert!(computed.raw_css_decls.contains_key("width"));
+        assert!(computed.raw_css_decls.contains_key("left"));
+    }
+
+    #[test]
     fn strips_duplicate_list_item_display_declarations() {
         let (cleaned, warnings) =
             strip_duplicate_list_item_display(".t { display: list-item list-item; color: red; }", false);

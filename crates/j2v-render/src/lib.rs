@@ -4,6 +4,7 @@ pub mod annotate;
 pub mod auto_size;
 pub mod background;
 pub mod borders;
+pub mod bounds_bake;
 pub mod callout_node;
 pub mod camera_node;
 pub mod captions_node;
@@ -63,6 +64,10 @@ pub mod waveform_node;
 pub mod yuv;
 
 pub use assets::ImageCache;
+pub use bounds_bake::{
+    bake_resolved_project_with_layout, bake_resolved_project_with_layout_up_to,
+    check_layout_el_cycles, project_needs_layout_for_bake, RenderBakeLayout,
+};
 pub use shader_node::render_shader_node;
 pub use shader_pipeline::ShaderCache;
 pub use callout_node::{callout_geometry, render_callout_node};
@@ -131,8 +136,8 @@ pub use icon_node::{drain_render_issues, icon_natural_size, icon_size, render_ic
 pub use icon_sheet::{render_icon_sheet, IconSheetItem, IconSheetOptions};
 pub use shapes::parse_box_shadows;
 pub use shader_node::{
-    resolve_shader_file_path, validate_image_jobs_shaders, validate_project_shaders,
-    ShaderDiagnostic, ShaderErrorCollector,
+    resolve_shader_file_path, shader_clock_uniforms, validate_image_jobs_shaders,
+    validate_project_shaders, ShaderClockUniforms, ShaderDiagnostic, ShaderErrorCollector,
 };
 pub use table_node::{
     is_table_internal_tag, is_table_tag, layout_table, measure_table, render_table_node,

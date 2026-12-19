@@ -263,7 +263,11 @@ fn validate_style_string(
             continue;
         }
         // Values with placeholders are resolved later; units are unchecked.
-        if value.contains("{{") || value.contains("${") || value.contains("var(--") {
+        if value.contains("{{")
+            || value.contains("${")
+            || value.contains("var(--")
+            || crate::runtime_ctx::contains_el_fn(value)
+        {
             continue;
         }
         check_unsupported_units(

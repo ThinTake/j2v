@@ -129,9 +129,11 @@ pub fn render_image_jobs(
                     .map_err(|e| format!("Invalid 'at' selector for image '{}': {}", job.id, e))?;
                 let target_frame = (parsed * resolved.fps as f64).round() as u64;
                 if resolved_needs_frame_bake(&resolved) {
-                    j2v_template::bake_resolved_project_up_to(
+                    crate::bounds_bake::bake_resolved_project_with_layout_up_to(
                         &mut resolved,
                         &caches.audios,
+                        &fonts,
+                        &caches.svgs,
                         target_frame,
                     )
                     .map_err(|e| {
@@ -332,6 +334,9 @@ fn node_needs_frame_bake(node: &ResolvedNode) -> bool {
         .as_deref()
         .is_some_and(|s| !s.trim().is_empty())
     {
+        return true;
+    }
+    if j2v_template::node_has_dynamic_runtime_css(node) {
         return true;
     }
     node.children.iter().any(node_needs_frame_bake)

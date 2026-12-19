@@ -81,7 +81,7 @@ pub struct KeyframeStop {
     /// Offset between 0.0 and 1.0 (e.g. `0%` -> 0.0, `50%` -> 0.5, `100%` -> 1.0).
     pub offset: f32,
     /// Styles declared at this keyframe stop.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_keyframe_style")]
     pub style: crate::style::Style,
     /// Optional segment easing (`animation-timing-function`) applied between this stop and the next.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -107,6 +107,13 @@ impl KeyframesRule {
             stops,
         }
     }
+}
+
+fn deserialize_keyframe_style<'de, D>(deserializer: D) -> Result<crate::style::Style, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(crate::style_string::deserialize_style_opt(deserializer)?.unwrap_or_default())
 }
 
 fn normalize_stops(stops: &mut Vec<KeyframeStop>) {

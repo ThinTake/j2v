@@ -2621,6 +2621,7 @@ dependencies = [
 name = "j2v-template"
 version = "0.1.22"
 dependencies = [
+ "j2v-animation",
  "j2v-audio",
  "j2v-timeline",
  "j2v-types",

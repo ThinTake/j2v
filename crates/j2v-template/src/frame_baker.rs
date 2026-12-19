@@ -29,10 +29,11 @@
 //!   `index` is -1 when no word is active at this frame.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use j2v_audio::AudioCache;
 use j2v_timeline::types::{ResolvedNode, ResolvedProject};
-use j2v_types::WordTiming;
+use j2v_types::{BoundsLookup, FrameClock, WordTiming};
 use rhai::{Dynamic, Engine, ImmutableString, Map, Scope, AST};
 use serde_json::Value;
 
@@ -47,6 +48,63 @@ pub struct BakeStats {
     pub nodes_baked: usize,
     pub frames_baked: u64,
     pub baked_bytes: usize,
+}
+
+/// Layout/bounds provider supplied by `j2v-render` during pre-baking.
+pub trait FrameBakeLayout {
+    /// Returns a bounds lookup scoped to one node/frame evaluation.
+    fn lookup_at(
+        &self,
+        scene_id: Option<&str>,
+        node_key: &str,
+        parent_key: Option<&str>,
+        global_time: f64,
+        scene_time: f64,
+    ) -> Rc<dyn BoundsLookup>;
+
+    /// True if the referenced target has animations/layout effects forcing
+    /// per-frame evaluation (rather than a one-time post-layout value).
+    fn target_is_dynamic(&self, scene_id: Option<&str>, selector: &str) -> bool;
+}
+
+/// True when a node has deferred runtime CSS declarations (`var(--j2v-*)` or
+/// `el(...)`/`el-visual(...)`) in its `style.raw_css_decls`.
+pub fn node_has_dynamic_runtime_css(node: &ResolvedNode) -> bool {
+    node.node
+        .style
+        .as_ref()
+        .map(|s| {
+            s.raw_css_decls
+                .values()
+                .any(|v| j2v_types::contains_time_var(v) || j2v_types::contains_el_fn(v))
+        })
+        .unwrap_or(false)
+}
+
+fn animation_is_dynamic(
+    anim: &j2v_types::PropertyAnimation,
+    scene_id: Option<&str>,
+    layout: Option<&dyn FrameBakeLayout>,
+) -> bool {
+    for kf in anim.properties.values() {
+        for val in [kf.from.as_ref(), Some(&kf.to)].into_iter().flatten() {
+            let Some(s) = val.as_str() else { continue };
+            if j2v_types::contains_time_var(s) {
+                return true;
+            }
+            if j2v_types::contains_el_fn(s) {
+                if let Some(layout) = layout {
+                    if j2v_types::extract_el_refs(s)
+                        .iter()
+                        .any(|r| layout.target_is_dynamic(scene_id, r))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
 }
 
 /// One reactive `={{ ... }}` site inside a node.
@@ -66,8 +124,9 @@ enum SiteTarget {
 pub fn bake_resolved_project(
     project: &mut ResolvedProject,
     audio: &AudioCache,
+    layout: Option<&dyn FrameBakeLayout>,
 ) -> TemplateResult<BakeStats> {
-    bake_resolved_project_up_to(project, audio, u64::MAX)
+    bake_resolved_project_up_to(project, audio, u64::MAX, layout)
 }
 
 /// Pre-bakes reactive expressions / `onFrame` hooks only for frames at or
@@ -81,6 +140,7 @@ pub fn bake_resolved_project_up_to(
     project: &mut ResolvedProject,
     audio: &AudioCache,
     max_frame_inclusive: u64,
+    layout: Option<&dyn FrameBakeLayout>,
 ) -> TemplateResult<BakeStats> {
     let engine = crate::engine::create_frame_engine();
     let mut stats = BakeStats::default();
@@ -100,37 +160,69 @@ pub fn bake_resolved_project_up_to(
     // onto the captions node so karaoke works without explicit cue timings.
     bind_captions_words(project, &word_sources);
     let fps = project.fps.max(1);
+    let total_duration = project.total_duration;
+    let total_frames = ((total_duration * fps as f64).round() as i64).max(1);
+    let width = project.width as f32;
+    let height = project.height as f32;
     // Decoded clips cached per src across all nodes/scenes.
     let mut clips: HashMap<String, j2v_audio::AudioClip> = HashMap::new();
+    let keyframes = project.keyframes.clone();
+    let mut scope = BakeScope {
+        engine: &engine,
+        audio,
+        audio_sources: &audio_sources,
+        word_sources: &word_sources,
+        clips: &mut clips,
+        keyframes: &keyframes,
+        fps,
+        width,
+        height,
+        total_duration,
+        total_frames,
+        max_frame_inclusive,
+        layout,
+        stats: &mut stats,
+    };
 
-    for scene in &mut project.scenes {
-        let scene_start = scene.start_time;
+    for si in 0..project.scenes.len() {
+        let scene_id = project.scenes[si].id.clone();
+        let scene_start = project.scenes[si].start_time;
+        let scene_duration = project.scenes[si].duration;
         bake_node_list(
-            &mut scene.nodes,
+            &mut project.scenes[si].nodes,
+            Some(scene_id.as_str()),
             scene_start,
-            fps,
-            &engine,
-            audio,
-            &audio_sources,
-            &word_sources,
-            &mut clips,
-            max_frame_inclusive,
-            &mut stats,
+            scene_duration,
+            None,
+            &mut scope,
         )?;
     }
     bake_node_list(
         &mut project.overlays,
+        None,
         0.0,
-        fps,
-        &engine,
-        audio,
-        &audio_sources,
-        &word_sources,
-        &mut clips,
-        max_frame_inclusive,
-        &mut stats,
+        total_duration,
+        None,
+        &mut scope,
     )?;
     Ok(stats)
+}
+
+struct BakeScope<'a> {
+    engine: &'a Engine,
+    audio: &'a AudioCache,
+    audio_sources: &'a HashMap<String, String>,
+    word_sources: &'a HashMap<String, (f64, Vec<WordTiming>)>,
+    clips: &'a mut HashMap<String, j2v_audio::AudioClip>,
+    keyframes: &'a std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
+    fps: u32,
+    width: f32,
+    height: f32,
+    total_duration: f64,
+    total_frames: i64,
+    max_frame_inclusive: u64,
+    layout: Option<&'a dyn FrameBakeLayout>,
+    stats: &'a mut BakeStats,
 }
 
 fn collect_audio_sources(nodes: &[ResolvedNode], out: &mut HashMap<String, String>) {
@@ -265,43 +357,39 @@ const TABLE_INTERNAL_TAGS: &[&str] = &[
     "tr", "th", "td", "thead", "tbody", "tfoot", "caption", "colgroup", "col",
 ];
 
-#[allow(clippy::too_many_arguments)]
+fn node_key_like_render(node: &ResolvedNode) -> String {
+    node.id
+        .clone()
+        .or_else(|| node.node.id.clone())
+        .unwrap_or_else(|| format!("{}_{:p}", node.tag, node))
+}
+
 fn bake_node_list(
     nodes: &mut [ResolvedNode],
+    scene_id: Option<&str>,
     scene_start: f64,
-    fps: u32,
-    engine: &Engine,
-    audio: &AudioCache,
-    audio_sources: &HashMap<String, String>,
-    word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
-    clips: &mut HashMap<String, j2v_audio::AudioClip>,
-    max_frame_inclusive: u64,
-    stats: &mut BakeStats,
+    scene_duration: f64,
+    parent_key: Option<&str>,
+    ctx: &mut BakeScope<'_>,
 ) -> TemplateResult<()> {
     for node in nodes.iter_mut() {
+        let key = node_key_like_render(node);
         bake_one_node(
             node,
+            scene_id,
             scene_start,
-            fps,
-            engine,
-            audio,
-            audio_sources,
-            word_sources,
-            clips,
-            max_frame_inclusive,
-            stats,
+            scene_duration,
+            parent_key,
+            Some(key.as_str()),
+            ctx,
         )?;
         bake_node_list(
             &mut node.children,
+            scene_id,
             scene_start,
-            fps,
-            engine,
-            audio,
-            audio_sources,
-            word_sources,
-            clips,
-            max_frame_inclusive,
-            stats,
+            scene_duration,
+            Some(key.as_str()),
+            ctx,
         )?;
     }
     Ok(())
@@ -310,20 +398,84 @@ fn bake_node_list(
 #[allow(clippy::too_many_arguments)]
 fn bake_one_node(
     node: &mut ResolvedNode,
+    scene_id: Option<&str>,
     scene_start: f64,
-    fps: u32,
-    engine: &Engine,
-    audio: &AudioCache,
-    audio_sources: &HashMap<String, String>,
-    word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
-    clips: &mut HashMap<String, j2v_audio::AudioClip>,
-    max_frame_inclusive: u64,
-    stats: &mut BakeStats,
+    scene_duration: f64,
+    parent_key: Option<&str>,
+    node_key: Option<&str>,
+    ctx: &mut BakeScope<'_>,
 ) -> TemplateResult<()> {
+    let engine = ctx.engine;
+    let fps = ctx.fps;
+    let layout = ctx.layout;
+    let label = node_label(node);
+    let node_key = node_key.unwrap_or("").to_string();
     // Collect reactive sites from the hoisted `frameExprs` map
     // (`content` | `style.<prop>` | `attrs.<prop>` -> Rhai source).
     let has_frame_scripts =
         !node.node.frame_exprs.is_empty() || node.node.on_frame.as_ref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+
+    // Deferred runtime CSS declarations (`var(--j2v-*)`, `el(...)` targeting
+    // dynamic nodes) are baked per frame just like reactive scripts.
+    let runtime_css_decls: Vec<(String, String)> = node
+        .node
+        .style
+        .as_ref()
+        .map(|s| {
+            s.raw_css_decls
+                .iter()
+                .filter(|(_, v)| {
+                    j2v_types::contains_time_var(v)
+                        || (j2v_types::contains_el_fn(v)
+                            && layout
+                                .map(|l| {
+                                    j2v_types::extract_el_refs(v)
+                                        .iter()
+                                        .any(|r| l.target_is_dynamic(scene_id, r))
+                                })
+                                .unwrap_or(false))
+                })
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let dynamic_anim_flags: Vec<bool> = node
+        .node
+        .animations
+        .iter()
+        .map(|a| animation_is_dynamic(a, scene_id, layout))
+        .collect();
+    let dynamic_anims: Vec<j2v_types::PropertyAnimation> = node
+        .node
+        .animations
+        .iter()
+        .zip(dynamic_anim_flags.iter())
+        .filter(|(_, is_dyn)| **is_dyn)
+        .map(|(a, _)| a.clone())
+        .collect();
+    let has_dynamic_anims = !dynamic_anims.is_empty();
+
+    // CSS @keyframes rules containing runtime clock/el expressions are
+    // resolved per node/frame without mutating the shared project rules.
+    let css_specs = node
+        .node
+        .style
+        .as_ref()
+        .map(|s| j2v_animation::parse_animation_specs(s, fps as f32))
+        .unwrap_or_default();
+    let keyframes_ref = ctx.keyframes;
+    let rule_has_runtime = |name: &str| -> bool {
+        keyframes_ref.get(name).is_some_and(|rule| {
+            rule.stops.iter().any(|stop| {
+                stop.style
+                    .raw_css_decls
+                    .values()
+                    .any(|v| j2v_types::contains_time_var(v) || j2v_types::contains_el_fn(v))
+            })
+        })
+    };
+    let has_dynamic_keyframes = css_specs.iter().any(|sp| rule_has_runtime(&sp.name));
     // Table internals cannot carry frame scripts (custom table algorithm
     // measures cells statically) — fail fast with guidance instead of
     // rendering stale pixels.
@@ -380,7 +532,12 @@ fn bake_one_node(
         _ => None,
     };
 
-    if sites.is_empty() && hook_ast.is_none() {
+    if sites.is_empty()
+        && hook_ast.is_none()
+        && runtime_css_decls.is_empty()
+        && !has_dynamic_anims
+        && !has_dynamic_keyframes
+    {
         return Ok(());
     }
 
@@ -414,18 +571,18 @@ fn bake_one_node(
         });
     }
     let node_first_global_frame = scene_start_frame.saturating_add(start_frame);
-    if max_frame_inclusive < node_first_global_frame {
+    if ctx.max_frame_inclusive < node_first_global_frame {
         // Node is not active at or before the requested bake horizon.
         return Ok(());
     }
     let bake_count_u64 =
-        count_u64.min((max_frame_inclusive - node_first_global_frame).saturating_add(1));
+        count_u64.min((ctx.max_frame_inclusive - node_first_global_frame).saturating_add(1));
     if bake_count_u64 == 0 {
         return Ok(());
     }
-    if stats.frames_baked.saturating_add(bake_count_u64) > MAX_BAKED_FRAMES_PROJECT {
+    if ctx.stats.frames_baked.saturating_add(bake_count_u64) > MAX_BAKED_FRAMES_PROJECT {
         return Err(TemplateError::ScriptLimitExceeded {
-            at: format!("node '{}'", node_label(node)),
+            at: format!("node '{}'", label),
             reason: format!(
                 "project pre-bake total would exceed {} frames",
                 MAX_BAKED_FRAMES_PROJECT
@@ -447,16 +604,16 @@ fn bake_one_node(
                 .attrs
                 .get("audioId")
                 .and_then(|v| v.as_str())
-                .and_then(|id| audio_sources.get(id).cloned())
+                .and_then(|id| ctx.audio_sources.get(id).cloned())
         });
     let clip: Option<j2v_audio::AudioClip> = match audio_src {
         Some(src) => {
-            if let Some(c) = clips.get(&src) {
+            if let Some(c) = ctx.clips.get(&src) {
                 Some(c.clone())
             } else {
-                match audio.get_stereo(&src, 48_000) {
+                match ctx.audio.get_stereo(&src, 48_000) {
                     Ok(c) => {
-                        clips.insert(src.clone(), c.clone());
+                        ctx.clips.insert(src.clone(), c.clone());
                         Some(c)
                     }
                     Err(e) => {
@@ -479,9 +636,29 @@ fn bake_one_node(
     let props_dyn = rhai::serde::to_dynamic(&node.node.attrs).unwrap_or(Dynamic::UNIT);
     let props_map = props_dyn.try_cast::<Map>().unwrap_or_default();
 
+    let total_duration = ctx.total_duration;
+    let total_frames = ctx.total_frames;
+    let ctx_width = ctx.width;
+    let ctx_height = ctx.height;
     let mut state = Map::new();
     let mut frames = Vec::with_capacity(count);
     let mut affects_layout = false;
+    let style_ctx = j2v_types::computed::StyleContext::new(
+        ctx_width,
+        ctx_height,
+        j2v_types::computed::DEFAULT_ROOT_FONT_SIZE,
+    );
+    let em_base = node
+        .node
+        .style
+        .as_ref()
+        .and_then(|s| s.font_size.clone())
+        .map(|lp| match lp {
+            j2v_types::values::LengthPercentage::Points(p) => p,
+            _ => j2v_types::computed::DEFAULT_ROOT_FONT_SIZE,
+        })
+        .unwrap_or(j2v_types::computed::DEFAULT_ROOT_FONT_SIZE);
+    let at_label = format!("node '{}'", label);
 
     for i in 0..bake_count {
         // `scene_time` and node starts are scene-relative; only `global_time`
@@ -489,12 +666,28 @@ fn bake_one_node(
         let scene_time = (start_frame + i as u64) as f64 / fps_f;
         let local_time = (scene_time - node.resolved_start).max(0.0);
         let global_time = scene_start + scene_time;
+        let global_frame = (scene_start_frame + start_frame + i as u64) as i64;
         let progress = if lifespan > 0.0 {
             (local_time / lifespan).clamp(0.0, 1.0)
         } else {
             1.0
         };
         let dt = 1.0 / fps_f;
+        let clock = FrameClock {
+            time: local_time,
+            frame: i as i64,
+            dt,
+            progress,
+            duration: lifespan,
+            scene_time,
+            scene_frame: (start_frame + i as u64) as i64,
+            scene_duration,
+            global_time,
+            global_frame,
+            total_duration,
+            total_frames,
+            fps: fps_f,
+        };
 
         let mut scope = Scope::new();
         scope.push("t", local_time);
@@ -502,8 +695,13 @@ fn bake_one_node(
         scope.push("progress", progress);
         scope.push("duration", lifespan);
         scope.push("frame", i as i64);
+        scope.push("scene_time", scene_time);
+        scope.push("scene_frame", (start_frame + i as u64) as i64);
+        scope.push("scene_duration", scene_duration);
+        scope.push("total_duration", total_duration);
+        scope.push("total_frames", total_frames);
         scope.push("global_time", global_time);
-        scope.push("global_frame", (scene_start_frame + start_frame + i as u64) as i64);
+        scope.push("global_frame", global_frame);
         scope.push("fps", fps_f);
         scope.push(
             "enter_progress",
@@ -537,7 +735,7 @@ fn bake_one_node(
         // active word at this frame plus position context.
         let word_state = word_at_frame(
             node.node.attrs.get("audioId").and_then(|v| v.as_str()),
-            word_sources,
+            ctx.word_sources,
             global_time,
         );
         let mut word_map = Map::new();
@@ -551,29 +749,199 @@ fn bake_one_node(
         word_map.insert("next".into(), Dynamic::from(word_state.next));
         scope.push_dynamic("word", Dynamic::from_map(word_map));
 
+        let bounds_rc = layout.map(|l| {
+            l.lookup_at(
+                scene_id,
+                &node_key,
+                parent_key,
+                global_time,
+                scene_time,
+            )
+        });
+        let _clock_guard = crate::runtime_tls::ClockGuard::set(clock);
+        let _bounds_guard = crate::runtime_tls::BoundsGuard::set(bounds_rc.clone());
+        let bounds_ref: Option<&dyn BoundsLookup> =
+            bounds_rc.as_ref().map(|r| r.as_ref());
+
         let mut style_patches: HashMap<String, Value> = HashMap::new();
         let mut attr_patches: HashMap<String, Value> = HashMap::new();
         let mut content: Option<String> = None;
 
+        // 0a. Dynamic property animations (from/to contain clock/el refs):
+        // resolve per frame, evaluate, and bake the resulting style values.
+        if has_dynamic_anims {
+            let mut resolved_anims = dynamic_anims.clone();
+            for anim in &mut resolved_anims {
+                let _ = j2v_animation::resolve_property_animation_exprs(
+                    anim,
+                    Some(&clock),
+                    bounds_ref,
+                    &style_ctx,
+                    em_base,
+                );
+            }
+            let mut temp_style = node.node.style.clone().unwrap_or_default();
+            let mut temp_attrs = node.node.attrs.clone();
+            let _ = j2v_animation::evaluate_property_animations(
+                &mut temp_style,
+                &mut temp_attrs,
+                &resolved_anims,
+                local_time,
+                fps,
+            );
+            let style_json = serde_json::to_value(&temp_style).unwrap_or(Value::Null);
+            let style_map = style_json.as_object();
+            for anim in &dynamic_anims {
+                for prop in anim.properties.keys() {
+                    let stripped_attr = prop
+                        .strip_prefix("attrs.")
+                        .or_else(|| prop.strip_prefix("attr."));
+                    let style_entry = style_map.and_then(|m| find_prop_entry(m, prop));
+                    let use_attr = stripped_attr.is_some()
+                        || (style_entry.is_none() && temp_attrs.contains_key(prop.as_str()));
+                    if use_attr {
+                        let name = stripped_attr.unwrap_or(prop.as_str());
+                        if let Some(v) = temp_attrs.get(name) {
+                            if !crate::is_paint_only_anim_attr(name) {
+                                affects_layout = true;
+                            }
+                            attr_patches.insert(name.to_string(), v.clone());
+                        }
+                    } else if let Some((k, v)) = style_entry {
+                        if j2v_types::is_layout_affecting_style_prop(k) {
+                            affects_layout = true;
+                        }
+                        style_patches.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+
+        // 0a2. Dynamic CSS @keyframes (stops contain clock vars / el()).
+        if has_dynamic_keyframes {
+            let mut resolved_kf: std::collections::BTreeMap<
+                String,
+                j2v_types::animation::KeyframesRule,
+            > = std::collections::BTreeMap::new();
+            for sp in &css_specs {
+                if resolved_kf.contains_key(&sp.name) {
+                    continue;
+                }
+                if let Some(rule) = keyframes_ref.get(&sp.name) {
+                    let mut rule = rule.clone();
+                    for stop in &mut rule.stops {
+                        let raw_decls: Vec<(String, String)> = stop
+                            .style
+                            .raw_css_decls
+                            .iter()
+                            .map(|(k, v)| (k.clone(), v.clone()))
+                            .collect();
+                        for (prop, raw) in raw_decls {
+                            let norm = prop
+                                .trim()
+                                .to_ascii_lowercase()
+                                .replace(['-', '_'], "");
+                            stop.style.raw_css_decls.retain(|k, _| {
+                                k.trim().to_ascii_lowercase().replace(['-', '_'], "") != norm
+                            });
+                            if let Some(resolved) =
+                                j2v_types::css_math::resolve_runtime_css_expr_with_prop(
+                                    &raw,
+                                    Some(&clock),
+                                    bounds_ref,
+                                    &style_ctx,
+                                    em_base,
+                                    Some(&prop),
+                                )
+                            {
+                                j2v_types::apply_declaration(&mut stop.style, &prop, &resolved);
+                            }
+                        }
+                    }
+                    resolved_kf.insert(sp.name.clone(), rule);
+                }
+            }
+            let base_style = node.node.style.clone().unwrap_or_default();
+            let mut anim_style = base_style.clone();
+            j2v_animation::evaluate_css_animation(
+                &css_specs,
+                &resolved_kf,
+                &mut anim_style,
+                local_time,
+            );
+            let (anim_opacity, anim_transform) =
+                j2v_animation::evaluate_css_transform_opacity_with_base(
+                    &css_specs,
+                    &resolved_kf,
+                    &base_style,
+                    local_time,
+                );
+            if let Some(op) = anim_opacity {
+                let base_op = base_style.opacity.unwrap_or(1.0);
+                anim_style.opacity = Some((base_op * op).clamp(0.0, 1.0));
+            }
+            if let Some(tf) = anim_transform {
+                let combined = match base_style.transform.as_deref() {
+                    Some(b) if !b.is_empty() && !b.eq_ignore_ascii_case("none") => {
+                        format!("{b} {tf}")
+                    }
+                    _ => tf,
+                };
+                anim_style.transform = Some(combined);
+            }
+            let base_val = serde_json::to_value(&base_style).unwrap_or(Value::Null);
+            let anim_val = serde_json::to_value(&anim_style).unwrap_or(Value::Null);
+            if let (Some(bm), Some(am)) = (base_val.as_object(), anim_val.as_object()) {
+                for (k, v) in am {
+                    if k == "rawCssDecls" || k == "customProperties" {
+                        continue;
+                    }
+                    if bm.get(k) != Some(v) {
+                        if j2v_types::is_layout_affecting_style_prop(k) {
+                            affects_layout = true;
+                        }
+                        style_patches.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+
+        // 0b. Deferred runtime CSS declarations (clock vars / dynamic el()).
+        for (prop, raw) in &runtime_css_decls {
+            if let Some(resolved) = j2v_types::css_math::resolve_runtime_css_expr_with_prop(
+                raw,
+                Some(&clock),
+                bounds_ref,
+                &style_ctx,
+                em_base,
+                Some(prop),
+            ) {
+                let key = normalize_baked_style_key(prop, &label, &at_label)?;
+                if j2v_types::is_layout_affecting_style_prop(&key) {
+                    affects_layout = true;
+                }
+                style_patches.insert(key, Value::String(resolved));
+            }
+        }
+
         // 1. Per-property reactive expressions.
         for site in &sites {
-            let at = format!("node '{}'", node_label(node));
             let value = engine
                 .eval_ast_with_scope::<Dynamic>(&mut scope, &site.ast)
-                .map_err(|e| map_eval_error(e, "<frame-expr>", &at))?;
-            let json = dynamic_to_json(&value, &at)?;
+                .map_err(|e| map_eval_error(e, "<frame-expr>", &at_label))?;
+            let json = dynamic_to_json(&value, &at_label)?;
             match &site.target {
                 SiteTarget::Content => {
                     content = Some(dynamic_to_display(&value));
                 }
                 SiteTarget::Style(key) => {
-                    let key = normalize_baked_style_key(&key, &node_label(node), &at)?;
+                    let key = normalize_baked_style_key(&key, &label, &at_label)?;
                     if j2v_types::is_layout_affecting_style_prop(&key) {
                         affects_layout = true;
                     }
                     if let Err(e) = serde_json::from_value::<j2v_types::style::Style>(serde_json::json!({ &key: &json })) {
                         return Err(TemplateError::Bake {
-                            node: node_label(node),
+                            node: label.clone(),
                             at: format!("style.{}", key),
                             reason: format!("invalid style value {:?}: {}", json, e),
                         });
@@ -591,10 +959,9 @@ fn bake_one_node(
 
         // 2. onFrame hook (runs after, may override site patches).
         if let Some(hook) = &hook_ast {
-            let at = format!("node '{}'", node_label(node));
             let out = engine
                 .eval_ast_with_scope::<Dynamic>(&mut scope, hook)
-                .map_err(|e| map_eval_error(e, "<onFrame>", &at))?;
+                .map_err(|e| map_eval_error(e, "<onFrame>", &at_label))?;
             if !out.is_unit() {
                 if out.is_string() {
                     content = Some(
@@ -604,15 +971,15 @@ fn bake_one_node(
                     );
                 } else if out.is_map() {
                     let map = out.try_cast::<Map>().ok_or_else(|| TemplateError::Bake {
-                        node: node_label(node),
-                        at: at.clone(),
+                        node: label.clone(),
+                        at: at_label.clone(),
                         reason: "onFrame map could not be read".to_string(),
                     })?;
-                    apply_hook_map(&map, &mut content, &mut style_patches, &mut attr_patches, &mut affects_layout, &at)?;
+                    apply_hook_map(&map, &mut content, &mut style_patches, &mut attr_patches, &mut affects_layout, &at_label)?;
                 } else {
                     return Err(TemplateError::Bake {
-                        node: node_label(node),
-                        at,
+                        node: label.clone(),
+                        at: at_label.clone(),
                         reason: "onFrame must return a map (#{content, style, attrs}), a string (content), or ()".to_string(),
                     });
                 }
@@ -624,12 +991,13 @@ fn bake_one_node(
             state = s;
         }
 
-        stats.baked_bytes = stats
+        ctx.stats.baked_bytes = ctx
+            .stats
             .baked_bytes
             .saturating_add(estimate_frame_bytes(&content, &style_patches, &attr_patches));
-        if stats.baked_bytes > MAX_BAKED_BYTES_PROJECT {
+        if ctx.stats.baked_bytes > MAX_BAKED_BYTES_PROJECT {
             return Err(TemplateError::ScriptLimitExceeded {
-                at: format!("node '{}'", node_label(node)),
+                at: format!("node '{}'", label),
                 reason: format!(
                     "pre-baked frame data exceeded {} bytes limit",
                     MAX_BAKED_BYTES_PROJECT
@@ -643,6 +1011,23 @@ fn bake_one_node(
             attr_patches,
         });
     }
+    // Remove dynamically-resolved property animations: their per-frame values
+    // are baked into `style_patches`, so paint-time evaluation must not
+    // re-interpolate unresolved expressions.
+    if has_dynamic_anims {
+        let mut idx = 0usize;
+        node.node.animations.retain(|_| {
+            let keep = !dynamic_anim_flags.get(idx).copied().unwrap_or(false);
+            idx += 1;
+            keep
+        });
+    }
+    if has_dynamic_keyframes {
+        if let Some(style) = node.node.style.as_mut() {
+            style.animation = None;
+            style.animation_name = None;
+        }
+    }
     // Keep full active-window length for progress-indexed lookups; frames
     // past the bake horizon reuse the last deterministic override.
     if bake_count < count {
@@ -655,9 +1040,26 @@ fn bake_one_node(
         frames,
         affects_layout,
     });
-    stats.nodes_baked += 1;
-    stats.frames_baked += bake_count as u64;
+    ctx.stats.nodes_baked += 1;
+    ctx.stats.frames_baked += bake_count as u64;
     Ok(())
+}
+
+fn normalized_prop_key(prop: &str) -> String {
+    let stripped = prop
+        .strip_prefix("style.")
+        .or_else(|| prop.strip_prefix("attrs."))
+        .or_else(|| prop.strip_prefix("attr."))
+        .unwrap_or(prop);
+    stripped.to_ascii_lowercase().replace(['-', '_'], "")
+}
+
+fn find_prop_entry<'a>(
+    map: &'a serde_json::Map<String, Value>,
+    prop: &str,
+) -> Option<(&'a String, &'a Value)> {
+    let target = normalized_prop_key(prop);
+    map.iter().find(|(k, _)| normalized_prop_key(k) == target)
 }
 
 fn estimate_frame_bytes(
@@ -1065,9 +1467,11 @@ fn is_frame_keyword(s: &str) -> bool {
     matches!(
         s,
         "t" | "dt" | "progress" | "duration" | "frame" | "global_time" | "global_frame"
-            | "fps" | "enter_progress" | "exit_progress" | "props" | "state" | "audio"
-            | "word" | "let" | "const" | "if" | "else" | "for" | "while" | "loop" | "in" | "fn"
-            | "return" | "break" | "continue" | "true" | "false" | "this"
+            | "scene_time" | "scene_frame" | "scene_duration" | "total_duration"
+            | "total_frames" | "fps" | "enter_progress" | "exit_progress" | "props"
+            | "state" | "audio" | "word" | "let" | "const" | "if" | "else" | "for" | "while"
+            | "loop" | "in" | "fn" | "return" | "break" | "continue" | "true" | "false"
+            | "this"
     )
 }
 

@@ -105,7 +105,10 @@ fn resolve_and_bake(input: &ResolvedProjectInput) -> Result<j2v_timeline::Resolv
     let mut resolved =
         resolve_project(&input.project).map_err(|e| format!("Timeline resolution error: {}", e))?;
     let audio_cache = AudioCache::with_base_dir(&input.base_dir);
-    j2v_template::bake_resolved_project(&mut resolved, &audio_cache)
+    let mut fonts = j2v_render::FontRegistry::new();
+    fonts.load_project_fonts(&input.project, &input.base_dir);
+    let svgs = j2v_render::SvgCache::with_base_dir(&input.base_dir);
+    j2v_render::bake_resolved_project_with_layout(&mut resolved, &audio_cache, &fonts, &svgs)
         .map_err(|e| e.to_string())?;
     Ok(resolved)
 }

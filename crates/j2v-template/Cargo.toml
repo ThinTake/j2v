@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 j2v-types.workspace = true
+j2v-animation.workspace = true
 j2v-timeline.workspace = true
 j2v-audio.workspace = true
 serde.workspace = true

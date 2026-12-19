@@ -585,6 +585,7 @@ pub fn render_scene_into_with_skip(
                     caches.fps,
                     skip_morph_ids,
                     Some(&caches.shader_errors),
+                    scene.start_time,
                 );
             }
         }
@@ -762,6 +763,8 @@ fn draw_morph_overlay(
                 wb,
                 hb,
                 nested_skip.as_ref(),
+                out_scene.start_time,
+                in_scene.start_time,
             ) {
                 canvas.save();
                 if radius > 0.5 {
@@ -829,6 +832,8 @@ fn render_morph_subtree_pair(
     wb: f32,
     hb: f32,
     nested_skip: Option<&std::collections::HashSet<String>>,
+    out_scene_start: f64,
+    in_scene_start: f64,
 ) -> Option<(skia_safe::Image, skia_safe::Image)> {
     let wai = wa.round().clamp(2.0, 2048.0) as i32;
     let hai = ha.round().clamp(2.0, 2048.0) as i32;
@@ -860,6 +865,7 @@ fn render_morph_subtree_pair(
         caches.fps,
         nested_skip,
         Some(&caches.shader_errors),
+        out_scene_start,
     );
     paint_node_with_keyframes_and_errors(
         surf_b.canvas(),
@@ -881,6 +887,7 @@ fn render_morph_subtree_pair(
         caches.fps,
         nested_skip,
         Some(&caches.shader_errors),
+        in_scene_start,
     );
     Some((surf_a.image_snapshot(), surf_b.image_snapshot()))
 }
@@ -964,6 +971,7 @@ pub fn render_overlays_into(
                     caches.fps,
                     None,
                     Some(&caches.shader_errors),
+                    0.0,
                 );
             }
         }
@@ -1499,7 +1507,7 @@ mod tests {
         let (project, _) =
             j2v_template::parse_project_with_templates(raw, dir.path()).expect("template load");
         let mut resolved = j2v_timeline::resolve_project(&project).expect("resolve");
-        j2v_template::bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new())
+        j2v_template::bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None)
             .expect("bake");
 
         // Content animates across the lifespan.

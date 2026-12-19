@@ -367,6 +367,9 @@ where
                         | "iTime"
                         | "iTimeDelta"
                         | "iFrame"
+                        | "u_frame"
+                        | "u_global_time"
+                        | "u_global_frame"
                         | "iMouse"
                         | "progress"
                         | "iChannel0"
@@ -381,6 +384,9 @@ where
                         | "u_resolution"
                         | "iTime"
                         | "u_time"
+                        | "u_frame"
+                        | "u_global_time"
+                        | "u_global_frame"
                         | "progress"
                         | "iChannel0"
                         | "iChannel1"
@@ -439,6 +445,9 @@ uniform float3 iResolution;
 uniform float iTime;
 uniform float iTimeDelta;
 uniform int iFrame;
+uniform float u_frame;
+uniform float u_global_time;
+uniform float u_global_frame;
 uniform float4 iMouse;
 uniform float progress;
 {channel_decls}
@@ -474,6 +483,9 @@ uniform float2 iResolution;
 uniform float2 u_resolution;
 uniform float iTime;
 uniform float u_time;
+uniform float u_frame;
+uniform float u_global_time;
+uniform float u_global_frame;
 uniform float progress;
 {channel_decls}
 {user_uniform_decls}

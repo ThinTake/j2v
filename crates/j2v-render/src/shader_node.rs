@@ -201,7 +201,37 @@ pub fn measure_shader_node(node: &ResolvedNode) -> (f32, f32) {
     (w.max(1.0), h.max(1.0))
 }
 
+/// Project-fps aware shader clock uniforms.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ShaderClockUniforms {
+    pub i_time: f32,
+    pub i_time_delta: f32,
+    pub i_frame: f32,
+    pub u_frame: f32,
+    pub u_global_time: f32,
+    pub u_global_frame: f32,
+}
+
+/// Computes Shadertoy-compatible clock uniforms from project fps and the
+/// node-local / global timestamps.
+pub fn shader_clock_uniforms(local_time: f64, global_time: f64, fps: f32) -> ShaderClockUniforms {
+    let fps = if fps.is_finite() && fps > 0.0 { fps } else { 30.0 };
+    let local = if local_time.is_finite() { local_time } else { 0.0 };
+    let global = if global_time.is_finite() { global_time } else { 0.0 };
+    let local_frame = (local * fps as f64).floor() as f32;
+    let global_frame = (global * fps as f64).floor() as f32;
+    ShaderClockUniforms {
+        i_time: local as f32,
+        i_time_delta: 1.0 / fps,
+        i_frame: local_frame,
+        u_frame: local_frame,
+        u_global_time: global as f32,
+        u_global_frame: global_frame,
+    }
+}
+
 /// Renders a `shader` node onto the Skia canvas.
+#[allow(clippy::too_many_arguments)]
 pub fn render_shader_node(
     canvas: &Canvas,
     resolved: &ResolvedNode,
@@ -213,6 +243,8 @@ pub fn render_shader_node(
     shader_cache: Option<&ShaderCache>,
     image_cache: &ImageCache,
     shader_errors: Option<&ShaderErrorCollector>,
+    fps: f32,
+    global_time: f64,
 ) {
     let w = local_rect.width();
     let h = local_rect.height();
@@ -327,20 +359,27 @@ pub fn render_shader_node(
     // 3. Uniform packing
     let i_resolution = [w, h, 1.0];
     let u_resolution = [w, h];
-    let i_time = active_state.local_time as f32;
-    let i_time_delta = 1.0f32 / 30.0f32;
-    let i_frame = (active_state.local_time * 30.0) as f32;
-    let progress = active_state.progress as f32;
+    let clock = shader_clock_uniforms(active_state.local_time, global_time, fps);
+    let i_time = [clock.i_time];
+    let i_time_delta = [clock.i_time_delta];
+    let i_frame = [clock.i_frame];
+    let u_frame = [clock.u_frame];
+    let u_global_time = [clock.u_global_time];
+    let u_global_frame = [clock.u_global_frame];
+    let progress = [active_state.progress as f32];
     let i_mouse = [w * 0.5, h * 0.5, 0.0, 0.0];
 
     let named_floats: &[(&str, &[f32])] = &[
         ("iResolution", &i_resolution),
         ("u_resolution", &u_resolution),
-        ("iTime", &[i_time]),
-        ("u_time", &[i_time]),
-        ("iTimeDelta", &[i_time_delta]),
-        ("iFrame", &[i_frame]),
-        ("progress", &[progress]),
+        ("iTime", &i_time),
+        ("u_time", &i_time),
+        ("iTimeDelta", &i_time_delta),
+        ("iFrame", &i_frame),
+        ("u_frame", &u_frame),
+        ("u_global_time", &u_global_time),
+        ("u_global_frame", &u_global_frame),
+        ("progress", &progress),
         ("iMouse", &i_mouse),
     ];
 

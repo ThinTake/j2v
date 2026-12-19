@@ -60,6 +60,7 @@ pub fn create_engine() -> Engine {
     // `fragment(name, vars)` instantiation helper (resolves via a
     // thread-local stack while a template is being expanded).
     crate::expander::register_fragment_fn(&mut engine);
+    crate::runtime_tls::register_runtime_fns(&mut engine);
     engine
 }
 

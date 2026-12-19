@@ -263,7 +263,16 @@ impl StyleContext {
     ) {
         let em_base = self.root_font_size;
         let raw_decls = std::mem::take(&mut style.raw_css_decls);
+        let mut kept_runtime = std::collections::BTreeMap::new();
         for (prop, raw_val) in raw_decls {
+            if crate::runtime_ctx::contains_time_var(&raw_val)
+                || crate::runtime_ctx::contains_el_fn(&raw_val)
+            {
+                let kept = crate::css_math::resolve_css_vars_preserving_time(&raw_val, root_vars)
+                    .unwrap_or(raw_val);
+                kept_runtime.insert(prop, kept);
+                continue;
+            }
             if let Some(sub) = crate::css_math::resolve_css_vars(&raw_val, root_vars) {
                 let evaluated = crate::css_math::eval_css_math_in_str(&sub, self, em_base);
                 // Phase 7: clamp negative calc() results on the
@@ -279,6 +288,7 @@ impl StyleContext {
                 crate::style_string::apply_declaration(style, &prop, &evaluated);
             }
         }
+        style.raw_css_decls.extend(kept_runtime);
         expand_style_shorthands(style);
 
         for field in [
@@ -1621,13 +1631,31 @@ fn compute_one_node(
                 }
             }
         }
+        // Resolve ordinary static custom properties nested inside runtime CSS
+        // declarations (`var(--j2v-*)` / `el(...)`), keeping the runtime
+        // references themselves for post-layout / pre-bake resolution.
+        for raw_val in style.raw_css_decls.values_mut() {
+            if crate::runtime_ctx::contains_time_var(raw_val)
+                || crate::runtime_ctx::contains_el_fn(raw_val)
+            {
+                if let Some(resolved) =
+                    crate::css_math::resolve_css_vars_preserving_time(raw_val, &own_vars)
+                {
+                    *raw_val = resolved;
+                }
+            }
+        }
         // Stage A: font-size first, so `em` units elsewhere on this node use
         // the resolved size (em base = parent size for font-size itself).
         let font_key = style
             .raw_css_decls
-            .keys()
-            .find(|k| crate::style_string::norm_key(k) == "fontsize")
-            .cloned();
+            .iter()
+            .find(|(k, v)| {
+                crate::style_string::norm_key(k) == "fontsize"
+                    && !crate::runtime_ctx::contains_time_var(v)
+                    && !crate::runtime_ctx::contains_el_fn(v)
+            })
+            .map(|(k, _)| k.clone());
         if let Some(fk) = font_key {
             if let Some(raw) = style.raw_css_decls.remove(&fk) {
                 if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
@@ -1707,9 +1735,13 @@ fn compute_one_node(
         // properties and `text-align: start|end` resolve against it.
         let dir_key = style
             .raw_css_decls
-            .keys()
-            .find(|k| crate::style_string::norm_key(k) == "direction")
-            .cloned();
+            .iter()
+            .find(|(k, v)| {
+                crate::style_string::norm_key(k) == "direction"
+                    && !crate::runtime_ctx::contains_time_var(v)
+                    && !crate::runtime_ctx::contains_el_fn(v)
+            })
+            .map(|(k, _)| k.clone());
         if let Some(dk) = dir_key {
             if let Some(raw) = style.raw_css_decls.remove(&dk) {
                 if let Some(sub) = crate::css_math::resolve_css_vars(&raw, &own_vars) {
@@ -1721,7 +1753,18 @@ fn compute_one_node(
         let is_rtl = matches!(style.direction.or(parent.direction), Some(Direction::Rtl));
         if !style.raw_css_decls.is_empty() {
             let raw_decls = std::mem::take(&mut style.raw_css_decls);
+            let mut kept_runtime = std::collections::BTreeMap::new();
             for (prop, raw_val) in &raw_decls {
+                if crate::runtime_ctx::contains_time_var(raw_val)
+                    || crate::runtime_ctx::contains_el_fn(raw_val)
+                {
+                    let resolved = crate::css_math::resolve_css_vars_preserving_time(
+                        raw_val, &own_vars,
+                    )
+                    .unwrap_or_else(|| raw_val.clone());
+                    kept_runtime.insert(prop.clone(), resolved);
+                    continue;
+                }
                 if crate::style_string::norm_key(prop) == "fontsize" {
                     continue;
                 }
@@ -1919,6 +1962,7 @@ fn compute_one_node(
                     }
                 }
             }
+            style.raw_css_decls.extend(kept_runtime);
         }
         // `text-align: start|end` resolves against the effective direction
         // here so renderers only ever see left/right/center/justify.
@@ -6305,5 +6349,52 @@ mod tests {
             self.children.push(child);
             self
         }
+    }
+}
+
+#[cfg(test)]
+mod runtime_css_tests {
+    use super::*;
+
+    fn ctx() -> StyleContext {
+        StyleContext::new(800.0, 600.0, 16.0)
+    }
+
+    #[test]
+    fn runtime_time_vars_and_el_survive_computed_pass() {
+        let mut nodes = vec![
+            serde_json::from_value::<Node>(serde_json::json!({
+                "tag": "div",
+                "style": {
+                    "--target": "card",
+                    "--gap": "20px",
+                    "transform": "translateX(calc(var(--j2v-time) * 100px))",
+                    "opacity": "var(--j2v-progress)",
+                    "width": "calc(el(var(--target), 'width') + var(--gap))",
+                    "left": "el('card', 'right', 40)"
+                }
+            }))
+            .expect("node parses"),
+        ];
+        compute_node_styles(&mut nodes, &ctx());
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(
+            style.raw_css_decls.get("transform").map(String::as_str),
+            Some("translateX(calc(var(--j2v-time) * 100px))")
+        );
+        assert_eq!(
+            style.raw_css_decls.get("opacity").map(String::as_str),
+            Some("var(--j2v-progress)")
+        );
+        assert_eq!(
+            style.raw_css_decls.get("width").map(String::as_str),
+            Some("calc(el(card, 'width') + 20px)")
+        );
+        assert_eq!(
+            style.raw_css_decls.get("left").map(String::as_str),
+            Some("el('card', 'right', 40)")
+        );
+        assert!(style.transform.is_none());
+        assert!(style.opacity.is_none());
     }
 }

@@ -29,6 +29,7 @@ pub fn contains_deferred_css_fn(value: &str) -> bool {
     }
     let lower = value.to_ascii_lowercase();
     lower.contains("var(--")
+        || crate::runtime_ctx::contains_el_fn(value)
         || crate::values::MATH_FN_PREFIXES
             .iter()
             .any(|f| lower.contains(f))
@@ -43,7 +44,21 @@ pub fn resolve_css_vars(input: &str, vars: &BTreeMap<String, String>) -> Option<
         return Some(input.to_string());
     }
     let mut visiting = Vec::new();
-    resolve_vars_inner(input, vars, &mut visiting, 0)
+    resolve_vars_inner(input, vars, &mut visiting, 0, false)
+}
+
+/// Like [`resolve_css_vars`], but leaves built-in `var(--j2v-*)` clock
+/// references intact for later runtime resolution while resolving ordinary
+/// static custom properties nested alongside them.
+pub fn resolve_css_vars_preserving_time(
+    input: &str,
+    vars: &BTreeMap<String, String>,
+) -> Option<String> {
+    if !input.to_ascii_lowercase().contains("var(") {
+        return Some(input.to_string());
+    }
+    let mut visiting = Vec::new();
+    resolve_vars_inner(input, vars, &mut visiting, 0, true)
 }
 
 /// If `s` (trimmed) is exactly one balanced `{...}` block, returns its inner
@@ -89,6 +104,7 @@ fn resolve_vars_inner(
     vars: &BTreeMap<String, String>,
     visiting: &mut Vec<String>,
     depth: usize,
+    preserve_time: bool,
 ) -> Option<String> {
     let bytes = input.as_bytes();
     let mut out = String::with_capacity(input.len());
@@ -143,6 +159,12 @@ fn resolve_vars_inner(
             let name = name_raw.trim().to_string();
             let fallback = fallback.map(|s| s.trim().to_string());
 
+            if preserve_time && crate::runtime_ctx::is_builtin_time_var_name(&name) {
+                // Keep the original `var(--j2v-...)` reference verbatim.
+                out.push_str(&input[i..=close]);
+                i = close + 1;
+                continue;
+            }
             let try_fallback = |visiting: &mut Vec<String>| -> Option<String> {
                 match &fallback {
                     Some(fb) => {
@@ -151,7 +173,7 @@ fn resolve_vars_inner(
                         // is a single token sequence); a block followed by
                         // more tokens stays as-is and fails property parsing.
                         let inner = unwrap_whole_brace_block(fb).unwrap_or(fb.as_str());
-                        resolve_vars_inner(inner, vars, visiting, depth + 1)
+                        resolve_vars_inner(inner, vars, visiting, depth + 1, preserve_time)
                     }
                     None => None,
                 }
@@ -165,7 +187,7 @@ fn resolve_vars_inner(
             match vars.get(&name) {
                 Some(raw_val) => {
                     visiting.push(name.clone());
-                    let resolved = resolve_vars_inner(raw_val, vars, visiting, depth + 1);
+                    let resolved = resolve_vars_inner(raw_val, vars, visiting, depth + 1, preserve_time);
                     visiting.pop();
                     match resolved {
                         Some(r) => out.push_str(&r),
@@ -221,6 +243,237 @@ fn split_first_top_level_comma(s: &str) -> (&str, Option<&str>) {
         }
     }
     (s, None)
+}
+
+// ---------------------------------------------------------------------------
+// Runtime CSS expressions: built-in `var(--j2v-*)` clock vars + `el()` /
+// `el-visual()` element bounds helpers.
+// ---------------------------------------------------------------------------
+
+fn runtime_strip_quotes(s: &str) -> &str {
+    let t = s.trim();
+    if t.len() >= 2 {
+        let b = t.as_bytes();
+        if (b[0] == b'\'' && b[t.len() - 1] == b'\'')
+            || (b[0] == b'"' && b[t.len() - 1] == b'"')
+        {
+            return &t[1..t.len() - 1];
+        }
+    }
+    t
+}
+
+fn runtime_unitless_prop(prop: Option<&str>) -> bool {
+    let Some(p) = prop else {
+        return false;
+    };
+    let stripped = p
+        .trim()
+        .strip_prefix("style.")
+        .or_else(|| p.trim().strip_prefix("attrs."))
+        .or_else(|| p.trim().strip_prefix("attr."))
+        .unwrap_or(p.trim());
+    let norm = stripped
+        .to_ascii_lowercase()
+        .replace(['-', '_'], "");
+    matches!(
+        norm.as_str(),
+        "opacity" | "zindex" | "fontweight" | "flexgrow" | "flexshrink" | "order"
+    )
+}
+
+fn runtime_format_num(v: f64) -> String {
+    let v = if v.is_finite() { v as f32 } else { 0.0 };
+    format_number(v)
+}
+
+fn runtime_format_bound(v: f64, unitless: bool) -> String {
+    let num = runtime_format_num(v);
+    if unitless {
+        num
+    } else {
+        format!("{num}px")
+    }
+}
+
+fn runtime_format_fallback(fallback: &str, unitless: bool) -> String {
+    let t = fallback.trim();
+    if t.is_empty() {
+        return "0".to_string();
+    }
+    if unitless {
+        if let Some(px) = t.strip_suffix("px") {
+            if px.trim().parse::<f32>().is_ok() {
+                return px.trim().to_string();
+            }
+        }
+        t.to_string()
+    } else if t.parse::<f64>().is_ok() {
+        format!("{}px", runtime_format_num(t.parse::<f64>().unwrap_or(0.0)))
+    } else {
+        t.to_string()
+    }
+}
+
+fn substitute_runtime_css_values(
+    input: &str,
+    clock: Option<&crate::runtime_ctx::FrameClock>,
+    bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
+    prop: Option<&str>,
+) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len() + 16);
+    let mut i = 0usize;
+    let mut quote: Option<u8> = None;
+    let mut func_stack: Vec<Option<String>> = Vec::new();
+
+    while i < bytes.len() {
+        let b = bytes[i];
+        let ch_len = input[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+        if let Some(q) = quote {
+            out.push_str(&input[i..i + ch_len]);
+            if b == q {
+                quote = None;
+            }
+            i += ch_len;
+            continue;
+        }
+        if b == b'\'' || b == b'"' {
+            quote = Some(b);
+            out.push_str(&input[i..i + ch_len]);
+            i += ch_len;
+            continue;
+        }
+        // `var(...)`: substitute built-in clock vars, preserve static refs.
+        if i + 4 <= bytes.len() && bytes[i..i + 4].eq_ignore_ascii_case(b"var(") {
+            let prev_ident = i > 0
+                && (bytes[i - 1].is_ascii_alphanumeric()
+                    || bytes[i - 1] == b'-'
+                    || bytes[i - 1] == b'_');
+            if !prev_ident {
+                if let Some(close) = crate::runtime_ctx::find_matching_paren(input, i + 3) {
+                    let interior = &input[i + 4..close];
+                    let (name_raw, _) = split_first_top_level_comma(interior);
+                    let name = name_raw.trim();
+                    if crate::runtime_ctx::is_builtin_time_var_name(name) {
+                        match clock.and_then(|c| crate::runtime_ctx::clock_var_value(name, c)) {
+                            Some(v) => out.push_str(&v),
+                            None => return None,
+                        }
+                    } else {
+                        out.push_str(&input[i..=close]);
+                    }
+                    i = close + 1;
+                    continue;
+                }
+            }
+        }
+        if b.is_ascii_alphabetic() || b == b'_' || (b == b'-' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_alphabetic()) {
+            let start = i;
+            let prev_ident = start > 0
+                && (bytes[start - 1].is_ascii_alphanumeric()
+                    || bytes[start - 1] == b'-'
+                    || bytes[start - 1] == b'_');
+            while i < bytes.len()
+                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-' || bytes[i] == b'_')
+            {
+                i += 1;
+            }
+            let ident = &input[start..i];
+            let lower = ident.to_ascii_lowercase();
+            let mut j = i;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            let is_call = !prev_ident && bytes.get(j) == Some(&b'(');
+            if is_call && (lower == "el" || lower == "el-visual") {
+                let close = crate::runtime_ctx::find_matching_paren(input, j)?;
+                let args = crate::runtime_ctx::split_top_level_args(&input[j + 1..close]);
+                if args.len() < 2 {
+                    return None;
+                }
+                let id = runtime_strip_quotes(args[0]);
+                let field = runtime_strip_quotes(args[1]);
+                if id.is_empty() || id.to_ascii_lowercase().starts_with("var(") {
+                    return None;
+                }
+                let visual = lower == "el-visual";
+                let stack_unitless = func_stack
+                    .last()
+                    .and_then(|f| f.as_deref())
+                    .is_some_and(|f| {
+                        matches!(
+                            f,
+                            "scale" | "scalex" | "scaley" | "scalez" | "scale3d"
+                        )
+                    });
+                let unitless = stack_unitless || runtime_unitless_prop(prop);
+                let value = bounds
+                    .and_then(|b| b.get_bounds(id, visual))
+                    .and_then(|b| b.field(field));
+                let replacement = match value {
+                    Some(v) => runtime_format_bound(v, unitless),
+                    None => match args.get(2) {
+                        Some(fb) => runtime_format_fallback(fb, unitless),
+                        None => return None,
+                    },
+                };
+                out.push_str(&replacement);
+                i = close + 1;
+                continue;
+            }
+            out.push_str(ident);
+            if is_call {
+                out.push_str(&input[i..=j]);
+                func_stack.push(Some(lower));
+                i = j + 1;
+            }
+            continue;
+        }
+        if b == b'(' {
+            func_stack.push(None);
+            out.push('(');
+            i += 1;
+            continue;
+        }
+        if b == b')' {
+            func_stack.pop();
+            out.push(')');
+            i += 1;
+            continue;
+        }
+        out.push_str(&input[i..i + ch_len]);
+        i += ch_len;
+    }
+    Some(out)
+}
+
+/// Substitutes built-in `var(--j2v-*)` clock references and `el()` /
+/// `el-visual()` element bounds calls, then folds CSS math expressions.
+/// Returns `None` for guaranteed-invalid/unresolvable expressions.
+pub fn resolve_runtime_css_expr(
+    input: &str,
+    clock: Option<&crate::runtime_ctx::FrameClock>,
+    bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
+    ctx: &StyleContext,
+    em_base: f32,
+) -> Option<String> {
+    resolve_runtime_css_expr_with_prop(input, clock, bounds, ctx, em_base, None)
+}
+
+/// Like [`resolve_runtime_css_expr`], with optional target CSS property name
+/// so unitless properties (`opacity`, `zIndex`, `fontWeight`, ...) receive
+/// bare numbers instead of `px`.
+pub fn resolve_runtime_css_expr_with_prop(
+    input: &str,
+    clock: Option<&crate::runtime_ctx::FrameClock>,
+    bounds: Option<&dyn crate::runtime_ctx::BoundsLookup>,
+    ctx: &StyleContext,
+    em_base: f32,
+    prop: Option<&str>,
+) -> Option<String> {
+    let substituted = substitute_runtime_css_values(input, clock, bounds, prop)?;
+    Some(eval_css_math_in_str(&substituted, ctx, em_base))
 }
 
 // ---------------------------------------------------------------------------
@@ -1619,5 +1872,98 @@ mod tests {
             assert!(!out.contains("NaN") && !out.contains("inf"), "{bad} -> {out}");
             assert_eq!(out, bad, "{bad} stays unresolved verbatim");
         }
+    }
+}
+
+#[cfg(test)]
+mod runtime_expr_tests {
+    use super::*;
+    use crate::runtime_ctx::{BoundsLookup, ElementBounds, FrameClock};
+
+    struct MockBounds;
+    impl BoundsLookup for MockBounds {
+        fn get_bounds(&self, selector: &str, visual: bool) -> Option<ElementBounds> {
+            match selector.trim_start_matches('#') {
+                "card" => Some(if visual {
+                    ElementBounds { x: 80.0, y: 20.0, width: 120.0, height: 60.0, local_x: 10.0, local_y: 20.0 }
+                } else {
+                    ElementBounds { x: 100.0, y: 50.0, width: 200.0, height: 100.0, local_x: 10.0, local_y: 20.0 }
+                }),
+                _ => None,
+            }
+        }
+        fn self_bounds(&self) -> Option<ElementBounds> { None }
+        fn parent_bounds(&self) -> Option<ElementBounds> { None }
+    }
+
+    fn clock() -> FrameClock {
+        FrameClock {
+            time: 0.5, frame: 15, dt: 1.0 / 30.0, progress: 0.25, duration: 2.0,
+            scene_time: 1.5, scene_frame: 45, scene_duration: 4.0,
+            global_time: 2.5, global_frame: 75, total_duration: 10.0,
+            total_frames: 300, fps: 30.0,
+        }
+    }
+
+    #[test]
+    fn contains_deferred_detects_el_helpers() {
+        assert!(contains_deferred_css_fn("el(\"card\", \"right\")"));
+        assert!(contains_deferred_css_fn("calc(el('card', 'width') * 0.5)"));
+        assert!(contains_deferred_css_fn("var(--j2v-time)"));
+        assert!(!contains_deferred_css_fn("12px"));
+    }
+
+    #[test]
+    fn clock_vars_and_el_substitute_and_fold() {
+        let ctx = StyleContext::new(1920.0, 1080.0, 16.0);
+        let c = clock();
+        let b = MockBounds;
+        assert_eq!(
+            resolve_runtime_css_expr("var(--j2v-time)", Some(&c), Some(&b), &ctx, 16.0).as_deref(),
+            Some("2.5")
+        );
+        assert_eq!(
+            resolve_runtime_css_expr("var(--j2v-node-time)", Some(&c), Some(&b), &ctx, 16.0).as_deref(),
+            Some("0.5")
+        );
+        assert_eq!(
+            resolve_runtime_css_expr("calc(var(--j2v-time) * 100px)", Some(&c), Some(&b), &ctx, 16.0).as_deref(),
+            Some("250px")
+        );
+        assert_eq!(
+            resolve_runtime_css_expr("translateX(calc(el('card', 'right') + 20px))", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("translateX(320px)")
+        );
+        assert_eq!(
+            resolve_runtime_css_expr("el(\"card\", \"left\")", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("100px")
+        );
+        assert_eq!(
+            resolve_runtime_css_expr("el-visual('#card', 'left')", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("80px")
+        );
+        // Missing target with fallback.
+        assert_eq!(
+            resolve_runtime_css_expr("calc(el('missing', 'width', 40) + 1px)", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("41px")
+        );
+        // Missing target without fallback is unresolvable.
+        assert_eq!(resolve_runtime_css_expr("el('missing', 'width')", None, Some(&b), &ctx, 16.0), None);
+        // Unitless property context.
+        assert_eq!(
+            resolve_runtime_css_expr_with_prop("el('card', 'width')", None, Some(&b), &ctx, 16.0, Some("opacity")).as_deref(),
+            Some("200")
+        );
+        assert_eq!(
+            resolve_runtime_css_expr("scale(el('card', 'width'))", None, Some(&b), &ctx, 16.0).as_deref(),
+            Some("scale(200)")
+        );
+        // Static custom property preservation helper keeps time vars.
+        let mut vars = BTreeMap::new();
+        vars.insert("--gap".to_string(), "8px".to_string());
+        assert_eq!(
+            resolve_css_vars_preserving_time("calc(var(--gap) + var(--j2v-time))", &vars).as_deref(),
+            Some("calc(8px + var(--j2v-time))")
+        );
     }
 }

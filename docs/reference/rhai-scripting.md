@@ -317,6 +317,30 @@ Utilities for safe map property lookups, avoiding unit `()` type errors.
 
 ---
 
+### 4.6 Runtime Clock & Element Bounds Functions
+
+Available inside `={{ }}`, `onFrame` (including `file:` hooks), and template
+`script` / `inlineScript` `fn` helpers. Outside frame baking clock functions
+return `0.0` / `0` and bounds functions return `()`.
+
+| Function | Returns | Meaning |
+| :--- | :--- | :--- |
+| `current_time()` / `current_frame()` | f64 / INT | **Global** video time in seconds / 0-based global frame (`global_time` / `global_frame`) |
+| `node_time()` / `node_frame()` | f64 / INT | Node-local elapsed seconds / node-local frame |
+| `scene_time()` / `scene_frame()` / `scene_duration()` | f64 / INT / f64 | Scene-local clock and scene duration |
+| `global_time()` / `global_frame()` | f64 / INT | Global clock (same as default) |
+| `total_duration()` / `total_frames()` | f64 / INT | Project totals / project frame count |
+| `progress()` / `duration()` / `fps()` / `dt()` | f64 | Node progress, node lifespan, project fps, `1/fps` |
+| `clock()` | Map | All fields: `time`, `frame`, `node_time`, `node_frame`, `dt`, `progress`, `duration`, `scene_time`, `scene_frame`, `scene_duration`, `global_time`, `global_frame`, `total_duration`, `total_frames`, `fps` |
+| `bounds(selector)` | Map or `()` | Layout box for `#id` / `#id:subtarget` (`#code:line(2)`) |
+| `visual_bounds(selector)` | Map or `()` | Post-transform/AABB canvas bounds |
+| `self_bounds()` / `parent_bounds()` | Map or `()` | Current node / parent layout bounds |
+| `bounds_or(selector, fallback)` | Map or fallback | Bounds with fallback when missing/inactive |
+
+Bounds maps contain `x`, `y`, `left`, `top`, `right`, `bottom`, `width`,
+`height`, `cx`, `cy`, `local_x`, `local_y`. Overlays query overlay layout
+first, then fall back to the active scene at `global_time`.
+
 ## 5. The `fragment(name, vars)` API & `props` Scope
 
 In J2V, declarative loop directives (like Remotion's `.map()` or legacy `$for`/`$if`) are replaced by native Rhai array expressions and the `fragment(name, vars)` API ([`crates/j2v-template/src/expander.rs`](../../crates/j2v-template/src/expander.rs#L1324-L1359)).

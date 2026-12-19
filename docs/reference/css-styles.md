@@ -61,6 +61,36 @@ Type rules (enforced at evaluation; a mismatched expression is left unresolved r
 
 `grid` track `minmax(...)` and viewport units named `vmin(`/`vmax(` are never mistaken for the `min(`/`max(` functions.
 
+### Runtime Clock Variables & Element Bounds Helpers
+
+Styles, stylesheets, `@keyframes`, and `animations[].properties.*.from|to`
+may reference built-in CSS custom properties via `var(--j2v-*)`:
+
+- Global default clock: `--j2v-time`, `--j2v-frame` (same as `current_time()` / `current_frame()`).
+- Explicit: `--j2v-node-time`, `--j2v-node-frame`, `--j2v-dt`, `--j2v-progress`,
+  `--j2v-duration`, `--j2v-scene-time`, `--j2v-scene-frame`, `--j2v-scene-duration`,
+  `--j2v-global-time`, `--j2v-global-frame`, `--j2v-total-duration`,
+  `--j2v-total-frames`, `--j2v-fps`.
+
+Element geometry can be read with `el(id, prop[, fallback])` (Taffy layout box,
+pre-transform) and `el-visual(id, prop[, fallback])` (post-transform AABB).
+`prop` is one of `x|left|y|top|right|bottom|width|w|height|h|cx|center-x|centerx|cy|center-y|centery|local-x|localx|local-y|localy`.
+Ids may be quoted or unquoted; `#id:subtarget` selectors are supported.
+
+```json
+{
+  "style": {
+    "transform": "translateX(calc(var(--j2v-time) * 100px))",
+    "opacity": "var(--j2v-progress)",
+    "left": "calc(el('card', 'right') + 20px)",
+    "top": "el-visual('target', 'cy', 0)"
+  }
+}
+```
+
+Time-varying references and dynamic-target `el(...)` pre-bake into
+`BakedNodeFrames`; static `el(...)` resolves once after layout.
+
 ### Free-Form String Normalization
 
 Relative units used within complex string properties—such as `transform`, `boxShadow`, `border`, `filter`, `background`, and CSS Grid track definitions—are parsed and normalized into pixel values via a structured tokenizer (AST-based, not regex) prior to rendering:

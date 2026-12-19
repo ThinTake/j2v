@@ -59,16 +59,15 @@ pub fn load_project_for_live(path: &Path) -> Result<LoadedEngineProject, LiveCor
         j2v_timeline::resolve_project(&project).map_err(|e| LiveCoreError::Timeline(e.to_string()))?;
 
     let audio_cache = AudioCache::with_base_dir(base_dir);
-    j2v_template::bake_resolved_project(&mut resolved, &audio_cache)?;
-
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&project, base_dir);
+    let svgs = SvgCache::with_base_dir(base_dir);
+    j2v_render::bake_resolved_project_with_layout(&mut resolved, &audio_cache, &font_reg, &svgs)?;
     let shared_fonts = Arc::new(SharedFontRegistry::new(font_reg));
 
     let images = ImageCache::with_base_dir(base_dir);
     let videos = VideoCache::with_base_dir(base_dir);
     let lotties = LottieCache::with_base_dir(base_dir);
-    let svgs = SvgCache::with_base_dir(base_dir);
     let qrs = QrMatrixCache::new();
     let maths = MathCache::new();
     let layouts = SceneLayoutCache::new();

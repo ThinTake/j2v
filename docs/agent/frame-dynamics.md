@@ -57,6 +57,11 @@ let pulse = 0.82 + 0.34*heartbeat(t+offset,5.2)*(0.35+0.65*ease_out_cubic(progre
 | `frame` | INT | Node-local 0..N |
 | `global_time` | f64 | `scene_start+scene_time` |
 | `global_frame` | INT | Absolute frame |
+| `scene_time` | f64 | Scene-local elapsed seconds |
+| `scene_frame` | INT | Scene-local 0-based frame index |
+| `scene_duration` | f64 | Current scene duration seconds |
+| `total_duration` | f64 | Whole project duration seconds |
+| `total_frames` | INT | Whole project frame count |
 | `fps` | FLOAT | e.g. 30.0 |
 | `enter_progress` | f32 | animIn 0..1 else 1.0 |
 | `exit_progress` | f32 | animOut 0..1 else 0.0 |
@@ -66,6 +71,50 @@ let pulse = 0.82 + 0.34*heartbeat(t+offset,5.2)*(0.35+0.65*ease_out_cubic(progre
 
 `state` pattern: `if !state.contains("x") { state.x = ...; }` init once, then
 accumulate. Pre-baker clones state forward; workers read patches lock-free.
+
+### Callable clock & bounds helpers (Rhai `fn`s too)
+
+Template `script`/`inlineScript` helper functions can call these without
+parameters (zero outside frame baking; bounds return `()` when missing,
+inactive, or no layout provider):
+
+- Clock: `current_time()` / `current_frame()` (**global** video clock,
+  matching `global_time` / `global_frame`), `node_time()` / `node_frame()`,
+  `scene_time()` / `scene_frame()` / `scene_duration()`,
+  `global_time()` / `global_frame()`, `total_duration()` / `total_frames()`,
+  `progress()`, `duration()`, `fps()`, `dt()`, and `clock()` returning all
+  fields as a map.
+- Bounds: `bounds("#id")` (Taffy layout box), `visual_bounds("#id")`
+  (post-transform AABB), `self_bounds()`, `parent_bounds()`,
+  `bounds_or("#id", fallback)`. Selectors support `#id:subtarget` (e.g.
+  `#code:line(2)`) and return `#{ x, y, left, top, right, bottom, width,
+  height, cx, cy, local_x, local_y }`. Overlays query the overlay layout
+  first, then fall back to the active scene at `global_time`.
+
+### Declarative CSS clock vars & element bounds
+
+Outside `={{ }}`/`onFrame`, styles and animations can use built-in CSS custom
+properties via `var(--j2v-*)`: `--j2v-time` / `--j2v-frame` (global clock),
+`--j2v-node-time` / `--j2v-node-frame`, `--j2v-dt`, `--j2v-progress`,
+`--j2v-duration`, `--j2v-scene-time` / `--j2v-scene-frame` /
+`--j2v-scene-duration`, `--j2v-global-time` / `--j2v-global-frame`,
+`--j2v-total-duration` / `--j2v-total-frames`, `--j2v-fps`.
+
+```json
+{ "style": {
+  "transform": "translateX(calc(var(--j2v-time) * 100px))",
+  "opacity": "var(--j2v-progress)",
+  "left": "calc(el('card', 'right') + 20px)"
+} }
+```
+
+`el(id, prop[, fallback])` resolves the layout box (pre-transform);
+`el-visual(id, prop[, fallback])` resolves the post-transform AABB. Supported
+`prop` values: `x|left|y|top|right|bottom|width|w|height|h|cx|center-x|centerx|cy|center-y|centery|local-x|localx|local-y|localy`.
+Also usable in `animations[].properties.*.from|to` and `@keyframes`. Time
+varying CSS / dynamic targets / animations pre-bake into `BakedNodeFrames`;
+static `el(...)` resolves once post-layout. Layout-affecting `el(...)` cycles
+fail fast with a cycle path diagnostic.
 
 ## Audio reactivity
 

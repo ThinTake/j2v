@@ -1431,9 +1431,17 @@ fn main() {
             // Pre-bake node-scoped frame dynamics (`={{ ... }}` / `onFrame`)
             // for exactly the frames each dynamic node is active in — after
             // the `--fps` override, before any Skia rendering.
+            let mut font_reg = FontRegistry::new();
+            font_reg.load_project_fonts(&proj, base_dir);
+            let svg_cache = SvgCache::with_base_dir(base_dir);
             {
                 let audio_cache = j2v_audio::AudioCache::with_base_dir(base_dir);
-                match j2v_template::bake_resolved_project(&mut resolved, &audio_cache) {
+                match j2v_render::bake_resolved_project_with_layout(
+                    &mut resolved,
+                    &audio_cache,
+                    &font_reg,
+                    &svg_cache,
+                ) {
                     Ok(bake_stats) => {
                         if !json && bake_stats.nodes_baked > 0 {
                             eprintln!(
@@ -1682,8 +1690,6 @@ fn main() {
                 }
             };
             let base_dir = j2v_types::project_base_dir(&project);
-            let mut font_reg = FontRegistry::new();
-            font_reg.load_project_fonts(&proj, base_dir);
             // The font registry is immutable from here on, so the render
             // workers can share it.
             let shared_fonts = SharedFontRegistry::new(font_reg);
@@ -1693,7 +1699,6 @@ fn main() {
                 VideoDecodeOptions::from_hwaccel(requested_hwaccel),
             );
             let lottie_cache = LottieCache::with_base_dir(base_dir);
-            let svg_cache = SvgCache::with_base_dir(base_dir);
             let qr_cache = QrMatrixCache::new();
             let audio_cache = AudioCache::with_base_dir(base_dir);
             let math_cache = MathCache::new();

@@ -155,6 +155,11 @@ Every `={{ ... }}` expression and `onFrame` script executes within an isolated, 
 | `frame` | `i64` | Zero-indexed local frame counter for this node (`0, 1, 2, ...`). |
 | `global_time` | `f64` | Absolute video playback time in seconds (`scene_start + scene_time`). Used for audio tracking. |
 | `global_frame` | `i64` | Absolute video frame counter across all scenes. |
+| `scene_time` | `f64` | Scene-local elapsed seconds. |
+| `scene_frame` | `i64` | Scene-local 0-based frame index. |
+| `scene_duration` | `f64` | Current scene duration in seconds. |
+| `total_duration` | `f64` | Whole project duration in seconds. |
+| `total_frames` | `i64` | Whole project frame count. |
 | `fps` | `f64` | Project frame rate (e.g., `30.0` or `60.0`). |
 | `enter_progress` | `f32` | Normalized progress of `animationIn` (`0.0` to `1.0`). Defaults to `1.0` if no entrance animation exists. |
 | `exit_progress` | `f32` | Normalized progress of `animationOut` (`0.0` to `1.0`). Defaults to `0.0` if no exit animation exists. |
@@ -241,6 +246,42 @@ pub fn for_progress(&self, progress: f64) -> Option<&FrameOverride> {
 Skia render workers execute **zero Rhai bytecode** and make **zero heap allocations** for frame dynamics.
 
 ---
+
+### 3.3 Runtime Clock Functions & Element Bounds Helpers
+
+Callable from `={{ }}`, `onFrame`, `file:` hooks, and template/script `fn`
+helpers (return zero / `()` outside baking):
+
+- **Clock:** `current_time()` / `current_frame()` return the **global** video
+  time/frame (`global_time` / `global_frame`); `node_time()` / `node_frame()`
+  return node-local values; `scene_time()` / `scene_frame()` /
+  `scene_duration()`; `global_time()` / `global_frame()` / `total_duration()`
+  / `total_frames()`; `progress()` / `duration()` / `fps()` / `dt()`; and
+  `clock()` returning a map with all fields (`time`, `frame`, `node_time`,
+  `node_frame`, `dt`, `progress`, `duration`, `scene_time`, `scene_frame`,
+  `scene_duration`, `global_time`, `global_frame`, `total_duration`,
+  `total_frames`, `fps`).
+- **Bounds:** `bounds(selector)` (layout box), `visual_bounds(selector)`
+  (post-transform AABB), `self_bounds()`, `parent_bounds()`,
+  `bounds_or(selector, fallback)`. Returns `#{ x, y, left, top, right,
+  bottom, width, height, cx, cy, local_x, local_y }` or `()`. Supports
+  `#id:subtarget` selectors (`#code:line(2)`) and overlay -> active scene
+  fallback.
+
+### 3.4 Declarative CSS Clock Variables & `el()` Helpers
+
+`var(--j2v-time)` / `var(--j2v-frame)` default to the **global** clock.
+Explicit vars: `--j2v-node-time`, `--j2v-node-frame`, `--j2v-dt`,
+`--j2v-progress`, `--j2v-duration`, `--j2v-scene-time`, `--j2v-scene-frame`,
+`--j2v-scene-duration`, `--j2v-global-time`, `--j2v-global-frame`,
+`--j2v-total-duration`, `--j2v-total-frames`, `--j2v-fps`.
+
+`el(id, prop[, fallback])` (layout box) and `el-visual(id, prop[, fallback])`
+(post-transform AABB) accept `x`, `left`, `y`, `top`, `right`, `bottom`,
+`width`, `w`, `height`, `h`, `cx`, `center-x`, `centerx`, `cy`, `center-y`,
+`centery`, `local-x`, `localx`, `local-y`, `localy`. Works in styles,
+`calc()`, `@keyframes`, and `animations[].properties.*.from|to`.
+Layout-affecting `el(...)` cycles error with the cycle path.
 
 ## 5. Opt-In Audio Reactivity
 

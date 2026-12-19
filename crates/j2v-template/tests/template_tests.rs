@@ -422,7 +422,7 @@ fn bakes_only_active_frames_with_state() {
         "
     }));
     let audio = j2v_audio::AudioCache::new();
-    let stats = bake_resolved_project(&mut resolved, &audio).unwrap();
+    let stats = bake_resolved_project(&mut resolved, &audio, None).unwrap();
     assert_eq!(stats.nodes_baked, 1);
     // Active window [1s, 3s) at 30fps -> 60 frames (NOT the whole 4s video).
     assert_eq!(stats.frames_baked, 60);
@@ -453,7 +453,7 @@ fn bake_up_to_stops_at_max_frame_inclusive() {
         "
     }));
     let audio = j2v_audio::AudioCache::new();
-    let stats = bake_resolved_project_up_to(&mut resolved, &audio, 15).unwrap();
+    let stats = bake_resolved_project_up_to(&mut resolved, &audio, 15, None).unwrap();
     assert_eq!(stats.nodes_baked, 1);
     assert_eq!(stats.frames_baked, 16, "only frames 0..=15 are evaluated");
     let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
@@ -476,7 +476,7 @@ fn bake_up_to_skips_nodes_starting_after_horizon() {
         "onFrame": "#{ style: #{ opacity: progress } }"
     }));
     let audio = j2v_audio::AudioCache::new();
-    let stats = bake_resolved_project_up_to(&mut resolved, &audio, 15).unwrap();
+    let stats = bake_resolved_project_up_to(&mut resolved, &audio, 15, None).unwrap();
     assert_eq!(stats.nodes_baked, 0);
     assert_eq!(stats.frames_baked, 0);
     assert!(resolved.scenes[0].nodes[0].node.baked_frames.is_none());
@@ -494,7 +494,7 @@ fn bakes_reactive_expressions_and_content() {
         "style": { "opacity": "={{ clamp(progress * 2.0, 0.0, 1.0) }}" }
     }));
     let audio = j2v_audio::AudioCache::new();
-    bake_resolved_project(&mut resolved, &audio).unwrap();
+    bake_resolved_project(&mut resolved, &audio, None).unwrap();
     let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
     assert_eq!(baked.frames.len(), 30);
     assert!(!baked.affects_layout, "opacity+content must be paint-only");
@@ -520,7 +520,7 @@ fn bakes_svg_diagram_anim_attrs_as_paint_only() {
         "onFrame": "#{ attrs: #{ step: floor(progress * 2.0), draw: progress } }"
     }));
     let audio = j2v_audio::AudioCache::new();
-    bake_resolved_project(&mut resolved, &audio).unwrap();
+    bake_resolved_project(&mut resolved, &audio, None).unwrap();
     let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
     assert_eq!(baked.frames.len(), 60);
     assert!(!baked.affects_layout, "svg step/draw must be paint-only");
@@ -541,7 +541,7 @@ fn bake_is_deterministic_and_parallel_safe() {
                 #{ style: #{ transform: `translateX(${state.x}px)`, opacity: `${clamp(progress, 0.0, 1.0)}` } }
             "
         }));
-        bake_resolved_project(&mut r, &j2v_audio::AudioCache::new()).unwrap();
+        bake_resolved_project(&mut r, &j2v_audio::AudioCache::new(), None).unwrap();
         r
     };
     let a = mk();
@@ -574,7 +574,7 @@ fn bake_uses_scene_relative_time_in_late_scenes() {
     let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
     assert_eq!(resolved.scenes[1].start_time, 2.0);
-    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None).unwrap();
     let node = &resolved.scenes[1].nodes[0];
     assert_eq!(node.resolved_start, 0.0);
     let baked = node.node.baked_frames.as_ref().unwrap();
@@ -597,7 +597,7 @@ fn bake_rejects_bad_audio_source() {
         "attrs": { "audioSrc": "missing-audio-file.mp3" },
         "onFrame": "#{ style: #{ transform: `scale(${1.0 + audio.rms * 0.2})` } }"
     }));
-    let err = bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap_err();
+    let err = bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None).unwrap_err();
     assert!(err.to_string().contains("missing-audio-file.mp3"), "got: {}", err);
 }
 
@@ -714,7 +714,7 @@ fn showcase_project_loads_resolves_and_bakes() {
 
     let mut baked = resolved;
     let audio = j2v_audio::AudioCache::new();
-    let bake_stats = bake_resolved_project(&mut baked, &audio).unwrap();
+    let bake_stats = bake_resolved_project(&mut baked, &audio, None).unwrap();
     // spring-counter root (onFrame) + value span (={{ }}).
     assert!(bake_stats.nodes_baked >= 2, "{:?}", bake_stats.nodes_baked);
     assert!(bake_stats.frames_baked > 0);
@@ -775,7 +775,7 @@ fn bake_audio_reactive_scaling() {
         .to_string();
         let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
         let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
-        bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+        bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None).unwrap();
         let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
         assert_eq!(baked.frames.len(), 60);
         // 440Hz sine at 0.5 amplitude: RMS envelope saturates near 1.0.
@@ -873,7 +873,7 @@ fn onframe_file_hooks_load_and_bake() {
     // Both hooks inlined (no `file:` left) and independent `state` works.
     assert!(!project.scenes[0].nodes[0].on_frame.as_deref().unwrap().starts_with("file:"));
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
-    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None).unwrap();
     for node in &resolved.scenes[0].nodes {
         let baked = node.node.baked_frames.as_ref().unwrap();
         assert_eq!(baked.frames.len(), 60);
@@ -954,7 +954,7 @@ fn onframe_file_on_template_instance_resolves_vs_project_dir() {
     assert!(!root.on_frame.as_deref().unwrap().starts_with("file:"));
     assert!(root.on_frame.as_deref().unwrap().contains("caller-"));
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
-    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None).unwrap();
     let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
     assert_eq!(baked.frames[0].content.as_deref().unwrap(), "caller-custom");
 }
@@ -997,7 +997,7 @@ fn onframe_file_in_fragment_loop_uses_template_dir() {
     assert!(!child0.on_frame.as_deref().unwrap().starts_with("file:"));
     assert!(child0.on_frame.as_deref().unwrap().contains("item-"));
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
-    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new(), None).unwrap();
     let baked = resolved.scenes[0].nodes[0].children[0].node.baked_frames.as_ref().unwrap();
     assert_eq!(baked.frames[0].content.as_deref().unwrap(), "item-0");
 }
@@ -1059,7 +1059,7 @@ fn frame_scripts_see_prop_defaults_and_props_alias() {
     let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
     let audio = j2v_audio::AudioCache::new();
-    bake_resolved_project(&mut resolved, &audio).unwrap();
+    bake_resolved_project(&mut resolved, &audio, None).unwrap();
 
     let g1 = &resolved.scenes[0].nodes[0];
     let g2 = &resolved.scenes[0].nodes[1];
@@ -1143,7 +1143,7 @@ fn global_frame_in_multi_scene_baking() {
     let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
     let audio = j2v_audio::AudioCache::new();
-    bake_resolved_project(&mut resolved, &audio).unwrap();
+    bake_resolved_project(&mut resolved, &audio, None).unwrap();
 
     let dyn_node = &resolved.scenes[1].nodes[0];
     let baked = dyn_node.node.baked_frames.as_ref().unwrap();
@@ -1184,7 +1184,7 @@ fn template_helper_script_available_during_baking() {
     let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
     let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
     let audio = j2v_audio::AudioCache::new();
-    bake_resolved_project(&mut resolved, &audio).unwrap();
+    bake_resolved_project(&mut resolved, &audio, None).unwrap();
 
     let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
     assert_eq!(baked.frames[0].content.as_deref(), Some("wobble:0"));
@@ -1815,7 +1815,7 @@ fn frame_baker_rejects_excessive_fps_and_frame_counts() {
     .to_string();
     let (p1, _) = parse_project_with_templates(&huge_fps, dir.path()).unwrap();
     let mut r1 = j2v_timeline::resolve_project(&p1).unwrap();
-    let err1 = bake_resolved_project(&mut r1, &j2v_audio::AudioCache::with_base_dir(dir.path()))
+    let err1 = bake_resolved_project(&mut r1, &j2v_audio::AudioCache::with_base_dir(dir.path()), None)
         .unwrap_err();
     assert!(err1.to_string().contains("fps"), "got: {}", err1);
 
@@ -1829,7 +1829,7 @@ fn frame_baker_rejects_excessive_fps_and_frame_counts() {
     .to_string();
     let (p2, _) = parse_project_with_templates(&huge_dur, dir.path()).unwrap();
     let mut r2 = j2v_timeline::resolve_project(&p2).unwrap();
-    let err2 = bake_resolved_project(&mut r2, &j2v_audio::AudioCache::with_base_dir(dir.path()))
+    let err2 = bake_resolved_project(&mut r2, &j2v_audio::AudioCache::with_base_dir(dir.path()), None)
         .unwrap_err();
     assert!(err2.to_string().contains("limit"), "got: {}", err2);
 }
@@ -2174,4 +2174,269 @@ fn test_images_project_expands_bundled_templates() {
     .expect("expanded image project parses");
     assert_eq!(parsed.images.len(), 3);
     assert_eq!(parsed.images[0].nodes[0].tag, "div");
+}
+
+// ---------------------------------------------------------------------------
+// Runtime clock functions, scope vars, runtime CSS + bounds helpers
+// ---------------------------------------------------------------------------
+
+fn resolve_project_json(raw: &str) -> j2v_timeline::ResolvedProject {
+    let dir = tempfile::tempdir().unwrap();
+    let (project, _) = parse_project_with_templates(raw, dir.path()).unwrap();
+    j2v_timeline::resolve_project(&project).unwrap()
+}
+
+struct TestBounds {
+    card: j2v_types::ElementBounds,
+    self_b: Option<j2v_types::ElementBounds>,
+    parent_b: Option<j2v_types::ElementBounds>,
+}
+
+impl j2v_types::BoundsLookup for TestBounds {
+    fn get_bounds(&self, selector: &str, visual: bool) -> Option<j2v_types::ElementBounds> {
+        match selector.trim_start_matches('#') {
+            "card" => {
+                if visual {
+                    let mut b = self.card;
+                    b.x += 50.0;
+                    b.width *= 1.2;
+                    Some(b)
+                } else {
+                    Some(self.card)
+                }
+            }
+            _ => None,
+        }
+    }
+    fn self_bounds(&self) -> Option<j2v_types::ElementBounds> {
+        self.self_b
+    }
+    fn parent_bounds(&self) -> Option<j2v_types::ElementBounds> {
+        self.parent_b
+    }
+}
+
+struct TestLayout;
+impl FrameBakeLayout for TestLayout {
+    fn lookup_at(
+        &self,
+        _scene_id: Option<&str>,
+        _node_key: &str,
+        _parent_key: Option<&str>,
+        _global_time: f64,
+        _scene_time: f64,
+    ) -> std::rc::Rc<dyn j2v_types::BoundsLookup> {
+        std::rc::Rc::new(TestBounds {
+            card: j2v_types::ElementBounds {
+                x: 100.0,
+                y: 50.0,
+                width: 200.0,
+                height: 100.0,
+                local_x: 10.0,
+                local_y: 20.0,
+            },
+            self_b: Some(j2v_types::ElementBounds {
+                x: 12.0,
+                y: 34.0,
+                width: 56.0,
+                height: 78.0,
+                local_x: 1.0,
+                local_y: 2.0,
+            }),
+            parent_b: Some(j2v_types::ElementBounds {
+                x: 0.0,
+                y: 70.0,
+                width: 400.0,
+                height: 300.0,
+                local_x: 0.0,
+                local_y: 0.0,
+            }),
+        })
+    }
+    fn target_is_dynamic(&self, _scene_id: Option<&str>, _selector: &str) -> bool {
+        false
+    }
+}
+
+#[test]
+fn rhai_clock_functions_and_new_scope_vars_multi_scene() {
+    let raw = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "clock", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [
+            { "id": "s1", "duration": "2s", "nodes": [] },
+            {
+                "id": "s2",
+                "duration": "3s",
+                "nodes": [{
+                    "tag": "div",
+                    "id": "n",
+                    "start": "0.5s",
+                    "duration": "1s",
+                    "script": "fn probe_fn() { if current_time() != global_time() { return -1.0; } current_time() }",
+                    "onFrame": r#"
+                        #{
+                            attrs: #{
+                                cur_time: current_time(),
+                                cur_frame: current_frame(),
+                                node_time: node_time(),
+                                node_frame: node_frame(),
+                                scene_time_fn: scene_time(),
+                                scene_frame_fn: scene_frame(),
+                                scene_time: scene_time,
+                                scene_frame: scene_frame,
+                                scene_duration: scene_duration,
+                                total_duration: total_duration,
+                                total_frames: total_frames,
+                                probe: probe_fn(),
+                                clock_time: clock().time,
+                                clock_global: clock().global_time,
+                                clock_scene_frame: clock().scene_frame,
+                                clock_total_frames: clock().total_frames
+                            }
+                        }
+                    "#
+                }]
+            }
+        ]
+    })
+    .to_string();
+    let mut resolved = resolve_project_json(&raw);
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio, Some(&TestLayout)).unwrap();
+    let baked = resolved.scenes[1].nodes[0].node.baked_frames.as_ref().unwrap();
+    // Node starts at global 2.5s (frame 75), scene-relative 0.5s (frame 15).
+    let p0 = &baked.frames[0].attr_patches;
+    assert_eq!(p0["cur_time"], json!(2.5), "current_time() is global");
+    assert_eq!(p0["cur_frame"], json!(75), "current_frame() is global");
+    assert_eq!(p0["node_time"], json!(0.0));
+    assert_eq!(p0["node_frame"], json!(0));
+    assert_eq!(p0["scene_time_fn"], json!(0.5));
+    assert_eq!(p0["scene_frame_fn"], json!(15));
+    assert_eq!(p0["scene_time"], json!(0.5));
+    assert_eq!(p0["scene_frame"], json!(15));
+    assert_eq!(p0["scene_duration"], json!(3.0));
+    assert_eq!(p0["total_duration"], json!(5.0));
+    assert_eq!(p0["total_frames"], json!(150));
+    assert_eq!(p0["probe"], json!(2.5));
+    assert_eq!(p0["clock_time"], json!(0.0));
+    assert_eq!(p0["clock_global"], json!(2.5));
+    assert_eq!(p0["clock_scene_frame"], json!(15));
+    assert_eq!(p0["clock_total_frames"], json!(150));
+    let p3 = &baked.frames[3].attr_patches;
+    assert_eq!(p3["cur_frame"], json!(78));
+    assert_eq!(p3["node_frame"], json!(3));
+    assert_eq!(p3["scene_frame"], json!(18));
+    assert!((p3["node_time"].as_f64().unwrap() - 0.1).abs() < 1e-6);
+}
+
+#[test]
+fn clock_functions_return_zero_without_clock() {
+    let e = engine();
+    assert_eq!(e.eval::<f64>("current_time()").unwrap(), 0.0);
+    assert_eq!(e.eval::<i64>("current_frame()").unwrap(), 0);
+    assert_eq!(e.eval::<f64>("global_time()").unwrap(), 0.0);
+    assert_eq!(e.eval::<f64>("total_duration()").unwrap(), 0.0);
+    assert!(e.eval::<rhai::Dynamic>("bounds(\"card\")").unwrap().is_unit());
+    assert!(e.eval::<rhai::Dynamic>("self_bounds()").unwrap().is_unit());
+    assert_eq!(e.eval::<i64>("clock().total_frames").unwrap(), 0);
+}
+
+#[test]
+fn bakes_runtime_clock_css_into_baked_frames() {
+    let raw = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "cssclock", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "2s",
+            "nodes": [{
+                "tag": "div",
+                "id": "anim",
+                "style": {
+                    "transform": "translateX(calc(var(--j2v-time) * 100px))",
+                    "opacity": "var(--j2v-progress)",
+                    "width": "calc(var(--j2v-node-time) * 100px)"
+                }
+            }]
+        }]
+    })
+    .to_string();
+    let mut resolved = resolve_project_json(&raw);
+    assert!(node_has_dynamic_runtime_css(&resolved.scenes[0].nodes[0]));
+    let audio = j2v_audio::AudioCache::new();
+    let stats = bake_resolved_project(&mut resolved, &audio, None).unwrap();
+    assert_eq!(stats.nodes_baked, 1);
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    assert!(baked.affects_layout, "width is layout-affecting");
+    let p15 = &baked.frames[15].style_patches;
+    assert_eq!(p15["transform"], json!("translateX(50px)"));
+    assert_eq!(p15["opacity"], json!("0.25"));
+    assert_eq!(p15["width"], json!("50px"));
+}
+
+#[test]
+fn rhai_bounds_helpers_bake_values_and_missing_returns_unit() {
+    let raw = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "bounds", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "1s",
+            "nodes": [{
+                "tag": "div",
+                "id": "probe",
+                "onFrame": r#"
+                    let b = bounds("card");
+                    let v = visual_bounds("card");
+                    let s = self_bounds();
+                    let p = parent_bounds();
+                    let fb = bounds_or("nope", #{ right: -7.0 });
+                    #{
+                        attrs: #{
+                            b_right: b.right,
+                            b_cx: b.cx,
+                            v_width: v.width,
+                            v_x: v.x,
+                            s_x: s.x,
+                            p_y: p.y,
+                            missing: bounds("nope") == (),
+                            fallback_right: fb.right
+                        }
+                    }
+                "#
+            }]
+        }]
+    })
+    .to_string();
+    let mut resolved = resolve_project_json(&raw);
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio, Some(&TestLayout)).unwrap();
+    let p = &resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap().frames[0].attr_patches;
+    assert_eq!(p["b_right"], json!(300.0));
+    assert_eq!(p["b_cx"], json!(200.0));
+    assert_eq!(p["v_width"], json!(240.0));
+    assert_eq!(p["v_x"], json!(150.0));
+    assert_eq!(p["s_x"], json!(12.0));
+    assert_eq!(p["p_y"], json!(70.0));
+    assert_eq!(p["missing"], json!(true));
+    assert_eq!(p["fallback_right"], json!(-7.0));
+
+    // Without a layout provider bounds returns ().
+    let mut resolved2 = resolve_project_json(&serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "bounds2", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "1s",
+            "nodes": [{
+                "tag": "div",
+                "id": "probe",
+                "onFrame": r#"#{ content: if bounds("card") == () { "none" } else { "some" } }"#
+            }]
+        }]
+    }).to_string());
+    bake_resolved_project(&mut resolved2, &audio, None).unwrap();
+    let content = &resolved2.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap().frames[0].content;
+    assert_eq!(content.as_deref(), Some("none"));
 }

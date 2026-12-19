@@ -3644,6 +3644,57 @@ pub fn evaluate_property_animations(
     animated_content
 }
 
+/// Resolves `el(...)` / `var(--j2v-*)` runtime expressions inside a
+/// `PropertyAnimation`'s `from` / `to` values. Returns true when any value
+/// changed. Pure: no node/project state is consulted beyond the supplied clock
+/// and bounds lookup.
+pub fn resolve_property_animation_exprs(
+    anim: &mut PropertyAnimation,
+    clock: Option<&j2v_types::FrameClock>,
+    bounds: Option<&dyn j2v_types::BoundsLookup>,
+    style_ctx: &j2v_types::computed::StyleContext,
+    em_base: f32,
+) -> bool {
+    fn resolve_value(
+        value: &mut serde_json::Value,
+        prop: &str,
+        clock: Option<&j2v_types::FrameClock>,
+        bounds: Option<&dyn j2v_types::BoundsLookup>,
+        style_ctx: &j2v_types::computed::StyleContext,
+        em_base: f32,
+    ) -> bool {
+        let serde_json::Value::String(s) = value else {
+            return false;
+        };
+        if !j2v_types::contains_time_var(s) && !j2v_types::contains_el_fn(s) {
+            return false;
+        }
+        match j2v_types::css_math::resolve_runtime_css_expr_with_prop(
+            s,
+            clock,
+            bounds,
+            style_ctx,
+            em_base,
+            Some(prop),
+        ) {
+            Some(resolved) if resolved != *s => {
+                *s = resolved;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    let mut changed = false;
+    for (prop, kf) in anim.properties.iter_mut() {
+        if let Some(from) = kf.from.as_mut() {
+            changed |= resolve_value(from, prop, clock, bounds, style_ctx, em_base);
+        }
+        changed |= resolve_value(&mut kf.to, prop, clock, bounds, style_ctx, em_base);
+    }
+    changed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4798,3 +4849,66 @@ mod tests {
 
 
 
+
+#[cfg(test)]
+mod runtime_animation_expr_tests {
+    use super::resolve_property_animation_exprs;
+    use j2v_types::animation::{KeyframeProperty, PropertyAnimation};
+    use j2v_types::computed::StyleContext;
+    use j2v_types::{BoundsLookup, ElementBounds, FrameClock};
+    use std::collections::HashMap;
+
+    struct MockBounds;
+    impl BoundsLookup for MockBounds {
+        fn get_bounds(&self, selector: &str, _visual: bool) -> Option<ElementBounds> {
+            match selector.trim_start_matches('#') {
+                "target" => Some(ElementBounds { x: 100.0, y: 0.0, width: 200.0, height: 80.0, local_x: 0.0, local_y: 0.0 }),
+                _ => None,
+            }
+        }
+        fn self_bounds(&self) -> Option<ElementBounds> { None }
+        fn parent_bounds(&self) -> Option<ElementBounds> { None }
+    }
+
+    #[test]
+    fn resolves_el_and_clock_exprs_in_property_animations() {
+        let mut anim = PropertyAnimation {
+            trigger_by: None,
+            trigger: String::new(),
+            duration: "1s".to_string(),
+            easing: None,
+            color_space: None,
+            hue: None,
+            properties: HashMap::from([
+                (
+                    "transform".to_string(),
+                    KeyframeProperty {
+                        from: Some(serde_json::json!("translateX(0px)")),
+                        to: serde_json::json!("translateX(calc(el('target', 'cx') - 100px))"),
+                    },
+                ),
+                (
+                    "opacity".to_string(),
+                    KeyframeProperty {
+                        from: None,
+                        to: serde_json::json!("var(--j2v-progress)"),
+                    },
+                ),
+            ]),
+        };
+        let ctx = StyleContext::new(800.0, 600.0, 16.0);
+        let clock = FrameClock { progress: 0.5, ..Default::default() };
+        assert!(resolve_property_animation_exprs(
+            &mut anim,
+            Some(&clock),
+            Some(&MockBounds),
+            &ctx,
+            16.0,
+        ));
+        assert_eq!(
+            anim.properties["transform"].to,
+            serde_json::json!("translateX(100px)")
+        );
+        assert_eq!(anim.properties["opacity"].to, serde_json::json!("0.5"));
+    }
+}
